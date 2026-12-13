@@ -1,0 +1,123 @@
+using OrbitalApes.Planets;
+using UnityEngine;
+using Unity.Mathematics;
+using UnityEngine.InputSystem;
+
+namespace OrbitalApes.Demo
+{
+    [DefaultExecutionOrder(100)]
+    public sealed class AtlasGuide : MonoBehaviour
+    {
+        public static readonly string[] Stops = { "Overview", "EL-A02", "EL-A04", "EL-A03", "EL-A01", "EL-L12", "EL-S02" };
+        static readonly double[] Clearance = { 2000000, 1150000, 1200000, 1070000, 1350000, 1070000, 160000 };
+        ElyriaCamera rig;
+        SurfaceDiagnostics hud;
+        Camera view;
+        PlanetAtlas Atlas => rig.planet.Atlas;
+        int stop, selected;
+        bool open;
+        float elapsed = -1;
+        public bool Flying => elapsed>=0;
+        Vector2 scroll;
+        void Awake()
+        {
+            rig = GetComponent<ElyriaCamera>();
+            view = GetComponent<Camera>();
+            hud = GetComponent<SurfaceDiagnostics>();
+        }
+
+        public int Find(string id)
+        {
+            for (int i=0;i<Atlas.sites.Length;i++) if (Atlas.sites[i].id==id) return i;
+            throw new System.ArgumentException(id);
+        }
+
+        double3 Direction(int index) => index==0 ? PlanetAtlas.Direction(-85,12) : Atlas.sites[Find(Stops[index])].Direction;
+        public void Show(int index)
+        {
+            elapsed = -1;
+            stop = index;
+            if (stop==0) rig.FramePlanet();
+            else
+            {
+                selected = Find(Stops[index]);
+                rig.Visit(Direction(index),Clearance[index],Atlas.sites[selected].name);
+            }
+        }
+
+        public void Go(int index)
+        {
+            selected=index;
+            elapsed=-1;
+            var place=Atlas.sites[index];
+            rig.Visit(place.Direction,place.kind=="continent" ? 1200000 : 65000,place.name);
+        }
+
+        public void Tour(float seconds)
+        {
+            int from=(int)(seconds/8);
+            if (from>=Stops.Length) { Show(0); return; }
+            int next=(from+1)%Stops.Length;
+            stop=from;
+            double f=math.smoothstep(0d,1d,math.saturate((seconds-8*from-1)/7d));
+            var a=Direction(from);
+            var b=Direction(next);
+            double angle=math.acos(math.clamp(math.dot(a,b),-1,1));
+            var ray=math.normalize(math.sin(angle*(1-f))*a+math.sin(angle*f)*b);
+            double altitude=math.exp(math.lerp(math.log(Clearance[from]),math.log(Clearance[next]),f));
+            rig.Visit(ray,altitude+math.sin(f*math.PI)*500000,"ATLAS TOUR");
+        }
+
+        void Update()
+        {
+            if (!Atlas) return;
+            var k=Keyboard.current;
+            if (k!=null)
+            {
+                if (k.mKey.wasPressedThisFrame) open=!open;
+                if (k.pageDownKey.wasPressedThisFrame) Show((stop+1)%Stops.Length);
+                if (k.pageUpKey.wasPressedThisFrame) Show((stop+Stops.Length-1)%Stops.Length);
+                if (k.tKey.wasPressedThisFrame) elapsed=Flying?-1:0;
+                if (k.escapeKey.wasPressedThisFrame || k.f4Key.wasPressedThisFrame ||
+                    k.digit1Key.wasPressedThisFrame || k.digit2Key.wasPressedThisFrame ||
+                    k.digit3Key.wasPressedThisFrame || k.digit4Key.wasPressedThisFrame)
+                    elapsed=-1;
+            }
+            if (Flying) Tour(elapsed+=Time.unscaledDeltaTime);
+        }
+
+        void OnGUI()
+        {
+            if (!Atlas || hud.Hidden || (!open && (Flying || stop==0 || rig.Preset!=Atlas.sites[selected].name))) return;
+            if (open) DrawList();
+            DrawMarker(Atlas.sites[selected]);
+        }
+
+        void DrawList()
+        {
+            float w=Screen.width-303;
+            GUILayout.BeginArea(new Rect(w,15,288,Screen.height-30),GUI.skin.box);
+            GUILayout.Label("ЭЛИРИЯ    /    M   Закрыть");
+            var point=Atlas.sites[selected];
+            GUILayout.Label($"{point.name}    {point.latitude:F3}°    {point.longitude:F3}°");
+            scroll=GUILayout.BeginScrollView(scroll);
+            for (int i=0;i<Atlas.sites.Length;i++)
+            {
+                var place=Atlas.sites[i];
+                if (GUILayout.Button(place.name+"   ·   "+place.kind)) Go(i);
+            }
+            GUILayout.EndScrollView();
+            GUILayout.EndArea();
+        }
+
+        void DrawMarker(Landmark point)
+        {
+            var n=point.Direction;
+            var pos=math.mul(ChunkManager.Rotation(rig.planet.transform.rotation),n)*
+                (rig.planet.RadiusMetres+Atlas.Elevation(n));
+            if (math.dot(pos,rig.Eye.Global-rig.Body.Global-pos)<0) return;
+            var pixel=view.WorldToScreenPoint(OrbitalApes.Coordinates.RenderSpace.Local(rig.Body.Global+pos,rig.Space.Origin));
+            if (pixel.z>0) GUI.Box(new Rect(pixel.x-85,Screen.height-pixel.y-14,170,28),"◆  "+point.name);
+        }
+    }
+}

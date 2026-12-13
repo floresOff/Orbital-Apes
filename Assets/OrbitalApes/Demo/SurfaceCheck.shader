@@ -2,6 +2,8 @@ Shader "Orbital Apes/Surface Check"
 {
     Properties
     {
+        [HideInInspector] _Atlas("Surface atlas", 2D) = "black" {}
+        [HideInInspector] _Anchor("Anchor", Vector) = (0,0,0,0)
         _Cells ("Cells", Float) = 64
         _View ("View", Float) = 0
         [HideInInspector] _Chunk("Chunk", Float) = 0
@@ -24,10 +26,81 @@ Shader "Orbital Apes/Surface Check"
             #pragma fragment Frag
             #include "PlanetVertex.hlsl"
 
+            TEXTURE2D(_Atlas);
+
+            float4 sampleAtlas(int2 p)
+            {
+                return round(LOAD_TEXTURE2D(_Atlas,int2(p.x & 4095,clamp(p.y,0,2047)))*255);
+            }
+
+            float metres(float4 code) { return dot(code.ba,float2(.25,64))-8192; }
+
+            half3 atlasColour(int2 p)
+            {
+                float4 data = sampleAtlas(p);
+                int region = (int)data.g >> 4;
+                int biome = (int)data.g & 15;
+                float z = metres(data);
+
+                const half3 vegetation[11] = {
+                    half3(.012,.053,.12),half3(.021,.192,.088),half3(.103,.298,.092),
+                    half3(.43,.47,.12),half3(.50,.37,.14),half3(.76,.415,.145),
+                    half3(.10,.315,.154),half3(.046,.167,.118),half3(.32,.39,.33),
+                    half3(.83,.929,.985),half3(.276,.18,.114)
+                };
+                half3 col = vegetation[min(biome,10)];
+                if (_View == 7) col = biome == 0 ? half3(0,0,0) : half3(1,1,1);
+                else if (_View == 5) col = vegetation[min(biome,10)];
+                else if (region == 0)
+                {
+                    col = lerp(half3(.005,.024,.085),half3(.018,.155,.302),saturate(1+z/4900));
+                    col = lerp(col,half3(.068,.54,.56),saturate(1+z/750));
+                }
+                else if (region == 7) col = half3(.045,.309,.46);
+                else
+                {
+                    if (_View == 4 || _View == 6)
+                        col = lerp(half3(.085,.35,.17),half3(.76,.56,.22),saturate(z/1600));
+                    else if (biome != 9)
+                        col = lerp(col,half3(.78,.608,.297),.38*saturate(1-z/95));
+                    col = lerp(col,half3(.34,.19,.12),saturate((z-1400)/1400)*.8);
+                    col = lerp(col,half3(.96,.97,1),smoothstep(3250,4300,z));
+                }
+                return col;
+            }
+
+            float gradient(int2 p)
+            {
+                return metres(sampleAtlas(p+int2(1,1)))-metres(sampleAtlas(p-int2(1,1)));
+            }
+
+            half3 geography(float3 ray, float3 normalWS)
+            {
+                float longitude = dot(ray.xz,ray.xz)<1e-14 ? 0 : atan2(ray.x,-ray.z);
+                float2 uv = float2(0.5 + longitude/(2*PI),0.5 - asin(clamp(ray.y,-1,1))/PI);
+                float2 xy = uv*float2(4096,2048);
+                // Keep categorical modes exact. Interpolate decoded colours, never class IDs.
+                bool categorical = _View == 7 || _View == 5;
+                xy -= .5;
+                int2 p = (int2)floor(xy);
+                float2 f = frac(xy);
+                half3 col = lerp(lerp(atlasColour(p),atlasColour(p+int2(1,0)),f.x),
+                                 lerp(atlasColour(p+int2(0,1)),atlasColour(p+int2(1,1)),f.x),f.y);
+
+                float3 keyLight = normalize(mul((float3x3)UNITY_MATRIX_I_V,float3(-.48,.65,.79)));
+                float shade = saturate(dot(normalWS,keyLight));
+                float slope = lerp(lerp(gradient(p),gradient(p+int2(1,0)),f.x),
+                                   lerp(gradient(p+int2(0,1)),gradient(p+int2(1,1)),f.x),f.y);
+                if (_View != 6) col *= .39 + .78*shade + clamp(slope/3300,-.32,.36);
+                return categorical ? atlasColour((int2)(xy+.5)) : col;
+            }
+
             half4 Frag(PlanetVaryings i) : SV_Target
             {
                 float3 n = normalize(i.normal);
-                if (_View > 1.5) return half4(n * 0.5 + 0.5, 1);
+                if (_View >= 3 && _View < 8 && _Chunk > .5 && _Colour < .5 && _Boundaries < .5)
+                    return half4(geography(normalize(i.planet),n),1);
+                if (_View == 2) return half4(n * 0.5 + 0.5, 1);
                 float light = saturate(dot(n, normalize(float3(-0.45, 0.86, -0.65))) * 0.86 + 0.14);
                 half3 col = lerp(half3(0.009, 0.029, 0.078), half3(0.19, 0.65, 0.79), light);
                 if (_Colour > 0.5)
@@ -36,6 +109,8 @@ Shader "Orbital Apes/Surface Check"
                         half3(.28,.16,.60), half3(.57,.39,.95), half3(.02,.51,.43), half3(.17,.82,.66)};
                     col = palette[(int)_Colour - 1] * (.28 + light * .72);
                 }
+                if (_View >= 3 && _View < 8 && _Chunk > .5 && _Colour < .5)
+                    col = geography(normalize(i.planet),n);
                 if (_Selected > .5) col = lerp(col, half3(1,.46,.075), .8);
                 if (_View < 0.5 || _Boundaries > .5)
                 {

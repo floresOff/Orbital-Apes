@@ -25,6 +25,8 @@ namespace OrbitalApes.PlayTests
                 new LoadSceneParameters(LoadSceneMode.Single));
             yield return null;
             rig = Object.FindAnyObjectByType<ElyriaCamera>();
+            // Preserve the OA-PE-004 sphere baseline. Atlas coverage is exercised separately.
+            rig.planet.SetAtlas(null);
             Assert.IsNotNull(LOD);
         }
 

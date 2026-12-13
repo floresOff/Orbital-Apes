@@ -10,7 +10,7 @@ namespace OrbitalApes.Demo
     [DefaultExecutionOrder(600)]
     public sealed class SurfaceDiagnostics : MonoBehaviour
     {
-        static readonly string[] Modes = { "GRID", "SOLID", "NORMALS" };
+        static readonly string[] Modes = { "GRID", "SOLID", "NORMALS", "ATLAS", "RELIEF", "BIOMES", "HEIGHT", "LAND", "LOD" };
         static readonly Color Mint = new(0.39f, 0.94f, 0.86f);
         MaterialPropertyBlock properties;
         ElyriaCamera rig;
@@ -18,6 +18,7 @@ namespace OrbitalApes.Demo
         GUIStyle heading, label, value;
         float elapsed;
         int frames, mode, lastCells;
+        public bool Hidden { get => hidden; set => hidden = value; }
         bool hidden, details, edges = true, colours, queue = true;
         string time, range, activity, visible, budget, timings, memory, calls, cause, target;
         readonly DrawMetrics draws = new();
@@ -29,7 +30,7 @@ namespace OrbitalApes.Demo
         readonly string[] components = new string[9];
         string centre, shifts, last, error, title, modeTitle;
         const string Keys = "1   Home     2   Orbit     3   Deep space     4   Surface      /      R   Shift origin     Tab   Details     G   View     H   HUD";
-        const string Motion = "WASD + QE   Fly      Shift   Boost      Wheel   Speed      RMB   Look      LMB   Orbit";
+        const string Motion = "WASD + QE   Fly     RMB   Look     LMB   Orbit     M   Atlas     T   Tour     Page Up / Down   Regions";
         string fps = "…", altitude, triangles, speed;
 
         void Start()
@@ -37,12 +38,13 @@ namespace OrbitalApes.Demo
             properties = new MaterialPropertyBlock();
             rig = GetComponent<ElyriaCamera>();
             surface = rig.planet.GetComponent<MeshRenderer>();
-            SetMode(0);
+            edges = !rig.planet.Atlas;
+            SetMode(rig.planet.Atlas ? 3 : 0);
         }
 
         public void SetMode(int index)
         {
-            mode = index % Modes.Length;
+            mode = index % (rig.planet.Atlas ? Modes.Length : 3);
             lastCells = rig.planet.CellsPerEdge;
             properties.SetFloat("_Cells", lastCells);
             properties.SetFloat("_View", mode);

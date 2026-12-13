@@ -1,0 +1,21 @@
+{
+  "sha256": "08263e2b2e2901e5f00a718fcc43c7caf956520142706f6da728fda9f84816ad",
+  "mismatchedPixels": {
+    "A/Land": 0,
+    "A/Regions": 0,
+    "A/WaterClass": 0,
+    "B/Relief": 0,
+    "C/Climate": 0,
+    "C/Biomes": 0
+  },
+  "islands": 48,
+  "waterPercent": 64.000026,
+  "minBedM": -6449.25,
+  "maxControlM": 5158.25,
+  "riverNodes": 797,
+  "riverAbsoluteErrorM": [
+    0.025529598500725115,
+    0.0665302052529114,
+    0.0955054381552145
+  ]
+}

@@ -7,6 +7,7 @@
 - [x] OA-PE-003 — независимые участки и швы одного уровня. [R1 принята](../Reports/OA-PE-003/R1/README.md).
 - [x] OA-PE-004 — Quadtree LOD и швы разных уровней. [Проверка устойчивости R1 принята](../Reports/OA-PE-004/R1/README.md).
 - [ ] OA-WD-001 — [пакет Элирии](../WorldDesign/Elyria/README.md) на ревью. Этап A согласован.
+- [ ] OA-PE-005 — [интеграция атласа и макрорельеф](../Reports/OA-PE-005/README.md) на ревью.
 - [ ] Детерминированная генерация рельефа и превью по seed.
 - [ ] Unity Profiler baseline.
 

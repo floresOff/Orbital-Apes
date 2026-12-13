@@ -38,6 +38,23 @@ namespace OrbitalApes.Planets
             v = (int3)FacePatch.CubePoint(face, 0, 1) - n;
         }
 
+        // Ties belong to the first face in enum order. UV is local to the addressed leaf.
+        public static ChunkKey Locate(double3 direction, int level, out double2 uv)
+        {
+            if ((uint)level>20 || !math.all(math.isfinite(direction)) || math.cmax(math.abs(direction))==0)
+                throw new ArgumentOutOfRangeException();
+            var cube = direction/math.cmax(math.abs(direction));
+            var face = math.abs(cube.x)==1 ? (cube.x>0 ? CubeFace.Right : CubeFace.Left)
+                     : math.abs(cube.y)==1 ? (cube.y>0 ? CubeFace.Top : CubeFace.Bottom)
+                     : cube.z>0 ? CubeFace.Front : CubeFace.Back;
+            Basis(face,out _,out var u,out var v);
+            int side = 1<<level;
+            double2 p = (new double2(math.dot(cube,(double3)u),math.dot(cube,(double3)v))+1)*(.5*side);
+            int2 cell = math.min((int2)p,new int2(side-1));
+            uv = p-(double2)cell;
+            return new ChunkKey(face,level,cell.x,cell.y);
+        }
+
         public ChunkKey Neighbour(ChunkEdge edge)
         {
             if ((uint)edge > 3) throw new ArgumentOutOfRangeException(nameof(edge));
