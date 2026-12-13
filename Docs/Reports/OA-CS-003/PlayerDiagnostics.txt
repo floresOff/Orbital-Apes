@@ -1,0 +1,3 @@
+d3d12: failed to query info queue interface (0x80004002).
+d3d12: upload buffer was too small for the requested resource! Size: 16777216. Requested: 33554432.
+PlayerConnection::Cleanup##utp:{"type":"MemoryLeaks","version":2,"phase":"Immediate","time":1797188888036,"processId":40712,"allocatedMemory":643055,"memoryLabels":[{"Default":77440},{"Thread":9152},{"Manager":539799},{"Shader":8},{"GfxDevice":2488},{"GfxThread":4608},{"Audio":752},{"Serialization":728},{"Input":2440},{"String":504},{"PoolAlloc":240},{"CodeReload":440},{"CloudService":144},{"WebRequest":3868},{"VR":1928},{"Video":144},{"NativeArray":372},{"Subsystems":96},{"CoreBusinessMetrics":128}]}

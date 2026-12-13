@@ -6,6 +6,7 @@ Shader "Orbital Apes/Surface Check"
         [HideInInspector] _MorphStart("Split time", Float) = 0
         [HideInInspector] _Atlas("Surface atlas", 2D) = "black" {}
         [HideInInspector] _Anchor("Anchor", Vector) = (0,0,0,0)
+        [HideInInspector] _SunWS("To star", Vector) = (0,0,0,0)
         _Cells ("Cells", Float) = 64
         _View ("View", Float) = 0
         [HideInInspector] _Chunk("Chunk", Float) = 0
@@ -89,6 +90,12 @@ Shader "Orbital Apes/Surface Check"
                 half3 col = lerp(lerp(atlasColour(p),atlasColour(p+int2(1,0)),f.x),
                                  lerp(atlasColour(p+int2(0,1)),atlasColour(p+int2(1,1)),f.x),f.y);
 
+                if (_SunWS.w>0 && !categorical && _View!=6)
+                {
+                    float cosine=dot(TransformObjectToWorldDir(ray),_SunWS.xyz);
+                    float day=smoothstep(-_SunWS.w,_SunWS.w,cosine);
+                    return col*(.002+day*(.024+1.23*saturate(dot(normalWS,_SunWS.xyz))));
+                }
                 float3 keyLight = normalize(mul((float3x3)UNITY_MATRIX_I_V,float3(-.48,.65,.79)));
                 float shade = saturate(dot(normalWS,keyLight));
                 float slope = lerp(lerp(gradient(p),gradient(p+int2(1,0)),f.x),

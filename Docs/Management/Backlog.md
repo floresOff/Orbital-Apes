@@ -11,8 +11,8 @@
 - [x] OA-PE-006-R2 — [геоморфология и оптимизация](../Reports/OA-PE-006/R2/README.md) приняты в PR #7.
 - [x] OA-CS-001 — [каталог и физические допущения](../CelestialSystem/Overview.md), PR #8. Для Элирии принят вариант A.
 - [x] OA-CS-002 — [сцена Aurelis и часы](../Reports/OA-CS-002/README.md) в main.
-- [ ] OA-CS-001-R1 — [компактная система](../Reports/OA-CS-001/R1/README.md) на ревью.
-- [ ] OA-CS-003 — синхронизация PR #10 после принятия R1.
+- [x] OA-CS-001-R1 — [компактная система](../Reports/OA-CS-001/R1/README.md) принята в PR #11.
+- [ ] OA-CS-003-R3 — [вращение, единицы и трёхмерная карта](../Reports/OA-CS-003/R3/README.md) на ревью.
 - [ ] OA-CS-004…007 — [предложенный план](../CelestialSystem/SimulationArchitecture.md). Для каждого этапа нужно отдельное задание.
 - [ ] Unity Profiler baseline.
 
@@ -36,4 +36,4 @@
 ## Инструменты (при необходимости)
 Planet Designer, Universe Designer, Terrain Lab, Atmosphere Lab, Orbit Lab, Physics Lab, Performance Lab, Vehicle Designer, Biome Designer.
 
-Не начинать всё одновременно. Текущий приоритет — проверить движение тел системы Аурелис.
+Не начинать всё одновременно. Текущий приоритет — проверить времена событий и наблюдаемое небо Элирии.

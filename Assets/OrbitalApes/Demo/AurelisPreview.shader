@@ -2,6 +2,7 @@ Shader "Orbital Apes/Aurelis Preview"
 {
     Properties
     {
+        _SunOS("To star",Vector)=(0,0,0,0)
         _Kind("Appearance",Float)=0
         _Tint("Tint",Color)=(1,1,1,1)
     }
@@ -17,7 +18,7 @@ Shader "Orbital Apes/Aurelis Preview"
             #pragma target 3.5
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             CBUFFER_START(UnityPerMaterial)
-                float4 _Tint;
+                float4 _Tint, _SunOS;
                 float _Kind;
             CBUFFER_END
             struct Varyings
@@ -30,6 +31,7 @@ Shader "Orbital Apes/Aurelis Preview"
             {
                 Varyings o;
                 o.pos=TransformObjectToHClip(position);
+                if (_Kind>9.5) o.pos=float4(position.xy,UNITY_RAW_FAR_CLIP_VALUE,1);
                 o.n=normal;
                 o.uv=uv;
                 return o;
@@ -50,28 +52,39 @@ Shader "Orbital Apes/Aurelis Preview"
                 r=lerp(r,q,f.z);
                 return lerp(lerp(r.x,r.y,f.x),lerp(r.z,r.w,f.x),f.y);
             }
-            float stars(float2 uv, float k)
+            // A star is a compact 3D kernel intersected by the unit sphere.
+            // Keep its support inside its cell. No screen-space seeds or UV seams.
+            float3 field(float3 ray,float frequency,float density)
             {
-                float2 cell=floor(uv/k);
-                float s=hash(float3(cell,2));
-                float2 d=frac(uv/k)-.2-.6*float2(hash(float3(cell,1)),hash(float3(cell,3)));
-                return step(.78,s)*exp(-dot(d,d)*k*k/(.2+s*s))*pow(s,8);
+                float3 p=ray*frequency;
+                float3 cell=floor(p);
+                float3 centre=.24+.52*float3(hash(cell),hash(cell+7),hash(cell+19));
+                float3 d=frac(p)-centre;
+                float energy=hash(cell+43);
+                float luminosity=.022+.65*pow(energy,7);
+                float3 tint=lerp(float3(.53,.73,1),float3(1,.79,.59),hash(cell+67));
+                return tint*luminosity*step(hash(cell+103),density)*exp2(-dot(d,d)*126);
             }
             half4 Frag(Varyings i):SV_Target
             {
                 if (_Kind>8.5)
                 {
-                    float2 xy=i.pos.xy/_ScreenParams.y;
-                    float dust=noise(float3(xy*4,5))*.6+noise(float3(xy*10,3))*.4;
-                    float band=exp(-pow(abs(xy.y-xy.x*.38-.03+dust*.2)*4,2));
-                    float3 sky=float3(.002,.004,.011)+band*dust*dust*float3(.018,.034,.064);
-                    return half4(sky+float3(.59,.78,1)*(.24*stars(i.pos.xy,14)+.73*stars(i.pos.xy,33)),1);
+                    // Same signed GPU projection as the bodies, including URP target flips.
+                    float2 xy=(2*i.uv-1)/float2(UNITY_MATRIX_P[0][0],UNITY_MATRIX_P[1][1]);
+                    float3 dir=normalize(mul((float3x3)UNITY_MATRIX_I_V,float3(xy,-1)));
+                    float mist=.54*noise(dir*5)+.28*noise(dir*15)+.18*noise(dir*36);
+                    float h=dir.y-dir.x*.32+mist*.22;
+                    float band=exp2(-h*h*39)*mist*mist;
+                    float3 space=float3(.001,.002,.005)+band*float3(.016,.022,.042);
+                    float3 fine=field(dir,128,.34+band);
+                    float3 bright=field(dir.zxy,72,.19+.55*band);
+                    return half4(space+fine*.74+bright,1);
                 }
                 if (_Kind>7.5) return _Tint;
                 float3 n=normalize(i.n);
                 float3 v=normalize(TransformWorldToObjectDir(GetWorldSpaceNormalizeViewDir(TransformObjectToWorld(n))));
                 float limb=1-saturate(dot(v,n));
-                float key=saturate(dot(n,normalize(float3(-.67,.43,-.62)))+.05);
+                float key=saturate(dot(n,_SunOS.xyz));
                 float a=noise(n*5);
                 float b=noise(n*18+2*a);
                 float f=noise(n*75+3*b);
@@ -94,7 +107,8 @@ Shader "Orbital Apes/Aurelis Preview"
                     albedo*=.74+.28*a+.14*b+.14*sin(n.y*24+a*2);
                 else
                     return half4(_Tint.rgb*(.55+.65*saturate(.54+.17*a+.23*f-.7*limb)),1);
-                return half4(albedo*(.063+1.32*pow(key,.76)) + .065*limb*limb*albedo,1);
+                if (_SunOS.w<.5) return half4(albedo*(.38+.78*(1-limb)),1);
+                return half4(albedo*(.002+1.35*key),1);
             }
             ENDHLSL
         }

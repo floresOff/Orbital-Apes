@@ -1,4 +1,5 @@
 using System;
+using Watch=System.Diagnostics.Stopwatch;
 using OrbitalApes.Celestial;
 using OrbitalApes.Planets;
 using Unity.Mathematics;
@@ -10,10 +11,17 @@ namespace OrbitalApes.Demo
     public sealed partial class AurelisView
     {
         Transform[] models;
-        LineRenderer[] tracks;
+        MeshRenderer[] tracks;
+        readonly Mesh[] ribbons=new Mesh[6];
+        TrajectorySegment[] paths;
         Material[] paints, ink;
         Mesh globe, quad;
-        Material farAtlas, night;
+        Material farAtlas, nearAtlas, sourceAtlas, night;
+        MeshRenderer sourceGlobe;
+        static readonly int SunWS=Shader.PropertyToID("_SunWS"), SunOS=Shader.PropertyToID("_SunOS");
+
+        static Vector3 Float(double3 v) => (Vector3)(float3)v;
+        static Quaternion Orient(double3x3 r) => Quaternion.LookRotation(Float(r.c2),Float(r.c1));
         Transform sky;
         Transform layer;
         Color[] hues;
@@ -53,10 +61,18 @@ namespace OrbitalApes.Demo
             layer.SetParent(transform,false);
             int n=Catalogue.Count;
             models=new Transform[n]; paints=new Material[n]; ink=new Material[n];
-            hues=new Color[n]; tracks=new LineRenderer[n];
+            hues=new Color[n]; tracks=new MeshRenderer[n];
+            paths=new TrajectorySegment[n];
+            long timer=Watch.GetTimestamp();
+            var ribbon=Resources.Load<Shader>("OrbitRibbon");
+            for (int j=0;j<ribbons.Length;j++) ribbons[j]=Ribbon(64<<j);
+            PathBuildUs=(Watch.GetTimestamp()-timer)*1e6/Watch.Frequency;
             globe=new Mesh {name="Aurelis • shared sphere"};
             CubeSphere.Build(globe,1,44);
-            farAtlas=new Material(elyria.GetComponent<MeshRenderer>().sharedMaterial);
+            sourceGlobe=elyria.GetComponent<MeshRenderer>();
+            sourceAtlas=sourceGlobe.sharedMaterial;
+            sourceGlobe.sharedMaterial=nearAtlas=new Material(sourceAtlas);
+            farAtlas=new Material(sourceAtlas);
             farAtlas.SetFloat("_View",12);
             farAtlas.SetTexture("_Atlas",elyria.Atlas.map);
             for (int i=0;i<n;i++)
@@ -67,40 +83,131 @@ namespace OrbitalApes.Demo
                 paints[i]=Paint(info.kind,hues[i]);
                 models[i]=Model(Catalogue[i].Name,globe,paints[i]);
                 if (i==0) continue;
-                var go=new GameObject("Orbit • "+Catalogue[i].Id);
-                go.transform.SetParent(layer,false);
-                var path=tracks[i]=go.AddComponent<LineRenderer>();
-                path.shadowCastingMode=ShadowCastingMode.Off;
-                path.receiveShadows=false;
-                path.sharedMaterial=ink[i]=Paint(8,Color.Lerp(new Color(.05f,.095f,.145f),hues[i],.44f));
-                path.useWorldSpace=false;
-                path.loop=true;
-                path.positionCount=360;
-                path.widthMultiplier=1.65f;
+                var b=Catalogue[i];
+                paths[i]=new TrajectorySegment(b.Parent,PathKind.Closed,
+                    Color.Lerp(new Color(.29f,.42f,.58f),hues[i],b.Parent>0?.68f:.38f),b.Orbit.Evaluate);
+                ink[i]=new Material(ribbon);
+                tracks[i]=Model("Orbit • "+b.Id,ribbons[0],ink[i]).GetComponent<MeshRenderer>();
+                tracks[i].enabled=false;
             }
-            night=Paint(9,Color.white);
+            night=Paint(10,Color.white);
             quad=new Mesh {name="Aurelis • background"};
             quad.vertices=new[]{new Vector3(-1,-1),new Vector3(1,-1),new Vector3(-1,1),new Vector3(1,1)};
+            quad.uv=new[]{Vector2.zero,Vector2.right,Vector2.up,Vector2.one};
             quad.triangles=new[]{0,2,1,1,2,3};
             quad.RecalculateNormals();
             sky=Model("Survey sky",quad,night);
         }
 
-        double3x3 Plane => MapParent==0 ? KeplerOrbit.Plane : Catalogue[MapParent].Equator;
+        public double PathUs { get; private set; }
+        public double HighlightUs { get; private set; }
+        public double PathBuildUs { get; private set; }
+        static readonly int Tint=Shader.PropertyToID("_Tint"), Origin=Shader.PropertyToID("_Origin"),
+            Major=Shader.PropertyToID("_Major"), Minor=Shader.PropertyToID("_Minor"), Stroke=Shader.PropertyToID("_Stroke");
+        public int ActivePaths { get; private set; }
+        public MeshRenderer Path(int index) => tracks[index];
+        public TrajectorySegment Segment(int index) => paths[index];
 
-        Vector3 Chart(double3 v,float z)
+        // Reusable template, independent of body, plane or scale. Densest near delta E = 0.
+        static Mesh Ribbon(int count)
         {
-            var plane=Plane;
-            return new Vector3((float)(math.dot(v,plane.c0)*500/mapRange),
-                (float)(math.dot(v,plane.c1)*500/mapRange),z);
+            var v=new Vector3[(count+1)*2];
+            var indices=new int[count*6];
+            for(int i=0;i<=count;i++)
+            {
+                double u=2d*i/count-1;
+                double e=Math.PI*u*Math.Abs(u);
+                for(int side=0;side<2;side++)
+                    v[2*i+side]=new Vector3((float)(Math.Cos(e)-1),(float)Math.Sin(e),side*2-1);
+                if (i==count) break;
+                int j=6*i,k=2*i;
+                indices[j]=k; indices[j+1]=indices[j+4]=k+1;
+                indices[j+2]=indices[j+3]=k+2; indices[j+5]=k+3;
+            }
+            // Vertex shader supplies view positions. Keep the template at the camera.
+            var mesh=new Mesh {name="Kepler ribbon "+count,vertices=v,triangles=indices,
+                bounds=new Bounds(Vector3.zero,Vector3.one*1e8f)};
+            mesh.UploadMeshData(true);
+            return mesh;
         }
 
-        void BuildPaths()
+        // Rebase at the eccentric anomaly nearest in scaled ellipse space. The small
+        // camera offset is computed before casting, even when looking down on a moon.
+        public static double Basis(KeplerOrbit o,double3 toParent,out double3 start,out double3 p,out double3 q)
         {
+            double b=o.A*Math.Sqrt(1-o.E*o.E);
+            double a=Math.Atan2(-math.dot(toParent,o.Q)/b,o.E-math.dot(toParent,o.P)/o.A);
+            start=toParent+o.Point(a);
+            double c=Math.Cos(a),s=Math.Sin(a);
+            p=o.A*c*o.P+b*s*o.Q;
+            q=b*c*o.Q-o.A*s*o.P;
+            return a;
+        }
+
+        // Separate level of detail for distant subsystems. Test the distance
+        // to the parent rather than the moon, so siblings enter together.
+        float GroupFade(int index)
+        {
+            var body=Catalogue[index];
+            if (body.Parent>0)
+            {
+                if (Mode==ObservatoryMode.Inner) return 0;
+                double d=math.distance(Snapshot[body.Parent].Position,Eye.Global);
+                return (float)(1-math.smoothstep(8d,16d,d/Fit(body.Parent)));
+            }
+            if (Mode==ObservatoryMode.Inner && index>0 && body.Orbit.A>=InnerLimit) return 0;
+            int host=Chart.Target;
+            if (Catalogue[host].Parent>0) host=Catalogue[host].Parent;
+            if (host==0 || host==index) return 1;
+            return (float)math.smoothstep(.018,.1,Chart.Range/Catalogue[host].Orbit.A);
+        }
+
+        void UpdatePaths(Quaternion inverse)
+        {
+            long start=Watch.GetTimestamp();
+            ActivePaths=0;
+            long style=0;
             for(int i=1;i<tracks.Length;i++)
-                if (i!=MapParent && InChart(i))
-                    for(int j=0;j<360;j++)
-                        tracks[i].SetPosition(j,Chart(Catalogue[i].Orbit.Point(j*Math.PI/180),1250));
+            {
+                var orbit=Catalogue[i].Orbit;
+                var parent=paths[i].Centre;
+                double3 origin=Snapshot[parent].Position-Eye.Global;
+                double distance=math.length(origin);
+                double ratio=orbit.A/math.max(distance,1);
+                float fade=IsMap ? GroupFade(i)*(float)math.smoothstep(.00045,.003,ratio) : 0;
+                // When looking at a moon, its host's stellar path is a separate scale.
+                if (fade>0 && parent==0 && HasMoons(i))
+                {
+                    double span=Fit(i)/2.85;
+                    fade*=(float)math.smoothstep(3.1*span,8*span,math.distance(Snapshot[i].Position,Eye.Global));
+                }
+                bool show=IsMap && Chart.Shows(ChartLayers.Orbits) && fade>0;
+                var renderer=tracks[i];
+                if (renderer.enabled!=show) renderer.enabled=show;
+                if (!show) continue;
+                ActivePaths++;
+                Basis(orbit,origin,out var offset,out var p,out var q);
+                // Screen sagitta estimate. Quadruple the uniform density budget for
+                // the non-uniform parameter and oblique projection. Bucket changes only.
+                double pixels=Screen.height*1.123*math.min(10,orbit.A/math.max(1,math.length(offset)));
+                int lod=0;
+                while(lod<ribbons.Length-1 && 2*Math.PI*Math.PI*pixels/((64<<lod)*(64<<lod))>.28) lod++;
+                var filter=renderer.GetComponent<MeshFilter>();
+                if (filter.sharedMesh!=ribbons[lod]) filter.sharedMesh=ribbons[lod];
+                var mat=ink[i];
+                mat.SetVector(Origin,inverse*Float(offset*RenderScale));
+                mat.SetVector(Major,inverse*Float(p*RenderScale));
+                mat.SetVector(Minor,inverse*Float(q*RenderScale));
+                long t=Watch.GetTimestamp();
+                bool selected=Selected==i;
+                var color=selected ? Color.Lerp(paths[i].Style,Mint,.65f) : paths[i].Style;
+                color.a=fade*(selected?.94f:parent>0?.77f:.68f);
+                mat.SetColor(Tint,color);
+                mat.SetFloat(Stroke,selected?1.55f:1.04f);
+                style+=Watch.GetTimestamp()-t;
+            }
+            PathUs=(Watch.GetTimestamp()-start-style)*1e6/Watch.Frequency;
+            HighlightUs=style*1e6/Watch.Frequency;
         }
 
         public static double ProjectDistance(double d)
@@ -112,47 +219,42 @@ namespace OrbitalApes.Demo
         void ProjectVisuals()
         {
             Visible=0;
-            float skyDepth=lens.farClipPlane*.94f;
-            float height=IsMap ? 500 : skyDepth*Mathf.Tan(lens.fieldOfView*Mathf.Deg2Rad*.5f);
-            sky.localPosition=Vector3.forward*skyDepth;
-            sky.localScale=new Vector3(height*lens.aspect,height,1);
+            PathUs=HighlightUs=0;
+            var sun=Snapshot[0].Position;
+            var light=Float(math.normalize(sun-home.Global));
+            // Cosine of the zenith angle at limb contact = ±sin(angular radius).
+            var key=new Vector4(light.x,light.y,light.z,(float)(Catalogue[0].Radius/math.distance(sun,home.Global)));
+            nearAtlas.SetVector(SunWS,key);
+            farAtlas.SetVector(SunWS,key);
+            // The shader draws at far depth. Keep only the culling bounds in front of the lens.
+            sky.localPosition=Vector3.forward*(lens.nearClipPlane*2);
             var inverse=Quaternion.Inverse(transform.rotation);
+            if (IsMap || ActivePaths>0) UpdatePaths(inverse);
             for(int i=0;i<models.Length;i++)
             {
                 var state=Snapshot[i];
                 var model=models[i];
-                bool enabledHere=IsMap ? InChart(i) : i!=earth || !Near;
-                if (i>0) tracks[i].enabled=IsMap && i!=MapParent && enabledHere;
-                if (model.gameObject.activeSelf!=enabledHere) model.gameObject.SetActive(enabledHere);
-                if (!enabledHere) continue;
-                Visible++;
+                var delta=state.Position-Eye.Global;
+                double d=math.max(math.length(delta),1);
+                bool relevant=!IsMap || (d<lens.farClipPlane*.92/RenderScale && GroupFade(i)>0);
+                bool visible=relevant && (!IsMap || Chart.Shows(ChartLayers.Bodies));
+                if (visible) Visible++;
+                bool proxy=visible && (i!=earth || !Near);
+                if (model.gameObject.activeSelf!=proxy) model.gameObject.SetActive(proxy);
+                if (!proxy) continue;
                 if (i==earth)
                 {
                     var renderer=model.GetComponent<MeshRenderer>();
-                    var material=IsMap ? paints[i] : farAtlas;
-                    if (renderer.sharedMaterial!=material) renderer.sharedMaterial=material;
+                    if (renderer.sharedMaterial!=farAtlas) renderer.sharedMaterial=farAtlas;
                 }
-                if (IsMap)
+                double scale=IsMap ? RenderScale : ProjectDistance(d)/d;
+                model.localPosition=inverse*Float(delta*scale);
+                model.localScale=Vector3.one*(float)(state.Body.Radius*scale);
+                model.localRotation=inverse*Orient(state.Rotation.Axes);
+                if (i!=0 && i!=earth)
                 {
-                    model.localPosition=Chart(state.Relative.Position,1000);
-                    if (i==MapParent) model.localPosition=Vector3.forward*1000;
-                    model.localRotation=Quaternion.identity;
-                    float radius=i==MapParent ? 18 : (i==Selected ? 12 : 8);
-                    if (Mode==ObservatoryMode.System && i!=0 && state.Body.Orbit.A<InnerLimit)
-                    {
-                        radius=2.5f;
-                        model.localPosition+=Vector3.back*35;
-                    }
-                    model.localScale=Vector3.one*radius;
-                }
-                else
-                {
-                    var delta=state.Position-Eye.Global;
-                    double d=math.max(math.length(delta),1);
-                    double scale=ProjectDistance(d)/d;
-                    model.localPosition=inverse*(Vector3)(float3)(delta*scale);
-                    model.localScale=Vector3.one*(float)(state.Body.Radius*scale);
-                    model.localRotation=inverse;
+                    var dir=Float(math.mul(math.transpose(state.Rotation.Axes),math.normalize(sun-state.Position)));
+                    paints[i].SetVector(SunOS,new Vector4(dir.x,dir.y,dir.z,1));
                 }
             }
         }
@@ -163,9 +265,13 @@ namespace OrbitalApes.Demo
             if (paints!=null) foreach(var m in paints) if (m) Destroy(m);
             if (ink!=null) foreach(var m in ink) if (m) Destroy(m);
             if (night) Destroy(night);
+            if (symbols) Destroy(symbols);
+            if (sourceGlobe && sourceGlobe.sharedMaterial==nearAtlas) sourceGlobe.sharedMaterial=sourceAtlas;
+            if (nearAtlas) Destroy(nearAtlas);
             if (farAtlas) Destroy(farAtlas);
             if (quad) Destroy(quad);
             if (globe) Destroy(globe);
+            foreach(var mesh in ribbons) if (mesh) Destroy(mesh);
         }
     }
 }
