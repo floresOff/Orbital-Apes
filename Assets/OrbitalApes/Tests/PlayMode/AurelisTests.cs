@@ -29,6 +29,21 @@ namespace OrbitalApes.PlayTests
         }
 
         [UnityTest]
+        public IEnumerator CompactInnerMapKeepsFourRockyWorlds()
+        {
+            view.Map(ObservatoryMode.Inner);
+            yield return null;
+            Assert.AreEqual(5,view.Visible);
+            int tracks=0;
+            foreach (var line in view.GetComponentsInChildren<LineRenderer>())
+                if (line.enabled) tracks++;
+            Assert.AreEqual(4,tracks);
+            view.Map(ObservatoryMode.System);
+            yield return null;
+            Assert.AreEqual(9,view.Visible);
+        }
+
+        [UnityTest]
         public IEnumerator SurveyAllBodiesAndReverse()
         {
             Assert.AreEqual(9,view.Visible);

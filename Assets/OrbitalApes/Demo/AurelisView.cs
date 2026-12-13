@@ -42,6 +42,8 @@ namespace OrbitalApes.Demo
         double mapRange, speed=200000, tourStart=-1;
         int stage=-1;
         const double Au=149597870700;
+        // Only the chart boundary scales. Orbit elements already contain SI distances.
+        double InnerLimit => 2*Au*Catalogue.PlanetaryOrbitScale;
 
         void Start()
         {
@@ -80,7 +82,7 @@ namespace OrbitalApes.Demo
         }
 
         bool InChart(int i) => i==MapParent || (Catalogue[i].Parent==MapParent &&
-            (Mode!=ObservatoryMode.Inner || Catalogue[i].Orbit.A<2*Au));
+            (Mode!=ObservatoryMode.Inner || Catalogue[i].Orbit.A<InnerLimit));
 
         public void Focus(string id,double radii=3.65)
         {

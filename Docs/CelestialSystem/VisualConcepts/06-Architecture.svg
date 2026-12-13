@@ -5,8 +5,8 @@
       <radialGradient id="shade" cx="27%" cy="28%" r="75%"><stop stop-color="#fff" stop-opacity=".32"/><stop offset=".48" stop-color="#11263f" stop-opacity="0"/><stop offset="1" stop-color="#061322" stop-opacity=".95"/></radialGradient>
       <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#66e4d1"/></marker>
     </defs><rect width="1600" height="1000" fill="#091624"/>
-<text x="70" y="65" text-anchor="start" font-size="19" font-weight="600" fill="#66e4d1">ORBITAL APES　 /　 АУРЕЛИС　　 •　　 OA-CS-001　 /　 A</text>
-<text x="1530" y="65" text-anchor="end" font-size="20" font-weight="600" fill="#a4bdd2">06   /   06</text>
+<text x="70" y="65" text-anchor="start" font-size="19" font-weight="600" fill="#66e4d1">ORBITAL APES　 /　 АУРЕЛИС　　 •　　 OA-CS-001　 /　 R1</text>
+<text x="1530" y="65" text-anchor="end" font-size="20" font-weight="600" fill="#a4bdd2">06   /   08</text>
 <text x="68" y="138" text-anchor="start" font-size="53" font-weight="650" fill="#edf4fa">От эпохи к кадру Unity</text>
 <text x="71" y="184" text-anchor="start" font-size="23" font-weight="400" fill="#a4bdd2">Предлагаемые границы ответственности   /   Одна выборка в момент t для всех потребителей</text>
 <path d="M70 920L1530 920" fill="none" stroke="#a4bdd2" stroke-width="1" opacity="0.4" />

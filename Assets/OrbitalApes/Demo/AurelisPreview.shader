@@ -93,7 +93,7 @@ Shader "Orbital Apes/Aurelis Preview"
                 else if (_Kind<2.5)
                     albedo*=.74+.28*a+.14*b+.14*sin(n.y*24+a*2);
                 else
-                    return half4(lerp(float3(1,.27,.04),float3(1,.96,.59),saturate(.54+.17*a+.23*f-.7*limb)),1);
+                    return half4(_Tint.rgb*(.55+.65*saturate(.54+.17*a+.23*f-.7*limb)),1);
                 return half4(albedo*(.063+1.32*pow(key,.76)) + .065*limb*limb*albedo,1);
             }
             ENDHLSL

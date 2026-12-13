@@ -63,6 +63,7 @@ namespace OrbitalApes.Demo
             {
                 var info=Palette(Catalogue[i].Id);
                 ColorUtility.TryParseHtmlString("#"+info.colour,out hues[i]);
+                if (i==0) hues[i]=Mathf.CorrelatedColorTemperatureToRGB((float)Catalogue.StarTemperature).gamma;
                 paints[i]=Paint(info.kind,hues[i]);
                 models[i]=Model(Catalogue[i].Name,globe,paints[i]);
                 if (i==0) continue;
@@ -137,7 +138,7 @@ namespace OrbitalApes.Demo
                     if (i==MapParent) model.localPosition=Vector3.forward*1000;
                     model.localRotation=Quaternion.identity;
                     float radius=i==MapParent ? 18 : (i==Selected ? 12 : 8);
-                    if (Mode==ObservatoryMode.System && i!=0 && state.Body.Orbit.A<2*Au)
+                    if (Mode==ObservatoryMode.System && i!=0 && state.Body.Orbit.A<InnerLimit)
                     {
                         radius=2.5f;
                         model.localPosition+=Vector3.back*35;
