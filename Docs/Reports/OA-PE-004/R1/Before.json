@@ -1,0 +1,6 @@
+{
+  "fullName": "OrbitalApes.PlayTests.LODSceneTests.TinyPositiveBudgetsStillFinishAndDisposeClearsWork",
+  "status": "Failed",
+  "duration": 0.7376813,
+  "message": "  A positive budget must guarantee progress\r\n  Expected: 1\r\n  But was:  0\r\n"
+}

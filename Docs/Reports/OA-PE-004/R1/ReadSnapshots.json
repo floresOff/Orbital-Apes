@@ -1,0 +1,42 @@
+[
+  {
+    "build": "Stress",
+    "point": "near",
+    "objects": 3164,
+    "meshes": 148,
+    "patches": 147,
+    "patchBytes": 2531448,
+    "objectBytes": 147307904,
+    "nativeAllocations": 52240
+  },
+  {
+    "build": "Stress",
+    "point": "released",
+    "objects": 2428,
+    "meshes": 1,
+    "patches": 0,
+    "patchBytes": 0,
+    "objectBytes": 111397960,
+    "nativeAllocations": 48761
+  },
+  {
+    "build": "Reuse",
+    "point": "near",
+    "objects": 3164,
+    "meshes": 148,
+    "patches": 147,
+    "patchBytes": 2531448,
+    "objectBytes": 147307904,
+    "nativeAllocations": 52393
+  },
+  {
+    "build": "Reuse",
+    "point": "released",
+    "objects": 2428,
+    "meshes": 1,
+    "patches": 0,
+    "patchBytes": 0,
+    "objectBytes": 111397960,
+    "nativeAllocations": 48943
+  }
+]

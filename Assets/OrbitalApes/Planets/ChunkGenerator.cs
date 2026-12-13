@@ -82,7 +82,8 @@ namespace OrbitalApes.Planets
             public Builder(ChunkKey key, double radius, int cells)
                 : this(key.Patch, radius, cells, BoundarySampler.TreeCentre(key, radius), true) { }
 
-            internal Builder(FacePatch patch, double radius, int cells, double3 centre, bool tree)
+            internal Builder(FacePatch patch, double radius, int cells, double3 centre, bool tree,
+                             ChunkMeshData reusable = null)
             {
                 if (cells < 1 || cells > CubeSphere.MaxCells || !(radius >= 1 && radius <= CubeSphere.MaxRadius))
                     throw new ArgumentOutOfRangeException();
@@ -93,7 +94,9 @@ namespace OrbitalApes.Planets
                 this.tree = tree;
                 tick = BoundarySampler.Tick(radius);
                 unit = ResidualUnit(tick, patch.Address?.Side ?? 1);
-                Data = new ChunkMeshData(cells);
+                if (reusable != null && reusable.Indices.Length != cells*cells*6)
+                    throw new ArgumentException("Incompatible scratch resolution",nameof(reusable));
+                Data = reusable ?? new ChunkMeshData(cells);
             }
 
             public void Row()

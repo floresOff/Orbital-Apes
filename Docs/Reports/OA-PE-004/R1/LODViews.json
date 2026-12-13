@@ -1,0 +1,97 @@
+{
+  "width": 1920,
+  "height": 1080,
+  "control": 2073600,
+  "rows": [
+    {
+      "i": 0,
+      "h": 100000,
+      "frames": 22,
+      "holes": 0,
+      "changes": 19,
+      "settled": true,
+      "MaxLevel": 3,
+      "Visible": 24
+    },
+    {
+      "i": 0,
+      "h": 10,
+      "frames": 35,
+      "holes": 0,
+      "changes": 32,
+      "settled": true,
+      "MaxLevel": 10,
+      "Visible": 12
+    },
+    {
+      "i": 0,
+      "h": 100000,
+      "frames": 31,
+      "holes": 0,
+      "changes": 28,
+      "settled": true,
+      "MaxLevel": 3,
+      "Visible": 20
+    },
+    {
+      "i": 1,
+      "h": 100000,
+      "frames": 19,
+      "holes": 0,
+      "changes": 16,
+      "settled": true,
+      "MaxLevel": 3,
+      "Visible": 21
+    },
+    {
+      "i": 1,
+      "h": 10,
+      "frames": 33,
+      "holes": 0,
+      "changes": 30,
+      "settled": true,
+      "MaxLevel": 10,
+      "Visible": 41
+    },
+    {
+      "i": 1,
+      "h": 100000,
+      "frames": 31,
+      "holes": 0,
+      "changes": 28,
+      "settled": true,
+      "MaxLevel": 3,
+      "Visible": 22
+    },
+    {
+      "i": 2,
+      "h": 100000,
+      "frames": 15,
+      "holes": 0,
+      "changes": 12,
+      "settled": true,
+      "MaxLevel": 3,
+      "Visible": 24
+    },
+    {
+      "i": 2,
+      "h": 10,
+      "frames": 66,
+      "holes": 0,
+      "changes": 63,
+      "settled": true,
+      "MaxLevel": 10,
+      "Visible": 43
+    },
+    {
+      "i": 2,
+      "h": 100000,
+      "frames": 66,
+      "holes": 0,
+      "changes": 63,
+      "settled": true,
+      "MaxLevel": 3,
+      "Visible": 24
+    }
+  ]
+}

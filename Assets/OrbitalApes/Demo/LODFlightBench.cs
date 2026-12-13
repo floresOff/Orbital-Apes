@@ -1,4 +1,4 @@
-#if UNITY_EDITOR || OA_LOD_BENCH
+#if UNITY_EDITOR || OA_LOD_BENCH || OA_R1_STRESS
 using System;
 using System.IO;
 using Unity.Profiling;
@@ -98,7 +98,7 @@ namespace OrbitalApes.Demo
             report.editor = Application.isEditor;
             report.ram = SystemInfo.systemMemorySize;
             report.settings = lod.Settings;
-            if (!Application.isEditor)
+            if (!Application.isEditor && Array.IndexOf(Environment.GetCommandLineArgs(), "-windowBench") < 0)
             {
                 survey = rig.GetComponent<Camera>();
                 survey.enabled = false;

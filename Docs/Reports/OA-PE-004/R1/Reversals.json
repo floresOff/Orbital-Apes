@@ -1,0 +1,34 @@
+{
+  "width": 1920,
+  "height": 1080,
+  "control": 2073600,
+  "rows": [
+    {
+      "i": 0,
+      "frames": 40,
+      "holes": 0,
+      "Splits": 4,
+      "Merges": 0,
+      "Cancelled": 23,
+      "Visible": 9
+    },
+    {
+      "i": 1,
+      "frames": 40,
+      "holes": 0,
+      "Splits": 4,
+      "Merges": 0,
+      "Cancelled": 63,
+      "Visible": 7
+    },
+    {
+      "i": 2,
+      "frames": 40,
+      "holes": 0,
+      "Splits": 4,
+      "Merges": 0,
+      "Cancelled": 103,
+      "Visible": 7
+    }
+  ]
+}

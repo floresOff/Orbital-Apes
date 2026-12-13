@@ -145,6 +145,51 @@ namespace OrbitalApes.Tests
                 while(tree.Prerequisite(target)!=target) tree.Split(tree.Prerequisite(target));
                 tree.Split(target);
             }
+            CheckSurface(tree);
+        }
+
+        [TestCase(410041)]
+        [TestCase(410042)]
+        [TestCase(410043)]
+        public void SeededRoundTrips(int seed)
+        {
+            var random=new System.Random(seed);
+            var tree=new PlanetQuadtree(R,N);
+            var choices=new List<QuadtreeNode>();
+            int merges=0,splits=0;
+            for(int step=0;step<40;step++)
+            {
+                bool split=step<6 || step%3!=0;
+                choices.Clear();
+                foreach(var n in tree.Nodes)
+                    if(split ? n.Leaf && n.Key.Level<7 : tree.CanMerge(n)) choices.Add(n);
+                choices.Sort((a,b) =>
+                {
+                    var x=a.Key;
+                    var y=b.Key;
+                    return (x.Face,x.Level,x.X,x.Y).CompareTo((y.Face,y.Level,y.X,y.Y));
+                });
+                var chosen=choices[random.Next(choices.Count)];
+                if(split)
+                {
+                    while(tree.Prerequisite(chosen)!=chosen) tree.Split(tree.Prerequisite(chosen));
+                    tree.Split(chosen);
+                    splits++;
+                }
+                else
+                {
+                    tree.Merge(chosen);
+                    merges++;
+                }
+                CheckTree(tree);
+                if (step%4==0 || step==39) CheckSurface(tree);
+            }
+            Assert.Greater(merges,0);
+            Assert.Greater(splits,0);
+        }
+
+        static void CheckSurface(PlanetQuadtree tree)
+        {
             CheckTree(tree);
             var patterns = new StitchPatterns(N);
             var points = new Dictionary<double3,int>();

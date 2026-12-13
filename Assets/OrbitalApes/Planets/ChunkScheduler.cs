@@ -18,10 +18,17 @@ namespace OrbitalApes.Planets
         int length, ready;
         Request current;
         ChunkGenerator.Builder builder;
+        // Only a completed upload returns its buffers. The single writer fills
+        // every array again before upload; no active Mesh references these arrays.
+        ChunkMeshData scratch;
         public PlanetQuadtree Tree { get; }
         public LODSettings Settings { get; }
         public int Pending { get; private set; }
         public int Staged => ready;
+#if UNITY_EDITOR || OA_R1_STRESS
+        public PlanetChunk Prepared(int index) => staged[index];
+        public ChunkMeshData InProgress => builder?.Data;
+#endif
         public int Visible { get; private set; }
         public int MinLevel { get; private set; }
         public int MaxLevel { get; private set; }
@@ -32,6 +39,16 @@ namespace OrbitalApes.Planets
         public double SelectionMs { get; private set; }
         public double GenerationMs { get; private set; }
         public double UploadMs { get; private set; }
+        // UploadMs includes the entire atomic swap. The following subphases
+        // are reported separately so the soft budget can be audited.
+        public double MeshMs { get; private set; }
+        public double StitchMs { get; private set; }
+        public double ReleaseMs { get; private set; }
+        public double MaxRowMs { get; private set; }
+        public double MaxCreateMs { get; private set; }
+        public double MaxUploadMs { get; private set; }
+        public double CommitMs { get; private set; }
+        public double CancelMs { get; private set; }
         public double GeometryMiB => (Tree.Leaves + ready + (builder == null ? 0 : 1))*BytesPerChunk/1048576d;
         public string Reason { get; private set; } = "ROOTS";
         // Diagnostic inspection holds topology only. Projection and culling remain live.
@@ -156,7 +173,9 @@ namespace OrbitalApes.Planets
         public void Tick(LODView view)
         {
             long start = Stopwatch.GetTimestamp();
-            GenerationMs = UploadMs = 0;
+            GenerationMs = UploadMs = MeshMs = StitchMs = ReleaseMs = CancelMs = 0;
+            MaxRowMs = MaxCreateMs = MaxUploadMs = CommitMs = 0;
+            bool advanced = false;
             Uploads = 0;
             if (Hold)
             {
@@ -166,26 +185,42 @@ namespace OrbitalApes.Planets
                 Tree.Evaluate(view,Settings.heightMargin);
             }
             else Select(view);
-            SelectionMs = Ms(start);
+            SelectionMs = Ms(start) - CancelMs;
             if (Busy)
             {
                 current.Node.Phase = NodePhase.Generating;
-                while (ready < current.Cost && Uploads < Settings.maxUploads &&
+                while (ready < current.Cost && GenerationMs < Settings.generationMs && Uploads < Settings.maxUploads &&
                        UploadMs < Settings.uploadMs)
                 {
                     var key = current.Split ? current.Node.Key.Child(ready) : current.Node.Key;
                     start = Stopwatch.GetTimestamp();
-                    builder ??= new ChunkGenerator.Builder(key,Tree.Radius,Cells);
-                    while (!builder.Complete && GenerationMs + Ms(start) < Settings.generationMs)
+                    if (builder == null)
+                    {
+                        builder = new ChunkGenerator.Builder(key.Patch,Tree.Radius,Cells,
+                            BoundarySampler.TreeCentre(key,Tree.Radius),true,scratch);
+                        scratch = null;
+                        MaxCreateMs = Math.Max(MaxCreateMs,Ms(start));
+                    }
+                    // A sub-timer budget must still advance one row per tick.
+                    while (!builder.Complete && (!advanced || GenerationMs + Ms(start) < Settings.generationMs))
+                    {
+                        long row = Stopwatch.GetTimestamp();
                         builder.Row();
+                        MaxRowMs = Math.Max(MaxRowMs,Ms(row));
+                        advanced = true;
+                    }
                     GenerationMs += Ms(start);
                     if (!builder.Complete) break;
                     start = Stopwatch.GetTimestamp();
                     staged[ready++] = Upload(key,builder.Data);
+                    scratch = builder.Data;
                     builder = null;
                     Uploads++;
                     Pending--;
-                    UploadMs += Ms(start);
+                    double cost = Ms(start);
+                    UploadMs += cost;
+                    MeshMs += cost;
+                    MaxUploadMs = Math.Max(MaxUploadMs,cost);
                 }
                 if (ready == current.Cost)
                 {
@@ -194,7 +229,8 @@ namespace OrbitalApes.Planets
                     {
                         start = Stopwatch.GetTimestamp();
                         Commit();
-                        UploadMs += Ms(start);
+                        CommitMs = Ms(start);
+                        UploadMs += CommitMs;
                         start = Stopwatch.GetTimestamp();
                         Tree.Evaluate(view,Settings.heightMargin);
                         SelectionMs += Ms(start);
@@ -240,6 +276,7 @@ namespace OrbitalApes.Planets
                 manager.Activate(staged[i]);
                 staged[i] = null;
             }
+            long start = Stopwatch.GetTimestamp();
             if (!current.Split) Restitch(root);
             foreach (var child in ring)
             {
@@ -250,8 +287,11 @@ namespace OrbitalApes.Planets
                     if (adjacent != null && adjacent.Leaf && adjacent.Parent != root) Restitch(adjacent);
                 }
             }
+            StitchMs = Ms(start);
+            start = Stopwatch.GetTimestamp();
             if (current.Split) manager.Drop(root.Key);
             else foreach (var child in ring) manager.Drop(child.Key);
+            ReleaseMs = Ms(start);
             ready = 0;
             current = default;
         }
@@ -259,6 +299,7 @@ namespace OrbitalApes.Planets
         void Cancel()
         {
             if (!Busy) return;
+            long start = Stopwatch.GetTimestamp();
             for (int i=0;i<ready;i++)
             {
                 staged[i].Retire();
@@ -267,10 +308,17 @@ namespace OrbitalApes.Planets
             current.Node.Phase = current.Node.Leaf ? NodePhase.Leaf : NodePhase.Branch;
             ready = 0;
             builder = null;
+            scratch = null;
             current = default;
             Cancelled++;
+            CancelMs = Ms(start);
         }
 
-        public void Dispose() => Cancel();
+        public void Dispose()
+        {
+            Cancel();
+            scratch = null;
+            Pending = length = 0;
+        }
     }
 }
