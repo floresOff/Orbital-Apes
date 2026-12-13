@@ -308,6 +308,7 @@ MonoBehaviour:
   radiusMetres: 1200000
   cellsPerEdge: 64
   showFaceEdges: 1
+  atlas: {fileID: -8695229737941416714, guid: ce02ff06ae802c44d96fc324b431c434, type: 3}
   independentChunks: 1
   chunkLevel: 2
   chunkCells: 16

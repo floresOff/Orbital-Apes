@@ -49,7 +49,7 @@ namespace OrbitalApes.Planets
         public static double3 Decode(Vector3 position, Color32 packed, double unit) =>
             (double3)(float3)position + new double3(packed.r - 128, packed.g - 128, packed.b - 128) * unit;
 
-        public static ChunkMeshData Generate(FacePatch patch, double radius, int cells, double3 centre)
+        public static ChunkMeshData Generate(FacePatch patch, double radius, int cells, double3 centre, PlanetAtlas atlas = null)
         {
             Rect d = patch.Domain;
             if (!(d.width > 0 && d.height > 0 && d.xMin >= -1 && d.yMin >= -1 && d.xMax <= 1 && d.yMax <= 1))
@@ -62,7 +62,7 @@ namespace OrbitalApes.Planets
             var address = patch.Address;
             if (address.HasValue && !centre.Equals(Centre(patch, radius)))
                 throw new ArgumentException("An addressed patch requires its aligned anchor.", nameof(centre));
-            var builder = new Builder(patch, radius, cells, centre, false);
+            var builder = new Builder(patch, radius, cells, centre, false, null, atlas);
             while (!builder.Complete) builder.Row();
             return builder.Data;
         }
@@ -75,15 +75,17 @@ namespace OrbitalApes.Planets
             readonly int cells;
             readonly double3 centre;
             readonly bool tree;
+            readonly PlanetAtlas atlas;
+            readonly bool terrain;
             int y, t;
             public ChunkMeshData Data { get; }
             public bool Complete => y > cells;
 
-            public Builder(ChunkKey key, double radius, int cells)
-                : this(key.Patch, radius, cells, BoundarySampler.TreeCentre(key, radius), true) { }
+            public Builder(ChunkKey key, double radius, int cells, PlanetAtlas atlas = null)
+                : this(key.Patch, radius, cells, BoundarySampler.TreeCentre(key, radius), true, null, atlas) { }
 
             internal Builder(FacePatch patch, double radius, int cells, double3 centre, bool tree,
-                             ChunkMeshData reusable = null)
+                             ChunkMeshData reusable = null, PlanetAtlas atlas = null)
             {
                 if (cells < 1 || cells > CubeSphere.MaxCells || !(radius >= 1 && radius <= CubeSphere.MaxRadius))
                     throw new ArgumentOutOfRangeException();
@@ -92,6 +94,9 @@ namespace OrbitalApes.Planets
                 this.cells = cells;
                 this.centre = centre;
                 this.tree = tree;
+                this.atlas = atlas;
+                terrain = atlas != null;
+                if (terrain) atlas.Prepare();
                 tick = BoundarySampler.Tick(radius);
                 unit = ResidualUnit(tick, patch.Address?.Side ?? 1);
                 if (reusable != null && reusable.Indices.Length != cells*cells*6)
@@ -109,17 +114,20 @@ namespace OrbitalApes.Planets
                 {
                     int i = y * stride + x;
                     bool edge = address.HasValue && (x == 0 || y == 0 || x == cells || y == cells);
-                    var cube = edge ? BoundarySampler.Cube(address.Value, x, y, cells) : default;
-                    var n = edge ? BoundarySampler.Direction(cube) : patch.Direction64(x, y, cells);
-                    var point = n * radius; // Future shared height sampling belongs before welding.
+                    bool canonical = edge || (terrain && address.HasValue);
+                    var cube = canonical ? BoundarySampler.Cube(address.Value, x, y, cells) : default;
+                    var n = canonical ? BoundarySampler.Direction(cube) : patch.Direction64(x, y, cells);
+                    var normal = n;
+                    double height = !terrain ? 0 : atlas.Sample(n,radius,out normal);
+                    var point = n * (radius + height);
                     if (edge) point = tree
-                        ? BoundarySampler.TreePoint(cube, point, address.Value.Side, radius, tick)
+                        ? BoundarySampler.TreePoint(cube, point, address.Value.Side, radius, tick, !terrain ? 0 : PlanetAtlas.MaxHeight)
                         : BoundarySampler.Weld(cube, point, address.Value.Side, cells, radius, tick);
                     data.Positions[i] = Float(point - centre);
                     var error = point - centre - (double3)(float3)data.Positions[i];
                     var rgb = math.clamp(math.round(error / unit), -127, 127) + 128;
                     data.Residual[i] = new Color32((byte)rgb.x, (byte)rgb.y, (byte)rgb.z, 255);
-                    data.Normals[i] = Float(n);
+                    data.Normals[i] = Float(normal);
                     data.UV[i] = new Vector2((float)x / cells, (float)y / cells);
                     if (x == cells || y == cells) continue;
                     data.Indices[t++] = i;

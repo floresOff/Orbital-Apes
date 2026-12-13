@@ -21,7 +21,9 @@ namespace OrbitalApes.PlayTests
                 new LoadSceneParameters(LoadSceneMode.Single));
             yield return null;
             // OA-PE-003 regression fixture uses its original fixed 4x4 layout.
-            Object.FindAnyObjectByType<ElyriaCamera>().planet.SetChunks(2,16);
+            var sphere = Object.FindAnyObjectByType<ElyriaCamera>().planet;
+            sphere.SetAtlas(null);
+            sphere.SetChunks(2,16);
         }
 
         [System.Serializable]

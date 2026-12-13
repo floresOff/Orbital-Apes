@@ -1,0 +1,71 @@
+#if UNITY_EDITOR
+using System.Collections;
+using System.Collections.Generic;
+using NUnit.Framework;
+using OrbitalApes.Demo;
+using OrbitalApes.Planets;
+using Unity.Mathematics;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+
+namespace OrbitalApes.PlayTests
+{
+    public sealed class AtlasSceneTests
+    {
+        [UnityTest]
+        public IEnumerator TerrainTourRotationShiftAndRelease()
+        {
+            yield return EditorSceneManager.LoadSceneAsyncInPlayMode("Assets/Scenes/Elyria.unity",
+                new LoadSceneParameters(LoadSceneMode.Single));
+            yield return null;
+            var rig=Object.FindAnyObjectByType<ElyriaCamera>();
+            var guide=rig.GetComponent<AtlasGuide>();
+            var p=rig.planet;
+            Assert.IsNotNull(p.Atlas);
+            Assert.AreSame(p.Atlas,p.Chunks.Atlas);
+            Assert.IsNotNull(guide);
+            var audit=new TreeAudit();
+            rig.Body.Global=new double3(1e12,1e11,-1e9);
+            p.transform.rotation=Quaternion.Euler(37,-45,15);
+            for (int i=0;i<112;i++)
+            {
+                guide.Tour(i*.5f);
+                yield return null;
+                audit.Check(p.Chunks,p.Scheduler,true);
+                Assert.Greater(p.Scheduler.Visible,0);
+            }
+            guide.Go(guide.Find("EL-S02"));
+            Assert.AreEqual(65000,rig.Altitude,.001);
+            for (int i=0;i<400 && (i<10 || p.Scheduler.Busy || p.Scheduler.Pending>0);i++) yield return null;
+            audit.Check(p.Chunks,p.Scheduler,true);
+            var before=rig.Body.Global;
+            var meshes=new List<Mesh>();
+            int stitch=0;
+            foreach (var chunk in p.Chunks.Active)
+            {
+                meshes.Add(chunk.Mesh);
+                var node=p.Scheduler.Tree.Find(chunk.Key);
+                if (p.Scheduler.Tree.StitchMask(node)!=0) stitch++;
+                var vertices=chunk.Mesh.vertices;
+                foreach (var v in vertices)
+                {
+                    if (math.distance(chunk.Centre+(double3)(float3)v,node.Centre)>node.Bound+.01)
+                        Assert.Fail("Vertex outside culling envelope");
+                }
+            }
+            Assert.Greater(stitch,0);
+            p.Scheduler.Hold=true;
+            int builds=p.Chunks.Generations;
+            for (int i=0;i<20;i++) { rig.ForceShift(); yield return null; }
+            Assert.AreEqual(before,rig.Body.Global);
+            Assert.AreEqual(builds,p.Chunks.Generations);
+            Assert.AreEqual(65000,rig.Altitude,.001);
+            p.SetAtlas(null);
+            yield return null;
+            foreach (var mesh in meshes) Assert.IsTrue(mesh==null,"retained terrain mesh");
+        }
+    }
+}
+#endif

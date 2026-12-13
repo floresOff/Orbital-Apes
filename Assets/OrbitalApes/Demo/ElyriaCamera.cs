@@ -22,7 +22,13 @@ namespace OrbitalApes.Demo
         public FloatingOrigin Space => Eye.Origin;
         public double SpeedMetresPerSecond { get; private set; }
         public double Distance => math.distance(Eye.Global, Body.Global);
-        public double Altitude => Distance - planet.RadiusMetres;
+        double HeightAt(double3 offset)
+        {
+            if (!planet.Atlas) return 0;
+            var axes = ChunkManager.Rotation(planet.transform.rotation);
+            return planet.Atlas.Elevation(math.mul(math.transpose(axes),math.normalize(offset)));
+        }
+        public double Altitude => Distance - planet.RadiusMetres - HeightAt(Eye.Global-Body.Global);
         public string Preset { get; private set; }
 
         void Start()
@@ -31,12 +37,14 @@ namespace OrbitalApes.Demo
             Eye = GetComponent<UniversePosition>();
             Body = planet.GetComponent<UniversePosition>();
             FramePlanet();
+            if (planet.Atlas) gameObject.AddComponent<AtlasGuide>();
         }
 
         public void FramePlanet()
         {
             double halfAngle = view.fieldOfView * Math.PI / 360;
             double distance = planet.RadiusMetres * 1.24 / Math.Sin(halfAngle * Math.Min(1, view.aspect));
+            if (planet.Atlas) { Visit(PlanetAtlas.Direction(-85,12),distance-planet.RadiusMetres,"OVERVIEW"); return; }
             Place(math.normalize(new double3(0.48, 0.32, -1)) * distance, "OVERVIEW");
         }
 
@@ -51,7 +59,7 @@ namespace OrbitalApes.Demo
             Place(radial * (planet.RadiusMetres + Math.Max(.25, height)), "LOD SURVEY", depression);
         }
 
-        public void Antipode() => Place(Body.Global-Eye.Global,"ANTIPODE",26);
+        public void Antipode() => Place(math.normalize(Body.Global-Eye.Global)*(planet.RadiusMetres+Altitude),"ANTIPODE",26);
 
         // A log-altitude round trip with stops at each decade.
         float flight = -1;
@@ -71,10 +79,24 @@ namespace OrbitalApes.Demo
             Survey(Math.Pow(10,6-decade-f*f*(3-2*f)),0, (float)math.lerp(18,90,math.saturate(1-phase)));
         }
 
+        public void Visit(double3 direction, double clearance, string name, float depression = 90)
+        {
+            var axes = ChunkManager.Rotation(planet.transform.rotation);
+            flight = -1;
+            var radial = math.mul(axes,direction);
+            Place(radial*(planet.RadiusMetres+clearance),name,depression);
+            var up = math.abs(direction.y)>.999999 ? axes.c2 : axes.c1;
+            transform.rotation = Quaternion.LookRotation(RenderSpace.Local(-radial,default),RenderSpace.Local(up,default))
+                                 * Quaternion.Euler(depression-90,0,0);
+        }
+
         void Place(double3 offset, string preset, float depression = 90)
         {
             Preset = preset;
             speedFactor = 1;
+            residual = default;
+            if (planet.Atlas && math.length(offset)<2*planet.RadiusMetres)
+                offset += math.normalize(offset)*HeightAt(offset);
             residual = default;
             Eye.Global = Body.Global + offset;
             transform.rotation = Quaternion.LookRotation(RenderSpace.Local(-math.normalize(offset), default), Vector3.up)
@@ -141,7 +163,7 @@ namespace OrbitalApes.Demo
                     var yaw = -drag.x * Math.PI / 180;
                     var axis = Rotate(Direction(transform.right), new double3(0, 1, 0), yaw);
                     v = Rotate(Rotate(v, new double3(0, 1, 0), yaw), axis, drag.y * Math.PI / 180);
-                    Eye.Global = Body.Global + v;
+                    Eye.Global = Body.Global + ClampOffset(v);
                     residual = default;
                     transform.rotation = Quaternion.LookRotation(RenderSpace.Local(-math.normalize(v), default), transform.up);
                 }
@@ -157,6 +179,13 @@ namespace OrbitalApes.Demo
                 Move(heading * step);
             }
             UpdatePlanes();
+        }
+
+        double3 ClampOffset(double3 v)
+        {
+            if (!planet.Atlas || math.length(v) > planet.RadiusMetres + PlanetAtlas.MaxHeight + 1) return v;
+            double radius = planet.RadiusMetres + HeightAt(v) + .25;
+            return math.length(v) < radius ? math.normalize(v)*radius : v;
         }
 
         public void Move(double3 displacement)
@@ -176,6 +205,12 @@ namespace OrbitalApes.Demo
                 delta = heading * Math.Max(0, inward - Math.Sqrt(chordSquared));
             }
             Eye.Global = prior + delta;
+            if (planet.Atlas)
+            {
+                var v = Eye.Global-Body.Global;
+                var corrected = ClampOffset(v);
+                if (!v.Equals(corrected)) { Eye.Global = Body.Global+corrected; residual = default; return; }
+            }
             // Keep increments smaller than the ULP of the absolute position.
             residual = delta - (Eye.Global - prior);
         }
@@ -184,7 +219,7 @@ namespace OrbitalApes.Demo
         {
             double d = Distance;
             // Very large near planes break Unity screen-to-ray conversion on remote views.
-            float near = (float)math.clamp((d - planet.RadiusMetres) * 0.02, 0.01, 1000);
+            float near = (float)math.clamp(Altitude * 0.02, 0.01, 1000);
             float far = (float)(d + 1.2 * planet.RadiusMetres);
             if (near >= view.farClipPlane) view.farClipPlane = far;
             view.nearClipPlane = near;

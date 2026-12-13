@@ -76,13 +76,13 @@ namespace OrbitalApes.Planets
             settings.Validate();
             this.manager = manager;
             Settings = settings;
-            Tree = new PlanetQuadtree(radius,Cells);
+            Tree = new PlanetQuadtree(radius,Cells,manager.Atlas);
             queue = new Request[settings.maxPending];
             manager.BeginTree(radius,Cells);
             // Bootstrap is the only synchronous set. Subsequent changes are sliced.
             foreach (var node in Tree.Nodes)
             {
-                var job = new ChunkGenerator.Builder(node.Key,radius,Cells);
+                var job = new ChunkGenerator.Builder(node.Key,radius,Cells,manager.Atlas);
                 while (!job.Complete) job.Row();
                 manager.Activate(Upload(node.Key,job.Data));
             }
@@ -197,7 +197,7 @@ namespace OrbitalApes.Planets
                     if (builder == null)
                     {
                         builder = new ChunkGenerator.Builder(key.Patch,Tree.Radius,Cells,
-                            BoundarySampler.TreeCentre(key,Tree.Radius),true,scratch);
+                            BoundarySampler.TreeCentre(key,Tree.Radius),true,scratch,manager.Atlas);
                         scratch = null;
                         MaxCreateMs = Math.Max(MaxCreateMs,Ms(start));
                     }

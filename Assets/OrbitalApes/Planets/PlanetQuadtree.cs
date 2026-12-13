@@ -97,7 +97,7 @@ namespace OrbitalApes.Planets
         public NodePhase Phase { get; internal set; }
         internal readonly ChunkKey[] Adjacent = new ChunkKey[4];
 
-        internal QuadtreeNode(ChunkKey key, QuadtreeNode parent, double r, int n)
+        internal QuadtreeNode(ChunkKey key, QuadtreeNode parent, double r, int n, PlanetAtlas atlas)
         {
             Key = key;
             Parent = parent;
@@ -106,12 +106,26 @@ namespace OrbitalApes.Planets
             // Diagonal chord sagitta, first-order estimate for a smooth sphere.
             double width = (double)n*key.Side;
             Error = r/(width*width);
+            if (atlas)
+            {
+                var direction = Centre/r;
+                atlas.Range(direction, math.sqrt(2d)/key.Side, out double lo, out double hi);
+                Centre = direction*(r+(lo+hi)*.5);
+                Bound += (hi-lo)*.5 + hi*math.sqrt(2d)/key.Side;
+                // Screen error is a heuristic, not the conservative culling bound.
+                double footprint = 2*r/width;
+                double ratio = footprint/(r*Math.PI/PlanetAtlas.Height);
+                Error += .065*(hi-lo)*math.min(1,ratio*ratio);
+                outerOffset = hi;
+            }
             for (int i=0;i<4;i++) Adjacent[i] = key.Neighbour((ChunkEdge)i);
         }
 
+        readonly double outerOffset;
+
         public double ScreenError(LODView view, double radius)
         {
-            double distance = math.max(math.length(view.Eye)-radius, math.distance(view.Eye,Centre)-Bound);
+            double distance = math.max(math.length(view.Eye)-radius-outerOffset, math.distance(view.Eye,Centre)-Bound);
             return Error * view.Pixels / math.max(.01, distance);
         }
 
@@ -132,24 +146,29 @@ namespace OrbitalApes.Planets
         public Dictionary<ChunkKey,QuadtreeNode>.ValueCollection Nodes => nodes.Values;
         public QuadtreeNode Find(ChunkKey key) => nodes.TryGetValue(key, out var n) ? n : null;
 
-        public PlanetQuadtree(double radius, int cells)
+        readonly PlanetAtlas atlas;
+
+        public PlanetQuadtree(double radius, int cells, PlanetAtlas atlas = null)
         {
+            this.atlas = atlas;
+            if (atlas) atlas.Prepare();
             Radius = radius;
             Cells = cells;
             for (int f=0;f<6;f++)
             {
                 var key = new ChunkKey((CubeFace)f,0,0,0);
-                nodes.Add(key,new QuadtreeNode(key,null,radius,cells));
+                nodes.Add(key,new QuadtreeNode(key,null,radius,cells,atlas));
             }
             Leaves = 6;
         }
 
         public void Evaluate(LODView view, double margin)
         {
+            double outer = Radius+(atlas ? PlanetAtlas.MaxHeight : 0);
             double inner = Radius*(1-8d/(Cells*Cells)) - margin - 256*BoundarySampler.Tick(Radius);
             foreach (var node in nodes.Values)
             {
-                node.Visible = view.Visible(node.Centre,node.Bound,Radius,inner,margin);
+                node.Visible = view.Visible(node.Centre,node.Bound,outer,inner,margin);
                 node.Pixels = node.ScreenError(view,Radius);
             }
         }
@@ -190,7 +209,7 @@ namespace OrbitalApes.Planets
             for (int i=0;i<4;i++)
             {
                 var key = node.Key.Child(i);
-                var child = new QuadtreeNode(key,node,Radius,Cells);
+                var child = new QuadtreeNode(key,node,Radius,Cells,atlas);
                 node.Children[i] = child;
                 nodes.Add(key,child);
             }

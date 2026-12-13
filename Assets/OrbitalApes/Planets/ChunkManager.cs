@@ -90,8 +90,15 @@ namespace OrbitalApes.Planets
         public ChunkKey Selected { get; private set; }
         public Dictionary<ChunkKey, PlanetChunk>.ValueCollection Active => chunks.Values;
 
-        public ChunkManager(Material material, int layer = 0)
+        public PlanetAtlas Atlas { get; }
+        public ChunkManager(Material material, int layer = 0, PlanetAtlas atlas = null)
         {
+            Atlas = atlas;
+            if (atlas)
+            {
+                atlas.Prepare();
+                block.SetTexture("_Atlas",atlas.map);
+            }
             this.material = material;
             this.layer = layer;
         }
@@ -178,7 +185,7 @@ namespace OrbitalApes.Planets
             if (key.Level != Level || Cells == 0 || chunks.ContainsKey(key))
                 throw new InvalidOperationException("Expected a vacant key on the configured level.");
             var centre = ChunkGenerator.Centre(key.Patch, Radius);
-            var mesh = ChunkGenerator.Generate(key.Patch, Radius, Cells, centre).Upload();
+            var mesh = ChunkGenerator.Generate(key.Patch, Radius, Cells, centre, Atlas).Upload();
             var chunk = new PlanetChunk(key, centre, Cells, material, mesh, layer);
             chunks.Add(key, chunk);
             Project(chunk);
@@ -191,7 +198,7 @@ namespace OrbitalApes.Planets
             RequireFixed();
             long start = Stopwatch.GetTimestamp();
             var chunk = chunks[key];
-            var next = ChunkGenerator.Generate(key.Patch, Radius, Cells, chunk.Centre).Upload();
+            var next = ChunkGenerator.Generate(key.Patch, Radius, Cells, chunk.Centre, Atlas).Upload();
             var old = chunk.Mesh;
             chunk.Filter.sharedMesh = chunk.Mesh = next;
             PlanetChunk.Release(old);
@@ -233,9 +240,10 @@ namespace OrbitalApes.Planets
             block.SetFloat("_Cells", Cells);
             block.SetFloat("_View", view);
             block.SetFloat("_Chunk", 1);
+            if (Atlas) block.SetVector("_Anchor",ChunkGenerator.Float(chunk.Centre));
             block.SetFloat("_Boundaries", boundaries ? 1 : 0);
             block.SetFloat("_Selected", !Automatic && key.Equals(Selected) && (colours || boundaries) ? 1 : 0);
-            block.SetFloat("_Colour", colours ? palette + 1 : 0);
+            block.SetFloat("_Colour", colours || view==8 ? palette + 1 : 0);
             // Transfer signed ticks without losing integer bits to float property storage.
             double3 offset = (chunk.Centre - pivot) / tick;
             double3 high = math.floor(offset / 4096);

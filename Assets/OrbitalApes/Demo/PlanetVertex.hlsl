@@ -5,7 +5,7 @@
 CBUFFER_START(UnityPerMaterial)
     float _Cells, _View, _Chunk, _Boundaries;
     float _Selected, _Colour;
-    float4 _OffsetHigh, _OffsetLow, _Pivot;
+    float4 _OffsetHigh, _OffsetLow, _Pivot, _Anchor;
 CBUFFER_END
 
 // The input is the welded Mesh itself. All passes must use this world position
@@ -30,12 +30,14 @@ struct PlanetVaryings
     float3 normal : TEXCOORD0;
     float2 uv : TEXCOORD1;
     float4 edges : TEXCOORD2;
+    float3 planet : TEXCOORD3;
 };
 
 PlanetVaryings PlanetVert(float3 position : POSITION, float3 normal : NORMAL, float2 uv : TEXCOORD0, float4 packed : COLOR)
 {
     PlanetVaryings o;
     o.position = TransformWorldToHClip(PlanetPositionWS(position, packed.rgb));
+    o.planet = _Anchor.xyz + position;
     o.normal = TransformObjectToWorldNormal(normal);
     o.uv = uv - 0.5;
     // Interpolate distances from zero at each edge, avoiding cancellation near 1.

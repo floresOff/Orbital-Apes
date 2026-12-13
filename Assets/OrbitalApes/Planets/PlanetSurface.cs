@@ -12,6 +12,17 @@ namespace OrbitalApes.Planets
         [SerializeField, Range(1, CubeSphere.MaxCells)] int cellsPerEdge = 64;
         [SerializeField] bool showFaceEdges = true;
 
+        [SerializeField] PlanetAtlas atlas;
+        public PlanetAtlas Atlas => atlas;
+
+        public void SetAtlas(PlanetAtlas value)
+        {
+            if (value == atlas) return;
+            ReleaseChunks();
+            atlas = value;
+            Rebuild();
+        }
+
         [SerializeField] bool independentChunks;
         [SerializeField, Range(0, 3)] int chunkLevel = 2;
         [SerializeField, Range(1, 64)] int chunkCells = 16;
@@ -101,7 +112,7 @@ namespace OrbitalApes.Planets
                     origin = body ? body.Origin : null;
                     if (origin) origin.Shifted += OnShift;
                     var source = GetComponent<MeshRenderer>();
-                    Chunks = new ChunkManager(source.sharedMaterial, gameObject.layer);
+                    Chunks = new ChunkManager(source.sharedMaterial, gameObject.layer, atlas);
                     Project();
                 }
                 Scheduler?.Dispose();
