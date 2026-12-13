@@ -1,0 +1,23 @@
+{
+  "status": "pass",
+  "size": [
+    4096,
+    2048
+  ],
+  "sheets": 22,
+  "land_sha256": "0d1ac476051e7eb0353a823eca164dba138a5a5309f0479e24a5a8a58ed8bdf8",
+  "water_percent": 64.000026,
+  "land_percent": 35.999974,
+  "land_components": 87,
+  "water_components": 26,
+  "gazetteer": 33,
+  "features": 139,
+  "reaches": 23,
+  "profile_nodes": 797,
+  "sites": 19,
+  "routes": {
+    "rail": 8,
+    "sea": 4,
+    "air": 7
+  }
+}
