@@ -209,7 +209,7 @@ namespace OrbitalApes.Demo
             for (int i=0;i<models.Length;i++)
             {
                 if (!InChart(i)) continue;
-                if (i!=0 && Mode==ObservatoryMode.System && Catalogue[i].Orbit.A<2*Au) continue;
+                if (i!=0 && Mode==ObservatoryMode.System && Catalogue[i].Orbit.A<InnerLimit) continue;
                 var p=models[i].localPosition;
                 float x=x0+p.x*px, y=y0-p.y*px;
                 if (x<220 || x>width-247 || y<68 || y>2*y0-94) continue;

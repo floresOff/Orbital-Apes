@@ -77,6 +77,8 @@ namespace OrbitalApes.Demo
             yield return Capture("Kronos");
             view.Surface(0,1);
             yield return Capture("Surface",900);
+            view.Focus("aurelis");
+            yield return Capture("Star");
             view.StartTour();
             for(int i=0;i<11;i++)
             {

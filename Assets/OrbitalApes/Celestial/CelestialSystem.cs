@@ -30,12 +30,14 @@ namespace OrbitalApes.Celestial
 
     public sealed class CelestialSystem
     {
-        public const string AurelisRevision="OA-CS-001.A";
-        public const string SourceSha="fd42ee41dd816ba578d1b8f0499c5b3ae35d1498f8c8585f507aa3b67efc7b20";
-        public const string SystemSha="1ab221dbbe6eb39db34fac03d0d8cabda44a29b64876386c12aeca09b00b3258";
+        public const string AurelisRevision="OA-CS-001.R1";
+        public const string SourceSha="e0adb7643f4eeb889a5e797a4194443dd0c56f4f24bd4e4ad1d99753a37a3c72";
+        public const string SystemSha="f5983ebddd6b60d86e145fd685a8e2147d56cf0e16637ce083373c04994b7fab";
         readonly List<BodyDefinition> bodies=new();
         readonly Dictionary<string,int> ids=new(StringComparer.Ordinal);
         public string Revision { get; private set; }
+        public double StarTemperature { get; private set; }
+        public double PlanetaryOrbitScale { get; private set; }
         public double Mass { get; private set; }
         public int Count => bodies.Count;
         public BodyDefinition this[int i] => bodies[i];
@@ -95,7 +97,12 @@ namespace OrbitalApes.Celestial
                     !pending.ContainsKey(id),"id/name");
                 pending.Add(id,(JObject)b);
             }
-            var system=new CelestialSystem {Revision=revision};
+            var system=new CelestialSystem
+            {
+                Revision=revision, StarTemperature=Number(root["starTeff_K"]),
+                PlanetaryOrbitScale=Number(root["planetaryOrbitScale"])
+            };
+            Require(system.StarTemperature>0 && system.PlanetaryOrbitScale>0,"star/scale");
             while (pending.Count>0)
             {
                 var ready=new List<string>();

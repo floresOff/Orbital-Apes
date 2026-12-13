@@ -8,7 +8,7 @@ from math import (acos, asin, atan2, cos, degrees, exp, hypot, isclose, isfinite
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-REPORT = HERE.parent / 'Reports' / 'OA-CS-001'
+REPORT = HERE.parent / 'Reports' / 'OA-CS-001' / 'R1'
 RAW = (HERE / 'inputs.json').read_bytes().replace(b'\r\n', b'\n')
 DATA = json.loads(RAW)
 G, AU = DATA['G'], DATA['au_m']
@@ -116,6 +116,8 @@ def build(data):
             b.update(pairMu_m3_s2=mu, period_s=period, peri_m=near, apo_m=far,
                      hillPeri_m=hill, roche_m=roche, pqw=axes(b, p),
                      tideOnParent_m_s2=2*G*m*p['radius_m']/a**3)
+            b.update(speedAtA_m_s=sqrt(mu/a), speedPeri_m_s=sqrt(mu*(1+e)/near),
+                     speedApo_m_s=sqrt(mu*(1-e)/far))
             base = b['pqw']
             if b['spin'] == 'solar':
                 b['spin_s'] = 1/(1/data['meanSolarDay_s']+1/period)
@@ -135,6 +137,13 @@ def build(data):
             distance = p['orbit'][0] if p['parent'] else a
             b['flux_W_m2'] = bodies['aurelis']['luminosity_W']/(4*pi*distance**2)
             b['teq_K'] = (b['flux_W_m2']*(1-b['bond'])/(4*data['sigma']))**.25
+            if not p['parent']:
+                flux = b['flux_W_m2']
+                mean = flux/sqrt(1-e*e)
+                b.update(meanFlux_W_m2=mean, fluxPeri_W_m2=flux/(1-e)**2,
+                         fluxApo_W_m2=flux/(1+e)**2,
+                         teqMeanFlux_K=(mean*(1-b['bond'])/(4*data['sigma']))**.25,
+                         starDiameter_deg=degrees(2*asin(p['radius_m']/a)))
         else:
             base = X, mul(Z, -1), Y
             b['luminosity_W'] = 4*pi*r*r*data['sigma']*data['starTeff_K']**4
@@ -200,7 +209,7 @@ def verify(bodies):
     check(DATA['units']==dict(radius_m='m', mass_kg='kg', spin_s='s', p_Pa='Pa',
           temperature_K='K', bond='1', orbit=['m','1','rad','rad','rad','rad'],
           tilt_rad='rad',prime_rad='rad'), 'unit declaration')
-    check(isclose(bodies['aurelis']['luminosity_W'],3.828e26,rel_tol=1e-5), 'stellar luminosity')
+    check(isclose(bodies['aurelis']['luminosity_W'],3.828e26/16,rel_tol=1e-13), 'stellar luminosity')
     earth = bodies['elyria']
     check(isclose(1/earth['spin_s']-1/earth['period_s'], 1/43200, rel_tol=1e-14), 'solar day')
     states = snapshot(bodies, 0)
@@ -291,7 +300,7 @@ def verify(bodies):
         items = {b['id']:b for b in fixture['bodies']}
         if case=='unbound': items['rubis']['orbit'][1] = 1
         if case=='km_as_m': items['selena']['orbit'][0] /= 1000
-        if case=='crossing': items['rubis']['orbit'][0] = AU
+        if case=='crossing': items['rubis']['orbit'][0] = items['elyria']['orbit'][0]
         if case=='hill': items['selena']['orbit'][0] *= 10
         if case=='duplicate': items['nox']['id'] = 'ignis'
         if case=='spin': items['nerea']['spin_s'] = 1
@@ -317,8 +326,8 @@ def tables(bodies, stats):
         return bodies[key]['name']
     def pretty(value):
         return f'{value:.5g}'
-    out = '# Численный паспорт · вариант A\n\n[Обзор](Overview.md) · [SI и состояния в AE0](system.json) · [Контроль](../Reports/OA-CS-001/checks.json)\n\n'
-    out += 'Вычислено из inputs.json. Все числа кроме радиуса Элирии проектные. Для звезды g на фотосфере, для гигантов на уровне 1 бар. Вращение без знака, ↶ означает ретроградное. Наклон геометрический, отдельно от направления.\n\n'
+    out = '# Численный паспорт · компактная система R1\n\n[Обзор](Overview.md) · [SI и состояния в AE0](system.json) · [Контроль](../Reports/OA-CS-001/R1/checks.json)\n\n'
+    out += 'Вычислено из inputs.json. Масштаб ¼, вариант A и средние сутки Элирии утверждены. Звезда предложена для ревью. Для звезды g на фотосфере, для гигантов на уровне 1 бар. Вращение без знака, ↶ означает ретроградное. Наклон геометрический, отдельно от направления.\n\n'
     out += table('Тело;R км;Масса кг;ρ кг/м³;μ м³/с²;g м/с²;Вращение ч;Наклон °',[
         [b['name'],b['radius_m']//1000,pretty(b['mass_kg']),pretty(b['rho_kg_m3']),pretty(b['mu_m3_s2']),
          pretty(b['g_m_s2']),f"{b['spin_s']/3600:.5f}"+(' ↶' if b['sense']<0 else ' ↷'),pretty(degrees(b['tilt_rad']))] for b in all_b])
@@ -328,7 +337,7 @@ def tables(bodies, stats):
          *(pretty(degrees(x)) for x in b['orbit'][2:]), f"{b['period_s']/86400:.6f}",
          round(b['peri_m']/1000),round(b['apo_m']/1000)] for b in all_b[1:]])
     out += '\n## Тепловой ориентир\n\nДавление в Па, 0 означает пренебрежимо малое давление для расчёта. T в K. Диапазон — оценка среды. Альбедо Бонда и равновесная температура не задают локальную погоду.\n\n'
-    out += table('Тело;Газовая среда;Давление;A;Поток Вт/м²;T равн.;T от…до',[
+    out += table('Тело;Газовая среда;Давление;A;F(a) Вт/м²;T(a);T от…до',[
         [b['name'],b['atmosphere'],b['p_Pa'] if i else '—',b['bond'] if i else '—',pretty(b['flux_W_m2']) if i else '—',
          round(b['teq_K'],1) if i else '—','–'.join(map(str,b['temperature_K']))] for i,b in enumerate(all_b)])
     out += '\n## Орбитальные коридоры\n\nПланеты и спутники. Хилл у перицентра, Рош для жидкости, оба от центра в км. Отношение Q к сфере Хилла **родителя** приводится только у спутников. Последние столбцы — дифференциальное ускорение на родителе в м/с² и пробный поток тепла внутри спутника в Вт/м².\n\n'
@@ -341,6 +350,11 @@ def tables(bodies, stats):
     out += table('Пара;Зазор км;Δ Хилла;T₂/T₁;Дробь;Отклонение %',[
         [name(v['inner'])+' / '+name(v['outer']),round(v['gap_m']/1000),round(v['deltaHill'],2),
          round(v['ratio'],4),v['nearest'],round(100*v['offset'],3)] for v in stats if v['adjacent']])
+    out += '\n## Скорости и освещение\n\nСкорости относительно родителя, км/с. Потоки на нормаль к лучу в Вт/м². Температура рассчитана из среднего по времени потока. Диаметр на расстоянии a.\n\n'
+    out += table('Планета;v(a);v(q);v(Q);⟨F⟩;F(q);F(Q);T K;Ø °',[
+        [b['name'],*(pretty(b[k]/1000) for k in ('speedAtA_m_s','speedPeri_m_s','speedApo_m_s')),
+         *(pretty(b[k]) for k in ('meanFlux_W_m2','fluxPeri_W_m2','fluxApo_W_m2','teqMeanFlux_K','starDiameter_deg'))]
+        for b in all_b if b['parent']=='aurelis'])
     return out
 
 
@@ -353,7 +367,8 @@ def outputs():
                      epochStates=snapshot(bodies,0))
     def encode(v):
         return json.dumps(v,indent=2,ensure_ascii=False,allow_nan=False)+'\n'
-    return {HERE/'system.json':encode(catalogue), REPORT/'checks.json':encode(results),
+    unity = HERE.parents[1]/'Assets/OrbitalApes/Celestial/Resources/Aurelis.json'
+    return {HERE/'system.json':encode(catalogue), unity:encode(catalogue), REPORT/'checks.json':encode(results),
             HERE/'Parameters.md':tables(bodies,stats)}
 
 
@@ -368,4 +383,6 @@ if __name__ == '__main__':
             path.parent.mkdir(parents=True,exist_ok=True)
             path.write_text(content,encoding='utf-8',newline='\n')
         check(path.read_text(encoding='utf-8') == content, 'stale '+path.name)
+    print('Source SHA',hashlib.sha256(RAW).hexdigest())
+    print('System SHA',hashlib.sha256(files[HERE/'system.json'].encode()).hexdigest())
     print('PASS: SI, apsides, Hill, Roche, states, frames, reload, negative controls and files')

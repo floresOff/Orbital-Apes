@@ -5,89 +5,89 @@
       <radialGradient id="shade" cx="27%" cy="28%" r="75%"><stop stop-color="#fff" stop-opacity=".32"/><stop offset=".48" stop-color="#11263f" stop-opacity="0"/><stop offset="1" stop-color="#061322" stop-opacity=".95"/></radialGradient>
       <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#66e4d1"/></marker>
     </defs><rect width="1600" height="1000" fill="#091624"/>
-<text x="70" y="65" text-anchor="start" font-size="19" font-weight="600" fill="#66e4d1">ORBITAL APES　 /　 АУРЕЛИС　　 •　　 OA-CS-001　 /　 A</text>
-<text x="1530" y="65" text-anchor="end" font-size="20" font-weight="600" fill="#a4bdd2">03   /   06</text>
+<text x="70" y="65" text-anchor="start" font-size="19" font-weight="600" fill="#66e4d1">ORBITAL APES　 /　 АУРЕЛИС　　 •　　 OA-CS-001　 /　 R1</text>
+<text x="1530" y="65" text-anchor="end" font-size="20" font-weight="600" fill="#a4bdd2">03   /   08</text>
 <text x="68" y="138" text-anchor="start" font-size="53" font-weight="650" fill="#edf4fa">Путь от звезды</text>
 <text x="71" y="184" text-anchor="start" font-size="23" font-weight="400" fill="#a4bdd2">Большая полуось в астрономических единицах   /   Штрих на конце полосы показывает интервал от q до Q</text>
 <path d="M70 920L1530 920" fill="none" stroke="#a4bdd2" stroke-width="1" opacity="0.4" />
 <path d="M286 270L286 536" fill="none" stroke="#a4bdd2" stroke-width="1" opacity="0.23" />
 <text x="286" y="256" text-anchor="middle" font-size="19" font-weight="400" fill="#a4bdd2">0</text>
 <path d="M494 270L494 536" fill="none" stroke="#a4bdd2" stroke-width="1" opacity="0.23" />
-<text x="494" y="256" text-anchor="middle" font-size="19" font-weight="400" fill="#a4bdd2">0,4</text>
+<text x="494" y="256" text-anchor="middle" font-size="19" font-weight="400" fill="#a4bdd2">0,1</text>
 <path d="M702 270L702 536" fill="none" stroke="#a4bdd2" stroke-width="1" opacity="0.23" />
-<text x="702" y="256" text-anchor="middle" font-size="19" font-weight="400" fill="#a4bdd2">0,8</text>
+<text x="702" y="256" text-anchor="middle" font-size="19" font-weight="400" fill="#a4bdd2">0,2</text>
 <path d="M910 270L910 536" fill="none" stroke="#a4bdd2" stroke-width="1" opacity="0.23" />
-<text x="910" y="256" text-anchor="middle" font-size="19" font-weight="400" fill="#a4bdd2">1,2</text>
+<text x="910" y="256" text-anchor="middle" font-size="19" font-weight="400" fill="#a4bdd2">0,3</text>
 <path d="M1118 270L1118 536" fill="none" stroke="#a4bdd2" stroke-width="1" opacity="0.23" />
-<text x="1118" y="256" text-anchor="middle" font-size="19" font-weight="400" fill="#a4bdd2">1,6</text>
+<text x="1118" y="256" text-anchor="middle" font-size="19" font-weight="400" fill="#a4bdd2">0,4</text>
 <path d="M1326 270L1326 536" fill="none" stroke="#a4bdd2" stroke-width="1" opacity="0.23" />
-<text x="1326" y="256" text-anchor="middle" font-size="19" font-weight="400" fill="#a4bdd2">2</text>
+<text x="1326" y="256" text-anchor="middle" font-size="19" font-weight="400" fill="#a4bdd2">0,5</text>
 <text x="74" y="312" text-anchor="start" font-size="24" font-weight="600" fill="#edf4fa">Игнис</text>
 <path d="M286 304L377.000000001738 304" fill="none" stroke="#fa8656" stroke-width="12" opacity="0.48" />
 <path d="M362.4400000014599 304L391.56000000201607 304" fill="none" stroke="#fa8656" stroke-width="3" opacity="1" />
 <path d="M362.4400000014599 295L362.4400000014599 313" fill="none" stroke="#fa8656" stroke-width="2" opacity="1" />
 <path d="M391.56000000201607 295L391.56000000201607 313" fill="none" stroke="#fa8656" stroke-width="2" opacity="1" />
 <circle cx="377.000000001738" cy="304" r="6" fill="#fa8656" opacity="1"/>
-<text x="1518" y="312" text-anchor="end" font-size="23" font-weight="600" fill="#fa8656">0,175 а.е.</text>
+<text x="1518" y="312" text-anchor="end" font-size="23" font-weight="600" fill="#fa8656">0,04375 а.е.</text>
 <text x="74" y="377" text-anchor="start" font-size="24" font-weight="600" fill="#edf4fa">Веспера</text>
 <path d="M286 369L629.2 369" fill="none" stroke="#ffd695" stroke-width="12" opacity="0.48" />
 <path d="M623.0224000000001 369L635.3776 369" fill="none" stroke="#ffd695" stroke-width="3" opacity="1" />
 <path d="M623.0224000000001 360L623.0224000000001 378" fill="none" stroke="#ffd695" stroke-width="2" opacity="1" />
 <path d="M635.3776 360L635.3776 378" fill="none" stroke="#ffd695" stroke-width="2" opacity="1" />
 <circle cx="629.2" cy="369" r="6" fill="#ffd695" opacity="1"/>
-<text x="1518" y="377" text-anchor="end" font-size="23" font-weight="600" fill="#ffd695">0,66 а.е.</text>
+<text x="1518" y="377" text-anchor="end" font-size="23" font-weight="600" fill="#ffd695">0,165 а.е.</text>
 <text x="74" y="442" text-anchor="start" font-size="24" font-weight="600" fill="#edf4fa">Элирия</text>
 <path d="M286 434L811.2 434" fill="none" stroke="#66e4d1" stroke-width="12" opacity="0.48" />
 <path d="M800.1708 434L822.2292 434" fill="none" stroke="#66e4d1" stroke-width="3" opacity="1" />
 <path d="M800.1708 425L800.1708 443" fill="none" stroke="#66e4d1" stroke-width="2" opacity="1" />
 <path d="M822.2292 425L822.2292 443" fill="none" stroke="#66e4d1" stroke-width="2" opacity="1" />
 <circle cx="811.2" cy="434" r="6" fill="#66e4d1" opacity="1"/>
-<text x="1518" y="442" text-anchor="end" font-size="23" font-weight="600" fill="#66e4d1">1,01 а.е.</text>
+<text x="1518" y="442" text-anchor="end" font-size="23" font-weight="600" fill="#66e4d1">0,2525 а.е.</text>
 <text x="74" y="507" text-anchor="start" font-size="24" font-weight="600" fill="#edf4fa">Рубис</text>
 <path d="M286 499L1133.6 499" fill="none" stroke="#ed8773" stroke-width="12" opacity="0.48" />
 <path d="M1075.9632 499L1191.2368000000001 499" fill="none" stroke="#ed8773" stroke-width="3" opacity="1" />
 <path d="M1075.9632 490L1075.9632 508" fill="none" stroke="#ed8773" stroke-width="2" opacity="1" />
 <path d="M1191.2368000000001 490L1191.2368000000001 508" fill="none" stroke="#ed8773" stroke-width="2" opacity="1" />
 <circle cx="1133.6" cy="499" r="6" fill="#ed8773" opacity="1"/>
-<text x="1518" y="507" text-anchor="end" font-size="23" font-weight="600" fill="#ed8773">1,63 а.е.</text>
+<text x="1518" y="507" text-anchor="end" font-size="23" font-weight="600" fill="#ed8773">0,4075 а.е.</text>
 <path d="M286 616L286 882" fill="none" stroke="#a4bdd2" stroke-width="1" opacity="0.23" />
 <text x="286" y="602" text-anchor="middle" font-size="19" font-weight="400" fill="#a4bdd2">0</text>
 <path d="M494 616L494 882" fill="none" stroke="#a4bdd2" stroke-width="1" opacity="0.23" />
-<text x="494" y="602" text-anchor="middle" font-size="19" font-weight="400" fill="#a4bdd2">9</text>
+<text x="494" y="602" text-anchor="middle" font-size="19" font-weight="400" fill="#a4bdd2">2,2</text>
 <path d="M702 616L702 882" fill="none" stroke="#a4bdd2" stroke-width="1" opacity="0.23" />
-<text x="702" y="602" text-anchor="middle" font-size="19" font-weight="400" fill="#a4bdd2">18</text>
+<text x="702" y="602" text-anchor="middle" font-size="19" font-weight="400" fill="#a4bdd2">4,4</text>
 <path d="M910 616L910 882" fill="none" stroke="#a4bdd2" stroke-width="1" opacity="0.23" />
-<text x="910" y="602" text-anchor="middle" font-size="19" font-weight="400" fill="#a4bdd2">27</text>
+<text x="910" y="602" text-anchor="middle" font-size="19" font-weight="400" fill="#a4bdd2">6,6</text>
 <path d="M1118 616L1118 882" fill="none" stroke="#a4bdd2" stroke-width="1" opacity="0.23" />
-<text x="1118" y="602" text-anchor="middle" font-size="19" font-weight="400" fill="#a4bdd2">36</text>
+<text x="1118" y="602" text-anchor="middle" font-size="19" font-weight="400" fill="#a4bdd2">8,8</text>
 <path d="M1326 616L1326 882" fill="none" stroke="#a4bdd2" stroke-width="1" opacity="0.23" />
-<text x="1326" y="602" text-anchor="middle" font-size="19" font-weight="400" fill="#a4bdd2">45</text>
+<text x="1326" y="602" text-anchor="middle" font-size="19" font-weight="400" fill="#a4bdd2">11</text>
 <text x="74" y="658" text-anchor="start" font-size="24" font-weight="600" fill="#edf4fa">Титанор</text>
-<path d="M286 650L411.9555555555555 650" fill="none" stroke="#e5ac7f" stroke-width="12" opacity="0.48" />
-<path d="M407.92497777777777 650L415.9861333333333 650" fill="none" stroke="#e5ac7f" stroke-width="3" opacity="1" />
-<path d="M407.92497777777777 641L407.92497777777777 659" fill="none" stroke="#e5ac7f" stroke-width="2" opacity="1" />
-<path d="M415.9861333333333 641L415.9861333333333 659" fill="none" stroke="#e5ac7f" stroke-width="2" opacity="1" />
-<circle cx="411.9555555555555" cy="650" r="6" fill="#e5ac7f" opacity="1"/>
-<text x="1518" y="658" text-anchor="end" font-size="23" font-weight="600" fill="#e5ac7f">5,45 а.е.</text>
+<path d="M286 650L414.8181818181818 650" fill="none" stroke="#e5ac7f" stroke-width="12" opacity="0.48" />
+<path d="M410.696 650L418.9403636363636 650" fill="none" stroke="#e5ac7f" stroke-width="3" opacity="1" />
+<path d="M410.696 641L410.696 659" fill="none" stroke="#e5ac7f" stroke-width="2" opacity="1" />
+<path d="M418.9403636363636 641L418.9403636363636 659" fill="none" stroke="#e5ac7f" stroke-width="2" opacity="1" />
+<circle cx="414.8181818181818" cy="650" r="6" fill="#e5ac7f" opacity="1"/>
+<text x="1518" y="658" text-anchor="end" font-size="23" font-weight="600" fill="#e5ac7f">1,3625 а.е.</text>
 <text x="74" y="723" text-anchor="start" font-size="24" font-weight="600" fill="#edf4fa">Кронос</text>
-<path d="M286 715L532.1333333333333 715" fill="none" stroke="#ffe0ac" stroke-width="12" opacity="0.48" />
-<path d="M521.7957333333334 715L542.4709333333333 715" fill="none" stroke="#ffe0ac" stroke-width="3" opacity="1" />
-<path d="M521.7957333333334 706L521.7957333333334 724" fill="none" stroke="#ffe0ac" stroke-width="2" opacity="1" />
-<path d="M542.4709333333333 706L542.4709333333333 724" fill="none" stroke="#ffe0ac" stroke-width="2" opacity="1" />
-<circle cx="532.1333333333333" cy="715" r="6" fill="#ffe0ac" opacity="1"/>
-<text x="1518" y="723" text-anchor="end" font-size="23" font-weight="600" fill="#ffe0ac">10,65 а.е.</text>
+<path d="M286 715L537.7272727272727 715" fill="none" stroke="#ffe0ac" stroke-width="12" opacity="0.48" />
+<path d="M527.1547272727273 715L548.2998181818182 715" fill="none" stroke="#ffe0ac" stroke-width="3" opacity="1" />
+<path d="M527.1547272727273 706L527.1547272727273 724" fill="none" stroke="#ffe0ac" stroke-width="2" opacity="1" />
+<path d="M548.2998181818182 706L548.2998181818182 724" fill="none" stroke="#ffe0ac" stroke-width="2" opacity="1" />
+<circle cx="537.7272727272727" cy="715" r="6" fill="#ffe0ac" opacity="1"/>
+<text x="1518" y="723" text-anchor="end" font-size="23" font-weight="600" fill="#ffe0ac">2,6625 а.е.</text>
 <text x="74" y="788" text-anchor="start" font-size="24" font-weight="600" fill="#edf4fa">Нерея</text>
-<path d="M286 780L789.8222222222222 780" fill="none" stroke="#72bbff" stroke-width="12" opacity="0.48" />
-<path d="M770.6769777777778 780L808.9674666666667 780" fill="none" stroke="#72bbff" stroke-width="3" opacity="1" />
-<path d="M770.6769777777778 771L770.6769777777778 789" fill="none" stroke="#72bbff" stroke-width="2" opacity="1" />
-<path d="M808.9674666666667 771L808.9674666666667 789" fill="none" stroke="#72bbff" stroke-width="2" opacity="1" />
-<circle cx="789.8222222222222" cy="780" r="6" fill="#72bbff" opacity="1"/>
-<text x="1518" y="788" text-anchor="end" font-size="23" font-weight="600" fill="#72bbff">21,8 а.е.</text>
+<path d="M286 780L801.2727272727273 780" fill="none" stroke="#72bbff" stroke-width="12" opacity="0.48" />
+<path d="M781.6923636363636 780L820.853090909091 780" fill="none" stroke="#72bbff" stroke-width="3" opacity="1" />
+<path d="M781.6923636363636 771L781.6923636363636 789" fill="none" stroke="#72bbff" stroke-width="2" opacity="1" />
+<path d="M820.853090909091 771L820.853090909091 789" fill="none" stroke="#72bbff" stroke-width="2" opacity="1" />
+<circle cx="801.2727272727273" cy="780" r="6" fill="#72bbff" opacity="1"/>
+<text x="1518" y="788" text-anchor="end" font-size="23" font-weight="600" fill="#72bbff">5,45 а.е.</text>
 <text x="74" y="853" text-anchor="start" font-size="24" font-weight="600" fill="#edf4fa">Нокс</text>
-<path d="M286 845L1164.2222222222222 845" fill="none" stroke="#c5bcf8" stroke-width="12" opacity="0.48" />
-<path d="M1061.4702222222222 845L1266.9742222222221 845" fill="none" stroke="#c5bcf8" stroke-width="3" opacity="1" />
-<path d="M1061.4702222222222 836L1061.4702222222222 854" fill="none" stroke="#c5bcf8" stroke-width="2" opacity="1" />
-<path d="M1266.9742222222221 836L1266.9742222222221 854" fill="none" stroke="#c5bcf8" stroke-width="2" opacity="1" />
-<circle cx="1164.2222222222222" cy="845" r="6" fill="#c5bcf8" opacity="1"/>
-<text x="1518" y="853" text-anchor="end" font-size="23" font-weight="600" fill="#c5bcf8">38 а.е.</text>
-<text x="70" y="964" text-anchor="start" font-size="19" font-weight="400" fill="#a4bdd2">Верхняя шкала до 2 а.е., нижняя до 45 а.е.  1 а.е. = 149 597 870,7 км.   •   Большая полуось Нокса в 37,6 раза больше, чем у Элирии.</text></svg>
+<path d="M286 845L1184.181818181818 845" fill="none" stroke="#c5bcf8" stroke-width="12" opacity="0.48" />
+<path d="M1079.0945454545454 845L1289.2690909090907 845" fill="none" stroke="#c5bcf8" stroke-width="3" opacity="1" />
+<path d="M1079.0945454545454 836L1079.0945454545454 854" fill="none" stroke="#c5bcf8" stroke-width="2" opacity="1" />
+<path d="M1289.2690909090907 836L1289.2690909090907 854" fill="none" stroke="#c5bcf8" stroke-width="2" opacity="1" />
+<circle cx="1184.181818181818" cy="845" r="6" fill="#c5bcf8" opacity="1"/>
+<text x="1518" y="853" text-anchor="end" font-size="23" font-weight="600" fill="#c5bcf8">9,5 а.е.</text>
+<text x="70" y="964" text-anchor="start" font-size="19" font-weight="400" fill="#a4bdd2">Верхняя шкала до 0,5 а.е., нижняя до 11 а.е.  1 а.е. = 149 597 870,7 км.   •   Большая полуось Нокса в 37,6 раза больше, чем у Элирии.</text></svg>

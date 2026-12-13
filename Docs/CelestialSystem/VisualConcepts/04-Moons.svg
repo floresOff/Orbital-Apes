@@ -5,8 +5,8 @@
       <radialGradient id="shade" cx="27%" cy="28%" r="75%"><stop stop-color="#fff" stop-opacity=".32"/><stop offset=".48" stop-color="#11263f" stop-opacity="0"/><stop offset="1" stop-color="#061322" stop-opacity=".95"/></radialGradient>
       <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#66e4d1"/></marker>
     </defs><rect width="1600" height="1000" fill="#091624"/>
-<text x="70" y="65" text-anchor="start" font-size="19" font-weight="600" fill="#66e4d1">ORBITAL APES　 /　 АУРЕЛИС　　 •　　 OA-CS-001　 /　 A</text>
-<text x="1530" y="65" text-anchor="end" font-size="20" font-weight="600" fill="#a4bdd2">04   /   06</text>
+<text x="70" y="65" text-anchor="start" font-size="19" font-weight="600" fill="#66e4d1">ORBITAL APES　 /　 АУРЕЛИС　　 •　　 OA-CS-001　 /　 R1</text>
+<text x="1530" y="65" text-anchor="end" font-size="20" font-weight="600" fill="#a4bdd2">04   /   08</text>
 <text x="68" y="138" text-anchor="start" font-size="53" font-weight="650" fill="#edf4fa">Две луны Элирии</text>
 <text x="71" y="184" text-anchor="start" font-size="23" font-weight="400" fill="#a4bdd2">Вид со стороны северного полюса   /   Проекция на экватор Элирии в AE0</text>
 <path d="M70 920L1530 920" fill="none" stroke="#a4bdd2" stroke-width="1" opacity="0.4" />
@@ -40,10 +40,10 @@
 <text x="897" y="627" text-anchor="start" font-size="21" font-weight="400" fill="#a4bdd2">Видимый диаметр при r = a</text>
 <text x="1480" y="627" text-anchor="end" font-size="24" font-weight="500" fill="#dccab9">0,632°</text>
 <text x="870" y="744" text-anchor="start" font-size="18" font-weight="600" fill="#a4bdd2">ИЗ ЦЕНТРА ЭЛИРИИ   /   ОБЩАЯ ШКАЛА УГЛОВ</text>
-<circle cx="962" cy="812" r="40.09987071772485" fill="#f5bd68" opacity="1"/>
+<circle cx="962" cy="812" r="57.91347756658325" fill="#f5bd68" opacity="1"/>
 <text x="962" y="892" text-anchor="middle" font-size="19" font-weight="500" fill="#edf4fa">Аурелис</text>
-<circle cx="1185" cy="812" r="14.631057138915484" fill="#ee9469" opacity="1"/>
+<circle cx="1185" cy="812" r="9.433181576406035" fill="#ee9469" opacity="1"/>
 <text x="1185" y="892" text-anchor="middle" font-size="19" font-weight="500" fill="#edf4fa">Фобрис</text>
-<circle cx="1408" cy="812" r="48.01116817504289" fill="#dccab9" opacity="1"/>
+<circle cx="1408" cy="812" r="30.95456895496186" fill="#dccab9" opacity="1"/>
 <text x="1408" y="892" text-anchor="middle" font-size="19" font-weight="500" fill="#edf4fa">Селена</text>
 <text x="70" y="964" text-anchor="start" font-size="19" font-weight="400" fill="#a4bdd2">Слева орбиты в масштабе, тела увеличены. Справа диски при полном освещении. Фактический угол на поверхности зависит от точки наблюдения.</text></svg>

@@ -44,8 +44,8 @@ def start(index, title, caption):
       <radialGradient id="shade" cx="27%" cy="28%" r="75%"><stop stop-color="#fff" stop-opacity=".32"/><stop offset=".48" stop-color="#11263f" stop-opacity="0"/><stop offset="1" stop-color="#061322" stop-opacity=".95"/></radialGradient>
       <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#66e4d1"/></marker>
     </defs><rect width="1600" height="1000" fill="#091624"/>''')
-    text(70,65,'ORBITAL APES　 /　 АУРЕЛИС　　 •　　 OA-CS-001　 /　 A',19,cyan,600)
-    text(1530,65,f'{index:02}   /   06',20,faded,600,'end')
+    text(70,65,'ORBITAL APES　 /　 АУРЕЛИС　　 •　　 OA-CS-001　 /　 R1',19,cyan,600)
+    text(1530,65,f'{index:02}   /   08',20,faded,600,'end')
     text(68,138,title,53,white,650)
     text(71,184,caption,23,faded)
     line(70,920,1530,920)
@@ -99,12 +99,12 @@ def scale_bar(x,y,w,label):
 
 
 start(1,'Восемь орбит Аурелис','Положение в эпоху AE0   /   Проекция на плоскость орбиты Элирии   /   Две линейные шкалы')
-for j,(x,unit) in enumerate([(380,7.45),(1150,172)]):
+for j,(x,unit) in enumerate([(380,29.8),(1150,688)]):
     text(x-300,242,['01    ВНЕШНЯЯ СИСТЕМА','02    ВНУТРЕННИЕ МИРЫ'][j],18,faded,600)
     for i,b in enumerate(planets[:4] if j else planets):
         orbit(b,x,556,unit/AU,colors[i],mark=1 if not j and i<4 else 10)
     sun(x,556,6 if not j else 14)
-    scale_bar(x-296,820,(10 if not j else .5)*unit,['10 а.е.','0,5 а.е.'][j])
+    scale_bar(x-296,820,(2.5 if not j else .125)*unit,['2,5 а.е.','0,125 а.е.'][j])
     for n in range(4):
         k=n if j else n+4
         xx=x-295+n*156
@@ -116,10 +116,10 @@ finish('01-Orbits','В фокусе каждой схемы — Аурелис. 
 start(2,'Размеры миров','Диаметры в каждой группе даны в едином линейном масштабе. Подписи показывают радиус в километрах.')
 sun(365,542,290)
 text(365,538,'Аурелис',42,'#593129',650,'middle')
-text(365,581,'695 700 км',26,'#593129',500,'middle')
-globe(705,542,290*59000/695700,colors[4])
-text(705,602,'Титанор',18,white,500,'middle')
-scale_bar(78,873,500000*290/695700,'500 000 км')
+text(365,581,'389 592 км',26,'#593129',500,'middle')
+globe(718,542,290*59000/389592,colors[4])
+text(718,620,'Титанор',18,white,500,'middle')
+scale_bar(78,873,250000*290/389592,'250 000 км')
 line(788,230,788,882)
 for group,yy,scale in [([4,5,6],380,122/59000),([0,1,2,3,7],727,60/5890)]:
     xx=826
@@ -134,7 +134,7 @@ line(825,596,1530,596)
 finish('02-Radii','Слева Титанор и звезда в одной шкале. Справа два увеличения. Расстояния между центрами и цвета условны. Кольца опущены.')
 
 start(3,'Путь от звезды','Большая полуось в астрономических единицах   /   Штрих на конце полосы показывает интервал от q до Q')
-for g,limit in enumerate([2,45]):
+for g,limit in enumerate([.5,11]):
     y=282+g*346
     for j in range(6):
         x=286+j*208
@@ -153,7 +153,7 @@ for g,limit in enumerate([2,45]):
             line(x,yy-9,x,yy+9,c,2,1)
         disk(px(b['orbit'][0]),yy,6,c)
         text(1518,yy+8,f"{b['orbit'][0]/AU:g}".replace('.',',')+' а.е.',23,c,600,'end')
-finish('03-Distances','Верхняя шкала до 2 а.е., нижняя до 45 а.е.  1 а.е. = 149 597 870,7 км.   •   Большая полуось Нокса в 37,6 раза больше, чем у Элирии.')
+finish('03-Distances','Верхняя шкала до 0,5 а.е., нижняя до 11 а.е.  1 а.е. = 149 597 870,7 км.   •   Большая полуось Нокса в 37,6 раза больше, чем у Элирии.')
 
 start(4,'Две луны Элирии','Вид со стороны северного полюса   /   Проекция на экватор Элирии в AE0')
 e=B['elyria']
@@ -176,7 +176,7 @@ text(870,744,'ИЗ ЦЕНТРА ЭЛИРИИ   /   ОБЩАЯ ШКАЛА УГЛ�
 for i,(k,c) in enumerate([('aurelis',gold),('phobris','#ee9469'),('selena','#dccab9')]):
     diam=elyria(B)['starDiameter_deg'] if not i else B[k]['apparent_deg']
     x=962+223*i
-    disk(x,812,diam*76,c)
+    disk(x,812,diam*49,c)
     text(x,892,B[k]['name'],19,white,500,'middle')
 finish('04-Moons','Слева орбиты в масштабе, тела увеличены. Справа диски при полном освещении. Фактический угол на поверхности зависит от точки наблюдения.')
 
@@ -236,4 +236,49 @@ for i,(tag,a,b) in enumerate([
     line(x+220,615,x+220,693,cyan,2,.9,True)
 line(510,773,576,773,cyan,2,.9,True)
 finish('06-Architecture','Состояние аппаратов сохраняется отдельно. Transform и Render Space не участвуют в обратном вычислении орбит.')
-print('PASS: six SVG plates')
+
+from verify import REPORT
+analysis = json.loads((REPORT/'analysis.json').read_text(encoding='utf-8'))
+old = json.loads((REPORT/'baseline.json').read_text(encoding='utf-8'))
+start(7,'Как изменилась система','Большая полуось в миллионах километров   /   Время оборота в земных сутках')
+for x,v in [(74,'МИР'),(301,'ОРБИТА   /   A  →  R1'),(1010,'МЛН КМ'),(1430,'ГОД')]:
+    text(x,253,v,18,faded,600,'end' if x>900 else 'start')
+for j,b in enumerate(planets):
+    y=300+j*76
+    a=old['bodies'][j+1]['orbit'][0]
+    t=tau*sqrt(a**3/(catalogue['G']*(old['bodies'][0]['mass_kg']+b['mass_kg'])))
+    text(75,y+13,b['name'],25,white,600)
+    for k,(r,period) in enumerate([(a,t),(b['orbit'][0],b['period_s'])]):
+        w=480*r/a
+        yy=y-11+k*26
+        c=cyan if k else faded
+        line(301,yy,301+w,yy,c,5,.88)
+        disk(301+w,yy,5,c)
+        text(1010,yy+7,f'{r/1e9:.4f}'.replace('.',','),20,c,500,'end')
+        text(1430,yy+7,f'{period/86400:.3f}'.replace('.',','),20,c,500,'end')
+finish('07-Compression','Каждая пара полос в собственной шкале. Серый — 100% прежней полуоси, бирюзовый — 25%. Меньшая масса звезды удлиняет оборот при данном радиусе.')
+
+start(8,'От Элирии к соседним мирам','Переход Гомана   /   Плоские круговые орбиты   /   Полуэллипс от бирюзовой точки до золотой')
+for i,key in enumerate(('vespera','rubis','titanor','kronos')):
+    route=analysis['routes'][key]
+    v=route['compact']
+    x=75+745*(i%2)
+    y=228+340*(i//2)
+    panel(x,y,705,318)
+    cx,cy=x+152,y+158
+    r,s=v['start_m'],v['end_m']
+    scale=123/max(r,s)
+    r,s=r*scale,s*scale
+    for radius,c in ((r,cyan),(s,gold)):
+        parts.append(f'<circle cx="{cx}" cy="{cy}" r="{radius}" fill="none" stroke="{c}" stroke-opacity=".48" stroke-width="1.6"/>')
+    path(f'M{cx+r} {cy} A{(r+s)/2} {sqrt(r*s)} 0 0 0 {cx-s} {cy}',white,3)
+    disk(cx,cy,4,gold)
+    disk(cx+r,cy,5,cyan)
+    disk(cx-s,cy,5,gold)
+    text(x+312,y+62,B[key]['name'],27,white,600)
+    text(x+312,y+129,f"{v['time_s']/86400:.2f} сут".replace('.',','),36,cyan,600)
+    dv=(v['departure_m_s']+v['arrival_m_s'])/1000
+    text(x+312,y+191,f"Σ Δv      {dv:.2f} км/с".replace('.',','),23)
+    text(x+312,y+242,f"Окно каждые {v['synodic_s']/86400:.1f} сут".replace('.',','),21,faded)
+finish('08-Transfers','Радиусы в масштабе внутри каждой панели. Диски условны. Земные сутки по 86 400 с. Импульсы без вылета с поверхности и захвата у цели.')
+print('PASS: eight SVG plates')

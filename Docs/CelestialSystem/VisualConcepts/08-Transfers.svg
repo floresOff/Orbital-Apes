@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000" viewBox="0 0 1600 1000" font-family="Segoe UI, DejaVu Sans, sans-serif">
+    <defs>
+      <radialGradient id="sun" cx="38%" cy="35%" r="70%"><stop stop-color="#fffcdc"/><stop offset=".69" stop-color="#ffc579"/><stop offset="1" stop-color="#eb744a"/></radialGradient>
+      <radialGradient id="glow"><stop stop-color="#ec9652" stop-opacity=".4"/><stop offset="1" stop-color="#ec9652" stop-opacity="0"/></radialGradient>
+      <radialGradient id="shade" cx="27%" cy="28%" r="75%"><stop stop-color="#fff" stop-opacity=".32"/><stop offset=".48" stop-color="#11263f" stop-opacity="0"/><stop offset="1" stop-color="#061322" stop-opacity=".95"/></radialGradient>
+      <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#66e4d1"/></marker>
+    </defs><rect width="1600" height="1000" fill="#091624"/>
+<text x="70" y="65" text-anchor="start" font-size="19" font-weight="600" fill="#66e4d1">ORBITAL APES　 /　 АУРЕЛИС　　 •　　 OA-CS-001　 /　 R1</text>
+<text x="1530" y="65" text-anchor="end" font-size="20" font-weight="600" fill="#a4bdd2">08   /   08</text>
+<text x="68" y="138" text-anchor="start" font-size="53" font-weight="650" fill="#edf4fa">От Элирии к соседним мирам</text>
+<text x="71" y="184" text-anchor="start" font-size="23" font-weight="400" fill="#a4bdd2">Переход Гомана   /   Плоские круговые орбиты   /   Полуэллипс от бирюзовой точки до золотой</text>
+<path d="M70 920L1530 920" fill="none" stroke="#a4bdd2" stroke-width="1" opacity="0.4" />
+<rect x="75" y="228" width="705" height="318" rx="16" fill="#102238" stroke="#253d54"/>
+<circle cx="227" cy="386" r="123.0" fill="none" stroke="#66e4d1" stroke-opacity=".48" stroke-width="1.6"/>
+<circle cx="227" cy="386" r="80.37623762376238" fill="none" stroke="#f5bd68" stroke-opacity=".48" stroke-width="1.6"/>
+<path d="M350.0 386 A101.6881188118812 99.4297602718762 0 0 0 146.6237623762376 386" fill="none" stroke="#edf4fa" stroke-width="3" opacity="1" />
+<circle cx="227" cy="386" r="4" fill="#f5bd68" opacity="1"/>
+<circle cx="350.0" cy="386" r="5" fill="#66e4d1" opacity="1"/>
+<circle cx="146.6237623762376" cy="386" r="5" fill="#f5bd68" opacity="1"/>
+<text x="387" y="290" text-anchor="start" font-size="27" font-weight="600" fill="#edf4fa">Веспера</text>
+<text x="387" y="357" text-anchor="start" font-size="36" font-weight="600" fill="#66e4d1">24,63 сут</text>
+<text x="387" y="419" text-anchor="start" font-size="23" font-weight="400" fill="#edf4fa">Σ Δv      9,83 км/с</text>
+<text x="387" y="470" text-anchor="start" font-size="21" font-weight="400" fill="#a4bdd2">Окно каждые 73,4 сут</text>
+<rect x="820" y="228" width="705" height="318" rx="16" fill="#102238" stroke="#253d54"/>
+<circle cx="972" cy="386" r="76.21472392638037" fill="none" stroke="#66e4d1" stroke-opacity=".48" stroke-width="1.6"/>
+<circle cx="972" cy="386" r="123.0" fill="none" stroke="#f5bd68" stroke-opacity=".48" stroke-width="1.6"/>
+<path d="M1048.2147239263804 386 A99.60736196319019 96.82154224626247 0 0 0 849.0 386" fill="none" stroke="#edf4fa" stroke-width="3" opacity="1" />
+<circle cx="972" cy="386" r="4" fill="#f5bd68" opacity="1"/>
+<circle cx="1048.2147239263804" cy="386" r="5" fill="#66e4d1" opacity="1"/>
+<circle cx="849.0" cy="386" r="5" fill="#f5bd68" opacity="1"/>
+<text x="1132" y="290" text-anchor="start" font-size="27" font-weight="600" fill="#edf4fa">Рубис</text>
+<text x="1132" y="357" text-anchor="start" font-size="36" font-weight="600" fill="#66e4d1">48,96 сут</text>
+<text x="1132" y="419" text-anchor="start" font-size="23" font-weight="400" fill="#edf4fa">Σ Δv      8,80 км/с</text>
+<text x="1132" y="470" text-anchor="start" font-size="21" font-weight="400" fill="#a4bdd2">Окно каждые 127,9 сут</text>
+<rect x="75" y="568" width="705" height="318" rx="16" fill="#102238" stroke="#253d54"/>
+<circle cx="227" cy="726" r="22.794495412844036" fill="none" stroke="#66e4d1" stroke-opacity=".48" stroke-width="1.6"/>
+<circle cx="227" cy="726" r="123.0" fill="none" stroke="#f5bd68" stroke-opacity=".48" stroke-width="1.6"/>
+<path d="M249.79449541284404 726 A72.89724770642202 52.95019297207345 0 0 0 104.0 726" fill="none" stroke="#edf4fa" stroke-width="3" opacity="1" />
+<circle cx="227" cy="726" r="4" fill="#f5bd68" opacity="1"/>
+<circle cx="249.79449541284404" cy="726" r="5" fill="#66e4d1" opacity="1"/>
+<circle cx="104.0" cy="726" r="5" fill="#f5bd68" opacity="1"/>
+<text x="387" y="630" text-anchor="start" font-size="27" font-weight="600" fill="#edf4fa">Титанор</text>
+<text x="387" y="697" text-anchor="start" font-size="36" font-weight="600" fill="#66e4d1">187,41 сут</text>
+<text x="387" y="759" text-anchor="start" font-size="23" font-weight="400" fill="#edf4fa">Σ Δv      20,48 км/с</text>
+<text x="387" y="810" text-anchor="start" font-size="21" font-weight="400" fill="#a4bdd2">Окно каждые 71,2 сут</text>
+<rect x="820" y="568" width="705" height="318" rx="16" fill="#102238" stroke="#253d54"/>
+<circle cx="972" cy="726" r="11.664788732394367" fill="none" stroke="#66e4d1" stroke-opacity=".48" stroke-width="1.6"/>
+<circle cx="972" cy="726" r="123.0" fill="none" stroke="#f5bd68" stroke-opacity=".48" stroke-width="1.6"/>
+<path d="M983.6647887323944 726 A67.33239436619718 37.878344922719464 0 0 0 849.0 726" fill="none" stroke="#edf4fa" stroke-width="3" opacity="1" />
+<circle cx="972" cy="726" r="4" fill="#f5bd68" opacity="1"/>
+<circle cx="983.6647887323944" cy="726" r="5" fill="#66e4d1" opacity="1"/>
+<circle cx="849.0" cy="726" r="5" fill="#f5bd68" opacity="1"/>
+<text x="1132" y="630" text-anchor="start" font-size="27" font-weight="600" fill="#edf4fa">Кронос</text>
+<text x="1132" y="697" text-anchor="start" font-size="36" font-weight="600" fill="#66e4d1">454,45 сут</text>
+<text x="1132" y="759" text-anchor="start" font-size="23" font-weight="400" fill="#edf4fa">Σ Δv      22,27 км/с</text>
+<text x="1132" y="810" text-anchor="start" font-size="21" font-weight="400" fill="#a4bdd2">Окно каждые 67,5 сут</text>
+<text x="70" y="964" text-anchor="start" font-size="19" font-weight="400" fill="#a4bdd2">Радиусы в масштабе внутри каждой панели. Диски условны. Земные сутки по 86 400 с. Импульсы без вылета с поверхности и захвата у цели.</text></svg>
