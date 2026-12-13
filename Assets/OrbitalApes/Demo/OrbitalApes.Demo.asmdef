@@ -1,0 +1,5 @@
+{
+    "name": "OrbitalApes.Demo",
+    "rootNamespace": "OrbitalApes.Demo",
+    "references": ["OrbitalApes.Planets", "Unity.InputSystem"]
+}

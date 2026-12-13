@@ -1,0 +1,99 @@
+using System;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace OrbitalApes.Planets
+{
+    public enum CubeFace { Right, Left, Top, Bottom, Front, Back }
+
+    // One independent sampling domain in cube coordinates [-1, 1].
+    // No camera, world origin, mesh ownership or LOD policy here.
+    public readonly struct FacePatch
+    {
+        public readonly CubeFace Face;
+        public readonly Rect Domain;
+
+        public FacePatch(CubeFace face, Rect domain)
+        {
+            Face = face;
+            Domain = domain;
+        }
+
+        public static FacePatch Full(CubeFace face) => new(face, new Rect(-1, -1, 2, 2));
+
+        public Vector3 Direction(int x, int y, int cells)
+        {
+            // Centre the integer numerator first so reversing an edge gives exact opposites.
+            float u = Domain.center.x + Domain.width * 0.5f * ((2 * x - cells) / (float)cells);
+            float v = Domain.center.y + Domain.height * 0.5f * ((2 * y - cells) / (float)cells);
+            // Each basis satisfies cross(d/du, d/dv) = outward.
+            Vector3 p = Face switch
+            {
+                CubeFace.Right  => new Vector3(1, v, -u),
+                CubeFace.Left   => new Vector3(-1, v, u),
+                CubeFace.Top    => new Vector3(u, 1, -v),
+                CubeFace.Bottom => new Vector3(u, -1, v),
+                CubeFace.Front  => new Vector3(u, v, 1),
+                CubeFace.Back   => new Vector3(-u, v, -1),
+                _ => throw new ArgumentOutOfRangeException(nameof(Face))
+            };
+            return p.normalized;
+        }
+    }
+
+    public static class CubeSphere
+    {
+        public const int FaceCount = 6;
+        public const int MaxCells = 256;
+        public const float MaxRadius = 1e9f;
+
+        public static void Build(Mesh target, float radius, int cells)
+        {
+            if (!target) throw new ArgumentNullException(nameof(target));
+            if (!(radius >= 1 && radius <= MaxRadius)) throw new ArgumentOutOfRangeException(nameof(radius));
+            if (cells < 1 || cells > MaxCells) throw new ArgumentOutOfRangeException(nameof(cells));
+
+            int stride = cells + 1;
+            int count = FaceCount * stride * stride;
+            var positions = new Vector3[count];
+            var normals = new Vector3[count];
+            var uv = new Vector2[count];
+            var indices = new int[FaceCount * cells * cells * 6];
+            for (int face = 0; face < FaceCount; face++)
+                WritePatch(FacePatch.Full((CubeFace)face), radius, cells, face, positions, normals, uv, indices);
+
+            target.Clear();
+            target.indexFormat = count > 65535 ? IndexFormat.UInt32 : IndexFormat.UInt16;
+            target.vertices = positions;
+            target.normals = normals;
+            target.uv = uv;
+            target.SetTriangles(indices, 0, false);
+            target.bounds = new Bounds(Vector3.zero, Vector3.one * (2 * radius));
+        }
+
+        // Six disjoint vertex ranges allow independent UVs and radial normals at shared edges.
+        static void WritePatch(FacePatch patch, float radius, int cells, int slot,
+            Vector3[] positions, Vector3[] normals, Vector2[] uv, int[] indices)
+        {
+            int stride = cells + 1;
+            int first = slot * stride * stride;
+            int t = slot * cells * cells * 6;
+            for (int y = 0; y <= cells; y++)
+            for (int x = 0; x <= cells; x++)
+            {
+                int i = first + y * stride + x;
+                Vector3 n = patch.Direction(x, y, cells);
+                positions[i] = n * radius; // planet-local metres only
+                normals[i] = n;
+                uv[i] = new Vector2((float)x / cells, (float)y / cells);
+                if (x == cells || y == cells) continue;
+                indices[t++] = i;
+                indices[t++] = i + 1;
+                indices[t++] = i + stride;
+                indices[t++] = i + 1;
+                indices[t++] = i + stride + 1;
+                indices[t++] = i + stride;
+            }
+        }
+    }
+}
