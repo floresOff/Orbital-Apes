@@ -29,7 +29,35 @@ Shader "Orbital Apes/Surface Check"
             #pragma fragment Frag
             #include "PlanetVertex.hlsl"
 
+            #include "StellarBRDF.hlsl"
             TEXTURE2D(_Atlas);
+            TEXTURE2D(_TerrainDepth);
+            float localShadow(float3 world,float3 n,float3 plane)
+            {
+                if (_ShadowInfo.x<1) return 1;
+                // Compare at each texel centre on the receiver plane. A constant
+                // bias alone paints rows of false shadows at grazing incidence.
+                if (dot(plane,n)<0) plane=-plane;
+                float2 slope=-float2(dot(plane,normalize(_ShadowX.xyz)),dot(plane,normalize(_ShadowY.xyz)))
+                    /max(.04,dot(plane,_SunWS.xyz));
+                float4 p=float4(world,1);
+                float2 uv=float2(dot(_ShadowX,p),dot(_ShadowY,p))*.5+.5;
+                float edge=max(abs(uv.x-.5),abs(uv.y-.5));
+                if (edge>.5) return 1;
+                float depth=dot(_ShadowZ,p);
+                float bias=(.7+1.6*(1-saturate(dot(n,_SunWS.xyz))))/_ShadowInfo.x;
+                int width=(_ShadowInfo.y>1.5)?2:1;
+                float hit=0.0;
+                for (int j=-width;j<=width;j++)
+                for (int k=-width;k<=width;k++)
+                {
+                    int2 texel=clamp((int2)(uv*_ShadowInfo.x)+int2(k,j),0,(int)_ShadowInfo.x-1);
+                    float d=LOAD_TEXTURE2D(_TerrainDepth,texel).r;
+                    float2 offset=2*((texel+.5)/_ShadowInfo.x-uv);
+                    hit+=smoothstep(bias,2*bias,d-depth-dot(slope,offset));
+                }
+                return 1-(1-smoothstep(.35,.5,edge))*hit/((2*width+1)*(2*width+1));
+            }
 
             float4 sampleAtlas(int2 p)
             {
@@ -77,7 +105,7 @@ Shader "Orbital Apes/Surface Check"
                 return metres(sampleAtlas(p+int2(1,1)))-metres(sampleAtlas(p-int2(1,1)));
             }
 
-            half3 geography(float3 ray, float3 normalWS)
+            half3 geography(float3 ray, float3 normalWS,float3 world)
             {
                 float longitude = dot(ray.xz,ray.xz)<1e-14 ? 0 : atan2(ray.x,-ray.z);
                 float2 uv = float2(0.5 + longitude/(2*PI),0.5 - asin(clamp(ray.y,-1,1))/PI);
@@ -92,23 +120,46 @@ Shader "Orbital Apes/Surface Check"
 
                 if (_SunWS.w>0 && !categorical && _View!=6)
                 {
-                    float cosine=dot(TransformObjectToWorldDir(ray),_SunWS.xyz);
-                    float day=smoothstep(-_SunWS.w,_SunWS.w,cosine);
-                    return col*(.002+day*(.024+1.23*saturate(dot(normalWS,_SunWS.xyz))));
-                }
-                float3 keyLight = normalize(mul((float3x3)UNITY_MATRIX_I_V,float3(-.48,.65,.79)));
-                float shade = saturate(dot(normalWS,keyLight));
-                float slope = lerp(lerp(gradient(p),gradient(p+int2(1,0)),f.x),
-                                   lerp(gradient(p+int2(0,1)),gradient(p+int2(1,1)),f.x),f.y);
-                if (_View != 6)
-                {
                     float3 radial=TransformObjectToWorldDir(ray);
-                    float3 slopeWS=normalWS-radial;
-                    float exposure=dot(slopeWS,keyLight);
-                    float rock=smoothstep(.15,.55,length(slopeWS));
-                    col=lerp(col,half3(.24,.17,.12),rock*.67);
-                    // Oblique diagnostic illumination from the actual mesh normals.
-                    col *= clamp(.38+.68*shade+clamp(slope/3300,-.25,.25)+exposure*1.95,.105,1.35);
+                    float3 V=SafeNormalize(_WorldSpaceCameraPos-world);
+                    int region=(int)sampleAtlas((int2)(xy+.5)).g >> 4;
+                    bool sea=region==0 || region==7;
+                    float3 N=sea ? radial : normalWS;
+                    float roughness=sea ? _StarFlux.w : lerp(.84,.38,smoothstep(.56,.91,col.b));
+                    if (sea)
+                    {
+                        float depth=saturate(-lerp(lerp(metres(sampleAtlas(p)),metres(sampleAtlas(p+int2(1,0))),f.x),
+                            lerp(metres(sampleAtlas(p+int2(0,1))),metres(sampleAtlas(p+int2(1,1))),f.x),f.y)/4300);
+                        col=lerp(float3(.015,.23,.33),float3(.004,.033,.104),sqrt(depth));
+                        col*=.72+.28*saturate(dot(N,V));
+                    }
+                    else
+                    {
+                        float rock=smoothstep(.08,.47,length(normalWS-radial));
+                        col=lerp(col,half3(.24,.17,.12),rock*.64);
+                    }
+                    float shadeFactor=1;
+                    float3 plane=SafeNormalize(cross(ddx(world),ddy(world)));
+                    if (!sea && _Chunk>.5) shadeFactor=localShadow(world,N,plane);
+                    col=StellarBRDF(col,N,V,_SunWS.xyz,radial,_StarFlux.rgb,_SunWS.w,
+                        roughness,sea?.0204:.038,shadeFactor);
+                }
+                else
+                {
+                    float3 keyLight = normalize(mul((float3x3)UNITY_MATRIX_I_V,float3(-.48,.65,.79)));
+                    float shade = saturate(dot(normalWS,keyLight));
+                    float slope = lerp(lerp(gradient(p),gradient(p+int2(1,0)),f.x),
+                                       lerp(gradient(p+int2(0,1)),gradient(p+int2(1,1)),f.x),f.y);
+                    if (_View != 6)
+                    {
+                        float3 radial=TransformObjectToWorldDir(ray);
+                        float3 slopeWS=normalWS-radial;
+                        float exposure=dot(slopeWS,keyLight);
+                        float rock=smoothstep(.15,.55,length(slopeWS));
+                        col=lerp(col,half3(.24,.17,.12),rock*.67);
+                        // Oblique diagnostic illumination from the actual mesh normals.
+                        col *= clamp(.38+.68*shade+clamp(slope/3300,-.25,.25)+exposure*1.95,.105,1.35);
+                    }
                 }
                 return categorical ? atlasColour((int2)(xy+.5)) : col;
             }
@@ -117,14 +168,14 @@ Shader "Orbital Apes/Surface Check"
             {
                 float3 n = normalize(i.normal);
                 // Reduced distant globe shares the exact atlas colours with the near mesh.
-                if (_View == 12) return half4(geography(normalize(i.planet),n),1);
+                if (_View == 12) return half4(geography(normalize(i.planet),n,i.world),1);
                 if (_View == 9)
                     return half4(lerp(half3(.09,.1,.13),i.detail.x<0 ? half3(.06,.57,.97) : half3(1,.48,.08),
                         saturate(abs(i.detail.x)/12)),1);
                 if (_View == 11) return half4(lerp(half3(.025,.16,.32),half3(1,.38,.06),saturate(i.detail.x)),1);
                 if (_View == 10) return half4(.035 + i.detail.yzw * .85,1);
                 if (_View >= 3 && _View < 8 && _Chunk > .5 && _Colour < .5 && _Boundaries < .5)
-                    return half4(geography(normalize(i.planet),n),1);
+                    return half4(geography(normalize(i.planet),n,i.world),1);
                 if (_View == 2) return half4(n * 0.5 + 0.5, 1);
                 float light = saturate(dot(n, normalize(float3(-0.45, 0.86, -0.65))) * 0.86 + 0.14);
                 half3 col = lerp(half3(0.009, 0.029, 0.078), half3(0.19, 0.65, 0.79), light);
@@ -135,7 +186,7 @@ Shader "Orbital Apes/Surface Check"
                     col = palette[(int)_Colour - 1] * (.28 + light * .72);
                 }
                 if (_View >= 3 && _View < 8 && _Chunk > .5 && _Colour < .5)
-                    col = geography(normalize(i.planet),n);
+                    col = geography(normalize(i.planet),n,i.world);
                 if (_Selected > .5) col = lerp(col, half3(1,.46,.075), .8);
                 if (_View < 0.5 || _Boundaries > .5)
                 {
@@ -153,6 +204,33 @@ Shader "Orbital Apes/Surface Check"
                 }
                 return half4(col, 1);
             }
+            ENDHLSL
+        }
+        Pass
+        {
+            Name "LocalDepth"
+            Tags { "LightMode"="OrbitalLocalDepth" }
+            Cull Off ZTest Always ZWrite Off Blend One One BlendOp Max
+            HLSLPROGRAM
+            #pragma target 3.5
+            #pragma vertex Cast
+            #pragma fragment Depth
+            #include "PlanetVertex.hlsl"
+            struct ShadowVertex { float4 pos:SV_POSITION; float height:TEXCOORD0; };
+            ShadowVertex Cast(float3 p:POSITION,float4 packed:COLOR,float3 delta:TEXCOORD2)
+            {
+                float split=_MorphStart>0?1-smoothstep(0,.15,_Time.y-_MorphStart):0;
+                float4 world=float4(PlanetPositionWS(p+delta*max(split,_MergeWeight),packed.rgb),1);
+                ShadowVertex o;
+                float y=dot(_ShadowY,world);
+                #if UNITY_UV_STARTS_AT_TOP
+                y=-y;
+                #endif
+                o.pos=float4(dot(_ShadowX,world),y,.5,1);
+                o.height=dot(_ShadowZ,world);
+                return o;
+            }
+            float Depth(ShadowVertex i):SV_Target { return i.height; }
             ENDHLSL
         }
     }

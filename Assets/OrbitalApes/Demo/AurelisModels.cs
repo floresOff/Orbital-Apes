@@ -10,6 +10,14 @@ namespace OrbitalApes.Demo
 {
     public sealed partial class AurelisView
     {
+        [SerializeField] SpaceQuality spaceQuality=SpaceQuality.High;
+        public AurelisStarRenderer Star { get; private set; }
+        public void SetSpaceQuality(SpaceQuality q)
+        {
+            spaceQuality=q;
+            Star?.Configure(q);
+        }
+
         Transform[] models;
         MeshRenderer[] tracks;
         readonly Mesh[] ribbons=new Mesh[6];
@@ -80,7 +88,7 @@ namespace OrbitalApes.Demo
                 var info=Palette(Catalogue[i].Id);
                 ColorUtility.TryParseHtmlString("#"+info.colour,out hues[i]);
                 if (i==0) hues[i]=Mathf.CorrelatedColorTemperatureToRGB((float)Catalogue.StarTemperature).gamma;
-                paints[i]=Paint(info.kind,hues[i]);
+                paints[i]=i==0 ? new Material(Resources.Load<Shader>("AurelisStar")) : Paint(info.kind,hues[i]);
                 models[i]=Model(Catalogue[i].Name,globe,paints[i]);
                 if (i==0) continue;
                 var b=Catalogue[i];
@@ -97,6 +105,9 @@ namespace OrbitalApes.Demo
             quad.triangles=new[]{0,2,1,1,2,3};
             quad.RecalculateNormals();
             sky=Model("Survey sky",quad,night);
+            Star=new AurelisStarRenderer(lens,Catalogue,paints[0],
+                Model("Corona",quad,new Material(Resources.Load<Shader>("Corona"))),
+                Model("Lens",quad,new Material(Resources.Load<Shader>("StellarOptics"))),spaceQuality);
         }
 
         public double PathUs { get; private set; }
@@ -221,7 +232,8 @@ namespace OrbitalApes.Demo
             Visible=0;
             PathUs=HighlightUs=0;
             var sun=Snapshot[0].Position;
-            var light=Float(math.normalize(sun-home.Global));
+            var illumination=new StellarLight(Snapshot,home.Global,earth);
+            var light=Float(illumination.Direction);
             // Cosine of the zenith angle at limb contact = ±sin(angular radius).
             var key=new Vector4(light.x,light.y,light.z,(float)(Catalogue[0].Radius/math.distance(sun,home.Global)));
             nearAtlas.SetVector(SunWS,key);
@@ -239,28 +251,60 @@ namespace OrbitalApes.Demo
                 bool relevant=!IsMap || (d<lens.farClipPlane*.92/RenderScale && GroupFade(i)>0);
                 bool visible=relevant && (!IsMap || Chart.Shows(ChartLayers.Bodies));
                 if (visible) Visible++;
-                bool proxy=visible && (i!=earth || !Near);
+                // Local map culling only hides the star's navigation marker.
+                bool proxy=(visible || i==0 && Chart.Shows(ChartLayers.Bodies)) && (i!=earth || !Near);
                 if (model.gameObject.activeSelf!=proxy) model.gameObject.SetActive(proxy);
-                if (!proxy) continue;
+                if (!proxy && i!=0) continue;
                 if (i==earth)
                 {
                     var renderer=model.GetComponent<MeshRenderer>();
                     if (renderer.sharedMaterial!=farAtlas) renderer.sharedMaterial=farAtlas;
                 }
                 double scale=IsMap ? RenderScale : ProjectDistance(d)/d;
+                if (i==0 && IsMap) scale=math.min(scale,lens.farClipPlane*.72/d);
                 model.localPosition=inverse*Float(delta*scale);
                 model.localScale=Vector3.one*(float)(state.Body.Radius*scale);
                 model.localRotation=inverse*Orient(state.Rotation.Axes);
-                if (i!=0 && i!=earth)
+                if (i==0)
                 {
-                    var dir=Float(math.mul(math.transpose(state.Rotation.Axes),math.normalize(sun-state.Position)));
-                    paints[i].SetVector(SunOS,new Vector4(dir.x,dir.y,dir.z,1));
+                    Star.Update(Snapshot,Eye.Global,model,Clock.Rate,proxy);
+                    var flux=Star.Irradiance(illumination);
+                    nearAtlas.SetVector("_StarFlux",flux);
+                    farAtlas.SetVector("_StarFlux",flux);
+                }
+                else if (i!=earth)
+                {
+                    var solar=new StellarLight(Snapshot,state.Position,i);
+                    var dir=Float(math.mul(math.transpose(state.Rotation.Axes),solar.Direction));
+                    var eye=Float(math.mul(math.transpose(state.Rotation.Axes),-delta/state.Body.Radius));
+                    paints[i].SetVector(SunOS,new Vector4(dir.x,dir.y,dir.z,(float)Math.Sin(solar.AngularRadius)));
+                    paints[i].SetVector("_EyeOS",eye);
+                    paints[i].SetVector("_StarFlux",Star.Irradiance(solar));
+                    paints[i].SetVector("_Finish",Finish(state.Body.Id));
                 }
             }
         }
 
+        Vector4 Finish(string id)
+        {
+            float q=(float)spaceQuality;
+            return id switch
+            {
+                "titanor"=>new Vector4(.89f,35,q,0),
+                "kronos"=>new Vector4(.94f,63,q,0),
+                "nerea"=>new Vector4(.33f,0,q,0),
+                "vespera"=>new Vector4(.78f,0,q,0),
+                "nox"=>new Vector4(.4f,0,q,.17f),
+                "ignis"=>new Vector4(.71f,0,q,.34f),
+                "rubis"=>new Vector4(.87f,0,q,.22f),
+                _=>new Vector4(.73f,0,q,.28f)
+            };
+        }
+
         void ReleaseVisuals()
         {
+            Star?.Dispose();
+            ReleaseShadow();
             if (layer) Destroy(layer.gameObject);
             if (paints!=null) foreach(var m in paints) if (m) Destroy(m);
             if (ink!=null) foreach(var m in ink) if (m) Destroy(m);

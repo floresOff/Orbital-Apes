@@ -1,0 +1,16 @@
+    Version:         Direct3D 12 [level 12.2]
+StellarRenderer hardware 12th Gen Intel(R) Core(TM) i5-12500H, NVIDIA GeForce RTX 4050 Laptop GPU, 1920 x 1080, timing True
+StellarRenderer High update 512 calls allocated 0 B
+StellarRenderer shadows 197, altitude 9,87191433216403
+StellarRenderer Ultra update 512 calls allocated 0 B
+StellarRenderer shadows 197, altitude 9,87191433216403
+StellarRenderer Performance update 512 calls allocated 0 B
+StellarRenderer shadows 197, altitude 9,87191433216403
+StellarRenderer offset 1,85 fraction 1 glare 1
+StellarRenderer offset 1 fraction 0,505029734755563 glare 0,5050297
+StellarRenderer offset 0 fraction 0 glare 0
+StellarRenderer complete
+StellarBefore {"type":"MemoryLeaks","version":2,"phase":"Immediate","time":1797195452880,"processId":41512,"allocatedMemory":570356,"memoryLabels":[{"Default":6784},{"Thread":8640},{"Manager":539799},{"Shader":8},{"GfxDevice":2448},{"GfxThread":3072},{"Audio":752},{"Serialization":728},{"Input":2440},{"String":502},{"PoolAlloc":240},{"CodeReload":440},{"CloudService":144},{"WebRequest":3915},{"VR":1928},{"Video":144},{"NativeArray":372},{"Subsystems":96},{"CoreBusinessMetrics":128}]}
+Light02 {"type":"MemoryLeaks","version":2,"phase":"Immediate","time":1797196127626,"processId":38412,"allocatedMemory":618526,"memoryLabels":[{"Default":52864},{"Thread":9152},{"Manager":539799},{"Shader":8},{"GfxDevice":2488},{"GfxThread":4608},{"Audio":752},{"Serialization":728},{"Input":2440},{"String":504},{"PoolAlloc":240},{"CodeReload":440},{"CloudService":144},{"WebRequest":3915},{"VR":1928},{"Video":144},{"NativeArray":372},{"Subsystems":96},{"CoreBusinessMetrics":128}]}
+Light03 {"type":"MemoryLeaks","version":2,"phase":"Immediate","time":1797196318248,"processId":45852,"allocatedMemory":593863,"memoryLabels":[{"Default":28288},{"Thread":9152},{"Manager":539799},{"Shader":8},{"GfxDevice":2448},{"GfxThread":4608},{"Audio":752},{"Serialization":728},{"Input":2440},{"String":504},{"PoolAlloc":240},{"CodeReload":440},{"CloudService":144},{"WebRequest":3868},{"VR":1928},{"Video":144},{"NativeArray":372},{"Subsystems":96},{"CoreBusinessMetrics":128}]}
+FinalLight {"type":"MemoryLeaks","version":2,"phase":"Immediate","time":1797196470960,"processId":46808,"allocatedMemory":595951,"memoryLabels":[{"Default":31360},{"Thread":8896},{"Manager":539799},{"Shader":8},{"GfxDevice":2488},{"GfxThread":3840},{"Audio":752},{"Serialization":728},{"Input":2440},{"String":504},{"PoolAlloc":240},{"CodeReload":440},{"CloudService":144},{"WebRequest":3868},{"VR":1928},{"Video":144},{"NativeArray":372},{"Subsystems":96},{"CoreBusinessMetrics":128}]}
