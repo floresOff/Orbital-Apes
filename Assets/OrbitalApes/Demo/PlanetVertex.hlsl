@@ -6,6 +6,7 @@ CBUFFER_START(UnityPerMaterial)
     float _Cells, _View, _Chunk, _Boundaries;
     float _Selected, _Colour, _MorphStart, _MergeWeight;
     float4 _OffsetHigh, _OffsetLow, _Pivot, _Anchor, _SunWS;
+    float4 _StarFlux, _ShadowX, _ShadowY, _ShadowZ, _ShadowInfo;
 CBUFFER_END
 
 // The input is the welded Mesh itself. All passes must use this world position
@@ -32,6 +33,7 @@ struct PlanetVaryings
     float4 edges : TEXCOORD2;
     float3 planet : TEXCOORD3;
     float4 detail : TEXCOORD4;
+    float3 world : TEXCOORD5;
 };
 
 PlanetVaryings PlanetVert(float3 position : POSITION, float3 normal : NORMAL, float2 uv : TEXCOORD0, float4 packed : COLOR,
@@ -43,6 +45,7 @@ PlanetVaryings PlanetVert(float3 position : POSITION, float3 normal : NORMAL, fl
     float split = _MorphStart > 0 ? 1-smoothstep(0,.15,_Time.y-_MorphStart) : 0;
     position += delta * max(split,_MergeWeight);
     float3 world = PlanetPositionWS(position, packed.rgb);
+    o.world = world;
     o.position = TransformWorldToHClip(world);
     // View-space antialiasing only. Identical endpoints share world, broad and normal.
     if ((_View==3 || _View==4) && _Anchor.w > .5)

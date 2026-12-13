@@ -37,6 +37,7 @@ namespace OrbitalApes.Celestial
         readonly List<BodyDefinition> bodies=new();
         readonly Dictionary<string,int> ids=new(StringComparer.Ordinal);
         public string Revision { get; private set; }
+        public double LuminosityWatts { get; private set; }
         public double StarTemperature { get; private set; }
         public double PlanetaryOrbitScale { get; private set; }
         public double Mass { get; private set; }
@@ -124,7 +125,13 @@ namespace OrbitalApes.Celestial
                     Check(b["g_m_s2"],g*m/(r*r));
                     Check(b["rho_kg_m3"],3*m/(4*Math.PI*r*r*r));
                     KeplerOrbit orbit=null;
-                    if (parent<0) Require(system.Count==0 && b["orbit"].Type==JTokenType.Null,"unique root");
+                    if (parent<0)
+                    {
+                        Require(system.Count==0 && b["orbit"].Type==JTokenType.Null,"unique root");
+                        system.LuminosityWatts=Number(b["luminosity_W"]);
+                        Require(system.LuminosityWatts>0,"luminosity");
+                        Check(b["luminosity_W"],4*Math.PI*r*r*Number(root["sigma"])*Math.Pow(system.StarTemperature,4));
+                    }
                     else
                     {
                         var p=system[parent];

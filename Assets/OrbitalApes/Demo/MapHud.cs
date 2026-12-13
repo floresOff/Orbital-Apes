@@ -58,6 +58,7 @@ namespace OrbitalApes.Demo
             for (int i=0;i<pins.Length;i++)
             {
                 pins[i]=default;
+                if (i==0 && GroupFade(i)<=0) continue;
                 if (!FarVisible(i) && !(i==earth && Near)) continue;
                 var delta=Snapshot[i].Position-Eye.Global;
                 var local=inverse*Float(delta*RenderScale);
@@ -230,9 +231,9 @@ namespace OrbitalApes.Demo
                 var p=new Vector2(pin.Pixel.x,Screen.height-pin.Pixel.y)/UiScale;
                 float r=pin.Radius/UiScale;
                 bool lit=i==Selected || i==hover;
-                if (r<6)
+                if (r<6 && i!=0)
                 {
-                    float d=i==0 ? 5 : lit ? 4 : 3;
+                    float d=lit ? 4 : 3;
                     Box(new Rect(p.x-d-1,p.y-d-1,2*d+2,2*d+2),Panel,d+1);
                     Box(new Rect(p.x-d,p.y-d,2*d,2*d),hues[i],d);
                 }

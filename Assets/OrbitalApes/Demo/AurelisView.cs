@@ -361,6 +361,7 @@ namespace OrbitalApes.Demo
             if (k==null) return;
             if (k.escapeKey.wasPressedThisFrame) { StopRoute(); Chart.Interrupt(); GUIFocusReset=true; ClosePopups(); }
             if (editing) return;
+            if (k.f8Key.wasPressedThisFrame) SetSpaceQuality((SpaceQuality)(((int)spaceQuality+1)%3));
             if (k.bKey.wasPressedThisFrame && Mode==ObservatoryMode.Focus) Mounted=!Mounted;
             if (k.lKey.wasPressedThisFrame && Mode==ObservatoryMode.Surface) Tracking=(Tracking+1)%4;
             if (k.spaceKey.wasPressedThisFrame) Clock.Toggle();

@@ -530,6 +530,87 @@ namespace OrbitalApes.PlayTests
         }
 
         [UnityTest]
+        public IEnumerator PhotospherePoseLodAndWarp()
+        {
+            var star=view.transform.Find("Aurelis • projected space/Аурелис");
+            var shader=star.GetComponent<MeshRenderer>().sharedMaterial.shader;
+            Assert.AreEqual("Orbital Apes/Aurelis Star",shader.name);
+            Assert.IsTrue(shader.isSupported);
+            Assert.IsTrue(view.GetComponent<Camera>().allowHDR);
+            foreach (var q in new[]{SpaceQuality.Performance,SpaceQuality.High,SpaceQuality.Ultra})
+            {
+                view.SetSpaceQuality(q);
+                view.Clock.Seek(new SimulationInstant(-330001));
+                view.Clock.SetRate(1000000);
+                view.Approach(0,false,false);
+                float last=0;
+                foreach(double ratio in new[]{20000d,200,30,4,1.3})
+                {
+                    view.Chart.Fly(view.Snapshot,0,ratio*view.Catalogue[0].Radius,false);
+                    yield return null;
+                    Assert.AreEqual(q,view.Star.Quality);
+                    Assert.IsTrue(star.gameObject.activeSelf);
+                    Assert.AreEqual(1/ratio,star.localScale.x/star.localPosition.magnitude,2e-6);
+                    Assert.Less(Vector3.Angle(star.up,(Vector3)(float3)view.Snapshot[0].Rotation.Axes.c1),.05);
+                    Assert.Greater(view.Star.RadiusPixels,last);
+                    last=view.Star.RadiusPixels;
+                    Assert.IsTrue(float.IsFinite(view.Star.Exposure));
+                }
+                view.Focus("aurelis",3.42);
+                yield return null;
+                Assert.Greater(view.Star.RadiusPixels,1);
+                Assert.AreEqual(1/3.42,star.localScale.x/star.localPosition.magnitude,1e-6);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator LensOcclusionOverRealPlanet()
+        {
+            var frame=view.Snapshot;
+            var earth=frame["elyria"];
+            var axis=math.normalize(frame[0].Position-earth.Position);
+            var side=math.normalize(math.cross(axis,new double3(0,1,0)));
+            view.Free();
+            view.transform.rotation=Quaternion.LookRotation((Vector3)(float3)axis);
+            float last=2;
+            foreach(double x in new[]{1.5,1.04,1,.96,0})
+            {
+                view.Eye.Global=earth.Position+earth.Body.Radius*(side*x-axis*8);
+                yield return null;
+                Assert.Less(view.Star.Glare,last);
+                last=view.Star.Glare;
+                if (x==1) Assert.That(view.Star.Observer.Visibility,Is.InRange(.46,.54));
+            }
+            Assert.AreEqual(0,last);
+            Assert.IsFalse(view.transform.Find("Aurelis • projected space/Lens").gameObject.activeSelf);
+            view.Eye.Global=earth.Position+earth.Body.Radius*(side*2-axis*8);
+            yield return null;
+            Assert.Greater(view.Star.Glare,0);
+        }
+
+        [UnityTest]
+        public IEnumerator ExposureConvergesAndEffectsAreReleased()
+        {
+            yield return null;
+            var layer=view.transform.Find("Aurelis • projected space");
+            var corona=layer.Find("Corona").GetComponent<Renderer>().sharedMaterial;
+            var lens=layer.Find("Lens").GetComponent<Renderer>().sharedMaterial;
+            view.Approach(0,false,false);
+            var previous=view.Star.Exposure;
+            for(int i=0;i<10;i++)
+            {
+                yield return null;
+                Assert.Greater(view.Star.Exposure,0);
+                Assert.LessOrEqual(view.Star.Exposure,previous+.0001f);
+                previous=view.Star.Exposure;
+            }
+            Object.Destroy(view);
+            yield return null;
+            yield return null;
+            Assert.IsTrue(lens==null && corona==null);
+        }
+
+        [UnityTest]
         public IEnumerator AllTourLegsAndAngularScale()
         {
             view.ResetSurvey();
