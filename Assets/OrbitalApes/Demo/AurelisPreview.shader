@@ -31,6 +31,7 @@ Shader "Orbital Apes/Aurelis Preview"
             {
                 Varyings o;
                 o.pos=TransformObjectToHClip(position);
+                if (_Kind>9.5) o.pos=float4(position.xy,UNITY_RAW_FAR_CLIP_VALUE,1);
                 o.n=normal;
                 o.uv=uv;
                 return o;
@@ -68,12 +69,18 @@ Shader "Orbital Apes/Aurelis Preview"
                     float3 sky=float3(.002,.004,.011)+band*dust*dust*float3(.018,.034,.064);
                     if (_Kind>9.5)
                     {
-                        // Fainter background and a screen-space reticle for the chart.
-                        float2 d=abs(i.pos.xy-.5*_ScreenParams.xy);
-                        float2 grid=abs(frac(d/56+.5)-.5)*56;
-                        float ticks=1-smoothstep(.35,1.3,length(grid));
-                        float crosshair=(1-smoothstep(.1,.85,min(d.x,d.y)))*(1-smoothstep(8,15,max(d.x,d.y)));
-                        return half4(sky*.7+float3(.25,.55,.72)*(.085*ticks+.34*crosshair+.38*stars(i.pos.xy,28)),1);
+                        float3 dir=normalize(mul((float3x3)UNITY_MATRIX_I_V,
+                            float3((2*i.uv-1)/float2(UNITY_MATRIX_P[0][0],abs(UNITY_MATRIX_P[1][1])),-1)));
+                        float mist=.55*noise(dir*5)+.28*noise(dir*15)+.17*noise(dir*36);
+                        float cloud=exp(-pow(abs(dir.y-dir.x*.32+mist*.22)*5,2));
+                        float3 space=float3(.0015,.0029,.0065)+cloud*mist*mist*float3(.025,.037,.062);
+                        // Cells on the sphere, independent of observer translation.
+                        float3 cell=dir*181;
+                        float3 seed=floor(cell);
+                        float3 starSite=.18+.64*float3(hash(seed),hash(seed+2),hash(seed+5));
+                        float3 v=frac(cell)-starSite;
+                        float light=pow(hash(seed+13),12)*exp(-dot(v,v)*51);
+                        return half4(space+light*float3(.62,.74,.96),1);
                     }
                     return half4(sky+float3(.59,.78,1)*(.24*stars(i.pos.xy,14)+.73*stars(i.pos.xy,33)),1);
                 }

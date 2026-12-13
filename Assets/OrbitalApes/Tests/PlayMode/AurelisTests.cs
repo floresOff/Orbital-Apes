@@ -72,35 +72,37 @@ namespace OrbitalApes.PlayTests
             yield return null;
             int moon=view.Catalogue.Index("selena");
             var chart=view.Chart;
-            var pixel=chart.ToChart(chart.Point(view.Snapshot,moon))*(Screen.height/1000d);
-            var hit=view.HitBody(new Vector2(Screen.width*.5f+(float)pixel.x,Screen.height*.5f+(float)pixel.y));
-            Assert.AreEqual(moon,hit);
-            view.SelectBody(hit);
-            view.CentreOnSelected(true);
-            chart.Physical=true;
+            var camera=view.GetComponent<Camera>();
+            Assert.IsFalse(camera.orthographic);
             var node=view.transform.Find("Aurelis • projected space/Селена");
-            var line=view.transform.Find("Aurelis • projected space/Orbit • selena").GetComponent<LineRenderer>();
+            var pixel=camera.WorldToScreenPoint(node.position);
+            Assert.AreEqual(moon,view.HitBody(pixel));
+            view.SelectBody(moon);
+            view.CentreOnSelected(true);
+            Assert.IsTrue(chart.Moving);
+            for(int i=0;i<80;i++) chart.Advance(view.Snapshot,.02);
+            Assert.IsFalse(chart.Moving);
+            var line=view.Path(moon);
             foreach (int rate in new[]{1,100,10000,1000000,-1000000,0})
             {
                 view.Clock.SetRate(rate);
-                chart.Zoom(rate==0?1e-8:.92,default);
+                chart.Rotate(37,6);
+                chart.Zoom(rate==0?1e-8:.92);
                 yield return null;
                 Assert.IsTrue(chart.Following);
-                Assert.AreEqual(3,view.Visible);
-                Assert.Less(((Vector2)node.localPosition).magnitude,.001);
-                Assert.AreEqual(view.Catalogue[moon].Radius*500/chart.Range,node.localScale.x,.0001);
-                var path=line.transform.TransformPoint(line.GetPosition(0));
-                var local=view.transform.InverseTransformPoint(path);
-                var peri=chart.ToChart(chart.Project(view.Catalogue[moon].Orbit.Point(0)));
-                Assert.AreEqual(peri.x,local.x,.02);
-                Assert.AreEqual(peri.y,local.y,.02);
+                Assert.IsTrue(line.enabled);
+                Assert.Less(((Vector2)node.localPosition).magnitude,.003);
+                Assert.AreEqual(view.Catalogue[moon].Radius*view.RenderScale,node.localScale.x,.0001);
+                Assert.Less(math.distance(view.Snapshot[moon].Position,chart.Centre),.001);
             }
-            chart.Pan(new double2(5,-3));
+            chart.Pan(new double2(.05,-.03));
             Assert.IsFalse(chart.Following);
-            var cursor=new double2(20,33);
-            var anchor=chart.FromChart(cursor);
-            chart.Zoom(1.25,cursor);
-            Assert.Less(math.distance(anchor,chart.FromChart(cursor)),1e-6);
+            double distance=chart.Range;
+            chart.Advance(view.Snapshot,1);
+            Assert.Less(chart.Range,distance);
+            chart.Zoom(2);
+            chart.Advance(view.Snapshot,1);
+            Assert.Greater(chart.Range,1.9*view.Catalogue[moon].Radius);
             chart.Layers=ChartLayers.Labels;
             yield return null;
             Assert.IsFalse(line.enabled);
@@ -115,6 +117,93 @@ namespace OrbitalApes.PlayTests
             view.Map(ObservatoryMode.System);
             yield return null;
             Assert.AreEqual(9,view.Visible);
+        }
+
+        [UnityTest]
+        public IEnumerator MapRoutePoseAndUnitsNeverChangeTheSnapshot()
+        {
+            yield return null;
+            var frame=view.Snapshot;
+            int home=view.Catalogue.Index("elyria");
+            int moon=view.Catalogue.Index("selena");
+            var chart=view.Chart;
+            view.Units.Scientific(true);
+            Assert.AreEqual("0,2525 au",view.Units.Distance(frame[home].Body.Orbit.A));
+            Assert.AreEqual("39000 км",view.Units.Distance(frame[moon].Body.Orbit.A,true));
+            view.Units.Scientific(false);
+            Assert.AreEqual("1 MЭ",view.Units.Mass(frame[home].Body.Mass));
+            Assert.AreEqual("1 ЭЕ",view.Units.Distance(frame[home].Body.Orbit.A));
+            chart.Aim(48,22);
+            var tilt=chart.Attitude;
+            foreach (int index in new[]{0,home,moon,home,0})
+            {
+                view.Approach(index,index==0);
+                Assert.IsTrue(chart.Moving);
+                for (int j=0;j<90;j++)
+                {
+                    chart.Advance(frame,1d/60);
+                    Assert.IsTrue(math.all(math.isfinite(chart.Eye)));
+                    Assert.Greater(chart.Range,0);
+                }
+                yield return null;
+                Assert.AreSame(frame,view.Snapshot);
+                Assert.AreEqual(0,Quaternion.Angle(tilt,chart.Attitude),.05);
+                Assert.Less(math.distance(frame[index].Position,chart.Centre),.001);
+                Assert.AreEqual(index,chart.Target);
+            }
+            view.Approach(moon,false,false);
+            view.ScrollMap(100);
+            Assert.AreEqual(home,chart.Target);
+            chart.Advance(frame,2);
+            view.ScrollMap(1000);
+            Assert.AreEqual(0,chart.Target);
+            view.Observer(-96.02051,4.96582,2);
+            yield return null;
+            var before=view.Eye.Global;
+            view.ToggleMap();
+            yield return null;
+            view.ToggleMap();
+            yield return null;
+            Assert.AreEqual(ObservatoryMode.Surface,view.Mode);
+            Assert.Less(math.distance(before,view.Eye.Global),.001);
+        }
+
+        [UnityTest]
+        public IEnumerator AllMoonsUseInertialPlanesAndRenderedBasis()
+        {
+            foreach (int date in new[]{0,71235,-3141592,99194123})
+            foreach (string id in new[]{"phobris","selena","pyros","cryona","entar","mira"})
+            {
+                int i=view.Catalogue.Index(id);
+                int parent=view.Catalogue[i].Parent;
+                view.Clock.Seek(new SimulationInstant(date));
+                view.Approach(parent,true,false);
+                view.Chart.Aim(date%360,27);
+                yield return null;
+                var o=view.Catalogue[i].Orbit;
+                var sample=o.Evaluate(new SimulationInstant(date));
+                var snapshot=view.Snapshot;
+                var relative=snapshot[i].Position-snapshot[parent].Position;
+                Assert.Less(math.distance(sample.Position,relative),.001,id);
+                Assert.Less(math.distance(sample.Velocity,snapshot[i].Velocity-snapshot[parent].Velocity),1e-7,id);
+                Assert.Less(math.abs(math.dot(relative,o.W)),.001,id);
+                Assert.Greater(math.dot(math.cross(relative,sample.Velocity),o.W),0);
+                Assert.AreEqual(o.Inclination,math.acos(math.dot(view.Catalogue[parent].Equator.c2,o.W)),1e-9);
+                var path=view.Path(i);
+                Assert.IsTrue(path.enabled);
+                var mat=path.sharedMaterial;
+                var proxy=view.transform.Find("Aurelis • projected space/"+view.Catalogue[i].Name);
+                var angle=AurelisView.Basis(o,snapshot[parent].Position-view.Eye.Global,out _,out _,out _);
+                Vector3 Draw(double e)=>(Vector3)mat.GetVector("_Origin")+
+                    (Vector3)mat.GetVector("_Major")*(float)(math.cos(e-angle)-1)+
+                    (Vector3)mat.GetVector("_Minor")*(float)math.sin(e-angle);
+                Assert.Less(Vector3.Distance(Draw(sample.EccentricAnomaly),proxy.localPosition),.002f,id);
+                var centre=view.transform.Find("Aurelis • projected space/"+view.Catalogue[parent].Name);
+                Assert.AreEqual(o.Periapsis*view.RenderScale,Vector3.Distance(Draw(0),centre.localPosition),.002);
+                Assert.AreEqual(o.Apoapsis*view.RenderScale,Vector3.Distance(Draw(math.PI),centre.localPosition),.002);
+                Assert.AreEqual(parent,view.Segment(i).Centre);
+                Assert.IsTrue(view.Segment(i).At(snapshot.Instant).Velocity.Equals(sample.Velocity));
+            }
         }
 
         [UnityTest]
@@ -141,10 +230,7 @@ namespace OrbitalApes.PlayTests
             view.Map(ObservatoryMode.Inner);
             yield return null;
             Assert.AreEqual(5,view.Visible);
-            int tracks=0;
-            foreach (var line in view.GetComponentsInChildren<LineRenderer>())
-                if (line.enabled) tracks++;
-            Assert.AreEqual(4,tracks);
+            Assert.AreEqual(4,view.ActivePaths);
             view.Map(ObservatoryMode.System);
             yield return null;
             Assert.AreEqual(9,view.Visible);
@@ -153,6 +239,8 @@ namespace OrbitalApes.PlayTests
         [UnityTest]
         public IEnumerator SurveyAllBodiesAndReverse()
         {
+            view.Map(ObservatoryMode.System);
+            yield return null;
             Assert.AreEqual(9,view.Visible);
             for (int i=0;i<view.Catalogue.Count;i++)
             {
@@ -310,17 +398,11 @@ namespace OrbitalApes.PlayTests
                 Assert.AreEqual(15,view.Snapshot.System.Count);
                 if (view.Mode==ObservatoryMode.Satellites)
                 {
-                    int paths=0;
-                    float outer=0;
-                    foreach (var line in view.GetComponentsInChildren<LineRenderer>())
-                    {
-                        if (!line.enabled) continue;
-                        paths++;
-                        for (int j=0;j<line.positionCount;j++)
-                            outer=Mathf.Max(outer,((Vector2)line.GetPosition(j)).magnitude);
-                    }
-                    Assert.AreEqual(2,paths,"Only the two satellites belong on the local chart");
-                    Assert.That(outer,Is.InRange(330f,380f),"Outermost moon must fill the chart");
+                    Assert.AreEqual(2,view.ActivePaths);
+                    double outer=0;
+                    for(int j=1;j<view.Catalogue.Count;j++)
+                        if (view.Path(j).enabled) outer=math.max(outer,view.Catalogue[j].Orbit.Apoapsis);
+                    Assert.That(outer/view.Chart.Range,Is.InRange(.34,.36));
                 }
                 Assert.IsTrue(math.all(math.isfinite(view.Eye.Global)));
             }

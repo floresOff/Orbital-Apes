@@ -12,7 +12,7 @@
 - [x] OA-CS-001 — [каталог и физические допущения](../CelestialSystem/Overview.md), PR #8. Для Элирии принят вариант A.
 - [x] OA-CS-002 — [сцена Aurelis и часы](../Reports/OA-CS-002/README.md) в main.
 - [x] OA-CS-001-R1 — [компактная система](../Reports/OA-CS-001/R1/README.md) принята в PR #11.
-- [ ] OA-CS-003-R1 — [вращение, единицы и карта](../Reports/OA-CS-003/README.md) на ревью.
+- [ ] OA-CS-003-R2 — [вращение, единицы и трёхмерная карта](../Reports/OA-CS-003/R2/README.md) на ревью.
 - [ ] OA-CS-004…007 — [предложенный план](../CelestialSystem/SimulationArchitecture.md). Для каждого этапа нужно отдельное задание.
 - [ ] Unity Profiler baseline.
 
