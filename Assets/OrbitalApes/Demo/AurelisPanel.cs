@@ -18,6 +18,15 @@ namespace OrbitalApes.Demo
         float width;
 
         int[] planetOrder;
+        void EnsureOrder()
+        {
+            if (planetOrder==null)
+            {
+                planetOrder=new int[Catalogue.Count];
+                for(int i=0;i<planetOrder.Length;i++) planetOrder[i]=i;
+                Array.Sort(planetOrder,(a,b)=>(Catalogue[a].Orbit?.A??0).CompareTo(Catalogue[b].Orbit?.A??0));
+            }
+        }
 
         void Fill(Rect area,Color color)
         {
@@ -66,7 +75,7 @@ namespace OrbitalApes.Demo
             long start=Watch.GetTimestamp();
             StopRoute();
             if (!IsMap) Focus(Catalogue[index].Id);
-            else { Selected=index; OpenMenu(); }
+            else { Chart.Interrupt(); Selected=index; OpenMenu(); }
             SelectionUs=(Watch.GetTimestamp()-start)*1e6/Watch.Frequency;
         }
 
@@ -134,12 +143,7 @@ namespace OrbitalApes.Demo
             Fill(new Rect(20,86,201,598),Panel);
             Fill(new Rect(20,86,201,2),Edge);
             Text(37,103,170,"КАТАЛОГ   /   15",14,Dim,true);
-            if (planetOrder==null)
-            {
-                planetOrder=new int[Catalogue.Count];
-                for(int i=0;i<planetOrder.Length;i++) planetOrder[i]=i;
-                Array.Sort(planetOrder,(a,b)=>(Catalogue[a].Orbit?.A??0).CompareTo(Catalogue[b].Orbit?.A??0));
-            }
+            EnsureOrder();
             int row=0;
             void Item(int i,bool moon)
             {
@@ -297,7 +301,7 @@ namespace OrbitalApes.Demo
             if (IsMap)
             {
                 if (Button(x+16,550,262,"Сфокусироваться   F")) Approach(Selected);
-                if (Button(x+16,595,262,"Закрыть   Esc")) ClosePopups();
+                if (Icon(x+248,95,Glyph.Close,"Закрыть")) ClosePopups();
             }
             else
             {

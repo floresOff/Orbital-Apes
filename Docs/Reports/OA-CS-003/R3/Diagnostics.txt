@@ -1,0 +1,56 @@
+MapReview2
+d3d12: failed to query info queue interface (0x80004002).
+Direct3D:
+    Version:         Direct3D 12 [level 12.2]
+d3d12: upload buffer was too small for the requested resource! Size: 16777216. Requested: 33554432.
+PlayerConnection::Cleanup##utp:{"type":"MemoryLeaks","version":2,"phase":"Immediate","allocatedMemory":621727,"memoryLabels":[{"Default":55936},{"Thread":8896},{"Manager":539799},{"Shader":8},{"GfxDevice":2488},{"GfxThread":3840},{"Audio":752},{"Serialization":936},{"Input":2440},{"String":504},{"PoolAlloc":240},{"CodeReload":440},{"CloudService":144},{"WebRequest":3914},{"VR":1928},{"Video":144},{"NativeArray":372},{"Subsystems":96},{"Gui":946},{"CoreBusinessMetrics":128}]}
+
+ReleaseR3
+d3d12: failed to query info queue interface (0x80004002).
+Direct3D:
+    Version:         Direct3D 12 [level 12.2]
+d3d12: upload buffer was too small for the requested resource! Size: 16777216. Requested: 33554432.
+PlayerConnection::Cleanup##utp:{"type":"MemoryLeaks","version":2,"phase":"Immediate","allocatedMemory":623730,"memoryLabels":[{"Default":55936},{"Thread":9408},{"Manager":539799},{"Shader":8},{"GfxDevice":2488},{"GfxThread":5376},{"Audio":752},{"Serialization":936},{"Input":2440},{"String":506},{"PoolAlloc":240},{"CodeReload":440},{"CloudService":144},{"WebRequest":3867},{"VR":1928},{"Video":144},{"NativeArray":372},{"Subsystems":96},{"Gui":946},{"CoreBusinessMetrics":128}]}
+
+Control3
+d3d12: failed to query info queue interface (0x80004002).
+Direct3D:
+    Version:         Direct3D 12 [level 12.2]
+d3d12: upload buffer was too small for the requested resource! Size: 16777216. Requested: 33554432.
+Control: Aurelis controllers disabled before Start
+PlayerConnection::Cleanup##utp:{"type":"MemoryLeaks","version":2,"phase":"Immediate","allocatedMemory":564725,"memoryLabels":[{"Default":5248},{"Thread":7616},{"Manager":539799},{"Shader":8},{"GfxDevice":2448},{"Audio":752},{"Serialization":728},{"Input":2440},{"String":503},{"PoolAlloc":240},{"CodeReload":440},{"CloudService":144},{"WebRequest":3915},{"VR":1928},{"Video":144},{"NativeArray":372},{"Subsystems":96},{"CoreBusinessMetrics":128}]}
+
+Control3DX11
+Forcing GfxDevice: Direct3D 11
+Direct3D:
+    Version:  Direct3D 11.0 [level 11.1]
+Control: Aurelis controllers disabled before Start
+PlayerConnection::Cleanup##utp:{"type":"MemoryLeaks","version":2,"phase":"Immediate","allocatedMemory":552473,"memoryLabels":[{"Default":3712},{"Manager":539732},{"Shader":8},{"GfxDevice":72},{"Audio":752},{"Serialization":728},{"Input":2440},{"String":503},{"PoolAlloc":240},{"CodeReload":440},{"CloudService":144},{"WebRequest":3914},{"VR":1928},{"Video":144},{"NativeArray":372},{"Subsystems":96},{"CoreBusinessMetrics":128}]}
+
+ActionsR3
+d3d12: failed to query info queue interface (0x80004002).
+Direct3D:
+    Version:         Direct3D 12 [level 12.2]
+d3d12: upload buffer was too small for the requested resource! Size: 16777216. Requested: 33554432.
+PlayerConnection::Cleanup##utp:{"type":"MemoryLeaks","version":2,"phase":"Immediate","allocatedMemory":571334,"memoryLabels":[{"Default":6784},{"Thread":8896},{"Manager":539799},{"Shader":8},{"GfxDevice":2448},{"GfxThread":3840},{"Audio":752},{"Serialization":728},{"Input":2440},{"String":504},{"PoolAlloc":240},{"CodeReload":440},{"CloudService":144},{"WebRequest":3867},{"VR":1928},{"Video":144},{"NativeArray":372},{"Subsystems":96},{"CoreBusinessMetrics":128}]}
+
+FilmR3
+d3d12: failed to query info queue interface (0x80004002).
+Direct3D:
+    Version:         Direct3D 12 [level 12.2]
+d3d12: upload buffer was too small for the requested resource! Size: 16777216. Requested: 33554432.
+PlayerConnection::Cleanup##utp:{"type":"MemoryLeaks","version":2,"phase":"Immediate","allocatedMemory":571334,"memoryLabels":[{"Default":6784},{"Thread":8896},{"Manager":539799},{"Shader":8},{"GfxDevice":2448},{"GfxThread":3840},{"Audio":752},{"Serialization":728},{"Input":2440},{"String":504},{"PoolAlloc":240},{"CodeReload":440},{"CloudService":144},{"WebRequest":3867},{"VR":1928},{"Video":144},{"NativeArray":372},{"Subsystems":96},{"CoreBusinessMetrics":128}]}
+
+RepeatR3
+d3d12: failed to query info queue interface (0x80004002).
+Direct3D:
+    Version:         Direct3D 12 [level 12.2]
+d3d12: upload buffer was too small for the requested resource! Size: 16777216. Requested: 33554432.
+PlayerConnection::Cleanup##utp:{"type":"MemoryLeaks","version":2,"phase":"Immediate","allocatedMemory":622707,"memoryLabels":[{"Default":55936},{"Thread":9152},{"Manager":539799},{"Shader":8},{"GfxDevice":2488},{"GfxThread":4608},{"Audio":752},{"Serialization":936},{"Input":2440},{"String":506},{"PoolAlloc":240},{"CodeReload":440},{"CloudService":144},{"WebRequest":3868},{"VR":1928},{"Video":144},{"NativeArray":372},{"Subsystems":96},{"Gui":946},{"CoreBusinessMetrics":128}]}
+
+FinalR3
+d3d12: failed to query info queue interface (0x80004002).
+Direct3D:
+    Version:         Direct3D 12 [level 12.2]
+d3d12: upload buffer was too small for the requested resource! Size: 16777216. Requested: 33554432.
+PlayerConnection::Cleanup##utp:{"type":"MemoryLeaks","version":2,"phase":"Immediate","allocatedMemory":623778,"memoryLabels":[{"Default":55936},{"Thread":9408},{"Manager":539799},{"Shader":8},{"GfxDevice":2488},{"GfxThread":5376},{"Audio":752},{"Serialization":936},{"Input":2440},{"String":506},{"PoolAlloc":240},{"CodeReload":440},{"CloudService":144},{"WebRequest":3915},{"VR":1928},{"Video":144},{"NativeArray":372},{"Subsystems":96},{"Gui":946},{"CoreBusinessMetrics":128}]}

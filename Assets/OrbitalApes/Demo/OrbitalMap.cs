@@ -98,79 +98,186 @@ namespace OrbitalApes.Demo
         public double Range { get; private set; }
         public double Goal { get; private set; }
         public double3 Centre { get; private set; }
-        public double3 Eye => Centre-(double3)(float3)(Attitude*Vector3.forward)*Range;
+        public double3 Eye => Centre-Forward*Range;
         public Quaternion Attitude => Quaternion.Euler((float)pitch,(float)yaw,0);
         public bool Moving => phase<1;
         double pitch=18, yaw=57, nextPitch=18, nextYaw=57;
-        double phase=1, initial, min, max;
-        double3 pan, departure, fixedPoint;
+        public int ReferenceBody { get; private set; }
+        double phase=1, initial, duration, max, radius;
+        double3 departure, fixedPoint, offset;
         int previous;
+        bool detached, autoFrame;
+        double3 Forward => math.normalize((double3)(float3)(Attitude*Vector3.forward));
+        static double Clearance(double r) => math.max(100,math.min(2500,r*.004));
         public void Aim(double azimuth,double elevation)
         {
             nextYaw=yaw=azimuth;
             nextPitch=pitch=math.clamp(elevation,-89.99,89.99);
         }
+
+        public void Interrupt()
+        {
+            if (!Moving) return;
+            phase=1;
+            fixedPoint=Centre;
+            Following=false;
+            offset=default;
+            Goal=Range;
+        }
+
         public void Rotate(double dx,double dy)
         {
+            if (dx==0 && dy==0) return;
+            Interrupt();
             nextYaw+=dx;
             nextPitch=math.clamp(nextPitch+dy,-89.99,89.99);
         }
+
         public void Fly(CelestialSnapshot snapshot,int target,double distance,bool animate=true,bool follow=true)
         {
             var next=snapshot[target].Position;
             previous=Target;
-            departure=Centre-snapshot[previous].Position;
-            Target=target;
-            min=1.12*snapshot[target].Body.Radius;
+            detached=!Following || Moving;
+            departure=detached ? Centre : Centre-snapshot[previous].Position;
+            Target=ReferenceBody=target;
+            radius=snapshot[target].Body.Radius;
             max=snapshot["nox"].Body.Orbit.Apoapsis*6;
-            Goal=math.clamp(distance,min,max);
+            Goal=math.clamp(distance,radius+Clearance(radius),max);
             fixedPoint=next;
             Following=follow;
-            pan=default;
+            autoFrame=false;
+            offset=default;
             initial=Range;
             phase=animate && initial>0 ? 0 : 1;
-            if (!Moving) { Centre=next; Range=Goal; }
+            if (!Moving) { Centre=next; Range=Goal; return; }
+            double gap=math.distance(Centre,next);
+            double travel=math.log(math.max(math.max(initial,Goal),gap*1.6)/math.min(initial,Goal));
+            duration=math.clamp(.31+.078*travel+.18*gap/(gap+Goal),.32,1.48);
+        }
+
+        // Reversible scale-dependent centre. The context id has hysteresis, but
+        // never selects a body and never participates in the camera interpolation.
+        double3 Anchor(CelestialSnapshot s)
+        {
+            if (!Following) return fixedPoint;
+            double3 centre=s[Target].Position;
+            if (!autoFrame) return centre;
+            int id=Target;
+            while (id>0)
+            {
+                var body=s[id].Body;
+                int parent=body.Parent;
+                double ratio=Range/body.Orbit.A;
+                double blend=parent==0 ? math.smoothstep(1.35,3.8,ratio) : math.smoothstep(3d,7d,ratio);
+                if (blend<.4) ReferenceBody=id;
+                else if (blend>.6) ReferenceBody=parent;
+                if (blend<=0) break;
+                centre=math.lerp(centre,s[parent].Position,blend);
+                if (blend<1) break;
+                id=parent;
+            }
+            return centre;
         }
 
         public void Advance(CelestialSnapshot snapshot,double dt)
         {
-            double decay=1-Math.Exp(-13*dt);
+            double decay=1-Math.Exp(-23*dt);
             pitch+=(nextPitch-pitch)*decay;
             yaw+=(nextYaw-yaw)*decay;
             if (Moving)
             {
-                phase=math.min(1,phase+dt/1.12);
-                double t=math.smoothstep(0d,1d,phase);
-                var from=snapshot[previous].Position+departure;
+                phase=math.min(1,phase+dt/duration);
+                var from=detached ? departure : snapshot[previous].Position+departure;
                 var to=Following ? snapshot[Target].Position : fixedPoint;
-                // Pull back before crossing between unrelated systems. Decouple panning
-                // from log zoom so the destination is centred before the final dive.
-                double gap=math.distance(from,to);
-                double apex=math.max(math.max(initial,Goal),gap*1.65);
-                double a=initial>=apex ? 0 : .38, b=Goal>=apex ? 1 : .62;
-                double blend=math.smoothstep(a*.55,1-(1-b)*.55,t);
-                Centre=math.lerp(from,to,blend);
-                double up=a==0 ? 1 : math.smoothstep(0d,a,t);
-                double down=b==1 ? 0 : math.smoothstep(b,1d,t);
-                Range=math.exp(math.lerp(math.lerp(math.log(initial),math.log(apex),up),math.log(Goal),down));
+                double apex=math.max(math.max(initial,Goal),math.distance(from,to)*1.6);
+                double rise=math.log(apex/initial), fall=math.log(apex/Goal);
+                double a=.76*rise/(rise+fall+1e-10), b=a+.24;
+                double up=rise==0 ? 1 : math.smoothstep(0d,a,phase);
+                double down=fall==0 ? 0 : math.smoothstep(b,1d,phase);
+                Centre=math.lerp(from,to,math.smoothstep(a,math.min(1,b),phase));
+                Range=math.exp(math.log(initial)+rise*up-fall*down);
+                if (!Moving) { Centre=to; Range=Goal; }
             }
             else
             {
-                Centre=(Following ? snapshot[Target].Position : fixedPoint)+pan;
-                Range=math.exp(math.lerp(math.log(Range),math.log(Goal),decay));
+                // Log altitude near a body, log distance in open space.
+                double baseR=Following ? math.min(radius,math.min(Range,Goal)*.999999) : 0;
+                Range=baseR+math.exp(math.lerp(math.log(Range-baseR),math.log(Goal-baseR),decay));
+                offset*=1-decay;
+                Centre=Anchor(snapshot)+offset;
+            }
+            // Also covers pan, interrupted flights and a moon crossing the line of sight.
+            double3 eye=Eye;
+            for (int i=0;i<snapshot.System.Count;i++)
+            {
+                var v=eye-snapshot[i].Position;
+                double r=snapshot[i].Body.Radius;
+                double safe=r+Clearance(r);
+                if (math.lengthsq(v)>=safe*safe) continue;
+                Centre+=math.normalizesafe(v,-Forward)*safe-v;
+                eye=Eye;
             }
         }
+
         public void Pan(double2 screenFraction)
         {
-            if (Moving) return;
-            fixedPoint=Centre-pan;
+            if (math.lengthsq(screenFraction)==0) return;
+            Interrupt();
             Following=false;
+            offset=default;
             var shift=Attitude*new Vector3((float)screenFraction.x,(float)screenFraction.y,0);
-            pan-=(double3)(float3)shift*(Range*.89045737);
+            fixedPoint=Centre-(double3)(float3)shift*(Range*.89045737);
         }
+
+        public static double Notches(double raw,bool nativeWindows,bool fast,bool fine)
+        {
+            double steps=nativeWindows ? raw/120 : raw;
+            if (!double.IsFinite(steps)) return 0;
+            return math.clamp(steps,-4,4)*(fine?.24:fast?1.95:1);
+        }
+
+        public static double Sensitivity(double altitude,double r)
+        {
+            double h=altitude/r;
+            return .185+.19*h/(h+1.6)+.37*h/(h+75);
+        }
+
+        public void Wheel(CelestialSnapshot s,double steps,int hit=-1)
+        {
+            if (steps==0) return;
+            Interrupt();
+            if (steps>0 && hit>=0 && (!Following || hit!=Target))
+            {
+                // Retarget without moving the eye. Dissolve the lateral offset
+                // together with the zoom impulse. A wheel gesture never selects.
+                double3 point=s[hit].Position;
+                Target=ReferenceBody=hit;
+                Following=true;
+                radius=s[hit].Body.Radius;
+                var eye=Eye;
+                Range=Goal=math.max(radius+Clearance(radius),math.distance(eye,point));
+                Centre=eye+Forward*Range;
+                autoFrame=true;
+                offset=Centre-Anchor(s);
+            }
+            autoFrame=true;
+            double r=Following ? radius : 0;
+            double floor=Following ? Clearance(r) : 100;
+            double h=math.max(floor,Range-r);
+            double pending=math.max(floor,Goal-r);
+            if ((Goal-Range)*steps>0) pending=h;
+            double gain=Sensitivity(pending,radius);
+            double limit=math.min(2.35,4*gain);
+            double delta=math.clamp(math.log(pending/h)-steps*gain,-limit,limit);
+            Goal=math.clamp(r+h*math.exp(delta),r+floor,max);
+        }
+
+        // Absolute ratios used by the automated survey, not mouse input.
         public void Zoom(double factor)
         {
-            if (double.IsFinite(factor) && factor>0) Goal=math.clamp(Goal*factor,min,max);
+            if (!double.IsFinite(factor) || factor<=0) return;
+            Interrupt();
+            Goal=math.clamp(Goal*factor,Following ? radius+Clearance(radius) : 100,max);
         }
     }
 }

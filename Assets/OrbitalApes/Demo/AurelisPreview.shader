@@ -52,37 +52,33 @@ Shader "Orbital Apes/Aurelis Preview"
                 r=lerp(r,q,f.z);
                 return lerp(lerp(r.x,r.y,f.x),lerp(r.z,r.w,f.x),f.y);
             }
-            float stars(float2 uv, float k)
+            // A star is a compact 3D kernel intersected by the unit sphere.
+            // Keep its support inside its cell. No screen-space seeds or UV seams.
+            float3 field(float3 ray,float frequency,float density)
             {
-                float2 cell=floor(uv/k);
-                float s=hash(float3(cell,2));
-                float2 d=frac(uv/k)-.2-.6*float2(hash(float3(cell,1)),hash(float3(cell,3)));
-                return step(.78,s)*exp(-dot(d,d)*k*k/(.2+s*s))*pow(s,8);
+                float3 p=ray*frequency;
+                float3 cell=floor(p);
+                float3 centre=.24+.52*float3(hash(cell),hash(cell+7),hash(cell+19));
+                float3 d=frac(p)-centre;
+                float energy=hash(cell+43);
+                float luminosity=.022+.65*pow(energy,7);
+                float3 tint=lerp(float3(.53,.73,1),float3(1,.79,.59),hash(cell+67));
+                return tint*luminosity*step(hash(cell+103),density)*exp2(-dot(d,d)*126);
             }
             half4 Frag(Varyings i):SV_Target
             {
                 if (_Kind>8.5)
                 {
-                    float2 xy=i.pos.xy/_ScreenParams.y;
-                    float dust=noise(float3(xy*4,5))*.6+noise(float3(xy*10,3))*.4;
-                    float band=exp(-pow(abs(xy.y-xy.x*.38-.03+dust*.2)*4,2));
-                    float3 sky=float3(.002,.004,.011)+band*dust*dust*float3(.018,.034,.064);
-                    if (_Kind>9.5)
-                    {
-                        float3 dir=normalize(mul((float3x3)UNITY_MATRIX_I_V,
-                            float3((2*i.uv-1)/float2(UNITY_MATRIX_P[0][0],abs(UNITY_MATRIX_P[1][1])),-1)));
-                        float mist=.55*noise(dir*5)+.28*noise(dir*15)+.17*noise(dir*36);
-                        float cloud=exp(-pow(abs(dir.y-dir.x*.32+mist*.22)*5,2));
-                        float3 space=float3(.0015,.0029,.0065)+cloud*mist*mist*float3(.025,.037,.062);
-                        // Cells on the sphere, independent of observer translation.
-                        float3 cell=dir*181;
-                        float3 seed=floor(cell);
-                        float3 starSite=.18+.64*float3(hash(seed),hash(seed+2),hash(seed+5));
-                        float3 v=frac(cell)-starSite;
-                        float light=pow(hash(seed+13),12)*exp(-dot(v,v)*51);
-                        return half4(space+light*float3(.62,.74,.96),1);
-                    }
-                    return half4(sky+float3(.59,.78,1)*(.24*stars(i.pos.xy,14)+.73*stars(i.pos.xy,33)),1);
+                    // Same signed GPU projection as the bodies, including URP target flips.
+                    float2 xy=(2*i.uv-1)/float2(UNITY_MATRIX_P[0][0],UNITY_MATRIX_P[1][1]);
+                    float3 dir=normalize(mul((float3x3)UNITY_MATRIX_I_V,float3(xy,-1)));
+                    float mist=.54*noise(dir*5)+.28*noise(dir*15)+.18*noise(dir*36);
+                    float h=dir.y-dir.x*.32+mist*.22;
+                    float band=exp2(-h*h*39)*mist*mist;
+                    float3 space=float3(.001,.002,.005)+band*float3(.016,.022,.042);
+                    float3 fine=field(dir,128,.34+band);
+                    float3 bright=field(dir.zxy,72,.19+.55*band);
+                    return half4(space+fine*.74+bright,1);
                 }
                 if (_Kind>7.5) return _Tint;
                 float3 n=normalize(i.n);

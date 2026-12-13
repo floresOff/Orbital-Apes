@@ -19,6 +19,20 @@ namespace OrbitalApes.Demo
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot()
         {
+            if (Array.IndexOf(Environment.GetCommandLineArgs(),"-oaEmpty")>=0)
+            {
+                var camera=FindAnyObjectByType<AurelisView>();
+                camera.enabled=false;
+                camera.elyria.enabled=false;
+                Debug.Log("Control: Aurelis controllers disabled before Start");
+                new GameObject("Control").AddComponent<AurelisBench>().Invoke(nameof(Finish),6);
+                return;
+            }
+            if (Array.IndexOf(Environment.GetCommandLineArgs(),"-oaMouseTrace")>=0)
+            {
+                new GameObject("Mouse trace").AddComponent<AurelisBench>();
+                return;
+            }
             if (Array.IndexOf(Environment.GetCommandLineArgs(),"-oaAurelis")<0 && !Seasons) return;
             var host=new GameObject("Aurelis measurement");
             DontDestroyOnLoad(host);
@@ -52,8 +66,42 @@ namespace OrbitalApes.Demo
 
         void Save() => File.WriteAllText(Path.Combine(folder,"Player.json"),JsonUtility.ToJson(report,true));
 
+        void Finish()=>Application.Quit();
+
         IEnumerator Start()
         {
+            if (Array.IndexOf(Environment.GetCommandLineArgs(),"-oaEmpty")>=0) yield break;
+            if (Array.IndexOf(Environment.GetCommandLineArgs(),"-oaMouseTrace")>=0)
+            {
+                yield return null;
+                view=FindAnyObjectByType<AurelisView>();
+                using var output=new StreamWriter("Mouse.tsv");
+                output.AutoFlush=true;
+                output.WriteLine("real_s\tselected\tfocus\treference\trange_m\tyaw\tpitch\tflying\tpaths\twheel\tpins_xy");
+                var camera=view.GetComponent<Camera>();
+                double next=0;
+                while(view)
+                {
+                    yield return end;
+                    double now=Time.realtimeSinceStartupAsDouble;
+                    float wheel=UnityEngine.InputSystem.Mouse.current?.scroll.y.ReadValue()??0;
+                    if (now<next && wheel==0) continue;
+                    next=now+.06;
+                    var c=view.Chart;
+                    var angles=c.Attitude.eulerAngles;
+                    output.Write(FormattableString.Invariant($"{now:F3}\t{view.SelectedId}\t{view.Catalogue[c.Target].Id}\t{view.Catalogue[c.ReferenceBody].Id}\t{c.Range:F1}\t{angles.y:F2}\t{angles.x:F2}\t{c.Moving}\t{view.ActivePaths}\t{wheel}"));
+                    for (int i=0;i<view.Catalogue.Count;i++)
+                    {
+                        if (!view.FarVisible(i)) continue;
+                        var pos=camera.WorldToScreenPoint(camera.transform.position+(Vector3)(Unity.Mathematics.float3)
+                            ((view.Snapshot[i].Position-view.Eye.Global)*view.RenderScale));
+                        if (pos.z>0 && pos.x>=0 && pos.y>=0 && pos.x<Screen.width && pos.y<Screen.height)
+                            output.Write($"\t{view.Catalogue[i].Id}={(int)pos.x},{Screen.height-(int)pos.y}");
+                    }
+                    output.WriteLine();
+                }
+                yield break;
+            }
             Application.runInBackground=true;
             QualitySettings.vSyncCount=0;
             Application.targetFrameRate=-1;
@@ -111,7 +159,7 @@ namespace OrbitalApes.Demo
             view.Approach(home,true,false);
             view.Clock.Seek(default);
             view.Chart.Aim(48,22);
-            foreach(string id in new[]{"titanor","kronos"})
+            foreach(string id in new[]{"titanor","kronos","rubis"})
             {
                 view.Approach(view.Catalogue.Index(id),true,false);
                 var sun=view.Snapshot[0].Position-view.Snapshot[id].Position;
@@ -126,6 +174,14 @@ namespace OrbitalApes.Demo
             yield return Capture("Close",120);
             view.Approach(home,true,false);
             view.Chart.Aim(30,26);
+            foreach(string mode in new[]{"Spin","In","OutMoons","OutSystem","rubis","titanor","nox","ZoomWarp","ZoomReverse"})
+            {
+                view.Approach(home,false,false);
+                if (mode=="OutSystem") view.Approach(home,true,false);
+                int rate=mode=="ZoomWarp"?1000000:mode=="ZoomReverse"?-1000000:1;
+                yield return Measure(mode,rate,mode is "Spin" or "In" or "OutMoons"?500:1800);
+            }
+            view.Approach(home,true,false);
             view.StartTour();
             for(int i=0;i<11;i++)
             {
@@ -320,6 +376,11 @@ namespace OrbitalApes.Demo
             for(int i=0;i<n;i++)
             {
                 if (mode=="Rotate") view.Chart.Rotate(.4,.1*Math.Cos(i*.021));
+                if (mode=="Spin") view.Chart.Rotate(.72,0);
+                if (mode=="In" && i%18==0) view.Chart.Wheel(view.Snapshot,1);
+                if (mode=="OutMoons" && i%55==0 || mode=="OutSystem" && i%100==0) view.Chart.Wheel(view.Snapshot,-1);
+                if (mode is "ZoomWarp" or "ZoomReverse" && i%17==0) view.Chart.Wheel(view.Snapshot,(i/17)%56<28?-1:1);
+                if (i==0 && mode is "rubis" or "titanor" or "nox") view.Approach(view.Catalogue.Index(mode));
                 if (mode=="Route" && i%1050==0)
                 {
                     int k=i/1050;

@@ -75,6 +75,7 @@ namespace OrbitalApes.Demo
         public int HitBody(Vector2 position)
         {
             if (!IsMap || !Chart.Shows(ChartLayers.Bodies) || pins==null) return -1;
+            var ray=math.normalize((double3)(float3)lens.ScreenPointToRay(position).direction);
             int hit=-1;
             float best=float.MaxValue;
             double front=double.MaxValue;
@@ -83,8 +84,17 @@ namespace OrbitalApes.Demo
                 var p=pins[i];
                 if (p.Depth<=0) continue;
                 float d=Vector2.Distance(p.Pixel,position);
-                if (d<=p.Radius && p.Depth<front) { hit=i; front=p.Depth; }
-                else if (front==double.MaxValue && d<12*UiScale && d<best) { best=d; hit=i; }
+                double3 v=Snapshot[i].Position-Eye.Global;
+                double z=math.dot(v,ray);
+                double r=Catalogue[i].Radius;
+                double chord=r*r-math.lengthsq(v-z*ray);
+                if (z>0 && chord>=0)
+                {
+                    double entry=z-math.sqrt(chord);
+                    if (entry<front) { hit=i; front=entry; }
+                }
+                else if (front==double.MaxValue && d<12*UiScale && d<best)
+                { best=d; hit=i; }
             }
             return hit;
         }
@@ -104,13 +114,87 @@ namespace OrbitalApes.Demo
             return true;
         }
 
+        enum Glyph { System, Focus, Info, Settings, Pause, Play, Faster, Slower, Close, Tree, Track, Parent }
+        Texture2D symbols;
+        string tip;
+
+        // Shared antialiased line atlas. Coordinates below are in a 24 x 24 design grid.
+        static Texture2D Symbols()
+        {
+            const int size=48, count=12;
+            var pixels=new Color32[size*size*count];
+            int column=0;
+            void Stroke(float x,float y,float a,float b,float ring=-1)
+            {
+                Vector2 start=new(x,y), dir=new(a-x,b-y);
+                for(int v=0;v<size;v++)
+                for(int u=0;u<size;u++)
+                {
+                    Vector2 p=new Vector2((u+.5f)*.5f,(v+.5f)*.5f)-start;
+                    float d=ring>=0 ? Mathf.Abs(p.magnitude-ring) :
+                        (p-dir*Mathf.Clamp01(Vector2.Dot(p,dir)/dir.sqrMagnitude)).magnitude;
+                    int index=((size-1-v)*count+column)*size+u;
+                    byte alpha=(byte)(255*Mathf.Clamp01((1.12f-d)*2));
+                    pixels[index]=new Color32(255,255,255,Math.Max(alpha,pixels[index].a));
+                }
+            }
+            void Ring(float x,float y,float r)=>Stroke(x,y,x,y,r);
+            Ring(12,12,8); Ring(12,12,1.3f); Ring(18,6,1.9f);
+            column++; Ring(12,12,7); Stroke(2,12,8,12); Stroke(16,12,22,12); Stroke(12,2,12,8); Stroke(12,16,12,22);
+            column++; Ring(12,12,9); Ring(12,8,.35f); Stroke(12,11,12,16);
+            column++;
+            for(int j=0;j<3;j++)
+            {
+                int y=5+7*j,x=j==1?16:8;
+                Stroke(3,y,x-2,y); Ring(x,y,2); Stroke(x+2,y,21,y);
+            }
+            column++; Stroke(8,5,8,19); Stroke(16,5,16,19);
+            column++; Stroke(7,5,7,19); Stroke(7,5,19,12); Stroke(7,19,19,12);
+            for (int sign=1;sign>=-1;sign-=2)
+            {
+                column++;
+                for(int j=-7;j<=1;j+=8)
+                {
+                    int x=12+j*sign;
+                    Stroke(x,6,x+6*sign,12); Stroke(x,18,x+6*sign,12);
+                }
+            }
+            column++; Stroke(6,6,18,18); Stroke(6,18,18,6);
+            column++; Ring(6,5,2); Stroke(6,7,6,19); Stroke(6,12,13,12); Stroke(6,19,13,19);
+            Ring(15,12,2); Ring(15,19,2); Stroke(12,5,20,5);
+            column++; Ring(15,12,5); Stroke(3,6,9,6); Stroke(2,12,6,12); Stroke(3,18,9,18);
+            column++; Stroke(6,10,12,4); Stroke(18,10,12,4); Stroke(12,4,12,20);
+            var sheet=new Texture2D(count*size,size,TextureFormat.RGBA32,false) { name="Map • controls" };
+            sheet.SetPixels32(pixels);
+            sheet.Apply(false,true);
+            return sheet;
+        }
+
+        bool Icon(float x,float y,Glyph glyph,string tooltip,bool active=false)
+        {
+            var r=new Rect(x,y,38,38);
+            bool hover=r.Contains(Event.current.mousePosition);
+            if (hover && !(active && (glyph==Glyph.Tree || glyph==Glyph.Settings))) tip=tooltip;
+            if (Event.current.type==EventType.Repaint)
+            {
+                if (!symbols) symbols=Symbols();
+                if (active || hover) Box(r,hover?Edge:new Color(.06f,.23f,.25f),7);
+                GUI.color=active || hover ? Mint : White;
+                GUI.DrawTextureWithTexCoords(new Rect(x+7,y+7,24,24),symbols,new Rect((int)glyph/12f,0,1/12f,1));
+                GUI.color=Color.white;
+            }
+            if (!GUI.Button(r,GUIContent.none,GUIStyle.none)) return false;
+            StopRoute();
+            return true;
+        }
+
         bool ChartArea(Vector2 p)
         {
-            if (p.y<95 && (p.x<280 || p.x>width-342)) return false;
+            if (p.y<63 && (p.x<445 || p.x>Screen.width/UiScale-185)) return false;
             return popup switch
             {
                 Popup.Clock=>p.y<uiHeight-82,
-                Popup.Menu=>p.x<width-242 || p.y>317,
+                Popup.Menu=>p.x<width-242 || p.y>163,
                 Popup.Options=>p.x<width-312 || p.y>466,
                 Popup.Info=>p.x<width-318 || p.y>687,
                 Popup.Objects=>p.x<width-258 || p.y>654,
@@ -118,12 +202,24 @@ namespace OrbitalApes.Demo
             };
         }
 
+        // Wheel packets on Windows can carry a different pointer position from
+        // the cursor currently painted by IMGUI. Use the last displayed pick.
+        int displayedHit=-1;
+        Vector2 displayedPointer;
+        int displayedFrame=-1;
+
         void DrawPins()
         {
             if (pins==null || !Chart.Shows(ChartLayers.Bodies)) return;
             var e=Event.current;
             var mouse=e.mousePosition;
             int hover=HitBody(new Vector2(mouse.x,uiHeight-mouse.y)*UiScale);
+            if (e.type==EventType.Repaint)
+            {
+                displayedHit=hover;
+                displayedPointer=mouse;
+                displayedFrame=Time.frameCount;
+            }
             Array.Clear(names,0,names.Length);
             for(int k=-1;k<pins.Length;k++)
             {
@@ -156,9 +252,10 @@ namespace OrbitalApes.Demo
                         Box(new Rect(pt.x-1,pt.y-1,2,2),Mint,1);
                     }
                 }
-                if (i!=hover && (!Chart.Shows(ChartLayers.Labels) || r>65 || (i!=Selected && Chart.Range>InnerLimit*5 && i>0 && Catalogue[i].Orbit.A<InnerLimit))) continue;
+                if (i!=hover && (i!=Selected || r>65 || !Chart.Shows(ChartLayers.Labels))) continue;
                 float size=Catalogue[i].Name.Length*9+10;
                 Rect title=new Rect(p.x+Mathf.Max(13,r+6),p.y-12,size,24);
+                if (r>65 && i==hover) title.position=mouse+new Vector2(16,16);
                 if (title.xMax>width-10) title.x=p.x-size-Mathf.Max(13,r+6);
                 if (title.x<0 || title.y<0 || title.yMax>uiHeight || !ChartArea(title.center)) continue;
                 bool overlap=false;
@@ -166,15 +263,19 @@ namespace OrbitalApes.Demo
                     if (names[j].width>0 && title.Overlaps(names[j])) overlap=true;
                 if (overlap && i!=hover) continue;
                 names[i]=title;
-                if (title.Contains(mouse)) hover=i;
                 if (hover==i) Box(title,Panel);
                 Text(title.x+3,title.y,title.width,Catalogue[i].Name,14,lit?Mint:Dim,lit);
             }
             if (e.type!=EventType.MouseDown || e.button!=0 || !ChartArea(mouse)) return;
-            if (hover<0) ClosePopups();
-            else if (e.clickCount>=2) Approach(hover,hover==0 && Chart.Target!=0);
-            else SelectBody(hover);
+            ClickMap(hover,e.clickCount);
             e.Use();
+        }
+
+        public void ClickMap(int hover,int clicks)
+        {
+            if (hover<0) { Chart.Interrupt(); ClosePopups(); }
+            else if (clicks>=2) Approach(hover,hover==0 && Chart.Target!=0);
+            else SelectBody(hover);
         }
 
         void Presets(float x,float y)
@@ -206,17 +307,18 @@ namespace OrbitalApes.Demo
                 lastRate=Clock.Rate;
                 rateLabel=$"{lastRate:N0}×";
             }
-            Box(new Rect(16,16,232,72),new Color(.024f,.052f,.085f,.86f));
-            if (Chip(22,21,220,timeLabel,false,26)) Toggle(Popup.Clock);
-            if (Chip(22,52,61,Clock.Paused?"Пуск":"Пауза",Clock.Paused,30)) Clock.Toggle();
-            if (Chip(87,52,30,"−",false,30)) Clock.Step(-1);
-            if (Chip(121,52,87,rateLabel,true,30)) Clock.Reverse();
-            if (Chip(212,52,30,"+",false,30)) Clock.Step(1);
-            if (Chip(width-321,16,114,"Вся система")) Approach(0,true);
-            if (Chip(width-201,16,72,"Тела",popup==Popup.Objects)) Toggle(Popup.Objects);
-            if (Chip(width-123,16,107,"Настройки",popup==Popup.Options)) Toggle(Popup.Options);
-            Text(22,uiHeight-69,248,Catalogue[Chart.Target].Name,20,White,true);
-            Text(22,uiHeight-42,590,"ПКМ   обзор     /     колесо   зум     /     двойной клик   фокус     /     M   выход",13,Dim);
+            tip=null;
+            Box(new Rect(16,16,423,46),Panel);
+            if (Chip(20,20,211,timeLabel,popup==Popup.Clock,38)) Toggle(Popup.Clock);
+            if (Icon(234,20,Clock.Paused?Glyph.Play:Glyph.Pause,Clock.Paused?"Продолжить":"Пауза",Clock.Paused)) Clock.Toggle();
+            if (Icon(274,20,Glyph.Slower,"Медленнее")) Clock.Step(-1);
+            if (Chip(313,20,82,rateLabel,true,38)) Clock.Reverse();
+            if (Icon(396,20,Glyph.Faster,"Быстрее")) Clock.Step(1);
+            Box(new Rect(width-181,16,165,46),Panel);
+            if (Icon(width-177,20,Glyph.System,"Обзор системы")) Approach(0,true);
+            if (Icon(width-137,20,Glyph.Focus,"Фокус на выборе")) Approach(Selected);
+            if (Icon(width-97,20,Glyph.Tree,"Небесные тела",popup==Popup.Objects)) Toggle(Popup.Objects);
+            if (Icon(width-57,20,Glyph.Settings,"Настройки",popup==Popup.Options)) Toggle(Popup.Options);
             float x=width-236;
             if (e.type==EventType.Repaint)
             {
@@ -245,23 +347,18 @@ namespace OrbitalApes.Demo
                     editing=GUI.GetNameOfFocusedControl()=="AE";
                     break;
                 case Popup.Menu:
-                    Box(new Rect(x,64,220,246),Panel);
-                    Text(x+16,75,166,Catalogue[Selected].Name,21,hues[Selected],true);
-                    if (Chip(x+179,74,30,"×")) ClosePopups();
-                    if (Chip(x+12,116,196,"Сфокусироваться   F",true)) Approach(Selected);
-                    if (Chip(x+12,153,196,"Информация")) ShowInfo();
-                    if (Chip(x+12,190,196,"Следить   Y"))
+                    Box(new Rect(x,70,220,91),Panel);
+                    Text(x+16,79,156,Catalogue[Selected].Name,19,hues[Selected],true);
+                    if (Icon(x+177,74,Glyph.Close,"Закрыть")) ClosePopups();
+                    if (Icon(x+10,115,Glyph.Focus,"Сфокусироваться")) Approach(Selected);
+                    if (Icon(x+63,115,Glyph.Info,"Информация")) ShowInfo();
+                    bool tracking=Chart.Following && Chart.Target==Selected;
+                    if (Icon(x+116,115,Glyph.Track,tracking?"Остановить слежение":"Следить",tracking))
                     {
-                        if (Selected!=Chart.Target) Approach(Selected,HasMoons(Selected));
-                        else CentreOnSelected(true);
+                        CentreOnSelected(!tracking);
                         ClosePopups();
                     }
-                    if (Chip(x+12,227,196,Selected==0?"Вся система":"К родителю")) Up();
-                    if (Chip(x+12,264,196,HasMoons(Selected)?"Все орбиты":"Обычный вид"))
-                    {
-                        if (HasMoons(Selected)) Approach(Selected,true);
-                        else Focus(SelectedId);
-                    }
+                    if (Icon(x+169,115,Glyph.Parent,"К родителю")) Up();
                     break;
                 case Popup.Info: Inspector(); break;
                 case Popup.Objects:
@@ -269,15 +366,26 @@ namespace OrbitalApes.Demo
                     int row=0;
                     void Item(int i)
                     {
-                        float left=x+(Catalogue[i].Parent>0?24:0);
-                        if (Chip(left,76+row++*36,width-left-26,Catalogue[i].Name,i==Selected))
-                            Approach(i,i==0);
+                        float y=76+row++*36;
+                        float left=x+ (i==0?0:Catalogue[i].Parent>0?42:16);
+                        var r=new Rect(x,y,210,33);
+                        bool active=i==Selected;
+                        if (active || r.Contains(e.mousePosition)) Box(r,active?Edge:Panel);
+                        if (Catalogue[i].Parent>0)
+                        {
+                            Fill(new Rect(x+23,y-18,1,35),Edge);
+                            Fill(new Rect(x+23,y+16,12,1),Edge);
+                        }
+                        Box(new Rect(left+4,y+13,8,8),hues[i],4);
+                        Text(left+22,y+4,142,Catalogue[i].Name,15,active?Mint:White,active);
+                        if (GUI.Button(r,GUIContent.none,GUIStyle.none)) Approach(i,i==0);
                     }
-                    for(int i=0;i<Catalogue.Count;i++)
+                    EnsureOrder();
+                    Item(0);
+                    foreach(int i in planetOrder) if (Catalogue[i].Parent==0)
                     {
-                        if (Catalogue[i].Parent>0) continue;
                         Item(i);
-                        if (i>0) for(int j=1;j<Catalogue.Count;j++) if (Catalogue[j].Parent==i) Item(j);
+                        foreach(int j in planetOrder) if (Catalogue[j].Parent==i) Item(j);
                     }
                     break;
                 case Popup.Options:
@@ -297,6 +405,14 @@ namespace OrbitalApes.Demo
                     if (Chip(x,366,262,"Диагностика тела")) Focus(SelectedId);
                     if (Chip(x,404,262,"Внутренние орбиты")) InnerMap();
                     break;
+            }
+            if (tip!=null && e.type==EventType.Repaint)
+            {
+                float w=tip.Length*8+32;
+                float left=math.clamp(e.mousePosition.x-w*.5f,12,width-w-12);
+                float y=e.mousePosition.y+26;
+                Box(new Rect(left,y,w,30),Panel);
+                Text(left,y+3,w,tip,14,White,false,TextAnchor.MiddleCenter);
             }
         }
     }

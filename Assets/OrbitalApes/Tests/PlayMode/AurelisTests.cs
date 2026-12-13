@@ -29,6 +29,143 @@ namespace OrbitalApes.PlayTests
         }
 
         [UnityTest]
+        public IEnumerator WheelModesContinuousGainAndTravelFromEveryWorld()
+        {
+            yield return null;
+            Assert.AreEqual(1,OrbitalMap.Notches(120,true,false,false));
+            Assert.AreEqual(.05,OrbitalMap.Notches(.05,false,false,false));
+            Assert.AreEqual(4,OrbitalMap.Notches(99999,false,false,false));
+            Assert.Greater(OrbitalMap.Notches(1,false,true,false),1);
+            Assert.Less(OrbitalMap.Notches(1,false,false,true),1);
+            double gain=0;
+            for(double h=.0001;h<1e6;h*=1.02)
+            {
+                double next=OrbitalMap.Sensitivity(h,1);
+                if (gain>0) Assert.That(next-gain,Is.InRange(0d,.005));
+                gain=next;
+            }
+            var chart=view.Chart;
+            var frame=view.Snapshot;
+            for(int i=1;i<view.Catalogue.Count;i++)
+            {
+                double r=frame[i].Body.Radius;
+                view.Approach(i,false,false);
+                chart.Fly(frame,i,r+100000,false);
+                chart.Wheel(frame,1);
+                Assert.That(chart.Goal-r,Is.InRange(60000d,90000d));
+                chart.Wheel(frame,-1);
+                Assert.Greater(chart.Goal,chart.Range);
+                for(int n=0;n<60;n++)
+                {
+                    chart.Wheel(frame,-1);
+                    chart.Advance(frame,.16);
+                    Assert.IsTrue(math.all(math.isfinite(chart.Eye)));
+                    Assert.AreEqual(i,chart.Selected);
+                }
+                Assert.Greater(chart.Range,frame["nox"].Body.Orbit.A*2.85);
+                Assert.AreEqual(0,chart.ReferenceBody);
+                Assert.Less(math.distance(frame[0].Position,chart.Centre),.01);
+                for(int n=0;n<80;n++)
+                {
+                    chart.Wheel(frame,1);
+                    chart.Advance(frame,.2);
+                    Assert.Greater(math.distance(chart.Eye,frame[i].Position),r);
+                }
+                Assert.Less(chart.Range-r,5000);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator CursorRaySelectionInterruptAndNewDestination()
+        {
+            var chart=view.Chart;
+            int home=view.Selected,moon=view.Catalogue.Index("selena");
+            view.Map(ObservatoryMode.Satellites);
+            yield return null;
+            Vector2 p=view.GetComponent<Camera>().WorldToScreenPoint(view.transform.Find("Aurelis • projected space/Селена").position);
+            int hit=view.HitBody(p);
+            Assert.AreEqual(moon,hit);
+            var eye=chart.Eye;
+            chart.Wheel(view.Snapshot,1,hit);
+            Assert.Less(math.distance(eye,chart.Eye),.001);
+            Assert.AreEqual(home,chart.Selected);
+            Assert.AreEqual(moon,chart.Target);
+            chart.Advance(view.Snapshot,.6);
+            Assert.Less(math.distance(chart.Centre,view.Snapshot[moon].Position),300);
+            view.ClickMap(moon,1);
+            Assert.AreEqual(moon,view.Selected);
+            view.ClickMap(moon,2);
+            chart.Advance(view.Snapshot,.08);
+            Assert.IsTrue(chart.Moving);
+            chart.Wheel(view.Snapshot,-1);
+            Assert.IsFalse(chart.Moving);
+            view.ClickMap(view.Catalogue.Index("phobris"),2);
+            Assert.IsTrue(chart.Moving);
+            chart.Rotate(2,1);
+            Assert.IsFalse(chart.Moving);
+            Assert.AreEqual("phobris",view.SelectedId);
+        }
+
+        [UnityTest]
+        public IEnumerator InertialSkyPixelsIgnoreTranslationAndFollowProjection()
+        {
+            yield return null;
+            var cam=view.GetComponent<Camera>();
+            var sky=view.transform.Find("Aurelis • projected space/Survey sky");
+            int mask=cam.cullingMask;
+            int layer=sky.gameObject.layer;
+            var rt=RenderTexture.GetTemporary(640,360,24);
+            var tex=new Texture2D(640,360,TextureFormat.RGBA32,false);
+            var old=RenderTexture.active;
+            var target=cam.targetTexture;
+            Color32[] Read()
+            {
+                cam.Render();
+                RenderTexture.active=rt;
+                tex.ReadPixels(new Rect(0,0,640,360),0,0);
+                return tex.GetPixels32();
+            }
+            try
+            {
+                sky.gameObject.layer=31;
+                cam.cullingMask=1<<31;
+                cam.targetTexture=rt;
+                var first=Read();
+                view.Approach(view.Catalogue.Index("nox"),true,false);
+                yield return null;
+                var second=Read();
+                int peak=-1,bright=0,changed=0;
+                for(int i=0;i<first.Length;i++)
+                {
+                    if (System.Math.Abs(first[i].g-second[i].g)>3) changed++;
+                    if (i%640<160 || i%640>480 || i/640<100 || i/640>260) continue;
+                    if (first[i].g>bright) { peak=i; bright=first[i].g; }
+                }
+                Assert.Less(changed,100);
+                Assert.Greater(bright,50);
+                var ray=cam.ScreenPointToRay(new Vector3(peak%640+.5f,peak/640+.5f));
+                view.Chart.Aim(62,23);
+                yield return null;
+                var rotated=Read();
+                var pixel=cam.WorldToScreenPoint(cam.transform.position+ray.direction*1000);
+                int local=0;
+                for(int y=-2;y<=2;y++) for(int x=-2;x<=2;x++)
+                    local=System.Math.Max(local,rotated[((int)pixel.y+y)*640+(int)pixel.x+x].g);
+                Assert.Greater(local,bright*.35);
+                Assert.Greater(math.abs(pixel.y-peak/640),15);
+            }
+            finally
+            {
+                sky.gameObject.layer=layer;
+                cam.cullingMask=mask;
+                cam.targetTexture=target;
+                RenderTexture.active=old;
+                RenderTexture.ReleaseTemporary(rt);
+                Object.Destroy(tex);
+            }
+        }
+
+        [UnityTest]
         public IEnumerator DisplayReferenceAndBodyCard()
         {
             view.Clock.Seek(default);
@@ -152,11 +289,16 @@ namespace OrbitalApes.PlayTests
                 Assert.AreEqual(index,chart.Target);
             }
             view.Approach(moon,false,false);
-            view.ScrollMap(100);
-            Assert.AreEqual(home,chart.Target);
-            chart.Advance(frame,2);
-            view.ScrollMap(1000);
-            Assert.AreEqual(0,chart.Target);
+            for(int n=0;n<40 && chart.Range<9*frame[moon].Body.Orbit.A;n++)
+            {
+                chart.Wheel(frame,-1);
+                chart.Advance(frame,.3);
+            }
+            Assert.AreEqual(home,chart.ReferenceBody);
+            for (int i=0;i<20;i++) { chart.Wheel(frame,-1); chart.Advance(frame,.3); }
+            Assert.AreEqual(0,chart.ReferenceBody);
+            Assert.AreEqual(moon,chart.Selected);
+            Assert.AreEqual(moon,chart.Target);
             view.Observer(-96.02051,4.96582,2);
             yield return null;
             var before=view.Eye.Global;

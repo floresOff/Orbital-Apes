@@ -90,7 +90,7 @@ namespace OrbitalApes.Demo
                 tracks[i]=Model("Orbit • "+b.Id,ribbons[0],ink[i]).GetComponent<MeshRenderer>();
                 tracks[i].enabled=false;
             }
-            night=Paint(9,Color.white);
+            night=Paint(10,Color.white);
             quad=new Mesh {name="Aurelis • background"};
             quad.vertices=new[]{new Vector3(-1,-1),new Vector3(1,-1),new Vector3(-1,1),new Vector3(1,1)};
             quad.uv=new[]{Vector2.zero,Vector2.right,Vector2.up,Vector2.one};
@@ -151,13 +151,15 @@ namespace OrbitalApes.Demo
             var body=Catalogue[index];
             if (body.Parent>0)
             {
-                if (Mode==ObservatoryMode.Inner || MapParent!=0 && MapParent!=body.Parent) return 0;
+                if (Mode==ObservatoryMode.Inner) return 0;
                 double d=math.distance(Snapshot[body.Parent].Position,Eye.Global);
                 return (float)(1-math.smoothstep(8d,16d,d/Fit(body.Parent)));
             }
             if (Mode==ObservatoryMode.Inner && index>0 && body.Orbit.A>=InnerLimit) return 0;
-            if (MapParent==0 || MapParent==index) return 1;
-            return (float)math.smoothstep(.018,.1,Chart.Range/Catalogue[MapParent].Orbit.A);
+            int host=Chart.Target;
+            if (Catalogue[host].Parent>0) host=Catalogue[host].Parent;
+            if (host==0 || host==index) return 1;
+            return (float)math.smoothstep(.018,.1,Chart.Range/Catalogue[host].Orbit.A);
         }
 
         void UpdatePaths(Quaternion inverse)
@@ -218,17 +220,14 @@ namespace OrbitalApes.Demo
         {
             Visible=0;
             PathUs=HighlightUs=0;
-            night.SetFloat("_Kind",IsMap ? 10 : 9);
             var sun=Snapshot[0].Position;
             var light=Float(math.normalize(sun-home.Global));
             // Cosine of the zenith angle at limb contact = ±sin(angular radius).
             var key=new Vector4(light.x,light.y,light.z,(float)(Catalogue[0].Radius/math.distance(sun,home.Global)));
             nearAtlas.SetVector(SunWS,key);
             farAtlas.SetVector(SunWS,key);
-            float skyDepth=IsMap ? (float)(Chart.Range*RenderScale)*2 : lens.farClipPlane*.94f;
-            float height=skyDepth*Mathf.Tan(lens.fieldOfView*Mathf.Deg2Rad*.5f);
-            sky.localPosition=Vector3.forward*skyDepth;
-            sky.localScale=new Vector3(height*lens.aspect,height,1);
+            // The shader draws at far depth. Keep only the culling bounds in front of the lens.
+            sky.localPosition=Vector3.forward*(lens.nearClipPlane*2);
             var inverse=Quaternion.Inverse(transform.rotation);
             if (IsMap || ActivePaths>0) UpdatePaths(inverse);
             for(int i=0;i<models.Length;i++)
@@ -266,6 +265,7 @@ namespace OrbitalApes.Demo
             if (paints!=null) foreach(var m in paints) if (m) Destroy(m);
             if (ink!=null) foreach(var m in ink) if (m) Destroy(m);
             if (night) Destroy(night);
+            if (symbols) Destroy(symbols);
             if (sourceGlobe && sourceGlobe.sharedMaterial==nearAtlas) sourceGlobe.sharedMaterial=sourceAtlas;
             if (nearAtlas) Destroy(nearAtlas);
             if (farAtlas) Destroy(farAtlas);

@@ -154,15 +154,6 @@ namespace OrbitalApes.Demo
         {
             long start=Watch.GetTimestamp();
             Chart.Zoom(factor);
-            int i=Chart.Target;
-            int parent=Catalogue[i].Parent;
-            if (factor>1 && parent>=0 && !Chart.Moving && Chart.Goal>Catalogue[i].Orbit.A*.85)
-            {
-                // Relinquish a moon to its planet, then a planet to the star.
-                double goal=math.max(Chart.Goal,Catalogue[i].Orbit.A*2.85);
-                Selected=parent;
-                Chart.Fly(Snapshot,parent,goal);
-            }
             ZoomUs=(Watch.GetTimestamp()-start)*1e6/Watch.Frequency;
         }
 
@@ -171,6 +162,14 @@ namespace OrbitalApes.Demo
             long start=Watch.GetTimestamp();
             Chart.Advance(Snapshot,Time.unscaledDeltaTime);
             Eye.Global=Chart.Eye;
+            var delta=Eye.Global-home.Global;
+            if (math.lengthsq(delta)<math.pow(elyria.RadiusMetres+PlanetAtlas.MaxHeight+500,2))
+            {
+                var world=Snapshot[earth];
+                var local=math.mul(math.transpose(world.Rotation.Axes),math.normalize(delta));
+                double minimum=elyria.RadiusMetres+elyria.Atlas.Elevation(local)+400;
+                if (math.length(delta)<minimum) Eye.Global=home.Global+minimum*math.normalize(delta);
+            }
             transform.rotation=Chart.Attitude;
             int target=Chart.Target;
             int root=Catalogue[target].Parent>0 ? Catalogue[target].Parent : target;
@@ -275,7 +274,7 @@ namespace OrbitalApes.Demo
             if (mapDemo>=0)
             {
                 AnimateMap();
-                Chart.Rotate(Time.unscaledDeltaTime*8,0);
+                if (!Chart.Moving) Chart.Rotate(Time.unscaledDeltaTime*8,0);
             }
             if (Touring) Tour((int)((Time.realtimeSinceStartupAsDouble-tourStart)/4));
             AdvanceShow();
@@ -330,7 +329,7 @@ namespace OrbitalApes.Demo
             if (IsMap)
             {
                 float extent=(float)(Chart.Range*RenderScale);
-                lens.nearClipPlane=extent*.0002f;
+                lens.nearClipPlane=(float)(RenderScale*math.min(Chart.Range*.0002,math.max(10,(Chart.Range-Catalogue[Chart.Target].Radius)*.05)));
                 lens.farClipPlane=extent*4096;
             }
             Switched=Near!=detail;
@@ -360,7 +359,7 @@ namespace OrbitalApes.Demo
         {
             var k=Keyboard.current;
             if (k==null) return;
-            if (k.escapeKey.wasPressedThisFrame) { StopRoute(); GUIFocusReset=true; ClosePopups(); }
+            if (k.escapeKey.wasPressedThisFrame) { StopRoute(); Chart.Interrupt(); GUIFocusReset=true; ClosePopups(); }
             if (editing) return;
             if (k.bKey.wasPressedThisFrame && Mode==ObservatoryMode.Focus) Mounted=!Mounted;
             if (k.lKey.wasPressedThisFrame && Mode==ObservatoryMode.Surface) Tracking=(Tracking+1)%4;
@@ -398,7 +397,7 @@ namespace OrbitalApes.Demo
             }
             var m=Mouse.current;
             if (m==null) return;
-            double scale=Math.Exp(-.0016*math.clamp(m.scroll.y.ReadValue(),-500,500));
+            double wheel=m.scroll.y.ReadValue();
             var delta=m.rightButton.isPressed ? m.delta.ReadValue()*.18f : Vector2.zero;
             if (Mode==ObservatoryMode.Surface && delta!=Vector2.zero)
             {
@@ -411,15 +410,26 @@ namespace OrbitalApes.Demo
                 float unit=UiScale;
                 var pointer=m.position.ReadValue();
                 var ui=new Vector2(pointer.x,Screen.height-pointer.y)/unit;
-                if (hide || ChartArea(ui))
+                bool usePaintedPick=wheel!=0 && !hide && displayedFrame>=0 && Time.frameCount-displayedFrame<=1;
+                if (hide || ChartArea(usePaintedPick ? displayedPointer : ui))
                 {
-                    if (scale!=1) ScrollMap(scale);
+                    if (wheel!=0 || delta!=Vector2.zero || m.middleButton.isPressed) StopRoute();
+                    if (wheel!=0)
+                    {
+                        if (Mode==ObservatoryMode.Inner) Mode=ObservatoryMode.System;
+                        bool native=InputSystem.settings.scrollDeltaBehavior==
+                            InputSettings.ScrollDeltaBehavior.KeepPlatformSpecificInputRange &&
+                            Application.platform is RuntimePlatform.WindowsEditor or RuntimePlatform.WindowsPlayer;
+                        Chart.Wheel(Snapshot,OrbitalMap.Notches(wheel,native,k.shiftKey.isPressed,k.ctrlKey.isPressed),
+                            usePaintedPick ? displayedHit : HitBody(pointer));
+                    }
                     if (m.rightButton.isPressed) Chart.Rotate(delta.x,-delta.y);
                     if (m.middleButton.isPressed)
                         Chart.Pan((double2)(float2)m.delta.ReadValue()/Screen.height);
                 }
                 return;
             }
+            double scale=Math.Exp(-.0016*math.clamp(wheel,-500,500));
             if (Mode==ObservatoryMode.Focus)
             {
                 DistanceRadii=math.clamp(DistanceRadii*scale,1.015,10000000);
