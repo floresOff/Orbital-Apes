@@ -1,6 +1,6 @@
 # Техническая архитектура Orbital Apes (предварительная)
 
-[Проект OA-CS-001](../CelestialSystem/SimulationArchitecture.md) разделяет данные, время, провайдер движения и представление. [OA-D024](../Management/Decisions.md) ожидает решения. Сборки Unity не менялись.
+[Проект OA-CS-001](../CelestialSystem/SimulationArchitecture.md) разделяет данные, время, провайдер движения и представление. В [OA-CS-002](../Reports/OA-CS-002/README.md) добавлена сборка OrbitalApes.Celestial. Demo связывает её с Coordinates и Planetary Engine. Каталог остаётся независимым от рендера.
 
 ## Среда
 - Среда OA-PE-001 — Unity 6000.5.9f1, C#, URP 17.5.0, Input System 1.20.0. Использован существующий проект.

@@ -1,0 +1,268 @@
+using System;
+using OrbitalApes.Celestial;
+using OrbitalApes.Coordinates;
+using OrbitalApes.Planets;
+using Unity.Mathematics;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using Watch = System.Diagnostics.Stopwatch;
+
+namespace OrbitalApes.Demo
+{
+    public enum ObservatoryMode { System, Inner, Satellites, Focus, Free, Surface }
+
+    [DefaultExecutionOrder(200)]
+    public sealed partial class AurelisView : MonoBehaviour
+    {
+        public PlanetSurface elyria;
+        public Shader preview;
+        public CelestialSnapshot Snapshot { get; private set; }
+        public CelestialSystem Catalogue { get; private set; }
+        public SimulationClock Clock { get; } = new();
+        public ObservatoryMode Mode { get; private set; }
+        public UniversePosition Eye { get; private set; }
+        public int Selected { get; private set; }
+        public int MapParent { get; private set; }
+        public bool IsMap => Mode<=ObservatoryMode.Satellites;
+        public bool Near => elyria.enabled;
+        public int Visible { get; private set; }
+        public double EphemerisMs { get; private set; }
+        public double ProjectionMs { get; private set; }
+        public double SwitchMs { get; private set; }
+        public bool Switched { get; private set; }
+        public bool Touring => tourStart>=0;
+        public double DistanceRadii { get; private set; } = 3.65;
+        public string SelectedId => Catalogue[Selected].Id;
+        public bool FarVisible(int index) => models[index].gameObject.activeSelf;
+
+        Camera lens;
+        UniversePosition home;
+        int earth, region, tier=1, display=3;
+        float longitude, latitude;
+        double mapRange, speed=200000, tourStart=-1;
+        int stage=-1;
+        const double Au=149597870700;
+
+        void Start()
+        {
+            Catalogue=CelestialSystem.Aurelis(Resources.Load<TextAsset>("Aurelis").text);
+            lens=GetComponent<Camera>();
+            Eye=GetComponent<UniversePosition>();
+            home=elyria.GetComponent<UniversePosition>();
+            earth=Catalogue.Index("elyria");
+            Selected=earth;
+            CreateVisuals();
+            Map(ObservatoryMode.System);
+            Tick();
+        }
+
+        public void Map(ObservatoryMode mode)
+        {
+            if (mode>ObservatoryMode.Satellites) throw new ArgumentOutOfRangeException();
+            MapParent=0;
+            if (mode==ObservatoryMode.Satellites)
+            {
+                MapParent=Catalogue[Selected].Parent>0 ? Catalogue[Selected].Parent : Selected;
+                if (MapParent==0 || !HasMoons(MapParent)) MapParent=Selected=earth;
+            }
+            Mode=mode;
+            mapRange=0;
+            for(int i=1;i<Catalogue.Count;i++)
+                if (i!=MapParent && InChart(i)) mapRange=Math.Max(mapRange,Catalogue[i].Orbit.Apoapsis);
+            mapRange*=1.33;
+            BuildPaths();
+        }
+
+        bool HasMoons(int index)
+        {
+            for(int i=1;i<Catalogue.Count;i++) if (Catalogue[i].Parent==index) return true;
+            return false;
+        }
+
+        bool InChart(int i) => i==MapParent || (Catalogue[i].Parent==MapParent &&
+            (Mode!=ObservatoryMode.Inner || Catalogue[i].Orbit.A<2*Au));
+
+        public void Focus(string id,double radii=3.65)
+        {
+            Selected=Catalogue.Index(id);
+            Mode=ObservatoryMode.Focus;
+            longitude=Selected==earth ? -85 : 0;
+            latitude=Selected==earth ? 12 : 0;
+            DistanceRadii=Math.Clamp(radii,1.015,10000000);
+        }
+
+        public void Surface(int site=0,int height=1)
+        {
+            Selected=earth; region=site; tier=height;
+            Mode=ObservatoryMode.Surface;
+        }
+
+        public void Free()
+        {
+            if (IsMap)
+            {
+                Eye.Global=Snapshot[Selected].Position+new double3(0,0,-3.65*Catalogue[Selected].Radius);
+                transform.rotation=Quaternion.identity;
+            }
+            Mode=ObservatoryMode.Free;
+            speed=math.clamp(math.distance(Eye.Global,Snapshot[Selected].Position)*.1,10,1e11);
+        }
+
+        public void StartTour()
+        {
+            tourStart=Time.realtimeSinceStartupAsDouble;
+            stage=-1;
+            Clock.Seek(default);
+            Tour(0);
+        }
+
+        public void Tour(int step)
+        {
+            if (step==stage) return;
+            stage=step;
+            switch(step)
+            {
+                case 0: Selected=earth; Map(ObservatoryMode.System); Clock.SetRate(1); break;
+                case 1: Clock.SetRate(1000000); Map(ObservatoryMode.Inner); break;
+                case 2: Focus("elyria"); Clock.SetRate(100); break;
+                case 3: Map(ObservatoryMode.Satellites); Clock.SetRate(10000); break;
+                case 4: Clock.Reverse(); break;
+                case 5: Focus("selena"); break;
+                case 6: Focus("phobris"); break;
+                case 7: Focus("titanor"); Clock.SetRate(10000); break;
+                case 8: Map(ObservatoryMode.Satellites); break;
+                case 9: Focus("kronos"); break;
+                case 10: Map(ObservatoryMode.Satellites); break;
+                default: Map(ObservatoryMode.System); Clock.SetRate(1); tourStart=-1; break;
+            }
+        }
+
+        void Update()
+        {
+            if (Touring) Tour((int)((Time.realtimeSinceStartupAsDouble-tourStart)/4));
+            InputControls();
+            Tick();
+        }
+
+        public void ResetSurvey()
+        {
+            tourStart=-1;
+            Clock.Seek(default);
+            Clock.SetRate(1);
+            Selected=earth;
+            Map(ObservatoryMode.System);
+        }
+
+        void Tick()
+        {
+            long start=Watch.GetTimestamp();
+            var instant=Clock.Now;
+            if (Snapshot==null || !Snapshot.Instant.Equals(instant))
+                Snapshot=CelestialEphemeris.EvaluateAll(Catalogue,instant);
+            long projection=Watch.GetTimestamp();
+            EphemerisMs=(projection-start)*1000d/Watch.Frequency;
+            home.Global=Snapshot[earth].Position;
+            var target=Snapshot[Selected];
+            lens.orthographic=IsMap;
+            lens.orthographicSize=500;
+            lens.fieldOfView=48;
+            lens.nearClipPlane=IsMap ? 1 : .15f;
+            lens.farClipPlane=IsMap ? 2500 : 500000000;
+            if (IsMap)
+            {
+                Eye.Global=Snapshot[MapParent].Position;
+                transform.rotation=Quaternion.identity;
+            }
+            else if (Mode==ObservatoryMode.Focus)
+            {
+                var ray=PlanetAtlas.Direction(longitude,latitude);
+                Eye.Global=target.Position+ray*(DistanceRadii*target.Body.Radius);
+                transform.rotation=Quaternion.LookRotation((Vector3)(float3)(-ray),Vector3.up);
+                lens.nearClipPlane=(float)Math.Min(50000,(DistanceRadii-1)*target.Body.Radius*.015);
+            }
+            else if (Mode==ObservatoryMode.Surface)
+            {
+                var ray=AtlasGuide.Ray(region);
+                var alt=AtlasGuide.Clearances[tier];
+                Eye.Global=home.Global+ray*(elyria.RadiusMetres+elyria.Atlas.Elevation(ray)+alt);
+                transform.rotation=Quaternion.LookRotation((Vector3)(float3)(-ray),Vector3.up)*
+                    Quaternion.Euler((tier==0 ? 40 : tier==1 ? 23 : 12)-90,0,0);
+            }
+            Eye.Origin.Synchronize();
+            double d=math.distance(Eye.Global,home.Global)/elyria.RadiusMetres;
+            bool detail=!IsMap && d<(Near?135:110);
+            Switched=Near!=detail;
+            SwitchMs=0;
+            if (Switched)
+            {
+                long t=Watch.GetTimestamp();
+                elyria.enabled=detail;
+                if (detail) elyria.Chunks.Diagnostics(display,false,false);
+                SwitchMs=(Watch.GetTimestamp()-t)*1000d/Watch.Frequency;
+            }
+            // An incoming surface view needs the full atlas view, created by OnEnable.
+            if (Switched && detail && Mode==ObservatoryMode.Surface)
+            {
+                var ray=AtlasGuide.Ray(region);
+                Eye.Global=home.Global+ray*(elyria.RadiusMetres+elyria.Atlas.Elevation(ray)+AtlasGuide.Clearances[tier]);
+                Eye.Origin.Synchronize();
+            }
+            ProjectVisuals();
+            ProjectionMs=(Watch.GetTimestamp()-projection)*1000d/Watch.Frequency;
+        }
+
+        void InputControls()
+        {
+            var k=Keyboard.current;
+            if (k==null) return;
+            if (k.escapeKey.wasPressedThisFrame) { tourStart=-1; GUIFocusReset=true; }
+            if (editing) return;
+            if (k.spaceKey.wasPressedThisFrame) Clock.Toggle();
+            if (k.commaKey.wasPressedThisFrame) Clock.Step(-1);
+            if (k.periodKey.wasPressedThisFrame) Clock.Step(1);
+            if (k.rKey.wasPressedThisFrame) Clock.Reverse();
+            if (k.digit1Key.wasPressedThisFrame) Clock.SetRate(1);
+            if (k.tKey.wasPressedThisFrame) StartTour();
+            if (k.mKey.wasPressedThisFrame) Map(ObservatoryMode.System);
+            if (k.fKey.wasPressedThisFrame) Focus(SelectedId);
+            if (k.hKey.wasPressedThisFrame) hide=!hide;
+            if (Near && k.pKey.wasPressedThisFrame)
+                elyria.SetDetail(elyria.Mode,1,1,(TerrainStyle)(((int)elyria.Style+1)%5));
+            if (Mode==ObservatoryMode.Surface)
+            {
+                if (k.uKey.wasPressedThisFrame) region=(region+1)%AtlasGuide.Regions.Length;
+                if (k.iKey.wasPressedThisFrame) tier=(tier+1)%4;
+                if (k.gKey.wasPressedThisFrame) elyria.Chunks.Diagnostics(display=display==7 ? 3 : display+1,false,false);
+                if (k.vKey.wasPressedThisFrame)
+                {
+                    elyria.SetDetail((DetailMode)(((int)elyria.Mode+1)%3),1,1,elyria.Style);
+                    elyria.Chunks.Diagnostics(display,false,false);
+                }
+            }
+            var m=Mouse.current;
+            if (m==null) return;
+            double scale=Math.Exp(-.0016*math.clamp(m.scroll.y.ReadValue(),-500,500));
+            var delta=m.rightButton.isPressed ? m.delta.ReadValue()*.18f : Vector2.zero;
+            if (IsMap && scale!=1)
+            {
+                mapRange=math.clamp(mapRange*scale,100000d,200*Au);
+                BuildPaths();
+            }
+            if (Mode==ObservatoryMode.Focus)
+            {
+                DistanceRadii=math.clamp(DistanceRadii*scale,1.015,10000000);
+                latitude=math.clamp(latitude+delta.y,-89,89);
+                longitude-=delta.x;
+            }
+            if (Mode!=ObservatoryMode.Free) return;
+            speed=math.clamp(speed/scale,1,1e12);
+            transform.rotation=Quaternion.AngleAxis(delta.x,Vector3.up)*transform.rotation*
+                Quaternion.AngleAxis(-delta.y,Vector3.right);
+            int Axis(Key a,Key b) => (k[a].isPressed?1:0)-(k[b].isPressed?1:0);
+            var offset=transform.rotation*new Vector3(Axis(Key.D,Key.A),Axis(Key.E,Key.Q),Axis(Key.W,Key.S));
+            Eye.Global+=(double3)(float3)offset*(speed*Time.unscaledDeltaTime);
+        }
+
+        void OnDestroy() => ReleaseVisuals();
+    }
+}

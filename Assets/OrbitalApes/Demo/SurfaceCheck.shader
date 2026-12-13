@@ -109,6 +109,8 @@ Shader "Orbital Apes/Surface Check"
             half4 Frag(PlanetVaryings i) : SV_Target
             {
                 float3 n = normalize(i.normal);
+                // Reduced distant globe shares the exact atlas colours with the near mesh.
+                if (_View == 12) return half4(geography(normalize(i.planet),n),1);
                 if (_View == 9)
                     return half4(lerp(half3(.09,.1,.13),i.detail.x<0 ? half3(.06,.57,.97) : half3(1,.48,.08),
                         saturate(abs(i.detail.x)/12)),1);
