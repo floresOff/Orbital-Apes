@@ -2,6 +2,7 @@ Shader "Orbital Apes/Surface Check"
 {
     Properties
     {
+        [HideInInspector] _MergeWeight("Merge weight", Float) = 0
         [HideInInspector] _MorphStart("Split time", Float) = 0
         [HideInInspector] _Atlas("Surface atlas", 2D) = "black" {}
         [HideInInspector] _Anchor("Anchor", Vector) = (0,0,0,0)
@@ -111,6 +112,7 @@ Shader "Orbital Apes/Surface Check"
                 if (_View == 9)
                     return half4(lerp(half3(.09,.1,.13),i.detail.x<0 ? half3(.06,.57,.97) : half3(1,.48,.08),
                         saturate(abs(i.detail.x)/12)),1);
+                if (_View == 11) return half4(lerp(half3(.025,.16,.32),half3(1,.38,.06),saturate(i.detail.x)),1);
                 if (_View == 10) return half4(.035 + i.detail.yzw * .85,1);
                 if (_View >= 3 && _View < 8 && _Chunk > .5 && _Colour < .5 && _Boundaries < .5)
                     return half4(geography(normalize(i.planet),n),1);

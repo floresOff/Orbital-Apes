@@ -20,7 +20,7 @@ namespace OrbitalApes.Planets
         public MeshRenderer Renderer { get; }
         public ChunkState State { get; private set; }
         internal readonly MeshFilter Filter;
-        internal float MorphStart;
+        internal float MorphStart, MergeWeight;
         internal int Mask;
         internal int IndexCount;
 
@@ -233,6 +233,13 @@ namespace OrbitalApes.Planets
             foreach (var chunk in chunks.Values) Style(chunk);
         }
 
+        internal void ApproachParent(PlanetChunk chunk,float weight)
+        {
+            if (chunk.MergeWeight==weight) return;
+            chunk.MergeWeight=weight;
+            Style(chunk);
+        }
+
         void Style(PlanetChunk chunk)
         {
             var key = chunk.Key;
@@ -241,6 +248,7 @@ namespace OrbitalApes.Planets
             block.SetFloat("_Cells", Cells);
             block.SetFloat("_View", view);
             block.SetFloat("_MorphStart",chunk.MorphStart);
+            block.SetFloat("_MergeWeight",chunk.MergeWeight);
             block.SetFloat("_Chunk", 1);
             if (Atlas)
             {

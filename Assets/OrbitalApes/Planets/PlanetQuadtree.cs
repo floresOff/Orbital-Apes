@@ -66,6 +66,8 @@ namespace OrbitalApes.Planets
             Pixels = height / (2 * vertical);
         }
 
+        internal double Alignment(double3 centre) => math.saturate(math.dot(math.normalizesafe(centre-Eye),forward));
+
         // Every point of the occluded patch must be beyond the tangent cone of
         // the inscribed sphere. Expand both bounds for possible displacement.
         public bool Visible(double3 centre, double bound, double radius, double inner, double margin)
@@ -155,6 +157,16 @@ namespace OrbitalApes.Planets
                 }
             }
             return Error * view.Pixels / math.max(.01, distance);
+        }
+
+        // Rank the patch under the observer first during a cold teleport.
+        // Screen-facing patches get a secondary boost. No change to SSE or visibility.
+        internal double Priority(LODView view)
+        {
+            if (!detailed) return Pixels;
+            double ring=math.cmax(math.abs(view.CubeEye-cubeCentre))*(.5*Key.Side);
+            double forward=view.Alignment(Centre);
+            return Pixels*(1+forward*forward+(ring<=.5 ? 5 : 0));
         }
 
         public bool WantsSplit(LODSettings settings) =>

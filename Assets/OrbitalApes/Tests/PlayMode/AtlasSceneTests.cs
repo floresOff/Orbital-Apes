@@ -15,6 +15,36 @@ namespace OrbitalApes.PlayTests
     public sealed class AtlasSceneTests
     {
         [UnityTest]
+        public IEnumerator QualityAndRuggednessRetireReplacedMeshes()
+        {
+            yield return EditorSceneManager.LoadSceneAsyncInPlayMode("Assets/Scenes/Elyria.unity",
+                new LoadSceneParameters(LoadSceneMode.Single));
+            yield return null;
+            var rig=Object.FindAnyObjectByType<ElyriaCamera>();
+            var p=rig.planet;
+            var audit=new TreeAudit();
+            for(int i=0;i<9;i++)
+            {
+                var old=p.Scheduler;
+                var meshes=new List<Mesh>();
+                foreach(var tile in p.Chunks.Active) meshes.Add(tile.Mesh);
+                for(int j=0;j<old.Staged;j++) meshes.Add(old.Prepared(j).Mesh);
+                p.SetDetail(DetailMode.Full,1,(i%3+1)*.25);
+                p.SetAutomatic(LODSettings.Preset((LODPreset)(i%3)));
+                rig.GetComponent<AtlasGuide>().Local(i%8,3);
+                yield return null;
+                Assert.IsNull(old.InProgress);
+                Assert.AreEqual(0,old.Staged);
+                foreach(var mesh in meshes) Assert.IsTrue(mesh==null,"Mesh survived replacement");
+                for(int f=0;f<10;f++)
+                {
+                    yield return null;
+                    audit.Check(p.Chunks,p.Scheduler,true);
+                }
+            }
+        }
+
+        [UnityTest]
         public IEnumerator IdleUraiMustStopSplittingSupportRing()
         {
             yield return EditorSceneManager.LoadSceneAsyncInPlayMode("Assets/Scenes/Elyria.unity",

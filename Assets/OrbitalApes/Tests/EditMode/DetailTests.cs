@@ -181,6 +181,85 @@ namespace OrbitalApes.Tests
         }
 
         [Test]
+        public void UniformFastPathMatchesFourTaps()
+        {
+            var slow=source.WithDetail(DetailMode.Full,1,1,true);
+            try
+            {
+                double height=0, angle=0;
+                int seen=0;
+                for(int i=0;i<64000;i++)
+                {
+                    double lon=math.frac(i*.618033988749895)*360-180;
+                    var n=PlanetAtlas.Direction(lon,math.degrees(math.asin((i+.5)/32000-1)));
+                    var uv=PlanetAtlas.UV(n);
+                    seen|=1<<(source.protection[(int)(uv.x*4096)+(int)(uv.y*2048)*4096]>>3);
+                    var a=full.Sample(n,R,out var na);
+                    var b=slow.Sample(n,R,out var nb);
+                    height=math.max(height,math.abs(a-b));
+                    angle=math.max(angle,math.degrees(math.acos(math.clamp(math.dot(na,nb),-1,1))));
+                    if (a!=full.Elevation(n) || !math.isfinite(a)) Assert.Fail("Unstable sample "+i);
+                }
+                TestContext.WriteLine(System.FormattableString.Invariant($"64000 directions, max m {height:R}, max degrees {angle:R}"));
+                Assert.AreEqual(8191,seen);
+                Assert.Less(height,.001);
+                Assert.Less(angle,.1);
+            }
+            finally { Object.DestroyImmediate(slow); }
+        }
+
+        [Test]
+        public void ProvinceTransitionsAndCanyonFootprint()
+        {
+            int canyon=0,transitions=0;
+            const int w=PlanetAtlas.Width;
+            var bytes=source.protection;
+            for(int i=0;i<bytes.Length;i++)
+            {
+                int x=i%w,y=i/w;
+                double lon=(x+.5)*360/w-180,lat=90-(y+.5)*360/w;
+                var kind=(Landform)(bytes[i]>>3);
+                if (kind==Landform.Canyon)
+                {
+                    if (lon<110 || lon>116 || lat< -26 || lat> -20) Assert.Fail("Canyon outside Anar");
+                    canyon++;
+                }
+                if (x==0 || i%17!=0 || kind==Landform.Water || (bytes[i-1]>>3)==(int)kind) continue;
+                // Check the derivatives at the join between two interpolation windows.
+                double a=full.Sample(PlanetAtlas.Direction(lon-1e-10,lat),R,out var na);
+                double b=full.Sample(PlanetAtlas.Direction(lon+1e-10,lat),R,out var nb);
+                if (math.abs(a-b)>.001 || math.distance(na,nb)>.001) Assert.Fail("Transition "+i);
+                transitions++;
+            }
+            Assert.Greater(transitions,500);
+            Assert.Greater(canyon,0);
+            TestContext.WriteLine($"Canyon cells {canyon}, tested transitions {transitions}");
+        }
+
+        [TestCase(-105,-8,Landform.Plain,.08)]
+        [TestCase(-110,8,Landform.Hills,.28)]
+        [TestCase(-148.51,9.42,Landform.Alpine,1)]
+        [TestCase(112.53,-23,Landform.Canyon,.92)]
+        [TestCase(76,-12,Landform.Plateau,.27)]
+        [TestCase(-15.13,-5.03,Landform.Volcanic,.76)]
+        public void RegionalControls(double lon,double lat,Landform expected,double amount)
+        {
+            var n=PlanetAtlas.Direction(lon,lat);
+            var uv=PlanetAtlas.UV(n);
+            Assert.AreEqual(expected,(Landform)(source.protection[(int)(uv.x*4096)+(int)(uv.y*2048)*4096]>>3));
+            var calm=source.WithDetail(DetailMode.Full,1,0);
+            try
+            {
+                double a=full.Sample(n,R,out _,out _,out _,out var r);
+                double b=calm.Sample(n,R,out _,out _,out _,out var zero);
+                Assert.AreEqual(0,zero);
+                Assert.AreEqual(amount,r,.01);
+                Assert.AreNotEqual(a,b);
+            }
+            finally { Object.DestroyImmediate(calm); }
+        }
+
+        [Test]
         public void HorizonAndIntensity()
         {
             var zero=source.WithDetail(DetailMode.Full,0);

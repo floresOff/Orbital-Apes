@@ -1,5 +1,7 @@
 # OA-PE-006 · Local Terrain Detail & Multiscale Generation
 
+> [R1 · Сравнения, метрики и изменения версии 2](R1/README.md). Ниже сохранён исходный отчёт версии 1.
+
 13 декабря 2026 · [Ветка](https://github.com/floresOff/Orbital-Apes/tree/feature/oa-pe-006) · [Коммиты](https://github.com/floresOff/Orbital-Apes/commits/feature/oa-pe-006) · [Проверка по ветке](https://github.com/floresOff/Orbital-Apes/pulls?q=is%3Apr+head%3Afeature%2Foa-pe-006)
 
 Задача — получить реальное смещение Mesh от десятков километров до единиц метров с сохранением географии, общих вершин и работоспособности дерева. База — main `bc13560`, включая [атлас](../../WorldDesign/Elyria/README.md), [OA-PE-005](../OA-PE-005/README.md), [Quadtree R1](../OA-PE-004/R1/README.md) и [контракт швов](../OA-PE-003/R1/README.md). Файлы исходного атласа не изменялись. Формы в пределах пикселя — интерпретация, высоты и геологические процессы на местности в атласе не измерены.

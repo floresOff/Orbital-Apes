@@ -158,7 +158,7 @@ namespace OrbitalApes.Planets
                     if (!node.WantsSplit(Settings)) continue;
                     if (!capacity) { limited = true; continue; }
                     var target = Tree.Prerequisite(node);
-                    Offer(new Request(target,node,true,2 + node.Pixels/Settings.splitPixels));
+                    Offer(new Request(target,node,true,2 + node.Priority(view)/Settings.splitPixels));
                 }
                 else if (MergeWanted(node))
                     Offer(new Request(node,node,false,1 + (node.Visible ? 0 : 1) + node.Key.Level*.01));
@@ -250,7 +250,17 @@ namespace OrbitalApes.Planets
                 MinLevel = math.min(MinLevel,node.Key.Level);
                 MaxLevel = math.max(MaxLevel,node.Key.Level);
                 if (node.Visible) Visible++;
-                var renderer = manager.Find(node.Key).Renderer;
+                var chunk=manager.Find(node.Key);
+                var renderer = chunk.Renderer;
+                // Reverse only the interior offset over the parent hysteresis band.
+                // Do not contract support leaves adjacent to finer terrain.
+                if (manager.Atlas && manager.Atlas.Extra>0 && node.Parent!=null && node.Visible)
+                {
+                    var p=node.Parent;
+                    float weight=p.Pixels>=Settings.splitPixels || p.Required || !Tree.CanMerge(p) ? 0 :
+                        1-math.smoothstep(Settings.mergePixels,Settings.splitPixels,(float)p.Pixels);
+                    manager.ApproachParent(chunk,math.round(weight*128)/128);
+                }
                 if (renderer.enabled != node.Visible) renderer.enabled = node.Visible;
             }
             SelectionMs += Ms(start);

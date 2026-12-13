@@ -134,7 +134,8 @@ namespace OrbitalApes.Planets
                     var normal = n;
                     Vector4 diagnostic=default;
                     double3 broad=n;
-                    double height = !terrain ? 0 : atlas.Sample(n,radius,out normal,out diagnostic,out broad);
+                    double rugged=0;
+                    double height = !terrain ? 0 : atlas.Sample(n,radius,out normal,out diagnostic,out broad,out rugged);
                     if (data.Detail!=null)
                     {
                         data.Detail[i]=diagnostic;
@@ -147,7 +148,7 @@ namespace OrbitalApes.Planets
                     data.Positions[i] = Float(point - centre);
                     var error = point - centre - (double3)(float3)data.Positions[i];
                     var rgb = math.clamp(math.round(error / unit), -127, 127) + 128;
-                    data.Residual[i] = new Color32((byte)rgb.x, (byte)rgb.y, (byte)rgb.z, 255);
+                    data.Residual[i] = new Color32((byte)rgb.x, (byte)rgb.y, (byte)rgb.z, terrain && atlas.Extra>0 ? (byte)math.round(255*math.saturate(rugged)) : (byte)255);
                     data.Normals[i] = Float(normal);
                     data.UV[i] = new Vector2((float)x / cells, (float)y / cells);
                     if (x == cells || y == cells) continue;

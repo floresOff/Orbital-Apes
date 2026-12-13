@@ -4,7 +4,7 @@
 
 CBUFFER_START(UnityPerMaterial)
     float _Cells, _View, _Chunk, _Boundaries;
-    float _Selected, _Colour, _MorphStart;
+    float _Selected, _Colour, _MorphStart, _MergeWeight;
     float4 _OffsetHigh, _OffsetLow, _Pivot, _Anchor;
 CBUFFER_END
 
@@ -39,7 +39,9 @@ PlanetVaryings PlanetVert(float3 position : POSITION, float3 normal : NORMAL, fl
 {
     PlanetVaryings o;
     o.detail = _Anchor.w > .5 ? detail : 0;
-    if (_MorphStart > 0) position += delta * (1-smoothstep(0,.15,_Time.y-_MorphStart));
+    if (_View==11 && _Anchor.w > .5) o.detail.x=packed.a;
+    float split = _MorphStart > 0 ? 1-smoothstep(0,.15,_Time.y-_MorphStart) : 0;
+    position += delta * max(split,_MergeWeight);
     float3 world = PlanetPositionWS(position, packed.rgb);
     o.position = TransformWorldToHClip(world);
     // View-space antialiasing only. Identical endpoints share world, broad and normal.

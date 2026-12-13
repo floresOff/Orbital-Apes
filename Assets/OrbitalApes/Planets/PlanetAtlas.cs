@@ -19,21 +19,23 @@ namespace OrbitalApes.Planets
         public const double MaxHeight = 6000;
         public int version;
         public string checksum;
-        public const int DetailVersion=1;
+        public const int DetailVersion=2;
         public const uint DetailSeed=0xE171A006;
         public const double ReferenceRadius=1200000;
         [HideInInspector] public byte[] protection;
         [HideInInspector] public string protectionHash;
         public DetailMode Mode { get; private set; }
         public double Intensity { get; private set; }
+        public double Ruggedness { get; private set; }
+        bool reference;
         public double Extra => Mode==DetailMode.Canonical ? 0 : Intensity*TerrainDetail.Limit;
 
         // A per-surface read-only view. No mutation of the ScriptableImporter asset
         // or copies of its CPU data. The owning surface releases the view.
-        public PlanetAtlas WithDetail(DetailMode mode,double intensity=1)
+        public PlanetAtlas WithDetail(DetailMode mode,double intensity=1,double ruggedness=1,bool referencePath=false)
         {
             Prepare();
-            if ((uint)mode>2 || !(intensity>=0 && intensity<=1) || protection?.Length!=Width*Height)
+            if ((uint)mode>2 || !(intensity>=0 && intensity<=1) || !(ruggedness>=0 && ruggedness<=1) || protection?.Length!=Width*Height)
                 throw new ArgumentOutOfRangeException();
             var view=CreateInstance<PlanetAtlas>();
             view.hideFlags=HideFlags.HideAndDontSave;
@@ -46,6 +48,8 @@ namespace OrbitalApes.Planets
             view.protectionHash=protectionHash;
             view.Mode=mode;
             view.Intensity=intensity;
+            view.Ruggedness=ruggedness;
+            view.reference=referencePath;
             return view;
         }
         public Texture2D map;
@@ -128,23 +132,22 @@ namespace OrbitalApes.Planets
         public double Sample(double3 n, double radius, out double3 normal) =>
             Sample(n,radius,out normal,out _);
 
-        Field Blend(int x,int y,int bit,Field u,Field v)
+        static Field Blend(int a,int b,int c,int d,int bit,Field u,Field v)
         {
-            int a=Index(x,y), b=Index(x+1,y), c=Index(x,y+1), d=Index(x+1,y+1);
-            int Match(int i) => bit>0 ? (protection[i>>2]&bit)!=0 ? 1 : 0 :
-                pixels[i+1]>>4 == -bit ? 1 : 0;
-            int aa=Match(a),bb=Match(b),cc=Match(c),dd=Match(d);
+            int aa=(a&bit)==0?0:1,bb=(b&bit)==0?0:1,cc=(c&bit)==0?0:1,dd=(d&bit)==0?0:1;
+            if (aa==bb && bb==cc && cc==dd) return aa;
             Field top=aa+u*(bb-aa),bottom=cc+u*(dd-cc);
             return top+v*(bottom-top);
         }
 
         // Diagnostic channels: fine height in metres, coast, river, landmark.
         public double Sample(double3 n,double radius,out double3 normal,out Vector4 diagnostics) =>
-            Sample(n,radius,out normal,out diagnostics,out _);
+            Sample(n,radius,out normal,out diagnostics,out _,out _);
 
-        internal double Sample(double3 n,double radius,out double3 normal,out Vector4 diagnostics,out double3 broad)
+        public double Sample(double3 n,double radius,out double3 normal,out Vector4 diagnostics,out double3 broad,out double rugged)
         {
             diagnostics=default;
+            rugged=0;
             double3 fine=default;
             double2 p = UV(n)*new double2(Width,Height)-.5;
             int x = (int)math.floor(p.x), y = (int)math.floor(p.y);
@@ -171,7 +174,10 @@ namespace OrbitalApes.Planets
                     const double scale=Height/Math.PI/ReferenceRadius;
                     Field fx=Field.Ease(new Field(u,east*(scale/cos)));
                     Field fy=Field.Ease(new Field(v,south*scale));
-                    Field coast=Blend(x,y,1,fx,fy), river=Blend(x,y,2,fx,fy), site=Blend(x,y,4,fx,fy);
+                    int aa=protection[Index(x,y)>>2],bb=protection[Index(x+1,y)>>2];
+                    int cc=protection[Index(x,y+1)>>2],dd=protection[Index(x+1,y+1)>>2];
+                    Field coast=Blend(aa,bb,cc,dd,1,fx,fy), river=Blend(aa,bb,cc,dd,2,fx,fy);
+                    Field site=Blend(aa,bb,cc,dd,4,fx,fy);
                     diagnostics=new Vector4(0,(float)coast.H,(float)river.H,(float)site.H);
                     Field weight=(1-coast)*(1-river)*(1-site)*Intensity;
                     if (weight.H>0 && h>0)
@@ -179,8 +185,7 @@ namespace OrbitalApes.Planets
                         // Fade the last polar cap to the atlas pole normal.
                         weight*=Field.Ease(new Field(cos*100,south*(100*n.y/ReferenceRadius)));
                         Field change=TerrainDetail.Evaluate(n*ReferenceRadius,new Field(h,slope/ReferenceRadius),
-                            weight,Blend(x,y,-1,fx,fy),Blend(x,y,-3,fx,fy),Blend(x,y,-4,fx,fy),
-                            Blend(x,y,-5,fx,fy),Mode,out Field local);
+                            weight,fx,fy,aa>>3,bb>>3,cc>>3,dd>>3,Mode,Ruggedness,reference,out Field local,out rugged);
                         diagnostics.x=(float)local.H;
                         fine=ReferenceRadius*(local.D-n*math.dot(n,local.D));
                         h+=change.H;

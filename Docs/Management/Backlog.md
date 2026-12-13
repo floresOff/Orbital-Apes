@@ -8,7 +8,7 @@
 - [x] OA-PE-004 — Quadtree LOD и швы разных уровней. [Проверка устойчивости R1 принята](../Reports/OA-PE-004/R1/README.md).
 - [x] OA-WD-001 — [пакет Элирии](../WorldDesign/Elyria/README.md) принят в PR #5.
 - [x] OA-PE-005 — [интеграция атласа и макрорельеф](../Reports/OA-PE-005/README.md) приняты в PR #6.
-- [ ] OA-PE-006 — [многоуровневый рельеф и маршрут](../Reports/OA-PE-006/README.md) на ревью.
+- [ ] OA-PE-006-R1 — [геоморфология и оптимизация](../Reports/OA-PE-006/R1/README.md) на ревью.
 - [ ] Unity Profiler baseline.
 
 ## После базовой геометрии

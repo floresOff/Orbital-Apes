@@ -130,7 +130,9 @@ namespace OrbitalApes.Demo
             report.height=target.height;
             draws.Start();
             gc=ProfilerRecorder.StartNew(ProfilerCategory.Memory,"GC Allocated In Frame");
-#if OA_DETAIL_BENCH
+#if OA_GEOM_REVIEW
+            yield return Review();
+#elif OA_DETAIL_BENCH
             yield return DetailRun();
 #else
             for (int model=0;model<2;model++)
@@ -197,9 +199,9 @@ namespace OrbitalApes.Demo
             Array.Sort(durations,0,frames);
             for (int j=0;j<frames;j++) result.fps+=durations[j];
             result.fps=frames*1000/result.fps;
-            result.p50=durations[frames/2-1];
-            result.p95=durations[frames*95/100-1];
-            result.p99=durations[frames*99/100-1];
+            result.p50=durations[(frames-1)/2];
+            result.p95=durations[(frames*95-1)/100];
+            result.p99=durations[(frames*99-1)/100];
             result.max=durations[frames-1];
             result.chunks/=frames;
             result.triangles/=frames;
