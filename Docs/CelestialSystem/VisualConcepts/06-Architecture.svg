@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000" viewBox="0 0 1600 1000" font-family="Segoe UI, DejaVu Sans, sans-serif">
+    <defs>
+      <radialGradient id="sun" cx="38%" cy="35%" r="70%"><stop stop-color="#fffcdc"/><stop offset=".69" stop-color="#ffc579"/><stop offset="1" stop-color="#eb744a"/></radialGradient>
+      <radialGradient id="glow"><stop stop-color="#ec9652" stop-opacity=".4"/><stop offset="1" stop-color="#ec9652" stop-opacity="0"/></radialGradient>
+      <radialGradient id="shade" cx="27%" cy="28%" r="75%"><stop stop-color="#fff" stop-opacity=".32"/><stop offset=".48" stop-color="#11263f" stop-opacity="0"/><stop offset="1" stop-color="#061322" stop-opacity=".95"/></radialGradient>
+      <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#66e4d1"/></marker>
+    </defs><rect width="1600" height="1000" fill="#091624"/>
+<text x="70" y="65" text-anchor="start" font-size="19" font-weight="600" fill="#66e4d1">ORBITAL APES　 /　 АУРЕЛИС　　 •　　 OA-CS-001　 /　 A</text>
+<text x="1530" y="65" text-anchor="end" font-size="20" font-weight="600" fill="#a4bdd2">06   /   06</text>
+<text x="68" y="138" text-anchor="start" font-size="53" font-weight="650" fill="#edf4fa">От эпохи к кадру Unity</text>
+<text x="71" y="184" text-anchor="start" font-size="23" font-weight="400" fill="#a4bdd2">Предлагаемые границы ответственности   /   Одна выборка в момент t для всех потребителей</text>
+<path d="M70 920L1530 920" fill="none" stroke="#a4bdd2" stroke-width="1" opacity="0.4" />
+<rect x="70" y="235" width="440" height="155" rx="16" fill="#102238" stroke="#253d54"/>
+<text x="94" y="271" text-anchor="start" font-size="16" font-weight="600" fill="#66e4d1">01    ДАННЫЕ</text>
+<text x="94" y="317" text-anchor="start" font-size="26" font-weight="600" fill="#edf4fa">SystemDefinition</text>
+<text x="94" y="356" text-anchor="start" font-size="19" font-weight="400" fill="#a4bdd2">Параметры, SI, версия и эпоха</text>
+<path d="M290 390L290 470" fill="none" stroke="#66e4d1" stroke-width="2" opacity="0.9" marker-end="url(#arrow)"/>
+<rect x="580" y="235" width="440" height="155" rx="16" fill="#102238" stroke="#253d54"/>
+<text x="604" y="271" text-anchor="start" font-size="16" font-weight="600" fill="#66e4d1">02    ВРЕМЯ</text>
+<text x="604" y="317" text-anchor="start" font-size="26" font-weight="600" fill="#edf4fa">SimulationClock</text>
+<text x="604" y="356" text-anchor="start" font-size="19" font-weight="400" fill="#a4bdd2">Абсолютный t, пауза, переход</text>
+<path d="M800 390L800 470" fill="none" stroke="#66e4d1" stroke-width="2" opacity="0.9" marker-end="url(#arrow)"/>
+<rect x="1090" y="235" width="440" height="155" rx="16" fill="#102238" stroke="#253d54"/>
+<text x="1114" y="271" text-anchor="start" font-size="16" font-weight="600" fill="#66e4d1">03    МОДЕЛЬ</text>
+<text x="1114" y="317" text-anchor="start" font-size="26" font-weight="600" fill="#edf4fa">Провайдер движения</text>
+<text x="1114" y="356" text-anchor="start" font-size="19" font-weight="400" fill="#a4bdd2">Кеплер или численное решение</text>
+<path d="M1310 390L1310 470" fill="none" stroke="#66e4d1" stroke-width="2" opacity="0.9" marker-end="url(#arrow)"/>
+<rect x="70" y="473" width="1460" height="142" rx="16" fill="#103039" stroke="#38726e"/>
+<text x="99" y="527" text-anchor="start" font-size="32" font-weight="600" fill="#edf4fa">CelestialEphemeris   /   BodyRotationModel</text>
+<text x="99" y="575" text-anchor="start" font-size="22" font-weight="400" fill="#66e4d1">Единый снимок     •     p, v, R, ω     •     double3 и ортонормированные оси     •     идентификатор эпохи и версии</text>
+<rect x="70" y="697" width="440" height="155" rx="16" fill="#102238" stroke="#253d54"/>
+<text x="94" y="733" text-anchor="start" font-size="16" font-weight="600" fill="#f5bd68">04    КООРДИНАТЫ</text>
+<text x="94" y="779" text-anchor="start" font-size="26" font-weight="600" fill="#edf4fa">ReferenceFrame</text>
+<text x="94" y="818" text-anchor="start" font-size="19" font-weight="400" fill="#a4bdd2">Инерциальные и местные оси</text>
+<path d="M290 615L290 693" fill="none" stroke="#66e4d1" stroke-width="2" opacity="0.9" marker-end="url(#arrow)"/>
+<rect x="580" y="697" width="440" height="155" rx="16" fill="#102238" stroke="#253d54"/>
+<text x="604" y="733" text-anchor="start" font-size="16" font-weight="600" fill="#f5bd68">05    ОТОБРАЖЕНИЕ</text>
+<text x="604" y="779" text-anchor="start" font-size="26" font-weight="600" fill="#edf4fa">FloatingOrigin</text>
+<text x="604" y="818" text-anchor="start" font-size="19" font-weight="400" fill="#a4bdd2">Камера, освещение, видимые тела</text>
+<path d="M800 615L800 693" fill="none" stroke="#66e4d1" stroke-width="2" opacity="0.9" marker-end="url(#arrow)"/>
+<rect x="1090" y="697" width="440" height="155" rx="16" fill="#102238" stroke="#253d54"/>
+<text x="1114" y="733" text-anchor="start" font-size="16" font-weight="600" fill="#f5bd68">06    БУДУЩИЕ АППАРАТЫ</text>
+<text x="1114" y="779" text-anchor="start" font-size="26" font-weight="600" fill="#edf4fa">Модель сил</text>
+<text x="1114" y="818" text-anchor="start" font-size="19" font-weight="400" fill="#a4bdd2">Переход между центрами масс</text>
+<path d="M1310 615L1310 693" fill="none" stroke="#66e4d1" stroke-width="2" opacity="0.9" marker-end="url(#arrow)"/>
+<path d="M510 773L576 773" fill="none" stroke="#66e4d1" stroke-width="2" opacity="0.9" marker-end="url(#arrow)"/>
+<text x="70" y="964" text-anchor="start" font-size="19" font-weight="400" fill="#a4bdd2">Состояние аппаратов сохраняется отдельно. Transform и Render Space не участвуют в обратном вычислении орбит.</text></svg>

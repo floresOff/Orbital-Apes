@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000" viewBox="0 0 1600 1000" font-family="Segoe UI, DejaVu Sans, sans-serif">
+    <defs>
+      <radialGradient id="sun" cx="38%" cy="35%" r="70%"><stop stop-color="#fffcdc"/><stop offset=".69" stop-color="#ffc579"/><stop offset="1" stop-color="#eb744a"/></radialGradient>
+      <radialGradient id="glow"><stop stop-color="#ec9652" stop-opacity=".4"/><stop offset="1" stop-color="#ec9652" stop-opacity="0"/></radialGradient>
+      <radialGradient id="shade" cx="27%" cy="28%" r="75%"><stop stop-color="#fff" stop-opacity=".32"/><stop offset=".48" stop-color="#11263f" stop-opacity="0"/><stop offset="1" stop-color="#061322" stop-opacity=".95"/></radialGradient>
+      <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#66e4d1"/></marker>
+    </defs><rect width="1600" height="1000" fill="#091624"/>
+<text x="70" y="65" text-anchor="start" font-size="19" font-weight="600" fill="#66e4d1">ORBITAL APES　 /　 АУРЕЛИС　　 •　　 OA-CS-001　 /　 A</text>
+<text x="1530" y="65" text-anchor="end" font-size="20" font-weight="600" fill="#a4bdd2">05   /   06</text>
+<text x="68" y="138" text-anchor="start" font-size="53" font-weight="650" fill="#edf4fa">Северное лето Элирии</text>
+<text x="71" y="184" text-anchor="start" font-size="23" font-weight="400" fill="#a4bdd2">Сечение в момент солнцестояния   /   Геометрические углы в масштабе, размеры и расстояния условны</text>
+<path d="M70 920L1530 920" fill="none" stroke="#a4bdd2" stroke-width="1" opacity="0.4" />
+<circle cx="16" cy="510" r="235.2" fill="url(#glow)" opacity="1"/>
+<circle cx="16" cy="510" r="98" fill="url(#sun)" opacity="1"/>
+<path d="M143 335L402.32157527825495 335" fill="none" stroke="#66e4d1" stroke-width="2" opacity="0.8" marker-end="url(#arrow)"/>
+<path d="M143 405L333.7685129555135 405" fill="none" stroke="#66e4d1" stroke-width="2" opacity="0.8" marker-end="url(#arrow)"/>
+<path d="M143 475L307.995073951394 475" fill="none" stroke="#66e4d1" stroke-width="2" opacity="0.8" marker-end="url(#arrow)"/>
+<path d="M143 545L307.995073951394 545" fill="none" stroke="#66e4d1" stroke-width="2" opacity="0.8" marker-end="url(#arrow)"/>
+<path d="M143 615L333.7685129555135 615" fill="none" stroke="#66e4d1" stroke-width="2" opacity="0.8" marker-end="url(#arrow)"/>
+<path d="M143 685L402.32157527825495 685" fill="none" stroke="#66e4d1" stroke-width="2" opacity="0.8" marker-end="url(#arrow)"/>
+<circle cx="522" cy="510" r="206" fill="#172e46" opacity="1"/>
+<path d="M522 304 A206 206 0 0 0 522 716Z" fill="#66e4d1" stroke="none" stroke-width="0" opacity="1" />
+<circle cx="522" cy="510" r="206" fill="url(#shade)" opacity="1"/>
+<path d="M522 231L522 760" fill="none" stroke="#edf4fa" stroke-width="1" opacity="0.6" />
+<path d="M624.6422065959599 764.0483761512997L419.3577934040401 255.95162384870025" fill="none" stroke="#edf4fa" stroke-width="3" opacity="1" />
+<path d="M301.3302426131046 420.84363076701294L742.6697573868954 599.1563692329871" fill="none" stroke="#f5bd68" stroke-width="2" opacity="1" />
+<text x="385" y="245" text-anchor="start" font-size="23" font-weight="600" fill="#edf4fa">N</text>
+<text x="638" y="774" text-anchor="start" font-size="23" font-weight="400" fill="#edf4fa">S</text>
+<path d="M522 268 A242 242 0 0 0 431.34520439334926 285.6215071948375" fill="none" stroke="#f5bd68" stroke-width="3" opacity="1" />
+<text x="454" y="250" text-anchor="start" font-size="22" font-weight="600" fill="#f5bd68">22°</text>
+<text x="310" y="835" text-anchor="start" font-size="23" font-weight="600" fill="#66e4d1">День</text>
+<text x="627" y="835" text-anchor="start" font-size="23" font-weight="600" fill="#a4bdd2">Ночь</text>
+<text x="859" y="267" text-anchor="start" font-size="19" font-weight="600" fill="#66e4d1">СОБЫТИЯ СЕВЕРНОГО ПОЛУШАРИЯ</text>
+<text x="859" y="308" text-anchor="start" font-size="21" font-weight="400" fill="#a4bdd2">Отсчёт в средних солнечных сутках по 12 ч</text>
+<text x="859" y="380" text-anchor="start" font-size="23" font-weight="400" fill="#edf4fa">Весеннее равноденствие</text>
+<text x="1518" y="380" text-anchor="end" font-size="25" font-weight="600" fill="#edf4fa">+0,00</text>
+<path d="M859 408L1518 408" fill="none" stroke="#a4bdd2" stroke-width="1" opacity="0.4" />
+<text x="859" y="467" text-anchor="start" font-size="23" font-weight="400" fill="#edf4fa">Летнее солнцестояние</text>
+<text x="1518" y="467" text-anchor="end" font-size="25" font-weight="600" fill="#f5bd68">+180,42</text>
+<path d="M859 495L1518 495" fill="none" stroke="#a4bdd2" stroke-width="1" opacity="0.4" />
+<text x="859" y="554" text-anchor="start" font-size="23" font-weight="400" fill="#edf4fa">Осеннее равноденствие</text>
+<text x="1518" y="554" text-anchor="end" font-size="25" font-weight="600" fill="#edf4fa">+370,74</text>
+<path d="M859 582L1518 582" fill="none" stroke="#a4bdd2" stroke-width="1" opacity="0.4" />
+<text x="859" y="641" text-anchor="start" font-size="23" font-weight="400" fill="#edf4fa">Зимнее солнцестояние</text>
+<text x="1518" y="641" text-anchor="end" font-size="25" font-weight="600" fill="#edf4fa">+561,07</text>
+<path d="M859 669L1518 669" fill="none" stroke="#a4bdd2" stroke-width="1" opacity="0.4" />
+<text x="859" y="728" text-anchor="start" font-size="23" font-weight="400" fill="#edf4fa">Начало нового года</text>
+<text x="1518" y="728" text-anchor="end" font-size="25" font-weight="600" fill="#edf4fa">+741,49</text>
+<path d="M859 756L1518 756" fill="none" stroke="#a4bdd2" stroke-width="1" opacity="0.4" />
+<text x="858" y="830" text-anchor="start" font-size="23" font-weight="400" fill="#66e4d1">Полярные круги   ±68°      /      Тропики   ±22°</text>
+<text x="70" y="964" text-anchor="start" font-size="19" font-weight="400" fill="#a4bdd2">Золотая линия — экватор. Вертикаль — нормаль к орбите и граница освещения в этом сечении. Без прецессии и рефракции.</text></svg>
