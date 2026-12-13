@@ -1,0 +1,4 @@
+{
+    "name": "OrbitalApes.Celestial",
+    "references": ["OrbitalApes.Coordinates", "Unity.Mathematics"]
+}
