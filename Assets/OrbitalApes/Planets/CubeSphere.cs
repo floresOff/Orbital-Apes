@@ -1,5 +1,6 @@
 using System;
 using UnityEngine;
+using Unity.Mathematics;
 using UnityEngine.Rendering;
 
 namespace OrbitalApes.Planets
@@ -27,17 +28,29 @@ namespace OrbitalApes.Planets
             float u = Domain.center.x + Domain.width * 0.5f * ((2 * x - cells) / (float)cells);
             float v = Domain.center.y + Domain.height * 0.5f * ((2 * y - cells) / (float)cells);
             // Each basis satisfies cross(d/du, d/dv) = outward.
-            Vector3 p = Face switch
+            var p = CubePoint(Face, u, v);
+            return new Vector3((float)p.x, (float)p.y, (float)p.z).normalized;
+        }
+
+        // Shared by the original full sphere, patch sampling and integer neighbour mapping.
+        public static double3 CubePoint(CubeFace face, double u, double v) =>
+            face switch
             {
-                CubeFace.Right  => new Vector3(1, v, -u),
-                CubeFace.Left   => new Vector3(-1, v, u),
-                CubeFace.Top    => new Vector3(u, 1, -v),
-                CubeFace.Bottom => new Vector3(u, -1, v),
-                CubeFace.Front  => new Vector3(u, v, 1),
-                CubeFace.Back   => new Vector3(-u, v, -1),
-                _ => throw new ArgumentOutOfRangeException(nameof(Face))
+                CubeFace.Right  => new double3(1, v, -u),
+                CubeFace.Left   => new double3(-1, v, u),
+                CubeFace.Top    => new double3(u, 1, -v),
+                CubeFace.Bottom => new double3(u, -1, v),
+                CubeFace.Front  => new double3(u, v, 1),
+                CubeFace.Back   => new double3(-u, v, -1),
+                _ => throw new ArgumentOutOfRangeException(nameof(face))
             };
-            return p.normalized;
+
+        public double3 Direction64(int x, int y, int cells)
+        {
+            // Centre the integer numerator before division so reversed edges agree bit-for-bit.
+            double u = Domain.center.x + Domain.width * 0.5 * ((2 * x - cells) / (double)cells);
+            double v = Domain.center.y + Domain.height * 0.5 * ((2 * y - cells) / (double)cells);
+            return math.normalize(CubePoint(Face, u, v));
         }
     }
 

@@ -1,0 +1,205 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using Unity.Mathematics;
+using UnityEngine;
+using UnityEngine.Rendering;
+using Object = UnityEngine.Object;
+
+namespace OrbitalApes.Planets
+{
+    public enum ChunkState { Active, Released }
+
+    public sealed class PlanetChunk
+    {
+        public ChunkKey Key { get; }
+        public double3 Centre { get; }
+        public int Cells { get; }
+        public Rect Domain => Key.Patch.Domain;
+        public Mesh Mesh { get; internal set; }
+        public MeshRenderer Renderer { get; }
+        public ChunkState State { get; private set; }
+        internal readonly MeshFilter Filter;
+
+        internal PlanetChunk(ChunkKey key, double3 centre, int cells, Material material, Mesh mesh, int layer)
+        {
+            Key = key;
+            Centre = centre;
+            Cells = cells;
+            var go = new GameObject(key.ToString()) { hideFlags = HideFlags.DontSave, layer = layer };
+            Filter = go.AddComponent<MeshFilter>();
+            Renderer = go.AddComponent<MeshRenderer>();
+            Renderer.sharedMaterial = material;
+            Renderer.shadowCastingMode = ShadowCastingMode.Off;
+            Renderer.receiveShadows = false;
+            Renderer.lightProbeUsage = LightProbeUsage.Off;
+            Renderer.reflectionProbeUsage = ReflectionProbeUsage.Off;
+            Filter.sharedMesh = Mesh = mesh;
+        }
+
+        internal static void Release(Object item)
+        {
+            if (Application.isPlaying) Object.Destroy(item);
+            else Object.DestroyImmediate(item);
+        }
+
+        internal void Retire()
+        {
+            State = ChunkState.Released;
+            if (Renderer)
+            {
+                Renderer.enabled = false;
+                Filter.sharedMesh = null;
+                Release(Renderer.gameObject);
+            }
+            Release(Mesh);
+            Mesh = null;
+        }
+    }
+
+    // One instance per surface. Positions are planet-relative until Project().
+    public sealed class ChunkManager : IDisposable
+    {
+        readonly Dictionary<ChunkKey, PlanetChunk> chunks = new();
+        readonly MaterialPropertyBlock block = new();
+        readonly Material material;
+        readonly int layer;
+        double3 relativeCentre;
+        Quaternion orientation = Quaternion.identity;
+        int view;
+        bool boundaries = true, colours;
+        public int Count => chunks.Count;
+        public int Level { get; private set; }
+        public int Side => 1 << Level;
+        public int Cells { get; private set; }
+        public double Radius { get; private set; }
+        public int Vertices => Count * (Cells + 1) * (Cells + 1);
+        public int Triangles => Count * Cells * Cells * 2;
+        public int Generations { get; private set; }
+        public double LastBuildMs { get; private set; }
+        public double LastSingleMs { get; private set; }
+        public ChunkKey Selected { get; private set; }
+        public Dictionary<ChunkKey, PlanetChunk>.ValueCollection Active => chunks.Values;
+
+        public ChunkManager(Material material, int layer = 0)
+        {
+            this.material = material;
+            this.layer = layer;
+        }
+
+        static double Elapsed(long start) => (Stopwatch.GetTimestamp() - start) * 1000d / Stopwatch.Frequency;
+
+        public void Configure(int level, int cells, double radius)
+        {
+            if ((uint)level > 3) throw new ArgumentOutOfRangeException(nameof(level));
+            if (cells < 1 || cells > 64) throw new ArgumentOutOfRangeException(nameof(cells));
+            if (!(radius >= 1 && radius <= CubeSphere.MaxRadius)) throw new ArgumentOutOfRangeException(nameof(radius));
+            long start = Stopwatch.GetTimestamp();
+            Clear();
+            LastSingleMs = 0;
+            Level = level;
+            Cells = cells;
+            Radius = radius;
+            Selected = new ChunkKey(CubeFace.Back, level, (Side - 1) / 2, Side / 2);
+            for (int face = 0; face < 6; face++)
+            for (int y = 0; y < Side; y++)
+            for (int x = 0; x < Side; x++)
+                Create(new ChunkKey((CubeFace)face, level, x, y));
+            LastBuildMs = Elapsed(start);
+        }
+
+        public PlanetChunk Find(ChunkKey key) => chunks.TryGetValue(key, out var chunk) ? chunk : null;
+
+        public PlanetChunk Create(ChunkKey key)
+        {
+            if (key.Level != Level || Cells == 0 || chunks.ContainsKey(key))
+                throw new InvalidOperationException("Expected a vacant key on the configured level.");
+            var centre = ChunkGenerator.Centre(key.Patch, Radius);
+            var mesh = ChunkGenerator.Generate(key.Patch, Radius, Cells, centre).Upload();
+            var chunk = new PlanetChunk(key, centre, Cells, material, mesh, layer);
+            chunks.Add(key, chunk);
+            Project(chunk);
+            Generations++;
+            return chunk;
+        }
+
+        public void Rebuild(ChunkKey key)
+        {
+            long start = Stopwatch.GetTimestamp();
+            var chunk = chunks[key];
+            var next = ChunkGenerator.Generate(key.Patch, Radius, Cells, chunk.Centre).Upload();
+            var old = chunk.Mesh;
+            chunk.Filter.sharedMesh = chunk.Mesh = next;
+            PlanetChunk.Release(old);
+            Generations++;
+            LastSingleMs = Elapsed(start);
+        }
+
+        public bool Remove(ChunkKey key)
+        {
+            if (!chunks.TryGetValue(key, out var item)) return false;
+            chunks.Remove(key);
+            item.Retire();
+            return true;
+        }
+
+        public void Select(ChunkKey key)
+        {
+            if (!chunks.ContainsKey(key)) throw new KeyNotFoundException();
+            var prior = Find(Selected);
+            Selected = key;
+            if (prior != null) Style(prior);
+            Style(chunks[key]);
+        }
+
+        public void Diagnostics(int mode, bool edges, bool tint)
+        {
+            view = mode;
+            boundaries = edges;
+            colours = tint;
+            foreach (var chunk in chunks.Values) Style(chunk);
+        }
+
+        void Style(PlanetChunk chunk)
+        {
+            var key = chunk.Key;
+            // Each pair of opposing faces owns two colours. Adjacent faces never share a pair.
+            int palette = ((int)key.Face / 2) * 2 + ((key.X + key.Y) & 1);
+            block.SetFloat("_Cells", Cells);
+            block.SetFloat("_View", view);
+            block.SetFloat("_Chunk", 1);
+            block.SetFloat("_Boundaries", boundaries ? 1 : 0);
+            block.SetFloat("_Selected", key.Equals(Selected) && (colours || boundaries) ? 1 : 0);
+            block.SetFloat("_Colour", colours ? palette + 1 : 0);
+            var hi = (float3)relativeCentre;
+            block.SetVector("_BodyHi", new Vector4(hi.x, hi.y, hi.z, 0));
+            block.SetVector("_BodyLo", ChunkGenerator.Float(relativeCentre - (double3)hi));
+            chunk.Renderer.SetPropertyBlock(block);
+        }
+
+        public void Project(double3 bodyMinusOrigin, Quaternion rotation)
+        {
+            if (relativeCentre.Equals(bodyMinusOrigin) && orientation.Equals(rotation)) return;
+            relativeCentre = bodyMinusOrigin;
+            orientation = rotation;
+            foreach (var item in chunks.Values) Project(item);
+        }
+
+        void Project(PlanetChunk item)
+        {
+            var v = new double3(orientation.x, orientation.y, orientation.z);
+            var c = item.Centre;
+            var rotated = c + 2 * math.cross(v, math.cross(v, c) + orientation.w * c);
+            item.Renderer.transform.SetPositionAndRotation(ChunkGenerator.Float(relativeCentre + rotated), orientation);
+            Style(item);
+        }
+
+        void Clear()
+        {
+            foreach (var chunk in chunks.Values) chunk.Retire();
+            chunks.Clear();
+        }
+
+        public void Dispose() => Clear();
+    }
+}
