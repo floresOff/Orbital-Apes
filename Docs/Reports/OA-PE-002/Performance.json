@@ -1,0 +1,203 @@
+{
+  "unity": "6000.5.9f1",
+  "cpu": "12th Gen Intel(R) Core(TM) i5-12500H",
+  "gpu": "NVIDIA GeForce RTX 4050 Laptop GPU",
+  "ram": 16104,
+  "screen": [
+    1920,
+    1080
+  ],
+  "scene": "Assets/Scenes/Elyria.unity",
+  "vsync": 0,
+  "fpsLimit": -1,
+  "checksum": -548659504.9130859,
+  "rows": [
+    {
+      "name": "global-local-global",
+      "count": 1,
+      "batch": 10000,
+      "samples": 101,
+      "medianUs": 0.03372,
+      "p95Us": 0.03522,
+      "medianBytes": 0.0,
+      "p95Bytes": 0.0,
+      "maxBytes": 0.0
+    },
+    {
+      "name": "shift",
+      "count": 0,
+      "batch": 200,
+      "samples": 101,
+      "medianUs": 0.0425,
+      "p95Us": 0.046,
+      "medianBytes": 0.0,
+      "p95Bytes": 0.0,
+      "maxBytes": 0.0
+    },
+    {
+      "name": "clean",
+      "count": 10,
+      "batch": 100,
+      "samples": 101,
+      "medianUs": 0.055,
+      "p95Us": 0.055,
+      "medianBytes": 0.0,
+      "p95Bytes": 0.0,
+      "maxBytes": 0.0
+    },
+    {
+      "name": "moving",
+      "count": 10,
+      "batch": 100,
+      "samples": 101,
+      "medianUs": 1.189,
+      "p95Us": 1.273,
+      "medianBytes": 0.0,
+      "p95Bytes": 0.0,
+      "maxBytes": 0.0
+    },
+    {
+      "name": "shift",
+      "count": 10,
+      "batch": 100,
+      "samples": 101,
+      "medianUs": 1.034,
+      "p95Us": 1.078,
+      "medianBytes": 0.0,
+      "p95Bytes": 0.0,
+      "maxBytes": 0.0
+    },
+    {
+      "name": "baseline-frame",
+      "count": 10,
+      "batch": 1,
+      "samples": 120,
+      "medianUs": 2391.34777802974,
+      "p95Us": 2942.5027314573526,
+      "medianBytes": 0.0,
+      "p95Bytes": 0.0,
+      "maxBytes": 0.0
+    },
+    {
+      "name": "moving-frame",
+      "count": 10,
+      "batch": 1,
+      "samples": 120,
+      "medianUs": 2307.2491167113185,
+      "p95Us": 2697.200980037451,
+      "medianBytes": 0.0,
+      "p95Bytes": 0.0,
+      "maxBytes": 0.0
+    },
+    {
+      "name": "clean",
+      "count": 100,
+      "batch": 10,
+      "samples": 101,
+      "medianUs": 0.5,
+      "p95Us": 0.5,
+      "medianBytes": 0.0,
+      "p95Bytes": 0.0,
+      "maxBytes": 0.0
+    },
+    {
+      "name": "moving",
+      "count": 100,
+      "batch": 10,
+      "samples": 101,
+      "medianUs": 14.469999999999999,
+      "p95Us": 15.26,
+      "medianBytes": 0.0,
+      "p95Bytes": 0.0,
+      "maxBytes": 0.0
+    },
+    {
+      "name": "shift",
+      "count": 100,
+      "batch": 10,
+      "samples": 101,
+      "medianUs": 12.41,
+      "p95Us": 12.809999999999999,
+      "medianBytes": 0.0,
+      "p95Bytes": 0.0,
+      "maxBytes": 0.0
+    },
+    {
+      "name": "baseline-frame",
+      "count": 100,
+      "batch": 1,
+      "samples": 120,
+      "medianUs": 2253.7026088684797,
+      "p95Us": 2467.80039742589,
+      "medianBytes": 0.0,
+      "p95Bytes": 0.0,
+      "maxBytes": 0.0
+    },
+    {
+      "name": "moving-frame",
+      "count": 100,
+      "batch": 1,
+      "samples": 120,
+      "medianUs": 2352.550975047052,
+      "p95Us": 2690.001390874386,
+      "medianBytes": 0.0,
+      "p95Bytes": 0.0,
+      "maxBytes": 0.0
+    },
+    {
+      "name": "clean",
+      "count": 1000,
+      "batch": 1,
+      "samples": 101,
+      "medianUs": 4.8,
+      "p95Us": 4.8,
+      "medianBytes": 0.0,
+      "p95Bytes": 0.0,
+      "maxBytes": 0.0
+    },
+    {
+      "name": "moving",
+      "count": 1000,
+      "batch": 1,
+      "samples": 101,
+      "medianUs": 201.5,
+      "p95Us": 234.4,
+      "medianBytes": 0.0,
+      "p95Bytes": 0.0,
+      "maxBytes": 0.0
+    },
+    {
+      "name": "shift",
+      "count": 1000,
+      "batch": 1,
+      "samples": 101,
+      "medianUs": 171.2,
+      "p95Us": 178.2,
+      "medianBytes": 0.0,
+      "p95Bytes": 0.0,
+      "maxBytes": 0.0
+    },
+    {
+      "name": "baseline-frame",
+      "count": 1000,
+      "batch": 1,
+      "samples": 120,
+      "medianUs": 2337.2980067506433,
+      "p95Us": 2740.2990963310003,
+      "medianBytes": 0.0,
+      "p95Bytes": 0.0,
+      "maxBytes": 0.0
+    },
+    {
+      "name": "moving-frame",
+      "count": 1000,
+      "batch": 1,
+      "samples": 120,
+      "medianUs": 3155.7539477944374,
+      "p95Us": 3511.8977539241314,
+      "medianBytes": 0.0,
+      "p95Bytes": 0.0,
+      "maxBytes": 0.0
+    }
+  ]
+}

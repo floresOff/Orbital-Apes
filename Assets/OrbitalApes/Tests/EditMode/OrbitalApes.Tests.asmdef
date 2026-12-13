@@ -1,6 +1,6 @@
 {
     "name": "OrbitalApes.Tests",
-    "references": ["OrbitalApes.Planets"],
+    "references": ["OrbitalApes.Planets", "OrbitalApes.Coordinates", "Unity.Mathematics"],
     "includePlatforms": ["Editor"],
     "optionalUnityReferences": ["TestAssemblies"]
 }

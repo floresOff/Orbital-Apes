@@ -132,6 +132,8 @@ GameObject:
   - component: {fileID: 599583645}
   - component: {fileID: 599583644}
   - component: {fileID: 599583643}
+  - component: {fileID: 599583649}
+  - component: {fileID: 599583648}
   m_Layer: 0
   m_Name: Survey Camera
   m_TagString: MainCamera
@@ -240,6 +242,37 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &599583648
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 599583642}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4a0004f9cfc905b4485a076a5c141793, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: OrbitalApes.Coordinates::OrbitalApes.Coordinates.UniversePosition
+  origin: {fileID: 599583649}
+  initialMetres:
+    x: 100000000000
+    y: -25000000000
+    z: 49996341600
+--- !u!114 &599583649
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 599583642}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 76651de8a22a5354c9b0278a9f9a239c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: OrbitalApes.Coordinates::OrbitalApes.Coordinates.FloatingOrigin
+  focus: {fileID: 599583648}
+  thresholdMetres: 1024
 --- !u!1 &2138236668
 GameObject:
   m_ObjectHideFlags: 0
@@ -252,6 +285,7 @@ GameObject:
   - component: {fileID: 2138236671}
   - component: {fileID: 2138236670}
   - component: {fileID: 2138236669}
+  - component: {fileID: 2138236673}
   m_Layer: 0
   m_Name: Elyria
   m_TagString: Untagged
@@ -346,6 +380,23 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &2138236673
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2138236668}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4a0004f9cfc905b4485a076a5c141793, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: OrbitalApes.Coordinates::OrbitalApes.Coordinates.UniversePosition
+  origin: {fileID: 599583649}
+  initialMetres:
+    x: 100000000000
+    y: -25000000000
+    z: 50000000000
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

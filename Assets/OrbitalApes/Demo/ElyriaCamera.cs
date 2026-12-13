@@ -1,10 +1,13 @@
+using System;
+using OrbitalApes.Coordinates;
 using OrbitalApes.Planets;
+using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
 namespace OrbitalApes.Demo
 {
-    [RequireComponent(typeof(Camera))]
+    [RequireComponent(typeof(Camera), typeof(UniversePosition), typeof(FloatingOrigin))]
     public sealed class ElyriaCamera : MonoBehaviour
     {
         public PlanetSurface planet;
@@ -12,34 +15,79 @@ namespace OrbitalApes.Demo
         [SerializeField, Min(0.001f)] float speedInRadii = 0.4f;
 
         Camera view;
-        public float SpeedMetresPerSecond { get; private set; }
-        public float Altitude => planet.AltitudeMetres(transform.position);
+        double speedFactor = 1;
+        double3 residual;
+        public UniversePosition Eye { get; private set; }
+        public UniversePosition Body { get; private set; }
+        public FloatingOrigin Space => Eye.Origin;
+        public double SpeedMetresPerSecond { get; private set; }
+        public double Distance => math.distance(Eye.Global, Body.Global);
+        public double Altitude => Distance - planet.RadiusMetres;
+        public string Preset { get; private set; }
 
         void Start()
         {
             view = GetComponent<Camera>();
+            Eye = GetComponent<UniversePosition>();
+            Body = planet.GetComponent<UniversePosition>();
             FramePlanet();
         }
 
         public void FramePlanet()
         {
-            var direction = new Vector3(0.48f, 0.32f, -1f).normalized;
-            float halfAngle = view.fieldOfView * Mathf.Deg2Rad * 0.5f;
-            float distance = planet.RadiusMetres * 1.24f / Mathf.Sin(halfAngle * Mathf.Min(1, view.aspect));
-            transform.SetPositionAndRotation(planet.transform.position + direction * distance,
-                Quaternion.LookRotation(-direction, Vector3.up));
+            double halfAngle = view.fieldOfView * Math.PI / 360;
+            double distance = planet.RadiusMetres * 1.24 / Math.Sin(halfAngle * Math.Min(1, view.aspect));
+            Place(math.normalize(new double3(0.48, 0.32, -1)) * distance, "OVERVIEW");
         }
+
+        public void LowOrbit() => Place(new double3(0, 0, -planet.RadiusMetres - 100000d), "LOW ORBIT", 22);
+        public void FarView() => Place(new double3(0, 0, -1e12), "DEEP SPACE");
+        public void NearSurface(double height = 1) =>
+            Place(new double3(0, 0, -planet.RadiusMetres - Math.Max(0.25, height)), "SURFACE", 6);
+
+        void Place(double3 offset, string preset, float depression = 90)
+        {
+            Preset = preset;
+            speedFactor = 1;
+            residual = default;
+            Eye.Global = Body.Global + offset;
+            transform.rotation = Quaternion.LookRotation(RenderSpace.Local(-math.normalize(offset), default), Vector3.up)
+                                 * Quaternion.Euler(depression - 90, 0, 0);
+            Space.Synchronize();
+            UpdatePlanes();
+        }
+
+        public void ForceShift()
+        {
+            // At rest on an exact grid point alternate with a small, visible test offset.
+            var target = math.round(Eye.Global);
+            if (target.Equals(Space.Origin))
+                target.x += Math.Min(Space.Threshold * 0.25, 32);
+            Space.ShiftTo(target);
+        }
+
+        static double3 Rotate(double3 v, double3 axis, double radians)
+        {
+            axis = math.normalize(axis);
+            double c = Math.Cos(radians);
+            return v * c + math.cross(axis, v) * Math.Sin(radians) + axis * math.dot(axis, v) * (1 - c);
+        }
+
+        static double3 Direction(Vector3 v) => new(v.x, v.y, v.z);
 
         void Update()
         {
-            if (!planet) return;
             var keys = Keyboard.current;
             var mouse = Mouse.current;
             Vector3 travel = Vector3.zero;
             bool fast = false;
             if (keys != null)
             {
-                if (keys.fKey.wasPressedThisFrame) FramePlanet();
+                if (keys.fKey.wasPressedThisFrame || keys.digit1Key.wasPressedThisFrame) FramePlanet();
+                if (keys.digit2Key.wasPressedThisFrame) LowOrbit();
+                if (keys.digit3Key.wasPressedThisFrame) FarView();
+                if (keys.digit4Key.wasPressedThisFrame) NearSurface();
+                if (keys.rKey.wasPressedThisFrame) ForceShift();
                 fast = keys.leftShiftKey.isPressed || keys.rightShiftKey.isPressed;
                 travel = new Vector3(keys.dKey.ReadValue() - keys.aKey.ReadValue(),
                     keys.eKey.ReadValue() - keys.qKey.ReadValue(),
@@ -48,48 +96,67 @@ namespace OrbitalApes.Demo
             if (mouse != null)
             {
                 float wheel = mouse.scroll.ReadValue().y;
-                if (wheel != 0) speedInRadii = Mathf.Clamp(speedInRadii * Mathf.Pow(1.5f, Mathf.Sign(wheel)), 1e-6f, 8);
+                if (wheel != 0) speedFactor = math.clamp(speedFactor * Math.Pow(1.5, Math.Sign(wheel)), 0.001, 1000);
                 Vector2 drag = mouse.delta.ReadValue() * sensitivity;
                 if (mouse.rightButton.isPressed)
                 {
-                    transform.Rotate(Vector3.up, drag.x, Space.World);
-                    transform.Rotate(Vector3.right, -drag.y, Space.Self);
+                    transform.Rotate(Vector3.up, drag.x, UnityEngine.Space.World);
+                    transform.Rotate(Vector3.right, -drag.y, UnityEngine.Space.Self);
                 }
-                else if (mouse.leftButton.isPressed)
+                else if (mouse.leftButton.isPressed && drag.sqrMagnitude > 0)
                 {
-                    transform.RotateAround(planet.transform.position, Vector3.up, -drag.x);
-                    transform.RotateAround(planet.transform.position, transform.right, drag.y);
-                    transform.LookAt(planet.transform.position, transform.up);
+                    var v = Eye.Global - Body.Global;
+                    var yaw = -drag.x * Math.PI / 180;
+                    var axis = Rotate(Direction(transform.right), new double3(0, 1, 0), yaw);
+                    v = Rotate(Rotate(v, new double3(0, 1, 0), yaw), axis, drag.y * Math.PI / 180);
+                    Eye.Global = Body.Global + v;
+                    residual = default;
+                    transform.rotation = Quaternion.LookRotation(RenderSpace.Local(-math.normalize(v), default), transform.up);
                 }
             }
 
-            float r = planet.RadiusMetres;
-            SpeedMetresPerSecond = Mathf.Clamp(speedInRadii, 1e-6f, 8) * r * (fast ? 5 : 1);
+            // In metres per second. Near the ground the wheel can resolve sub-centimetre travel.
+            double baseSpeed = Math.Min(1e11, Math.Max(1, Altitude) * speedInRadii);
+            SpeedMetresPerSecond = baseSpeed * speedFactor * (fast ? 5 : 1);
             if (travel.sqrMagnitude > 0)
             {
-                // A stalled Editor frame must not propel the camera through the planet.
-                float step = SpeedMetresPerSecond * Mathf.Min(Time.unscaledDeltaTime, 0.05f);
-                Vector3 heading = transform.TransformDirection(travel.normalized);
-                Vector3 toCentre = planet.transform.position - transform.position;
-                float inward = Vector3.Dot(toCentre, heading);
-                float chordSquared = r * r - (toCentre - heading * inward).sqrMagnitude;
-                if (inward > 0 && chordSquared > 0)
-                    step = Mathf.Clamp(inward - Mathf.Sqrt(chordSquared), 0, step);
-                transform.position += heading * step;
+                double step = SpeedMetresPerSecond * Math.Min(Time.unscaledDeltaTime, 0.05);
+                var heading = math.normalize(Direction(transform.TransformDirection(travel.normalized)));
+                Move(heading * step);
             }
+            UpdatePlanes();
+        }
 
-            // Keep the inspection camera outside the shell, without a physics collider.
-            Vector3 offset = transform.position - planet.transform.position;
-            float distance = offset.magnitude;
-            float minimum = r * 1.00001f;
-            if (distance < minimum)
+        public void Move(double3 displacement)
+        {
+            ReferenceFrame.Validate(displacement);
+            var prior = Eye.Global;
+            var delta = displacement + residual;
+            double step = math.length(delta);
+            if (step <= 0) return;
+            var heading = delta / step;
+            var toCentre = Body.Global - prior;
+            double inward = math.dot(toCentre, heading);
+            double radius = planet.RadiusMetres + 0.25;
+            double chordSquared = radius * radius - math.lengthsq(toCentre - heading * inward);
+            if (inward > 0 && chordSquared > 0 && step >= inward - Math.Sqrt(chordSquared))
             {
-                transform.position = planet.transform.position +
-                    (distance > 0 ? offset.normalized : -transform.forward) * minimum;
-                distance = minimum;
+                delta = heading * Math.Max(0, inward - Math.Sqrt(chordSquared));
             }
-            view.nearClipPlane = Mathf.Max(0.00001f, (distance - r) * 0.02f);
-            view.farClipPlane = distance + 1.2f * r;
+            Eye.Global = prior + delta;
+            // Keep increments smaller than the ULP of the absolute position.
+            residual = delta - (Eye.Global - prior);
+        }
+
+        void UpdatePlanes()
+        {
+            double d = Distance;
+            // Very large near planes break Unity screen-to-ray conversion on remote views.
+            float near = (float)math.clamp((d - planet.RadiusMetres) * 0.02, 0.01, 1000);
+            float far = (float)(d + 1.2 * planet.RadiusMetres);
+            if (near >= view.farClipPlane) view.farClipPlane = far;
+            view.nearClipPlane = near;
+            view.farClipPlane = far;
         }
     }
 }
