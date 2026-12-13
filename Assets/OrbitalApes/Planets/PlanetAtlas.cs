@@ -19,7 +19,7 @@ namespace OrbitalApes.Planets
         public const double MaxHeight = 6000;
         public int version;
         public string checksum;
-        public const int DetailVersion=2;
+        public const int DetailVersion=3;
         public const uint DetailSeed=0xE171A006;
         public const double ReferenceRadius=1200000;
         [HideInInspector] public byte[] protection;
@@ -28,14 +28,16 @@ namespace OrbitalApes.Planets
         public double Intensity { get; private set; }
         public double Ruggedness { get; private set; }
         bool reference;
+        public TerrainStyle Style { get; private set; }
         public double Extra => Mode==DetailMode.Canonical ? 0 : Intensity*TerrainDetail.Limit;
 
         // A per-surface read-only view. No mutation of the ScriptableImporter asset
         // or copies of its CPU data. The owning surface releases the view.
-        public PlanetAtlas WithDetail(DetailMode mode,double intensity=1,double ruggedness=1,bool referencePath=false)
+        public PlanetAtlas WithDetail(DetailMode mode,double intensity=1,double ruggedness=1,bool referencePath=false,
+            TerrainStyle style=TerrainStyle.R2Balanced)
         {
             Prepare();
-            if ((uint)mode>2 || !(intensity>=0 && intensity<=1) || !(ruggedness>=0 && ruggedness<=1) || protection?.Length!=Width*Height)
+            if ((uint)style>4 || (uint)mode>2 || !(intensity>=0 && intensity<=1) || !(ruggedness>=0 && ruggedness<=1) || protection?.Length!=Width*Height)
                 throw new ArgumentOutOfRangeException();
             var view=CreateInstance<PlanetAtlas>();
             view.hideFlags=HideFlags.HideAndDontSave;
@@ -50,6 +52,7 @@ namespace OrbitalApes.Planets
             view.Intensity=intensity;
             view.Ruggedness=ruggedness;
             view.reference=referencePath;
+            view.Style=style;
             return view;
         }
         public Texture2D map;
@@ -140,6 +143,14 @@ namespace OrbitalApes.Planets
             return top+v*(bottom-top);
         }
 
+        Field Continent(int x,int y,int code,Field u,Field v)
+        {
+            int Is(int i,int j)=>pixels[Index(i,j)+1]>>4==code ? 1 : 0;
+            int a=Is(x,y),b=Is(x+1,y),c=Is(x,y+1),d=Is(x+1,y+1);
+            Field top=a+u*(b-a),bottom=c+u*(d-c);
+            return top+v*(bottom-top);
+        }
+
         // Diagnostic channels: fine height in metres, coast, river, landmark.
         public double Sample(double3 n,double radius,out double3 normal,out Vector4 diagnostics) =>
             Sample(n,radius,out normal,out diagnostics,out _,out _);
@@ -184,8 +195,17 @@ namespace OrbitalApes.Planets
                     {
                         // Fade the last polar cap to the atlas pole normal.
                         weight*=Field.Ease(new Field(cos*100,south*(100*n.y/ReferenceRadius)));
-                        Field change=TerrainDetail.Evaluate(n*ReferenceRadius,new Field(h,slope/ReferenceRadius),
-                            weight,fx,fy,aa>>3,bb>>3,cc>>3,dd>>3,Mode,Ruggedness,reference,out Field local,out rugged);
+                        var basis=new Field(h,slope/ReferenceRadius);
+                        Field change,local;
+                        if (Style==TerrainStyle.V1Character)
+                        {
+                            change=TerrainDetail.Original(n*ReferenceRadius,basis,weight*Ruggedness,
+                                Continent(x,y,1,fx,fy),Continent(x,y,3,fx,fy),Continent(x,y,4,fx,fy),
+                                Continent(x,y,5,fx,fy),Mode,out local);
+                            rugged=Ruggedness*weight.H;
+                        }
+                        else change=TerrainDetail.Evaluate(n*ReferenceRadius,basis,
+                            weight,fx,fy,aa>>3,bb>>3,cc>>3,dd>>3,Mode,Ruggedness,reference,Style,out local,out rugged);
                         diagnostics.x=(float)local.H;
                         fine=ReferenceRadius*(local.D-n*math.dot(n,local.D));
                         h+=change.H;

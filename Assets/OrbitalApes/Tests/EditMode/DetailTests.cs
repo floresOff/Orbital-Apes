@@ -259,6 +259,77 @@ namespace OrbitalApes.Tests
             finally { Object.DestroyImmediate(calm); }
         }
 
+        [TestCase(TerrainStyle.V1Character,3)]
+        [TestCase(TerrainStyle.R1Smooth,4)]
+        public void ReferenceCrossSections(TerrainStyle style,int column)
+        {
+            // Frozen API samples produced by bfa80e5 and e061d47 to 0.001 m.
+            var sites=new double2[]{
+            new(-105,-8),new(-110,8),new(-148.51,9.42),new(-122.56,-5.64),
+            new(91,-13),new(76,-12),new(112.53,-23),new(66.55,63.8),
+            new(71,62),new(.42,-71.1),new(-15.13,-5.03),new(-96,4.14)
+        };
+            var view=source.WithDetail(DetailMode.Full,style:style);
+            try
+            {
+                double worst=0;
+                int count=0;
+                foreach(var line in System.IO.File.ReadLines("Docs/Reports/OA-PE-006/R1/Sections.csv"))
+                {
+                    if(line.StartsWith("area,")) continue;
+                    var row=line.Split(',');
+                    var site=sites[int.Parse(row[0])];
+                    var n=PlanetAtlas.Direction(site.x,site.y);
+                    var east=math.normalize(new double3(-n.z,0,n.x));
+                    var dir=math.normalize(n+east*(int.Parse(row[1])/R));
+                    worst=math.max(worst,math.abs(view.Elevation(dir)-double.Parse(row[column],CultureInfo.InvariantCulture)));
+                    count++;
+                }
+                Assert.AreEqual(2892,count);
+                TestContext.WriteLine($"Reference max error {worst:R} m");
+                Assert.LessOrEqual(worst,.000501);
+            }
+            finally { Object.DestroyImmediate(view); }
+        }
+
+        [TestCase(TerrainStyle.V1Character)]
+        [TestCase(TerrainStyle.R1Smooth)]
+        [TestCase(TerrainStyle.R2Balanced)]
+        [TestCase(TerrainStyle.R2Dramatic)]
+        [TestCase(TerrainStyle.R2Natural)]
+        public void SharedGeographyAndDerivatives(TerrainStyle style)
+        {
+            var original=full;
+            var middle=regional;
+            full=source.WithDetail(DetailMode.Full,style:style);
+            regional=source.WithDetail(DetailMode.Regional,style:style);
+            try
+            {
+                ProfilesAndProtectedSites();
+                WaterCoastAndIslands();
+                MeridiansAndPoles();
+                RebuildAndMorphLeaveSharedEdgesPinned();
+                DisplacementNormalsAndBounds(112.53,-23);
+                DisplacementNormalsAndBounds(66.55,63.8);
+                DisplacementNormalsAndBounds(-96,4.14);
+                for (int i=0;i<8192;i++)
+                {
+                    var n=PlanetAtlas.Direction(i*.535157,math.degrees(math.asin(i/4096.0-1)));
+                    var h=full.Sample(n,R,out var normal);
+                    if (h!=full.Elevation(n) || !math.all(math.isfinite(normal)) ||
+                        !(h>=0 && h<=6000) || math.abs(h-source.Elevation(n))>full.Extra)
+                        Assert.Fail(style+" / "+i);
+                }
+            }
+            finally
+            {
+                Object.DestroyImmediate(full);
+                Object.DestroyImmediate(regional);
+                full=original;
+                regional=middle;
+            }
+        }
+
         [Test]
         public void HorizonAndIntensity()
         {

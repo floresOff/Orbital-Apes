@@ -21,6 +21,13 @@ namespace OrbitalApes.Planets
         // Only a completed upload returns its buffers. The single writer fills
         // every array again before upload; no active Mesh references these arrays.
         ChunkMeshData scratch;
+        ChunkGenerator.RayCache samples;
+        public long SampleHits=>samples?.Hits??0;
+        public long SampleMisses=>samples?.Misses??0;
+#if OA_GEOM_REVIEW && !UNITY_EDITOR
+        public static bool BypassCache;
+#endif
+        public int CacheBytes { get; private set; }
         public PlanetQuadtree Tree { get; }
         public LODSettings Settings { get; }
         public int Pending { get; private set; }
@@ -50,7 +57,7 @@ namespace OrbitalApes.Planets
         public double CommitMs { get; private set; }
         public double CancelMs { get; private set; }
         int Allocation => BytesPerChunk+(manager.Atlas && manager.Atlas.Mode!=DetailMode.Canonical ? 3*40*(Cells+1)*(Cells+1) : 0);
-        public double GeometryMiB => (Tree.Leaves + ready + (builder == null ? 0 : 1))*Allocation/1048576d;
+        public double GeometryMiB => ((Tree.Leaves + ready + (builder == null ? 0 : 1))*Allocation+CacheBytes)/1048576d;
         public string Reason { get; private set; } = "ROOTS";
         // Diagnostic inspection holds topology only. Projection and culling remain live.
         public bool Hold { get; set; }
@@ -79,6 +86,21 @@ namespace OrbitalApes.Planets
             Settings = settings;
             Tree = new PlanetQuadtree(radius,Cells,manager.Atlas);
             queue = new Request[settings.maxPending];
+            // Use only budget left over after the full leaf cap and staging.
+#if OA_GEOM_REVIEW && !UNITY_EDITOR
+            if (!BypassCache)
+#endif
+            if (manager.Atlas && manager.Atlas.Extra>0)
+            {
+                long spare=settings.memoryMiB*1048576L-(settings.maxActive+4L)*Allocation;
+                int count=32768;
+                while (count>=4096 && count*64+128>spare) count/=2;
+                if (count>=4096)
+                {
+                    samples=new ChunkGenerator.RayCache(count);
+                    CacheBytes=count*64+128;
+                }
+            }
             manager.BeginTree(radius,Cells);
             // Bootstrap is the only synchronous set. Subsequent changes are sliced.
             foreach (var node in Tree.Nodes)
@@ -138,7 +160,7 @@ namespace OrbitalApes.Planets
         }
 
         bool Capacity => Tree.Leaves+3 <= Settings.maxActive &&
-            (Tree.Leaves+4L)*Allocation <= Settings.memoryMiB*1048576L;
+            (Tree.Leaves+4L)*Allocation + CacheBytes <= Settings.memoryMiB*1048576L;
 
         void Select(LODView view)
         {
@@ -201,7 +223,7 @@ namespace OrbitalApes.Planets
                     if (builder == null)
                     {
                         builder = new ChunkGenerator.Builder(key.Patch,Tree.Radius,Cells,
-                            BoundarySampler.TreeCentre(key,Tree.Radius),true,scratch,manager.Atlas);
+                            BoundarySampler.TreeCentre(key,Tree.Radius),true,scratch,manager.Atlas,samples);
                         scratch = null;
                         MaxCreateMs = Math.Max(MaxCreateMs,Ms(start));
                     }
@@ -334,6 +356,8 @@ namespace OrbitalApes.Planets
         {
             Cancel();
             scratch = null;
+            samples=null;
+            CacheBytes=0;
             Pending = length = 0;
         }
     }

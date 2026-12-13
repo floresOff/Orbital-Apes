@@ -27,6 +27,8 @@ namespace OrbitalApes.Demo
             public string quality,model;
             public double usableMs=-1,centreMs=-1;
             public Row rapid, teleport;
+            public long hits,misses;
+            public int cacheBytes,peakLeaves;
         }
         [Serializable] sealed class Measures
         {
@@ -85,15 +87,22 @@ namespace OrbitalApes.Demo
 
         IEnumerator Review()
         {
-            folder=Path.GetFullPath("Build/GeoResults");
+            bool timingOnly=Array.IndexOf(Environment.GetCommandLineArgs(),"-oaTimingOnly")>=0;
+            folder=Path.GetFullPath(timingOnly ? "Build/CharacterTiming" : "Build/CharacterResults");
             Directory.CreateDirectory(folder);
             extra.hardware=report.cpu+" / "+report.gpu+" / "+report.api+" / "+report.unity;
-            foreach(var preset in new[]{LODPreset.Low,LODPreset.Balanced,LODPreset.High})
-            foreach(var mode in new[]{DetailMode.Canonical,DetailMode.Full})
+            Surface.SetAutomatic(LODSettings.Preset(LODPreset.Balanced));
+            hud.SetMode(3);
+            hud.SetOverlay(false,false);
+            if (!timingOnly) yield return Comparisons();
+            foreach(var preset in new[]{LODPreset.Balanced,LODPreset.High,LODPreset.Low})
+            foreach(var model in new[]{0,1,2,3,4,5})
             {
-                if(Revision==1 && mode==DetailMode.Canonical) continue;
-                Surface.SetDetail(mode,1);
-                series=new Series {quality=preset.ToString(),model=mode==DetailMode.Canonical?"Canonical":"V"+Revision};
+                if(model==5 && preset==LODPreset.Low) continue;
+                ChunkScheduler.BypassCache=model==5;
+                var art=model==5 ? TerrainStyle.R2Balanced : (TerrainStyle)model;
+                Surface.SetDetail(DetailMode.Full,1,1,art);
+                series=new Series {quality=preset.ToString(),model=model==5?"Uncached":art.ToString()};
                 var rec=new Recovery {quality=series.quality,model=series.model};
                 Micro();
                 Surface.SetAutomatic(LODSettings.Preset(preset));
@@ -125,9 +134,13 @@ namespace OrbitalApes.Demo
                         if(rec.usableMs<0 && miss<=5 && level>=8) rec.usableMs=Elapsed(start);
                         if(miss<=1 && level>=12) rec.centreMs=Elapsed(start);
                     }
+                    rec.peakLeaves=Math.Max(rec.peakLeaves,s.Tree.Leaves);
                     quiet=s.Pending==0 && !s.Busy?quiet+1:0;
                 }
                 series.recoveryMs=Elapsed(start);
+                rec.hits=s.SampleHits;
+                rec.misses=s.SampleMisses;
+                rec.cacheBytes=s.CacheBytes;
                 rec.teleport=Finish(splits,merges);
                 series.recoveryFrames=frames;
                 series.settled=quiet==5;
@@ -139,8 +152,10 @@ namespace OrbitalApes.Demo
                 extra.recovery.Add(rec);
                 SaveReview();
             }
+            ChunkScheduler.BypassCache=false;
+            Surface.SetDetail(DetailMode.Full,1,1,TerrainStyle.R2Balanced);
             Surface.SetAutomatic(LODSettings.Preset(LODPreset.Balanced));
-            yield return Comparisons();
+            hud.SetMode(3);
             yield return Transitions();
             SaveReview();
             if(Revision>1)
@@ -167,38 +182,38 @@ namespace OrbitalApes.Demo
         IEnumerator Comparisons()
         {
             int w=target.width,h=target.height;
-            var photo=new Texture2D(w,h,TextureFormat.RGB24,false);
-            for(int i=0;i<Areas.Length;i++)
+            int[] order={5,3,7,6,2,10,8,1,9,4,11,0};
+            var overview=new Texture2D(w*5,h*4,TextureFormat.RGB24,false);
+            foreach (int i in order)
             {
-                var sheet=new Texture2D(2*w,h*4,TextureFormat.RGB24,false);
-                for(int j=0;j<4;j++)
+                var sheet=new Texture2D(w*5,h*4,TextureFormat.RGB24,false);
+                foreach(TerrainStyle art in Enum.GetValues(typeof(TerrainStyle)))
                 {
-                    rig.Visit(Ray(i),AtlasGuide.Clearances[j],"Survey",j==0?42:j==1?21:12);
-                    rig.transform.rotation=Quaternion.AngleAxis(Bearings[i],(Vector3)(float3)Ray(i))*rig.transform.rotation;
-                    yield return Settle(2000);
-                    yield return new WaitForSecondsRealtime(.22f);
-                    results.shots.Add($"{i}/{j} {waiting} {Surface.Scheduler.Reason} L{Surface.Scheduler.MaxLevel}");
-                    var old=RenderTexture.active;
-                    RenderTexture.active=target;
-                    string path=Path.Combine(folder,$"Raw{i}-{j}.rgb");
-                    if(Revision==1)
+                    Surface.SetDetail(DetailMode.Full,1,1,art);
+                    hud.SetMode(3);
+                    for(int j=0;j<4;j++)
                     {
-                        photo.ReadPixels(new Rect(0,0,w,h),0,0,false);
-                        File.WriteAllBytes(path,photo.GetRawTextureData());
+                        rig.Visit(Ray(i),AtlasGuide.Clearances[j],"Survey",j==0?42:j==1?21:12);
+                        rig.transform.rotation=Quaternion.AngleAxis(Bearings[i],(Vector3)(float3)Ray(i))*rig.transform.rotation;
+                        yield return Settle(2400);
+                        yield return new WaitForSecondsRealtime(.20f);
+                        var s=Surface.Scheduler;
+                        results.shots.Add($"{i}/{j} {art} {waiting} {s.Reason} L{s.MaxLevel}");
+                        var old=RenderTexture.active;
+                        RenderTexture.active=target;
+                        var source=new Rect(0,0,w,h);
+                        sheet.ReadPixels(source,w*(int)art,(3-j)*h,false);
+                        int row=i==5 && j==1?3:i==6 && j==2?2:i==7 && j==2?1:i==10 && j==3?0:-1;
+                        if(row>=0) overview.ReadPixels(source,w*(int)art,row*h,false);
+                        RenderTexture.active=old;
                     }
-                    else
-                    {
-                        photo.LoadRawTextureData(File.ReadAllBytes(path));
-                        sheet.SetPixels32(0,(3-j)*h,w,h,photo.GetPixels32());
-                        sheet.ReadPixels(new Rect(0,0,w,h),w,(3-j)*h,false);
-                    }
-                    RenderTexture.active=old;
                 }
-                if(Revision>1) File.WriteAllBytes(Path.Combine(folder,$"Area{i:00}.jpg"),sheet.EncodeToJPG(90));
+                File.WriteAllBytes(Path.Combine(folder,$"Area{i:00}.jpg"),sheet.EncodeToJPG(88));
                 Destroy(sheet);
                 SaveReview();
             }
-            Destroy(photo);
+            File.WriteAllBytes(Path.Combine(folder,"Overview.jpg"),overview.EncodeToJPG(90));
+            Destroy(overview);
         }
 
         // Cache endpoint projections for the previous frame. Recompute the

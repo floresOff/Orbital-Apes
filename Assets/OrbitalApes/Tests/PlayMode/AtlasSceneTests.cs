@@ -45,6 +45,49 @@ namespace OrbitalApes.PlayTests
         }
 
         [UnityTest]
+        public IEnumerator PresetChangesNeverReuseAnotherSurface()
+        {
+            yield return EditorSceneManager.LoadSceneAsyncInPlayMode("Assets/Scenes/Elyria.unity",
+                new LoadSceneParameters(LoadSceneMode.Single));
+            yield return null;
+            var rig=Object.FindAnyObjectByType<ElyriaCamera>();
+            var p=rig.planet;
+            var audit=new TreeAudit();
+            Assert.AreEqual(TerrainStyle.R2Balanced,p.Style);
+            p.SetAutomatic(LODSettings.Preset(LODPreset.Balanced));
+            rig.Body.Global=new double3(1e12,1e9,-1e11);
+            p.transform.rotation=Quaternion.Euler(25,-50,64);
+            for (int i=0;i<10;i++)
+            {
+                var old=p.Scheduler;
+                var atlas=p.Atlas;
+                p.SetDetail(DetailMode.Full,1,1,(TerrainStyle)(i%5));
+                rig.GetComponent<AtlasGuide>().Local((i+2)%8,2);
+                for(int f=0;f<34;f++)
+                {
+                    if(f==16) rig.ForceShift();
+                    yield return null;
+                    audit.Check(p.Chunks,p.Scheduler,f==33);
+                }
+                Assert.IsTrue(atlas==null);
+                Assert.AreEqual(0,old.CacheBytes);
+                Assert.AreEqual(0,old.Staged);
+                Assert.Greater(p.Scheduler.SampleHits,0);
+                Assert.AreEqual((TerrainStyle)(i%5),p.Atlas.Style);
+                foreach(var chunk in p.Chunks.Active)
+                {
+                    if(chunk.Key.Level<2) continue;
+                    var b=new ChunkGenerator.Builder(chunk.Key,p.RadiusMetres,16,p.Atlas);
+                    while(!b.Complete) b.Row();
+                    CollectionAssert.AreEqual(b.Data.Positions,chunk.Mesh.vertices);
+                    CollectionAssert.AreEqual(b.Data.Normals,chunk.Mesh.normals);
+                    CollectionAssert.AreEqual(b.Data.Residual,chunk.Mesh.colors32);
+                    break;
+                }
+            }
+        }
+
+        [UnityTest]
         public IEnumerator IdleUraiMustStopSplittingSupportRing()
         {
             yield return EditorSceneManager.LoadSceneAsyncInPlayMode("Assets/Scenes/Elyria.unity",

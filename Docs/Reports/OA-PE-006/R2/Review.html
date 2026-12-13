@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Элирия · Сравнение поверхности</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0 auto;padding:24px;max-width:1450px;background:#0d161c;color:#f2eee4;font:16px/1.45 system-ui,sans-serif}
+header,section,nav,footer{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px}
+header{margin-bottom:20px;border-bottom:1px solid #30404a;padding-bottom:16px}
+h1{font-size:clamp(22px,3vw,34px);line-height:1.2;font-weight:550;margin:3px 0}
+small,a{color:#8fddc8}small{font-size:12px;letter-spacing:.13em}
+label{color:#adbfcb;font-size:14px;display:grid;gap:5px}
+select,button{background:#192933;color:#f2eee4;border:1px solid #48616c;padding:9px 14px;border-radius:6px;font:inherit;cursor:pointer}
+nav{margin:14px 0 10px}section{gap:10px;justify-content:flex-start}
+figure{margin:0;position:relative;background:#17242d;aspect-ratio:16/9;overflow:hidden;cursor:ew-resize;touch-action:pan-y}
+figure img{width:500%;height:400%;position:absolute;max-width:none;user-select:none;pointer-events:none}
+#overlay{position:absolute;inset:0;clip-path:inset(0 50% 0 0)}
+#rule{position:absolute;left:50%;height:100%;border-left:2px solid white;box-shadow:0 0 4px #17242d}
+#rule:before{content:'↔';position:absolute;top:50%;left:0;transform:translate(-50%,-50%);background:#fff;color:#15232b;border-radius:100%;padding:5px 9px}
+input{width:100%;accent-color:#8fddc8;margin:14px 0}
+footer{color:#adbfcb;font-size:14px}a{text-underline-offset:4px}
+@media(max-width:600px){body{padding:10px}select,button{padding:7px}nav{gap:5px}}
+</style>
+<header><div><small>ORBITAL APES　 /　 OA-PE-006-R2</small><h1>Элирия · Рельеф</h1></div>
+<a href="Overview.jpg">Открыть общий лист ↗</a></header>
+<section><label>Район<select id="area"></select></label><label>Высота<select id="height">
+<option>18 км</option><option>1 км</option><option selected>100 м</option><option>10 м</option></select></label></section>
+<nav><label>Слева<select id="before"></select></label><button id="swap">Поменять местами</button><label>Справа<select id="after"></select></label></nav>
+<figure id="frame"><img id="right" alt="Правый вариант"><div id="overlay"><img id="left" alt="Левый вариант"></div><div id="rule"></div></figure>
+<input id="split" type="range" min="0" max="100" step=".1" value="50" aria-label="Граница сравнения">
+<footer><span>Перетащи границу по кадру. Оба снимка получены в Unity при одинаковом свете.</span>
+<a id="sheet" href="Area05.jpg">Все пять вариантов ↗</a></footer>
+<script>
+const $=id=>document.getElementById(id);
+const areas=["Равнина Аравеи","Холмы Аравеи","Элун","Долина Эйры","Пустыня Тариса","Плато Урай","Каньон Анара","Горы Велории","Ледниковая долина Велории","Щит Нивара","Вулканический остров","Побережье Венца"];
+for (const i of [5,6,4,1,3,2,7,8,9,10,11,0]) $('area').add(new Option(areas[i],String(i).padStart(2,'0')));
+for (const key of ['before','after']) for (const style of ['V1 Character','R1 Smooth','R2 Balanced','R2 Dramatic','R2 Natural']) $(key).add(new Option(style));
+$('before').selectedIndex=1;
+$('after').selectedIndex=2;
+function update(){
+ const file='Area'+$('area').value+'.jpg';
+ $('sheet').href=file;
+ for (const [img,select] of [['left','before'],['right','after']]){
+  const el=$(img);
+  if(el.getAttribute('src')!==file) el.src=file;
+  el.style.left=(-100*$(select).selectedIndex)+'%';
+  el.style.top=(-100*$('height').selectedIndex)+'%';
+ }
+}
+for(const el of document.querySelectorAll('select')) el.onchange=update;
+$('swap').onclick=()=>{
+ const tmp=$('before').selectedIndex;
+ $('before').selectedIndex=$('after').selectedIndex;
+ $('after').selectedIndex=tmp;
+ update();
+};
+function move(){
+ const x=$('split').valueAsNumber;
+ $('overlay').style.clipPath='inset(0 '+(100-x)+'% 0 0)';
+ $('rule').style.left=x+'%';
+}
+$('split').oninput=move;
+const frame=$('frame');
+frame.onpointerdown=e=>{frame.setPointerCapture(e.pointerId);drag(e)};
+frame.onpointermove=drag;
+function drag(e){
+ if(!frame.hasPointerCapture(e.pointerId))return;
+ const box=frame.getBoundingClientRect();
+ $('split').value=100*(e.clientX-box.left)/box.width;
+ move();
+}
+update();move();
+</script></html>

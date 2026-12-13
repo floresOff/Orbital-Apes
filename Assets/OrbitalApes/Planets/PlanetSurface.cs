@@ -20,10 +20,15 @@ namespace OrbitalApes.Planets
 
         public double Ruggedness { get; private set; } = 1;
 
-        public void SetDetail(DetailMode mode,double intensity,double ruggedness=1)
+        public TerrainStyle Style { get; private set; } = TerrainStyle.R2Balanced;
+
+        public void SetDetail(DetailMode mode,double intensity,double ruggedness=1,TerrainStyle? style=null)
         {
             if (!(ruggedness>=0 && ruggedness<=1) || (uint)mode>2 || !(intensity>=0 && intensity<=1)) throw new System.ArgumentOutOfRangeException();
-            if (mode==Mode && Intensity==intensity && Ruggedness==ruggedness) return;
+            var next=style??Style;
+            if ((uint)next>4) throw new System.ArgumentOutOfRangeException(nameof(style));
+            if (mode==Mode && Intensity==intensity && Ruggedness==ruggedness && next==Style) return;
+            Style=next;
             Ruggedness=ruggedness;
             Mode=mode;
             Intensity=intensity;
@@ -128,7 +133,7 @@ namespace OrbitalApes.Planets
                     origin = body ? body.Origin : null;
                     if (origin) origin.Shifted += OnShift;
                     var source = GetComponent<MeshRenderer>();
-                    if (atlas && Mode!=DetailMode.Canonical) detail=atlas.WithDetail(Mode,Intensity,Ruggedness);
+                    if (atlas && Mode!=DetailMode.Canonical) detail=atlas.WithDetail(Mode,Intensity,Ruggedness,style:Style);
                     Chunks = new ChunkManager(source.sharedMaterial, gameObject.layer, Atlas);
                     Project();
                 }

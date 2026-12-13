@@ -1,4 +1,5 @@
 using Unity.Mathematics;
+using System.Runtime.CompilerServices;
 
 namespace OrbitalApes.Planets
 {
@@ -10,17 +11,33 @@ namespace OrbitalApes.Planets
     {
         public readonly double H;
         public readonly double3 D;
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Field(double value, double3 gradient) { H=value; D=gradient; }
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static implicit operator Field(double value) => new(value,default);
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Field operator +(Field a,Field b) => new(a.H+b.H,a.D+b.D);
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Field operator -(Field a,Field b) => new(a.H-b.H,a.D-b.D);
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Field operator *(Field a,Field b) => new(a.H*b.H,a.D*b.H+b.D*a.H);
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Field operator *(Field a,double b) => new(a.H*b,a.D*b);
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static Field operator +(Field a,double b) => new(a.H+b,a.D);
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static Field operator -(Field a,double b) => new(a.H-b,a.D);
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static Field operator +(double a,Field b) => new(a+b.H,b.D);
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static Field operator -(double a,Field b) => new(a-b.H,-b.D);
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Field Ease(Field a)
         {
             double t=math.saturate(a.H);
             return new Field(t*t*(3-2*t),a.D*(6*t*(1-t)));
         }
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Field Fold(Field a)
         {
             double d=math.sqrt(.0064+a.H*a.H);
@@ -34,10 +51,11 @@ namespace OrbitalApes.Planets
         Badlands, Glacial, Volcanic, Coast, Tundra
     }
 
-    internal static class TerrainDetail
+    internal static partial class TerrainDetail
     {
         // Cubic value noise on an unbounded 3D lattice. Integer overflow is
         // intentional. Every band uses a different salt, no permutation tile.
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         static double Hash(uint h)
         {
             unchecked
@@ -48,30 +66,40 @@ namespace OrbitalApes.Planets
             }
         }
 
-        static Field Noise(double3 p,double scale,uint band)
+        static Field Noise(double3 p,double scale,uint band,bool original=false)
         {
             const uint X=0x9e3779b1,Y=0x85ebca77,Z=0xc2b2ae3d;
             // Salt-dependent, aperiodic shear. Its transpose maps the gradient back.
             double k=.27+.06*(band%5);
-            double3 source=p/scale;
-            double3 grid=source+k*source.yzx;
-            var cell=math.floor(grid);
-            double3 f=grid-cell, t=f*f*(3-2*f);
+            double px=p.x/scale,py=p.y/scale,pz=p.z/scale;
+            double gx=px+(original ? .39 : k)*py,gy=py+(original ? .39 : k)*pz,gz=pz+(original ? .39 : k)*px;
+            if (original)
+            {
+                gx+=.22*math.sin(1.41*py+band);
+                gy+=.22*math.sin(1.41*pz+band);
+                gz+=.22*math.sin(1.41*px+band);
+            }
+            int cx=(int)math.floor(gx),cy=(int)math.floor(gy),cz=(int)math.floor(gz);
+            double x=gx-cx,y=gy-cy,z=gz-cz;
+            double tx=x*x*(3-2*x),ty=y*y*(3-2*y),tz=z*z*(3-2*z);
             unchecked
             {
-                uint h=PlanetAtlas.DetailSeed+band*0x27d4eb2d+(uint)(int)cell.x*X+
-                    (uint)(int)cell.y*Y+(uint)(int)cell.z*Z;
+                uint h=PlanetAtlas.DetailSeed+band*0x27d4eb2d+(uint)cx*X+
+                    (uint)cy*Y+(uint)cz*Z;
                 double a=Hash(h),b=Hash(h+X),c=Hash(h+Y),d=Hash(h+Y+X);
                 double e=Hash(h+Z),g=Hash(h+Z+X),i=Hash(h+Z+Y),j=Hash(h+Z+Y+X);
-                double ab=math.lerp(a,b,t.x),cd=math.lerp(c,d,t.x);
-                double eg=math.lerp(e,g,t.x),ij=math.lerp(i,j,t.x);
-                double front=math.lerp(ab,cd,t.y),back=math.lerp(eg,ij,t.y);
-                var derivative=new double3(
-                    math.lerp(math.lerp(b-a,d-c,t.y),math.lerp(g-e,j-i,t.y),t.z),
-                    math.lerp(cd-ab,ij-eg,t.z),back-front);
-                double3 slope=derivative*(6*f*(1-f)/scale);
-                slope+=k*slope.zxy;
-                return new Field(math.lerp(front,back,t.z),slope);
+                double ab=math.lerp(a,b,tx),cd=math.lerp(c,d,tx);
+                double eg=math.lerp(e,g,tx),ij=math.lerp(i,j,tx);
+                double front=math.lerp(ab,cd,ty),back=math.lerp(eg,ij,ty);
+                double dx=math.lerp(math.lerp(b-a,d-c,ty),math.lerp(g-e,j-i,ty),tz)*(6*x*(1-x)/scale);
+                double dy=math.lerp(cd-ab,ij-eg,tz)*(6*y*(1-y)/scale);
+                double dz=(back-front)*(6*z*(1-z)/scale);
+                var slope=original
+                    ? new double3(dx+dz*(.39+.22*1.41*math.cos(1.41*px+band)),
+                        dy+dx*(.39+.22*1.41*math.cos(1.41*py+band)),
+                        dz+dy*(.39+.22*1.41*math.cos(1.41*pz+band)))
+                    : new double3(dx+k*dz,dy+k*dx,dz+k*dy);
+                return new Field(math.lerp(front,back,tz),slope);
             }
         }
 
@@ -217,7 +245,7 @@ namespace OrbitalApes.Planets
         }
 
         public static Field Evaluate(double3 p,Field height,Field mask,Field u,Field v,
-            int a,int b,int c,int d,DetailMode mode,double control,bool reference,out Field local,out double rough)
+            int a,int b,int c,int d,DetailMode mode,double control,bool reference,TerrainStyle style,out Field local,out double rough)
         {
             bool full=mode==DetailMode.Full;
             Field regional=0, fine=0;
@@ -226,9 +254,19 @@ namespace OrbitalApes.Planets
             {
                 if (weight.H==0) return;
                 var kind=(Landform)code;
-                regional+=Profile(kind,p,control,out double r)*weight;
-                if (full) fine+=Local(kind,p,r)*weight;
-                rugged+=r*weight.H;
+                if (style==TerrainStyle.R1Smooth)
+                {
+                    regional+=Profile(kind,p,control,out double r)*weight;
+                    if (full) fine+=Local(kind,p,r)*weight;
+                    rugged+=r*weight.H;
+                }
+                else
+                {
+                    Character(kind,p,style,control,full,out Field hills,out Field grain,out double relief);
+                    regional+=hills*weight;
+                    fine+=grain*weight;
+                    rugged+=relief*weight.H;
+                }
             }
 
             if (!reference && a==b && b==c && c==d) Add(a,1);
@@ -240,11 +278,63 @@ namespace OrbitalApes.Planets
                 Add(d,u*v);
             }
             rough=rugged*mask.H;
+            if (style!=TerrainStyle.R1Smooth)
+            {
+                Field mid=Constrain(regional,height);
+                Field result=full ? Constrain(regional+fine,height) : mid;
+                local=mask*(result-mid);
+                return mask*result;
+            }
             Field strength=mask*Headroom(height)*Headroom(PlanetAtlas.MaxHeight-height)*Limit;
             Field broad=Headroom(regional);
             Field total=full ? Headroom(regional+fine) : broad;
             local=strength*(total-broad);
             return strength*total;
+        }
+
+        // Reference selector. Original bfa80e5 uses region weights, not province codes.
+        // Anisotropic stretch to avoid aligning the folds with cube axes.
+        static readonly double3 Axis=math.normalize(new double3(.67,-.23,.51));
+        static Field Belt(double3 p,double scale,uint band)
+        {
+            double3 q=p-.66*math.dot(p,Axis)*Axis;
+            var v=Noise(q,scale,band,true);
+            return new Field(v.H,v.D-.66*math.dot(v.D,Axis)*Axis);
+        }
+
+        public static Field Original(double3 p,Field height,Field mask,Field ice,Field alpine,
+            Field dry,Field volcanic,DetailMode mode,out Field local)
+        {
+            local=0;
+            if (mask.H<=0 || height.H<=0) return 0;
+            Field mountain=Field.Ease((height-350)*.00065);
+            Field fold=Belt(p,28700,1), ridge=Belt(p,3870,2);
+            Field channel=Noise(p,1730,3,true);
+            Field crest=Field.Fold(ridge), incision=Field.Ease((Field.Fold(channel)-.22)*6);
+            Field green=1-ice-alpine-dry-volcanic;
+            // Wet foothills, glaciated troughs, long crests, mesas and incised lava.
+            Field regional=green*(fold*110+ridge*63+mountain*crest*184-incision*32)
+                +ice*(fold*76+crest*81-incision*46)
+                +alpine*(fold*128+crest*286-incision*65)
+                +dry*(fold*70+Field.Ease((ridge+.16)*3)*112-incision*207)
+                +volcanic*(fold*76+crest*190+channel*93);
+            Field strength=mask*(.32+mountain*.68);
+            // Both factors smoothly limit displacement near the water datum and cap.
+            strength=strength*Headroom(height)*Headroom(PlanetAtlas.MaxHeight-height);
+            Field delta=strength*regional;
+            if (mode==DetailMode.Full)
+            {
+                Field hill=Noise(p,539,4,true), gully=Belt(p,142,5);
+                Field rock=Noise(p,37,6,true), micro=Noise(p,6.7,7,true);
+                Field rough=green*(.46+mountain*.54)+ice*.48+alpine+dry+volcanic;
+                Field fine=hill*41+gully*11+rock*2.35+micro*.31
+                    +(dry+volcanic+alpine)*(Field.Fold(gully)*17+Field.Fold(rock)*3.1)
+                    +ice*Field.Fold(hill)*23;
+                Field contribution=strength*rough*fine;
+                local=contribution;
+                delta+=contribution;
+            }
+            return delta;
         }
 
         // Projected error ranking. The independent worst case is twice Limit.

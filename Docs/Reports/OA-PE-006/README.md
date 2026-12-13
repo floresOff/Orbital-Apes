@@ -1,5 +1,7 @@
 # OA-PE-006 · Local Terrain Detail & Multiscale Generation
 
+> [R2 · Пять стилей поверхности и проверка восстановления](R2/README.md). Кандидат на повторном ревью.
+>
 > [R1 · Сравнения, метрики и изменения версии 2](R1/README.md). Ниже сохранён исходный отчёт версии 1.
 
 13 декабря 2026 · [Ветка](https://github.com/floresOff/Orbital-Apes/tree/feature/oa-pe-006) · [Коммиты](https://github.com/floresOff/Orbital-Apes/commits/feature/oa-pe-006) · [Проверка по ветке](https://github.com/floresOff/Orbital-Apes/pulls?q=is%3Apr+head%3Afeature%2Foa-pe-006)
