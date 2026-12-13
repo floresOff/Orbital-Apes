@@ -1,0 +1,57 @@
+[
+  {
+    "level": 0,
+    "cells": 64,
+    "directedEdges": 24,
+    "corners": 8,
+    "vertices": 25350,
+    "maxLocalM": 0.0449634062286104,
+    "maxAbsoluteFloatM": 0.06376685430077293,
+    "maxPairM": 0.04419417382415922,
+    "maxSplitM": 1.2042094525867842E-09
+  },
+  {
+    "level": 1,
+    "cells": 32,
+    "directedEdges": 96,
+    "corners": 8,
+    "vertices": 26136,
+    "maxLocalM": 0.021844496132187603,
+    "maxAbsoluteFloatM": 0.06376685430077293,
+    "maxPairM": 0.028557729740473853,
+    "maxSplitM": 1.6303990759077387E-09
+  },
+  {
+    "level": 2,
+    "cells": 16,
+    "directedEdges": 384,
+    "corners": 8,
+    "vertices": 27744,
+    "maxLocalM": 0.010738934144693884,
+    "maxAbsoluteFloatM": 0.06376685430077293,
+    "maxPairM": 0.015956720183997797,
+    "maxSplitM": 1.6303990759077387E-09
+  },
+  {
+    "level": 3,
+    "cells": 7,
+    "directedEdges": 1536,
+    "corners": 8,
+    "vertices": 24576,
+    "maxLocalM": 0.010944221949470822,
+    "maxAbsoluteFloatM": 0.06770245010359968,
+    "maxPairM": 0.015399601485114545,
+    "maxSplitM": 1.923496793240577E-09
+  },
+  {
+    "level": 3,
+    "cells": 8,
+    "directedEdges": 1536,
+    "corners": 8,
+    "vertices": 31104,
+    "maxLocalM": 0.010944221949470822,
+    "maxAbsoluteFloatM": 0.06376685430077293,
+    "maxPairM": 0.015399601485114545,
+    "maxSplitM": 1.689025448698889E-09
+  }
+]

@@ -1,0 +1,95 @@
+using System;
+using Unity.Mathematics;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace OrbitalApes.Planets
+{
+    // Plain buffers; uploading to a Unity Mesh is the only main-thread stage here.
+    public sealed class ChunkMeshData
+    {
+        public readonly Vector3[] Positions, Normals;
+        public readonly Vector2[] UV;
+        public readonly Color32[] Residual;
+        public readonly int[] Indices;
+
+        internal ChunkMeshData(int cells)
+        {
+            int length = (cells + 1) * (cells + 1);
+            Positions = new Vector3[length];
+            Normals = new Vector3[length];
+            UV = new Vector2[length];
+            Residual = new Color32[length];
+            Indices = new int[cells * cells * 6];
+        }
+
+        public Mesh Upload()
+        {
+            var mesh = new Mesh { name = "Surface patch", hideFlags = HideFlags.DontSave,
+                indexFormat = Positions.Length > 65535 ? IndexFormat.UInt32 : IndexFormat.UInt16 };
+            mesh.vertices = Positions;
+            mesh.normals = Normals;
+            mesh.uv = UV;
+            mesh.colors32 = Residual;
+            mesh.SetTriangles(Indices, 0);
+            return mesh;
+        }
+    }
+
+    public static class ChunkGenerator
+    {
+        internal static Vector3 Float(double3 p) => new((float)p.x, (float)p.y, (float)p.z);
+        public static double3 Centre(FacePatch patch, double radius) => patch.Address.HasValue
+            ? BoundarySampler.Centre(patch.Address.Value, radius) : patch.Direction64(1, 1, 2) * radius;
+
+        // COLOR.rgb is a signed correction to the nearest float, not a tint.
+        // 128 represents exactly zero. The same decode is used in PlanetVertex.hlsl.
+        public static double ResidualUnit(double tick, int side) => tick * math.max(1, 128 / side) / 254d;
+
+        public static double3 Decode(Vector3 position, Color32 packed, double unit) =>
+            (double3)(float3)position + new double3(packed.r - 128, packed.g - 128, packed.b - 128) * unit;
+
+        public static ChunkMeshData Generate(FacePatch patch, double radius, int cells, double3 centre)
+        {
+            Rect d = patch.Domain;
+            if (!(d.width > 0 && d.height > 0 && d.xMin >= -1 && d.yMin >= -1 && d.xMax <= 1 && d.yMax <= 1))
+                throw new ArgumentOutOfRangeException(nameof(patch));
+            if (!(radius >= 1 && radius <= CubeSphere.MaxRadius)) throw new ArgumentOutOfRangeException(nameof(radius));
+            if (cells < 1 || cells > CubeSphere.MaxCells) throw new ArgumentOutOfRangeException(nameof(cells));
+            if (!math.all(math.isfinite(centre)) || math.length(centre) > 2 * radius)
+                throw new ArgumentOutOfRangeException(nameof(centre));
+
+            var address = patch.Address;
+            if (address.HasValue && !centre.Equals(Centre(patch, radius)))
+                throw new ArgumentException("An addressed patch requires its aligned anchor.", nameof(centre));
+            double tick = BoundarySampler.Tick(radius);
+            double unit = ResidualUnit(tick, address?.Side ?? 1);
+            var data = new ChunkMeshData(cells);
+            int stride = cells + 1, t = 0;
+            for (int y = 0; y <= cells; y++)
+            for (int x = 0; x <= cells; x++)
+            {
+                int i = y * stride + x;
+                bool edge = address.HasValue && (x == 0 || y == 0 || x == cells || y == cells);
+                var cube = edge ? BoundarySampler.Cube(address.Value, x, y, cells) : default;
+                var n = edge ? BoundarySampler.Direction(cube) : patch.Direction64(x, y, cells);
+                var point = n * radius; // Future shared height sampling belongs before welding.
+                if (edge) point = BoundarySampler.Weld(cube, point, address.Value.Side, cells, radius, tick);
+                data.Positions[i] = Float(point - centre);
+                var error = point - centre - (double3)(float3)data.Positions[i];
+                var rgb = math.clamp(math.round(error / unit), -127, 127) + 128;
+                data.Residual[i] = new Color32((byte)rgb.x, (byte)rgb.y, (byte)rgb.z, 255);
+                data.Normals[i] = Float(n);
+                data.UV[i] = new Vector2((float)x / cells, (float)y / cells);
+                if (x == cells || y == cells) continue;
+                data.Indices[t++] = i;
+                data.Indices[t++] = i + 1;
+                data.Indices[t++] = i + stride;
+                data.Indices[t++] = i + 1;
+                data.Indices[t++] = i + stride + 1;
+                data.Indices[t++] = i + stride;
+            }
+            return data;
+        }
+    }
+}

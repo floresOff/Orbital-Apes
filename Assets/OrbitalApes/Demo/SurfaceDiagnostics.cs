@@ -1,4 +1,5 @@
 using OrbitalApes.Coordinates;
+using OrbitalApes.Planets;
 using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -17,7 +18,9 @@ namespace OrbitalApes.Demo
         GUIStyle heading, label, value;
         float elapsed;
         int frames, mode, lastCells;
-        bool hidden, details = true;
+        bool hidden, details = true, edges = true, colours;
+        string layout, active, vertices, cells, builds, full, single, selected;
+        const string SurfaceKeys = "5–8   Layout     [ ]   Resolution     B   Borders     C   Colours     Arrows   Select     Enter   Rebuild";
         readonly string[] components = new string[9];
         string centre, shifts, last, error, title, modeTitle;
         const string Keys = "1   Home     2   Orbit     3   Deep space     4   Surface      /      R   Shift origin     Tab   Details     G   View     H   HUD";
@@ -39,11 +42,47 @@ namespace OrbitalApes.Demo
             properties.SetFloat("_Cells", lastCells);
             properties.SetFloat("_View", mode);
             surface.SetPropertyBlock(properties);
+            rig.planet.Chunks?.Diagnostics(mode, edges, colours);
+        }
+
+        public void SetOverlay(bool borders, bool tint)
+        {
+            edges = borders;
+            colours = tint;
+            rig.planet.Chunks?.Diagnostics(mode, edges, colours);
+        }
+
+        void ControlChunks(Keyboard keys, ChunkManager chunks)
+        {
+            int level = keys.digit5Key.wasPressedThisFrame ? 0 : keys.digit6Key.wasPressedThisFrame ? 1 :
+                        keys.digit7Key.wasPressedThisFrame ? 2 : keys.digit8Key.wasPressedThisFrame ? 3 : -1;
+            if (level >= 0) rig.planet.SetChunks(level, 64 >> level);
+            else if (keys.leftBracketKey.wasPressedThisFrame && chunks.Cells > 1)
+                rig.planet.SetChunks(chunks.Level, chunks.Cells / 2);
+            else if (keys.rightBracketKey.wasPressedThisFrame && chunks.Cells < 64)
+                rig.planet.SetChunks(chunks.Level, Mathf.Min(64, chunks.Cells * 2));
+
+            if (keys.bKey.wasPressedThisFrame) SetOverlay(!edges, colours);
+            if (keys.cKey.wasPressedThisFrame) SetOverlay(edges, !colours);
+            var key = chunks.Selected;
+            if (keys.leftArrowKey.wasPressedThisFrame) key = key.Neighbour(ChunkEdge.West);
+            if (keys.rightArrowKey.wasPressedThisFrame) key = key.Neighbour(ChunkEdge.East);
+            if (keys.downArrowKey.wasPressedThisFrame) key = key.Neighbour(ChunkEdge.South);
+            if (keys.upArrowKey.wasPressedThisFrame) key = key.Neighbour(ChunkEdge.North);
+            if (chunks.Find(key) == null) return;
+            if (!key.Equals(chunks.Selected))
+            {
+                chunks.Select(key);
+                if (!edges && !colours) SetOverlay(true, false);
+            }
+            if (keys.enterKey.wasPressedThisFrame) chunks.Rebuild(key);
         }
 
         void LateUpdate()
         {
             var keys = Keyboard.current;
+            var chunks = rig.planet.Chunks;
+            if (keys != null && chunks != null) ControlChunks(keys, chunks);
             if (keys != null && keys.hKey.wasPressedThisFrame) hidden = !hidden;
             if (keys != null && keys.gKey.wasPressedThisFrame) SetMode(mode + 1);
             if (lastCells != rig.planet.CellsPerEdge) SetMode(mode);
@@ -65,6 +104,17 @@ namespace OrbitalApes.Demo
             centre = Distance(rig.Distance);
             speed = Distance(rig.SpeedMetresPerSecond) + "/s";
             triangles = rig.planet.TriangleCount.ToString("N0");
+            if (chunks != null)
+            {
+                layout = $"CHUNKS    /    {chunks.Side} × {chunks.Side}    L{chunks.Level}";
+                active = chunks.Count.ToString();
+                vertices = chunks.Vertices.ToString("N0");
+                cells = $"{chunks.Cells} × {chunks.Cells}";
+                builds = chunks.Generations.ToString("N0");
+                full = $"{chunks.LastBuildMs:F3} ms";
+                single = chunks.LastSingleMs > 0 ? $"{chunks.LastSingleMs:F3} ms" : "—";
+                selected = chunks.Selected.ToString();
+            }
             if (!details) return;
             var local = transform.position;
             Save(0, rig.Eye.Global);
@@ -121,6 +171,18 @@ namespace OrbitalApes.Demo
             Row(27, 117, "CENTRE", centre);
             Row(27, 140, "SPEED", speed);
             Row(27, 163, "TRIS", triangles);
+            if (rig.planet.Chunks != null && layout != null)
+            {
+                Panel(14, 207, 232, 210);
+                GUI.Label(new Rect(27, 215, 213, 23), layout, heading);
+                Row(27, 243, "ACTIVE", active);
+                Row(27, 266, "VERTS", vertices);
+                Row(27, 289, "CELLS", cells);
+                Row(27, 312, "BUILDS", builds);
+                Row(27, 335, "FULL", full);
+                Row(27, 358, "SINGLE", single);
+                Row(27, 385, "PICK", selected);
+            }
             if (details && error != null)
             {
                 float x = w - 257;
@@ -143,9 +205,10 @@ namespace OrbitalApes.Demo
                     GUI.Label(new Rect(w * point.x - 62, h * (1 - point.y) + 10, 160, 24), "ELYRIA   /   < 1 px", label);
                 }
             }
-            Panel(14, h - 70, 715, 56);
-            GUI.Label(new Rect(27, h - 66, 696, 23), Keys, label);
-            GUI.Label(new Rect(27, h - 42, 696, 23), Motion, label);
+            Panel(14, h - 67, 740, 66);
+            GUI.Label(new Rect(27, h - 66, 720, 23), SurfaceKeys, label);
+            GUI.Label(new Rect(27, h - 46, 696, 23), Keys, label);
+            GUI.Label(new Rect(27, h - 26, 696, 23), Motion, label);
             GUI.matrix = saved;
         }
 

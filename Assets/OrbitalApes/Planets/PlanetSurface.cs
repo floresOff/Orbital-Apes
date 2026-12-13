@@ -1,7 +1,10 @@
+using OrbitalApes.Coordinates;
+using Unity.Mathematics;
 using UnityEngine;
 
 namespace OrbitalApes.Planets
 {
+    [DefaultExecutionOrder(550)]
     [ExecuteAlways, DisallowMultipleComponent, RequireComponent(typeof(MeshFilter), typeof(MeshRenderer))]
     public sealed class PlanetSurface : MonoBehaviour
     {
@@ -9,11 +12,17 @@ namespace OrbitalApes.Planets
         [SerializeField, Range(1, CubeSphere.MaxCells)] int cellsPerEdge = 64;
         [SerializeField] bool showFaceEdges = true;
 
+        [SerializeField] bool independentChunks;
+        [SerializeField, Range(0, 3)] int chunkLevel = 2;
+        [SerializeField, Range(1, 64)] int chunkCells = 16;
+        public ChunkManager Chunks { get; private set; }
+        UniversePosition body;
+        FloatingOrigin origin;
         Mesh mesh;
         bool dirty;
         public float RadiusMetres => radiusMetres;
         public int CellsPerEdge => cellsPerEdge;
-        public int TriangleCount => mesh ? (int)mesh.GetIndexCount(0) / 3 : 0;
+        public int TriangleCount => Chunks != null ? Chunks.Triangles : mesh ? (int)mesh.GetIndexCount(0) / 3 : 0;
 
         public float AltitudeMetres(Vector3 localScenePosition) =>
             (localScenePosition - transform.position).magnitude - radiusMetres;
@@ -25,11 +34,56 @@ namespace OrbitalApes.Planets
             if (dirty) Rebuild();
         }
 
+        public void SetChunks(int level, int cells)
+        {
+            if (!Application.isPlaying || (uint)level > 3 || cells < 1 || cells > 64)
+                throw new System.ArgumentOutOfRangeException();
+            independentChunks = true;
+            chunkLevel = level;
+            chunkCells = cells;
+            Rebuild();
+        }
+
+        public void SetSingleMesh()
+        {
+            independentChunks = false;
+            Rebuild();
+        }
+
+        void LateUpdate()
+        {
+            if (Chunks != null) Project();
+        }
+
+        void OnShift(OriginShift _) => Project();
+
+        void Project()
+        {
+            double3 offset = body && origin ? body.Global - origin.Origin : (double3)(float3)transform.position;
+            Chunks.Project(offset, transform.rotation);
+        }
+
         void Rebuild()
         {
             dirty = false;
             radiusMetres = float.IsFinite(radiusMetres) ? Mathf.Clamp(radiusMetres, 1, CubeSphere.MaxRadius) : 1;
             cellsPerEdge = Mathf.Clamp(cellsPerEdge, 1, CubeSphere.MaxCells);
+            if (independentChunks && Application.isPlaying)
+            {
+                if (Chunks == null)
+                {
+                    ReleaseMesh();
+                    body = GetComponent<UniversePosition>();
+                    origin = body ? body.Origin : null;
+                    if (origin) origin.Shifted += OnShift;
+                    var source = GetComponent<MeshRenderer>();
+                    Chunks = new ChunkManager(source.sharedMaterial, gameObject.layer);
+                    Project();
+                }
+                Chunks.Configure(Mathf.Clamp(chunkLevel, 0, 3), Mathf.Clamp(chunkCells, 1, 64), radiusMetres);
+                return;
+            }
+            ReleaseChunks();
             if (!mesh)
                 mesh = new Mesh { name = "Cube Sphere", hideFlags = HideFlags.HideAndDontSave };
             CubeSphere.Build(mesh, radiusMetres, cellsPerEdge);
@@ -37,6 +91,20 @@ namespace OrbitalApes.Planets
         }
 
         void OnDisable()
+        {
+            ReleaseChunks();
+            ReleaseMesh();
+        }
+
+        void ReleaseChunks()
+        {
+            if (origin) origin.Shifted -= OnShift;
+            origin = null;
+            Chunks?.Dispose();
+            Chunks = null;
+        }
+
+        void ReleaseMesh()
         {
             if (!mesh) return;
             var filter = GetComponent<MeshFilter>();
