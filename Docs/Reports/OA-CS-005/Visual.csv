@@ -1,0 +1,12 @@
+comparison,value,min,max,pass
+Orbit vs restored,0.2109,0,4,True
+Orbit vs later,7.8702,1,120,True
+Scattering,8.2951,0.4,100,True
+Clouds,22.4252,2,220,True
+Cloud shadows,0.6648,0.08,70,True
+High vs Ultra,0.54,0,35,True
+Performance vs High,1.6715,0,24,True
+Day sky blue-red,64.247,2,175,True
+Night,0.0631,0,28,True
+Sunset,86.4798,5,180,True
+Cloud entry,15.7578,3,220,True

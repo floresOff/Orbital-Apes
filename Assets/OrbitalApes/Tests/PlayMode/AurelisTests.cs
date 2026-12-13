@@ -564,6 +564,56 @@ namespace OrbitalApes.PlayTests
         }
 
         [UnityTest]
+        public IEnumerator WeatherHistoryAndResources()
+        {
+            view.Focus("elyria");
+            yield return null;
+            yield return null;
+            Assert.NotNull(view.Atmosphere);
+            var pass=view.Atmosphere;
+            var lut=pass.Optical;
+            Assert.NotNull(lut);
+            Assert.AreEqual(256,lut.width);
+            long high=pass.BufferBytes;
+            Assert.Greater(high,0);
+            var save=view.SaveWeather();
+            int seed=view.WeatherSeed;
+            int resets=pass.Resets;
+            view.Clock.Jump(-7200);
+            // The test resumes after Update. Wait for the new snapshot, then for its render.
+            yield return null;
+            Assert.AreEqual(view.Clock.Now,view.Snapshot.Instant);
+            yield return null;
+            Assert.IsFalse(pass.Accumulating);
+            view.WeatherSeed++;
+            view.SetSpaceQuality(SpaceQuality.Ultra);
+            yield return null;
+            Assert.Greater(pass.BufferBytes,high);
+            Assert.IsFalse(pass.Accumulating);
+            Assert.Greater(pass.Resets,resets);
+            view.LoadWeather(save);
+            Assert.AreEqual(seed,view.WeatherSeed);
+            Assert.IsTrue(view.Clock.Paused);
+            view.Clock.SetRate(1000000);
+            yield return null;
+            Assert.IsFalse(pass.Accumulating);
+            view.Clock.Reverse();
+            view.Observer(-50,12);
+            yield return null;
+            Assert.IsTrue(view.Near);
+            Assert.IsFalse(pass.Accumulating);
+            view.SetSpaceQuality(SpaceQuality.Performance);
+            yield return null;
+            Assert.Less(pass.BufferBytes,high);
+            var shadow=pass.ShadowTexture;
+            var cloud=pass.CloudTexture;
+            view.enabled=false;
+            yield return null;
+            yield return null;
+            Assert.IsTrue(cloud==null && shadow==null && lut==null);
+        }
+
+        [UnityTest]
         public IEnumerator LensOcclusionOverRealPlanet()
         {
             var frame=view.Snapshot;

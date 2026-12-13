@@ -1,0 +1,89 @@
+Shader "Orbital Apes/Air and weather"
+{
+    SubShader
+    {
+        Tags { "RenderPipeline"="UniversalPipeline" }
+        Cull Off ZTest Always ZWrite Off
+        HLSLINCLUDE
+        #include "Air.hlsl"
+        #include "Volume.hlsl"
+        float4 composite(Varyings i):SV_Target
+        {
+            float2 uv=i.texcoord;
+            float3 scene=SAMPLE_TEXTURE2D_X_LOD(_BlitTexture,sampler_LinearClamp,uv,0).rgb;
+            float z=log2(min(distanceKm(uv,sight(uv)),1e6)+1);
+            // Joint bilateral reconstruction using the actual opaque depth.
+            float2 cell=uv*_Grid.xy-.5;
+            float2 t=frac(cell);
+            float3 color=0;
+            float total=0;
+            [unroll] for(int j=0;j<4;j++)
+            {
+                float2 offset=float2(j&1,j>>1);
+                float2 a=(floor(cell)+.5+offset)*_Grid.zw;
+                float2 f=lerp(1-t,t,offset);
+                float4 sky=SAMPLE_TEXTURE2D_LOD(_Sky,sampler_LinearClamp,a,0);
+                float4 through=SAMPLE_TEXTURE2D_LOD(_Through,sampler_LinearClamp,a,0);
+                float w=f.x*f.y*max(1e-5,exp2(-10*abs(z-sky.a)));
+                float4 clouds=0;
+                float shade=1;
+                if(_Settings.z>0)
+                {
+                    clouds=SAMPLE_TEXTURE2D_LOD(_Cloud,sampler_LinearClamp,a,0);
+                    if(_Settings.w>0 && through.a>0)
+                        shade=SAMPLE_TEXTURE2D_LOD(_WeatherShadow,sampler_LinearClamp,a,0).r;
+                }
+                float3 base=scene*through.rgb*shade+sky.rgb;
+                color+=(base*(1-clouds.a)+clouds.rgb)*w;
+                total+=w;
+            }
+            return float4(color/max(1e-7,total),1);
+        }
+        ENDHLSL
+        Pass
+        {
+            Name "skyView"
+            HLSLPROGRAM
+            #pragma target 4.5
+            #pragma vertex Vert
+            #pragma fragment skyView
+            ENDHLSL
+        }
+        Pass
+        {
+            Name "shadowMap"
+            HLSLPROGRAM
+            #pragma target 4.5
+            #pragma vertex Vert
+            #pragma fragment shadowMap
+            ENDHLSL
+        }
+        Pass
+        {
+            Name "volume"
+            HLSLPROGRAM
+            #pragma target 4.5
+            #pragma vertex Vert
+            #pragma fragment volume
+            ENDHLSL
+        }
+        Pass
+        {
+            Name "history"
+            HLSLPROGRAM
+            #pragma target 4.5
+            #pragma vertex Vert
+            #pragma fragment history
+            ENDHLSL
+        }
+        Pass
+        {
+            Name "composite"
+            HLSLPROGRAM
+            #pragma target 4.5
+            #pragma vertex Vert
+            #pragma fragment composite
+            ENDHLSL
+        }
+    }
+}
