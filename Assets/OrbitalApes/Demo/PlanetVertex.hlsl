@@ -4,7 +4,7 @@
 
 CBUFFER_START(UnityPerMaterial)
     float _Cells, _View, _Chunk, _Boundaries;
-    float _Selected, _Colour;
+    float _Selected, _Colour, _MorphStart, _MergeWeight;
     float4 _OffsetHigh, _OffsetLow, _Pivot, _Anchor;
 CBUFFER_END
 
@@ -31,14 +31,27 @@ struct PlanetVaryings
     float2 uv : TEXCOORD1;
     float4 edges : TEXCOORD2;
     float3 planet : TEXCOORD3;
+    float4 detail : TEXCOORD4;
 };
 
-PlanetVaryings PlanetVert(float3 position : POSITION, float3 normal : NORMAL, float2 uv : TEXCOORD0, float4 packed : COLOR)
+PlanetVaryings PlanetVert(float3 position : POSITION, float3 normal : NORMAL, float2 uv : TEXCOORD0, float4 packed : COLOR,
+    float4 detail : TEXCOORD1, float3 delta : TEXCOORD2, float3 broad : TEXCOORD3)
 {
     PlanetVaryings o;
-    o.position = TransformWorldToHClip(PlanetPositionWS(position, packed.rgb));
+    o.detail = _Anchor.w > .5 ? detail : 0;
+    if (_View==11 && _Anchor.w > .5) o.detail.x=packed.a;
+    float split = _MorphStart > 0 ? 1-smoothstep(0,.15,_Time.y-_MorphStart) : 0;
+    position += delta * max(split,_MergeWeight);
+    float3 world = PlanetPositionWS(position, packed.rgb);
+    o.position = TransformWorldToHClip(world);
+    // View-space antialiasing only. Identical endpoints share world, broad and normal.
+    if ((_View==3 || _View==4) && _Anchor.w > .5)
+        normal=lerp(normal,broad,smoothstep(70,1900,distance(world,_WorldSpaceCameraPos))*.86);
     o.planet = _Anchor.xyz + position;
     o.normal = TransformObjectToWorldNormal(normal);
+    if (_View==3 || _View==4)
+        o.normal=lerp(o.normal,TransformObjectToWorldDir(normalize(o.planet)),
+            .84*smoothstep(2500,25500,distance(world,_WorldSpaceCameraPos)));
     o.uv = uv - 0.5;
     // Interpolate distances from zero at each edge, avoiding cancellation near 1.
     o.edges = float4(uv, 1.0 - uv);

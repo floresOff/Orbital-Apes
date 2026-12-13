@@ -1,0 +1,14 @@
+{
+    "cpu": "12th Gen Intel(R) Core(TM) i5-12500H",
+    "gpu": "NVIDIA GeForce RTX 4050 Laptop GPU",
+    "api": "Direct3D 12 [level 12.2]",
+    "unity": "6000.5.9f1",
+    "digest": "08263E2B2E2901E5F00A718FCC43C7CAF956520142706F6DA728FDA9F84816AD",
+    "width": 1280,
+    "height": 720,
+    "memoryMiB": 16104,
+    "sampleNs": 0.0,
+    "checksum": 0.0,
+    "sampleAlloc": 0,
+    "runs": []
+}

@@ -10,7 +10,7 @@ using UnityEngine;
 using OrbitalApes.Planets;
 
 // Atlas input stays outside Assets. Commit the recipe and hashes, not the Library artifact.
-[ScriptedImporter(2, "planetatlas")]
+[ScriptedImporter(4, "planetatlas")]
 public sealed class PlanetAtlasImporter : ScriptedImporter
 {
     const int W = PlanetAtlas.Width, H = PlanetAtlas.Height, N = W*H;
@@ -181,6 +181,8 @@ public sealed class PlanetAtlasImporter : ScriptedImporter
         var biome=Layer("C/Biomes");
         float[] bands={-6200,-4100,-1860,-540,-89,0,95,390,950,1870,3060,4350};
         var h=new float[N];
+        var protection=new byte[N];
+        var zones=new byte[N];
         for (int i=0;i<N;i++)
         {
             bool dry=land[i]==255;
@@ -231,6 +233,16 @@ public sealed class PlanetAtlasImporter : ScriptedImporter
                 {
                     double t=j/(double)steps;
                     int cx=(int)(oldX+t*(x-oldX)), cy=(int)(oldY+t*(y-oldY));
+                    if (river)
+                    {
+                        bool anara=(string)p["id"]=="EL-H14";
+                        for (int j2=-12;j2<=12;j2++)
+                        for (int i2=-12;i2<=12;i2++)
+                        {
+                            if(i2*i2+j2*j2>144) continue;
+                            zones[Cell(cx+i2,cy+j2)]|=(byte)(anara?12:4);
+                        }
+                    }
                     int size=river?4:kind=="volcano"?17:kind=="range"?20:11;
                     for (int dy=-size;dy<=size;dy++)
                     for (int dx=-size;dx<=size;dx++)
@@ -241,8 +253,11 @@ public sealed class PlanetAtlasImporter : ScriptedImporter
                         if (water[i]==0 && kind=="sub" && relief[i]<3)
                             h[i]=Math.Min(h[i],-6600*weight);
                         if (water[i]!=1) continue;
+                        if (!river) zones[i]|=(byte)(kind=="volcano"?2:1);
                         if (river)
                         {
+                            // A 2-pixel core covers both bilinear taps along the entire polyline.
+                            if (Math.Abs(dx)<=2 && Math.Abs(dy)<=2) protection[i]|=2;
                             float target=(float)(oldZ+t*(z-oldZ));
                             h[i]+=weight*weight*(target-h[i]);
                         }
@@ -295,9 +310,61 @@ public sealed class PlanetAtlasImporter : ScriptedImporter
             }
         }
         FitProfiles(Data("Rivers.geojson"),h,water,shore);
+        // Site footprints are editable here without changing the source gazetteer.
+        void Protect(Landmark site,int radius)
+        {
+            int x=(int)((site.longitude+180)*W/360), y=(int)((90-site.latitude)*H/180);
+            for (int j=-radius;j<=radius;j++)
+            for (int i=-radius;i<=radius;i++)
+                if (i*i+j*j<=radius*radius) protection[Cell(x+i,y+j)]|=4;
+        }
+        foreach (var site in sites)
+            if (site.id.StartsWith("EL-S",StringComparison.Ordinal) || site.kind=="range")
+                Protect(site,site.kind=="spaceport"?4:2);
+
+        // Upper bits store one province per raster cell. Blend functions, never IDs.
+        // Macro slope/curvature use centred taps over ~11 km north/south.
+        Landform Classify(int i)
+        {
+            int x=i%W,y=i/W,r=region[i],z=zones[i];
+            double lon=360.0*(x+.5)/W-180,lat=90-180.0*(y+.5)/H;
+            double ew=Math.Max(.12,Math.Cos(lat*Math.PI/180));
+            double a=h[Cell(x-3,y)],b=h[Cell(x+3,y)],c=h[Cell(x,y-3)],d=h[Cell(x,y+3)];
+            double incline=(Math.Abs(a-b)/ew+Math.Abs(c-d))/11045;
+            double convex=h[i]-(a+b+c+d)*.25;
+            double patch=Math.Sin(lon*Math.PI/9+Math.Sin(lat*.38))+
+                .7*Math.Cos(lat*.52+Math.Sin(lon*Math.PI/5));
+            bool axis=(z&1)!=0, arid=climate[i]==4 || climate[i]==5;
+            if ((z&2)!=0 && h[i]>160) return Landform.Volcanic;
+            if (shore[i]>0) return Landform.Coast;
+            if (r==4 && (z&8)!=0 && lat>-26 && lat< -20 && lon>110 && lon<116)
+                return Landform.Canyon;
+            if ((z&4)!=0 && h[i]<2600) return Landform.Fluvial;
+            if (r==1 || climate[i]==10)
+            {
+                if (axis && incline>.09 && convex>35) return Landform.Alpine;
+                return h[i]>1350 || climate[i]==10 ? Landform.Glacial : Landform.Tundra;
+            }
+            if (r==3 && h[i]>1400 && (convex< -80 || !axis && lat>59 && patch<.2))
+                return Landform.Glacial;
+            if (h[i]>2950 || axis && h[i]>1150 && incline>.045)
+                return r==3 || axis && r==2 ? Landform.Alpine : Landform.Old;
+            if (r==4 || arid)
+            {
+                if ((axis || incline>.045) && patch>.57 && h[i]>300) return Landform.Badlands;
+                if (h[i]>750 || axis && patch>.6) return Landform.Plateau;
+                return patch>1.25 && h[i]>200 ? Landform.Hills : Landform.Plain;
+            }
+            if (h[i]>1250) return Landform.Old;
+            if (climate[i]==9) return Landform.Tundra;
+            return h[i]>290 || patch>.85 || incline>.04 ? Landform.Hills : Landform.Plain;
+        }
+
         var packed=new byte[4*N];
         for (int i=0;i<N;i++)
         {
+            if (water[i]!=1 || shore[i]==1 || shore[i]==2) protection[i]|=1;
+            if (water[i]==1) protection[i]|=(byte)((int)Classify(i)<<3);
             int value=(int)Math.Round((Math.Min(h[i],6000)+8192)*4);
             packed[4*i]=(byte)(climate[i]*16+relief[i]);
             packed[4*i+1]=(byte)((water[i]==2?7:region[i])*16+biome[i]);
@@ -315,6 +382,8 @@ public sealed class PlanetAtlasImporter : ScriptedImporter
         atlas.version=PlanetAtlas.Version;
         atlas.checksum=PlanetAtlas.Digest(packed);
         atlas.map=map;
+        atlas.protection=protection;
+        atlas.protectionHash=PlanetAtlas.Digest(protection);
         atlas.sites=sites.ToArray();
         ctx.AddObjectToAsset("Map",map);
         ctx.AddObjectToAsset("Atlas",atlas);

@@ -2,6 +2,8 @@ Shader "Orbital Apes/Surface Check"
 {
     Properties
     {
+        [HideInInspector] _MergeWeight("Merge weight", Float) = 0
+        [HideInInspector] _MorphStart("Split time", Float) = 0
         [HideInInspector] _Atlas("Surface atlas", 2D) = "black" {}
         [HideInInspector] _Anchor("Anchor", Vector) = (0,0,0,0)
         _Cells ("Cells", Float) = 64
@@ -91,13 +93,27 @@ Shader "Orbital Apes/Surface Check"
                 float shade = saturate(dot(normalWS,keyLight));
                 float slope = lerp(lerp(gradient(p),gradient(p+int2(1,0)),f.x),
                                    lerp(gradient(p+int2(0,1)),gradient(p+int2(1,1)),f.x),f.y);
-                if (_View != 6) col *= .39 + .78*shade + clamp(slope/3300,-.32,.36);
+                if (_View != 6)
+                {
+                    float3 radial=TransformObjectToWorldDir(ray);
+                    float3 slopeWS=normalWS-radial;
+                    float exposure=dot(slopeWS,keyLight);
+                    float rock=smoothstep(.15,.55,length(slopeWS));
+                    col=lerp(col,half3(.24,.17,.12),rock*.67);
+                    // Oblique diagnostic illumination from the actual mesh normals.
+                    col *= clamp(.38+.68*shade+clamp(slope/3300,-.25,.25)+exposure*1.95,.105,1.35);
+                }
                 return categorical ? atlasColour((int2)(xy+.5)) : col;
             }
 
             half4 Frag(PlanetVaryings i) : SV_Target
             {
                 float3 n = normalize(i.normal);
+                if (_View == 9)
+                    return half4(lerp(half3(.09,.1,.13),i.detail.x<0 ? half3(.06,.57,.97) : half3(1,.48,.08),
+                        saturate(abs(i.detail.x)/12)),1);
+                if (_View == 11) return half4(lerp(half3(.025,.16,.32),half3(1,.38,.06),saturate(i.detail.x)),1);
+                if (_View == 10) return half4(.035 + i.detail.yzw * .85,1);
                 if (_View >= 3 && _View < 8 && _Chunk > .5 && _Colour < .5 && _Boundaries < .5)
                     return half4(geography(normalize(i.planet),n),1);
                 if (_View == 2) return half4(n * 0.5 + 0.5, 1);

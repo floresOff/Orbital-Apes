@@ -1,4 +1,4 @@
-#if OA_ATLAS_BENCH && !UNITY_EDITOR
+#if (OA_ATLAS_BENCH || OA_DETAIL_BENCH) && !UNITY_EDITOR
 using System;
 using System.Collections;
 using System.IO;
@@ -13,7 +13,7 @@ namespace OrbitalApes.Demo
     // Only the explicit review build runs this sequence. Capture and CPU microtest
     // are outside the measured frame ranges.
     [DefaultExecutionOrder(800)]
-    public sealed class AtlasBench : MonoBehaviour
+    public sealed partial class AtlasBench : MonoBehaviour
     {
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot()
@@ -43,7 +43,7 @@ namespace OrbitalApes.Demo
         ProfilerRecorder gc;
         readonly string[] views={"Space","Orbit","10 km","1 km","100 m","10 m","Transit"};
         readonly double[] heights={2000000,100000,10000,1000,100,10};
-        readonly double[] durations=new double[900];
+        readonly double[] durations=new double[6000];
         readonly Report report=new();
         ElyriaCamera rig;
         AtlasGuide guide;
@@ -83,6 +83,9 @@ namespace OrbitalApes.Demo
             }
             if (row==null) return;
             var lod=rig.planet.Scheduler;
+#if OA_DETAIL_BENCH
+            TrackCommit(lod);
+#endif
             var m=rig.planet.Chunks;
             durations[frames++]=Time.unscaledDeltaTime*1000d;
             row.chunks+=m.Count;
@@ -105,6 +108,9 @@ namespace OrbitalApes.Demo
             hud.Hidden=true;
             yield return null;
             guide=GetComponent<AtlasGuide>();
+#if OA_ATLAS_BENCH
+            rig.planet.SetDetail(DetailMode.Canonical,1);
+#endif
             var atlas=rig.planet.Atlas;
             QualitySettings.vSyncCount=0;
             Application.targetFrameRate=-1;
@@ -124,6 +130,11 @@ namespace OrbitalApes.Demo
             report.height=target.height;
             draws.Start();
             gc=ProfilerRecorder.StartNew(ProfilerCategory.Memory,"GC Allocated In Frame");
+#if OA_GEOM_REVIEW
+            yield return Review();
+#elif OA_DETAIL_BENCH
+            yield return DetailRun();
+#else
             for (int model=0;model<2;model++)
             {
                 rig.planet.SetAtlas(model==0?null:atlas);
@@ -143,27 +154,7 @@ namespace OrbitalApes.Demo
                         if (i==6) Observe(i,frames);
                         yield return null;
                     }
-                    var result=row;
-                    row=null;
-                    result.frames=frames;
-                    result.splits=lod.Splits-splits;
-                    result.merges=lod.Merges-merges;
-                    Array.Sort(durations,0,frames);
-                    for (int j=0;j<frames;j++) result.fps+=durations[j];
-                    result.fps=frames*1000/result.fps;
-                    result.p50=durations[frames/2-1];
-                    result.p95=durations[frames*95/100-1];
-                    result.p99=durations[frames*99/100-1];
-                    result.max=durations[frames-1];
-                    result.chunks/=frames;
-                    result.triangles/=frames;
-                    result.draws/=frames;
-                    result.gcBytes/=frames;
-                    result.generationMean/=frames;
-                    result.uploadMean/=frames;
-                    foreach (var chunk in rig.planet.Chunks.Active)
-                        result.meshMiB+=Profiler.GetRuntimeMemorySizeLong(chunk.Mesh)/1048576d;
-                    report.runs[7*model+i]=result;
+                    report.runs[7*model+i]=Finish(splits,merges);
                 }
             }
 
@@ -193,7 +184,34 @@ namespace OrbitalApes.Demo
                 File.WriteAllBytes(Path.Combine(folder,$"View{i:00}.jpg"),capture.EncodeToJPG(93));
                 Destroy(capture);
             }
+#endif
             Application.Quit();
+        }
+
+        Row Finish(int splits,int merges)
+        {
+            var lod=rig.planet.Scheduler;
+            var result=row;
+            row=null;
+            result.frames=frames;
+            result.splits=lod.Splits-splits;
+            result.merges=lod.Merges-merges;
+            Array.Sort(durations,0,frames);
+            for (int j=0;j<frames;j++) result.fps+=durations[j];
+            result.fps=frames*1000/result.fps;
+            result.p50=durations[(frames-1)/2];
+            result.p95=durations[(frames*95-1)/100];
+            result.p99=durations[(frames*99-1)/100];
+            result.max=durations[frames-1];
+            result.chunks/=frames;
+            result.triangles/=frames;
+            result.draws/=frames;
+            result.gcBytes/=frames;
+            result.generationMean/=frames;
+            result.uploadMean/=frames;
+            foreach (var chunk in rig.planet.Chunks.Active)
+                result.meshMiB+=Profiler.GetRuntimeMemorySizeLong(chunk.Mesh)/1048576d;
+            return result;
         }
 
         void OnDestroy()

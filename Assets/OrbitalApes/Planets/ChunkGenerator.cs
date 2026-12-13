@@ -10,12 +10,20 @@ namespace OrbitalApes.Planets
     {
         public readonly Vector3[] Positions, Normals;
         public readonly Vector2[] UV;
+        public readonly Vector4[] Detail;
+        public readonly Vector3[] ParentDelta, BroadNormals;
         public readonly Color32[] Residual;
         public readonly int[] Indices;
 
-        internal ChunkMeshData(int cells)
+        internal ChunkMeshData(int cells,bool detail=false)
         {
             int length = (cells + 1) * (cells + 1);
+            if (detail)
+            {
+                Detail=new Vector4[length];
+                ParentDelta=new Vector3[length];
+                BroadNormals=new Vector3[length];
+            }
             Positions = new Vector3[length];
             Normals = new Vector3[length];
             UV = new Vector2[length];
@@ -30,6 +38,12 @@ namespace OrbitalApes.Planets
             mesh.vertices = Positions;
             mesh.normals = Normals;
             mesh.uv = UV;
+            if (Detail!=null)
+            {
+                mesh.SetUVs(1,Detail);
+                mesh.SetUVs(2,ParentDelta);
+                mesh.SetUVs(3,BroadNormals);
+            }
             mesh.colors32 = Residual;
             mesh.SetTriangles(Indices, 0);
             return mesh;
@@ -67,6 +81,47 @@ namespace OrbitalApes.Planets
             return builder.Data;
         }
 
+        // Scoped to one scheduler (one radius, atlas view and preset). Cache only
+        // samples, never welded positions or Mesh references. A collision is a miss.
+        internal sealed class RayCache
+        {
+            struct Entry
+            {
+                public double Height;
+                public int3 Ray;
+                public Vector3 Normal,Broad;
+                public Vector4 Diagnostic;
+                public byte Rough;
+            }
+            readonly Entry[] entries;
+            public long Hits { get; private set; }
+            public long Misses { get; private set; }
+            public RayCache(int count) { entries=new Entry[count]; }
+
+            public double Sample(int3 ray,double3 n,double radius,PlanetAtlas atlas,
+                out Vector3 normal,out Vector3 broad,out Vector4 diagnostics,out byte rough)
+            {
+                uint h=math.hash(ray);
+                h=unchecked((h^(h>>16))*0x7feb352d);
+                ref var item=ref entries[(int)(h^(h>>15))&(entries.Length-1)];
+                if (!item.Ray.Equals(ray))
+                {
+                    Misses++;
+                    item.Height=atlas.Sample(n,radius,out var a,out item.Diagnostic,out var b,out double r);
+                    item.Normal=Float(a);
+                    item.Broad=Float(b);
+                    item.Rough=(byte)math.round(255*math.saturate(r));
+                    item.Ray=ray;
+                }
+                else Hits++;
+                normal=item.Normal;
+                broad=item.Broad;
+                diagnostics=item.Diagnostic;
+                rough=item.Rough;
+                return item.Height;
+            }
+        }
+
         // The fixed and dynamic modes share sampling and storage. No Mesh API here.
         public sealed class Builder
         {
@@ -76,6 +131,7 @@ namespace OrbitalApes.Planets
             readonly double3 centre;
             readonly bool tree;
             readonly PlanetAtlas atlas;
+            readonly RayCache cache;
             readonly bool terrain;
             int y, t;
             public ChunkMeshData Data { get; }
@@ -85,7 +141,7 @@ namespace OrbitalApes.Planets
                 : this(key.Patch, radius, cells, BoundarySampler.TreeCentre(key, radius), true, null, atlas) { }
 
             internal Builder(FacePatch patch, double radius, int cells, double3 centre, bool tree,
-                             ChunkMeshData reusable = null, PlanetAtlas atlas = null)
+                             ChunkMeshData reusable = null, PlanetAtlas atlas = null, RayCache cache = null)
             {
                 if (cells < 1 || cells > CubeSphere.MaxCells || !(radius >= 1 && radius <= CubeSphere.MaxRadius))
                     throw new ArgumentOutOfRangeException();
@@ -95,13 +151,14 @@ namespace OrbitalApes.Planets
                 this.centre = centre;
                 this.tree = tree;
                 this.atlas = atlas;
+                this.cache=cache;
                 terrain = atlas != null;
                 if (terrain) atlas.Prepare();
                 tick = BoundarySampler.Tick(radius);
                 unit = ResidualUnit(tick, patch.Address?.Side ?? 1);
                 if (reusable != null && reusable.Indices.Length != cells*cells*6)
                     throw new ArgumentException("Incompatible scratch resolution",nameof(reusable));
-                Data = reusable ?? new ChunkMeshData(cells);
+                Data = reusable ?? new ChunkMeshData(cells,terrain && atlas.Mode!=DetailMode.Canonical);
             }
 
             public void Row()
@@ -116,9 +173,28 @@ namespace OrbitalApes.Planets
                     bool edge = address.HasValue && (x == 0 || y == 0 || x == cells || y == cells);
                     bool canonical = edge || (terrain && address.HasValue);
                     var cube = canonical ? BoundarySampler.Cube(address.Value, x, y, cells) : default;
-                    var n = canonical ? BoundarySampler.Direction(cube) : patch.Direction64(x, y, cells);
-                    var normal = n;
-                    double height = !terrain ? 0 : atlas.Sample(n,radius,out normal);
+                    var ray=canonical ? BoundarySampler.Id(cube) : default;
+                    var n=canonical ? math.normalize((double3)ray) : patch.Direction64(x,y,cells);
+                    double height;
+                    byte rough=255;
+                    Vector3 normal,broad;
+                    Vector4 diagnostic=default;
+                    if (cache!=null)
+                        height=cache.Sample(ray,n,radius,atlas,out normal,out broad,out diagnostic,out rough);
+                    else
+                    {
+                        double3 a=n,b=n;
+                        double r=0;
+                        height=terrain ? atlas.Sample(n,radius,out a,out diagnostic,out b,out r) : 0;
+                        normal=Float(a);
+                        broad=Float(b);
+                        if (terrain && atlas.Extra>0) rough=(byte)math.round(255*math.saturate(r));
+                    }
+                    if (data.Detail!=null)
+                    {
+                        data.Detail[i]=diagnostic;
+                        data.BroadNormals[i]=broad;
+                    }
                     var point = n * (radius + height);
                     if (edge) point = tree
                         ? BoundarySampler.TreePoint(cube, point, address.Value.Side, radius, tick, !terrain ? 0 : PlanetAtlas.MaxHeight)
@@ -126,8 +202,8 @@ namespace OrbitalApes.Planets
                     data.Positions[i] = Float(point - centre);
                     var error = point - centre - (double3)(float3)data.Positions[i];
                     var rgb = math.clamp(math.round(error / unit), -127, 127) + 128;
-                    data.Residual[i] = new Color32((byte)rgb.x, (byte)rgb.y, (byte)rgb.z, 255);
-                    data.Normals[i] = Float(normal);
+                    data.Residual[i] = new Color32((byte)rgb.x, (byte)rgb.y, (byte)rgb.z, rough);
+                    data.Normals[i] = normal;
                     data.UV[i] = new Vector2((float)x / cells, (float)y / cells);
                     if (x == cells || y == cells) continue;
                     data.Indices[t++] = i;
@@ -138,6 +214,24 @@ namespace OrbitalApes.Planets
                     data.Indices[t++] = i + stride;
                 }
                 y++;
+                if (Complete && tree && data.ParentDelta!=null) ParentOffsets();
+            }
+
+            // Even child samples coincide with the parent lattice. Interpolate
+            // along the parent's alternating fan diagonals. Never move a seam.
+            void ParentOffsets()
+            {
+                int s=cells+1;
+                for (int j=1;j<cells;j++)
+                for (int i=1;i<cells;i++)
+                {
+                    bool oddX=(i&1)!=0, oddY=(j&1)!=0;
+                    if (!oddX && !oddY) continue;
+                    int d=oddX ? 1 : s;
+                    if (oddX && oddY) d=((i^j)&2)==0 ? s+1 : s-1;
+                    int k=j*s+i;
+                    Data.ParentDelta[k]=(Data.Positions[k-d]+Data.Positions[k+d])*.5f-Data.Positions[k];
+                }
             }
         }
     }

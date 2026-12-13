@@ -13,11 +13,32 @@ namespace OrbitalApes.Planets
         [SerializeField] bool showFaceEdges = true;
 
         [SerializeField] PlanetAtlas atlas;
-        public PlanetAtlas Atlas => atlas;
+        PlanetAtlas detail;
+        public PlanetAtlas Atlas => detail ? detail : atlas;
+        public DetailMode Mode { get; private set; } = DetailMode.Full;
+        public double Intensity { get; private set; } = 1;
+
+        public double Ruggedness { get; private set; } = 1;
+
+        public TerrainStyle Style { get; private set; } = TerrainStyle.R2Balanced;
+
+        public void SetDetail(DetailMode mode,double intensity,double ruggedness=1,TerrainStyle? style=null)
+        {
+            if (!(ruggedness>=0 && ruggedness<=1) || (uint)mode>2 || !(intensity>=0 && intensity<=1)) throw new System.ArgumentOutOfRangeException();
+            var next=style??Style;
+            if ((uint)next>4) throw new System.ArgumentOutOfRangeException(nameof(style));
+            if (mode==Mode && Intensity==intensity && Ruggedness==ruggedness && next==Style) return;
+            Style=next;
+            Ruggedness=ruggedness;
+            Mode=mode;
+            Intensity=intensity;
+            ReleaseChunks();
+            Rebuild();
+        }
 
         public void SetAtlas(PlanetAtlas value)
         {
-            if (value == atlas) return;
+            if (value == atlas || value == Atlas) return;
             ReleaseChunks();
             atlas = value;
             Rebuild();
@@ -112,13 +133,33 @@ namespace OrbitalApes.Planets
                     origin = body ? body.Origin : null;
                     if (origin) origin.Shifted += OnShift;
                     var source = GetComponent<MeshRenderer>();
-                    Chunks = new ChunkManager(source.sharedMaterial, gameObject.layer, atlas);
+                    if (atlas && Mode!=DetailMode.Canonical) detail=atlas.WithDetail(Mode,Intensity,Ruggedness,style:Style);
+                    Chunks = new ChunkManager(source.sharedMaterial, gameObject.layer, Atlas);
                     Project();
                 }
                 Scheduler?.Dispose();
                 Scheduler = null;
                 if (automaticLOD && observer && body && (eye = observer.GetComponent<UniversePosition>()))
-                    Scheduler = new ChunkScheduler(Chunks,radiusMetres,lodSettings);
+                {
+                    var effective=lodSettings;
+                    if (Atlas && Atlas.Extra>0)
+                    {
+                        if (effective.Equals(LODSettings.Preset(LODPreset.Low)))
+                        {
+                            effective.maxLevel=14;
+                            effective.memoryMiB=20;
+                            effective.maxActive=228;
+                        }
+                        else if (effective.Equals(LODSettings.Preset(LODPreset.Balanced)) ||
+                                 effective.Equals(LODSettings.Preset(LODPreset.High)))
+                        {
+                            effective.memoryMiB=effective.maxActive==288 ? 36 : 54;
+                            effective.maxActive=effective.maxActive==288 ? 402 : 612;
+                            effective.maxLevel=16;
+                        }
+                    }
+                    Scheduler = new ChunkScheduler(Chunks,radiusMetres,effective);
+                }
                 else Chunks.Configure(Mathf.Clamp(chunkLevel, 0, 3), Mathf.Clamp(chunkCells, 1, 64), radiusMetres);
                 return;
             }
@@ -143,6 +184,8 @@ namespace OrbitalApes.Planets
             Scheduler = null;
             Chunks?.Dispose();
             Chunks = null;
+            if (detail) PlanetChunk.Release(detail);
+            detail=null;
         }
 
         void ReleaseMesh()

@@ -1,0 +1,15 @@
+Build/CharacterResults/V3.log
+Initialize engine version: 6000.5.9f1 (b57deb96f08d)
+    Renderer:        NVIDIA GeForce RTX 4050 Laptop GPU (ID=0x28a1)
+    Vendor:          NVIDIA
+    VRAM:            5920 MB
+d3d12: upload buffer was too small for the requested resource! Size: 16777216. Requested: 33554432.
+d3d12: upload buffer was too small for the requested resource! Size: 33554432. Requested: 73728000.
+PlayerConnection::Cleanup##utp:{"type":"MemoryLeaks","version":2,"phase":"Immediate","time":1797178421017,"processId":34752,"allocatedMemory":621330,"memoryLabels":[{"Default":55936},{"Thread":8896},{"Manager":539799},{"Shader":8},{"GfxDevice":2648},{"GfxThread":3840},{"Audio":752},{"Serialization":728},{"Input":2440},{"String":502},{"PoolAlloc":240},{"CodeReload":440},{"CloudService":144},{"WebRequest":4513},{"VR":1928},{"Video":144},{"NativeArray":372},{"Subsystems":96},{"CoreBusinessMetrics":128}]}
+Build/CharacterTiming/V4.log
+Initialize engine version: 6000.5.9f1 (b57deb96f08d)
+    Renderer:        NVIDIA GeForce RTX 4050 Laptop GPU (ID=0x28a1)
+    Vendor:          NVIDIA
+    VRAM:            5920 MB
+d3d12: upload buffer was too small for the requested resource! Size: 16777216. Requested: 33554432.
+PlayerConnection::Cleanup##utp:{"type":"MemoryLeaks","version":2,"phase":"Immediate","time":1797178777777,"processId":34204,"allocatedMemory":606955,"memoryLabels":[{"Default":43648},{"Thread":8384},{"Manager":539799},{"Shader":8},{"GfxDevice":2608},{"GfxThread":2304},{"Audio":752},{"Serialization":728},{"Input":2440},{"String":502},{"PoolAlloc":240},{"CodeReload":440},{"CloudService":144},{"WebRequest":4514},{"VR":1928},{"Video":144},{"NativeArray":372},{"Subsystems":96},{"CoreBusinessMetrics":128}]}

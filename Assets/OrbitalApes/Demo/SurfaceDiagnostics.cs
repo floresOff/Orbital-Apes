@@ -10,7 +10,7 @@ namespace OrbitalApes.Demo
     [DefaultExecutionOrder(600)]
     public sealed class SurfaceDiagnostics : MonoBehaviour
     {
-        static readonly string[] Modes = { "GRID", "SOLID", "NORMALS", "ATLAS", "RELIEF", "BIOMES", "HEIGHT", "LAND", "LOD" };
+        static readonly string[] Modes = { "GRID", "SOLID", "NORMALS", "ATLAS", "RELIEF", "BIOMES", "HEIGHT", "LAND", "LOD", "DELTA", "PROTECTION", "RUGGEDNESS" };
         static readonly Color Mint = new(0.39f, 0.94f, 0.86f);
         MaterialPropertyBlock properties;
         ElyriaCamera rig;
@@ -76,6 +76,23 @@ namespace OrbitalApes.Demo
                 rig.planet.SetChunks(chunks.Level, chunks.Cells / 2);
             else if (!chunks.Automatic && keys.rightBracketKey.wasPressedThisFrame && chunks.Cells < 64)
                 rig.planet.SetChunks(chunks.Level, Mathf.Min(64, chunks.Cells * 2));
+
+            if (rig.planet.Atlas && (keys.vKey.wasPressedThisFrame || keys.minusKey.wasPressedThisFrame ||
+                keys.equalsKey.wasPressedThisFrame || keys.kKey.wasPressedThisFrame || keys.pKey.wasPressedThisFrame))
+            {
+                var planet=rig.planet;
+                double clearance=rig.Altitude;
+                var dir=math.normalize(rig.Eye.Global-rig.Body.Global);
+                var next=keys.vKey.wasPressedThisFrame ? (DetailMode)(((int)planet.Mode+1)%3) : planet.Mode;
+                planet.SetDetail(next,math.clamp(planet.Intensity+(keys.minusKey.wasPressedThisFrame?-.25:
+                    keys.equalsKey.wasPressedThisFrame?.25:0),0,1),
+                    keys.kKey.wasPressedThisFrame ? (planet.Ruggedness+.25)%1.25 : planet.Ruggedness,
+                    keys.pKey.wasPressedThisFrame ? (TerrainStyle)(((int)planet.Style+1)%5) : planet.Style);
+                rig.Eye.Global+=dir*(clearance-rig.Altitude);
+                rig.Space.Synchronize();
+                SetMode(mode);
+                return;
+            }
 
             if (keys.bKey.wasPressedThisFrame) SetOverlay(!edges, colours);
             if (keys.cKey.wasPressedThisFrame) SetOverlay(edges, !colours);
@@ -143,7 +160,7 @@ namespace OrbitalApes.Demo
                     string name = config.Equals(LODSettings.Preset(LODPreset.Balanced)) ? "BALANCED" :
                         config.Equals(LODSettings.Preset(LODPreset.Low)) ? "LOW" :
                         config.Equals(LODSettings.Preset(LODPreset.High)) ? "HIGH" : "CUSTOM";
-                    layout = $"{name}    /    L{config.maxLevel}    ·    {config.splitPixels:0.#} px";
+                    layout = $"{name}    /    L{s.Settings.maxLevel}    ·    {config.splitPixels:0.#} px";
                     time = $"{Time.unscaledDeltaTime*1000:F2} ms";
                     range = $"L{s.MinLevel} – L{s.MaxLevel}";
                     activity = $"{s.Splits}  /  {s.Merges}";
@@ -269,6 +286,12 @@ namespace OrbitalApes.Demo
                     GUI.Label(new Rect(w * point.x - 6, h * (1 - point.y) - 12, 24, 24), "+", heading);
                     GUI.Label(new Rect(w * point.x - 62, h * (1 - point.y) + 10, 160, 24), "ELYRIA   /   < 1 px", label);
                 }
+            }
+            if (rig.planet.Atlas)
+            {
+                Panel(14,h-88,740,22);
+                GUI.Label(new Rect(27,h-87,724,22),
+                    $"V   {rig.planet.Mode}    −/+   {rig.planet.Intensity:P0}   K {rig.planet.Ruggedness:P0}   P   {rig.planet.Style}   U  Region   I  Height   Y  Tour   Esc  Stop",label);
             }
             Panel(14, h - 67, 740, 66);
             GUI.Label(new Rect(27, h - 66, 720, 23), auto ? AutoKeys : SurfaceKeys, label);

@@ -47,7 +47,7 @@ namespace OrbitalApes.Planets
 
     public readonly struct LODView
     {
-        public readonly double3 Eye;
+        public readonly double3 Eye, CubeEye;
         readonly double3 forward, right, up;
         readonly double vertical, horizontal, yScale, xScale;
         public readonly double Pixels;
@@ -55,6 +55,7 @@ namespace OrbitalApes.Planets
         public LODView(double3 eye, double3 forward, double3 up, double fov, int height, double aspect)
         {
             Eye = eye;
+            CubeEye=eye/math.max(1e-12,math.cmax(math.abs(eye)));
             this.forward = math.normalize(forward);
             right = math.normalize(math.cross(up, this.forward));
             this.up = math.cross(this.forward, right);
@@ -64,6 +65,8 @@ namespace OrbitalApes.Planets
             xScale = math.sqrt(1 + horizontal * horizontal);
             Pixels = height / (2 * vertical);
         }
+
+        internal double Alignment(double3 centre) => math.saturate(math.dot(math.normalizesafe(centre-Eye),forward));
 
         // Every point of the occluded patch must be beyond the tangent cone of
         // the inscribed sphere. Expand both bounds for possible displacement.
@@ -90,11 +93,15 @@ namespace OrbitalApes.Planets
         public readonly QuadtreeNode Parent;
         public QuadtreeNode[] Children { get; internal set; }
         public readonly double3 Centre;
-        public readonly double Bound, Error;
+        public readonly double Bound, Error, ErrorCeiling;
+        readonly bool detailed;
+        readonly double lateral;
+        readonly double3 cubeCentre;
         public bool Leaf => Children == null;
         public bool Visible { get; internal set; }
         public double Pixels { get; internal set; }
         public NodePhase Phase { get; internal set; }
+        internal bool Required;
         internal readonly ChunkKey[] Adjacent = new ChunkKey[4];
 
         internal QuadtreeNode(ChunkKey key, QuadtreeNode parent, double r, int n, PlanetAtlas atlas)
@@ -110,12 +117,20 @@ namespace OrbitalApes.Planets
             {
                 var direction = Centre/r;
                 atlas.Range(direction, math.sqrt(2d)/key.Side, out double lo, out double hi);
+                detailed=atlas.Extra>0 && hi>0;
+                lateral=math.sqrt(2d)*r/key.Side;
+                cubeCentre=direction/math.cmax(math.abs(direction));
+                // Any stitched fan edge spans <= two cells. Radial interpolation
+                // stays inside the height envelope plus the chord deficit.
+                ErrorCeiling=hi-lo+8*(r+hi)/(width*width)+256*BoundarySampler.Tick(r);
                 Centre = direction*(r+(lo+hi)*.5);
                 Bound += (hi-lo)*.5 + hi*math.sqrt(2d)/key.Side;
                 // Screen error is a heuristic, not the conservative culling bound.
                 double footprint = 2*r/width;
                 double ratio = footprint/(r*Math.PI/PlanetAtlas.Height);
                 Error += .065*(hi-lo)*math.min(1,ratio*ratio);
+                if (detailed)
+                    Error+=atlas.Intensity*TerrainDetail.Estimate(footprint,atlas.Mode);
                 outerOffset = hi;
             }
             for (int i=0;i<4;i++) Adjacent[i] = key.Neighbour((ChunkEdge)i);
@@ -123,10 +138,35 @@ namespace OrbitalApes.Planets
 
         readonly double outerOffset;
 
-        public double ScreenError(LODView view, double radius)
+        public double ScreenError(LODView view, double radius,double clearance=0)
         {
             double distance = math.max(math.length(view.Eye)-radius-outerOffset, math.distance(view.Eye,Centre)-Bound);
+            if (detailed)
+            {
+                // A vertical relief envelope can engulf many tiny patches.
+                // Keep the lateral separation for ranking the nearest leaf.
+                var dir=math.normalize(Centre);
+                distance=math.max(distance,math.length(view.Eye-dir*math.dot(view.Eye,dir))-lateral);
+                if (Key.Level>=3)
+                {
+                    // Constrain the fine refinement footprint, not visibility.
+                    // Cube distance stays meaningful on reversed edges and at corners.
+                    double ring=math.cmax(math.abs(view.CubeEye-cubeCentre))*(.5*Key.Side);
+                    double score=Error*view.Pixels/math.max(math.max(.01,clearance*.65),distance);
+                    return math.min(score,3.8*math.pow(.94/math.max(.05,ring),4));
+                }
+            }
             return Error * view.Pixels / math.max(.01, distance);
+        }
+
+        // Rank the patch under the observer first during a cold teleport.
+        // Screen-facing patches get a secondary boost. No change to SSE or visibility.
+        internal double Priority(LODView view)
+        {
+            if (!detailed) return Pixels;
+            double ring=math.cmax(math.abs(view.CubeEye-cubeCentre))*(.5*Key.Side);
+            double forward=view.Alignment(Centre);
+            return Pixels*(1+forward*forward+(ring<=.5 ? 5 : 0));
         }
 
         public bool WantsSplit(LODSettings settings) =>
@@ -166,11 +206,25 @@ namespace OrbitalApes.Planets
         {
             double outer = Radius+(atlas ? PlanetAtlas.MaxHeight : 0);
             double inner = Radius*(1-8d/(Cells*Cells)) - margin - 256*BoundarySampler.Tick(Radius);
+            double clearance=atlas && atlas.Extra>0 && math.lengthsq(view.Eye)>0 ?
+                math.length(view.Eye)-Radius-atlas.Elevation(math.normalize(view.Eye)) : 0;
             foreach (var node in nodes.Values)
             {
+                node.Required=false;
                 node.Visible = view.Visible(node.Centre,node.Bound,outer,inner,margin);
-                node.Pixels = node.ScreenError(view,Radius);
+                node.Pixels = node.ScreenError(view,Radius,clearance);
             }
+        }
+
+        // Mark the transitive 2:1 support before ranking any merges. A culled
+        // prerequisite may itself need another coarse neighbour to remain split.
+        public void ProtectSupport(QuadtreeNode node)
+        {
+            if (node==null || node.Required) return;
+            node.Required=true;
+            if (node.Parent==null) return;
+            ProtectSupport(node.Parent);
+            foreach (var key in node.Adjacent) ProtectSupport(Find(key.Parent));
         }
 
         // A missing same-level key adjacent to a leaf means exactly one coarser level.

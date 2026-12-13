@@ -20,6 +20,7 @@ namespace OrbitalApes.Planets
         public MeshRenderer Renderer { get; }
         public ChunkState State { get; private set; }
         internal readonly MeshFilter Filter;
+        internal float MorphStart, MergeWeight;
         internal int Mask;
         internal int IndexCount;
 
@@ -232,6 +233,13 @@ namespace OrbitalApes.Planets
             foreach (var chunk in chunks.Values) Style(chunk);
         }
 
+        internal void ApproachParent(PlanetChunk chunk,float weight)
+        {
+            if (chunk.MergeWeight==weight) return;
+            chunk.MergeWeight=weight;
+            Style(chunk);
+        }
+
         void Style(PlanetChunk chunk)
         {
             var key = chunk.Key;
@@ -239,8 +247,15 @@ namespace OrbitalApes.Planets
             int palette = Automatic ? key.Level % 6 : ((int)key.Face / 2) * 2 + ((key.X + key.Y) & 1);
             block.SetFloat("_Cells", Cells);
             block.SetFloat("_View", view);
+            block.SetFloat("_MorphStart",chunk.MorphStart);
+            block.SetFloat("_MergeWeight",chunk.MergeWeight);
             block.SetFloat("_Chunk", 1);
-            if (Atlas) block.SetVector("_Anchor",ChunkGenerator.Float(chunk.Centre));
+            if (Atlas)
+            {
+                Vector4 anchor=ChunkGenerator.Float(chunk.Centre);
+                anchor.w=Atlas.Mode==DetailMode.Canonical ? 0 : 1;
+                block.SetVector("_Anchor",anchor);
+            }
             block.SetFloat("_Boundaries", boundaries ? 1 : 0);
             block.SetFloat("_Selected", !Automatic && key.Equals(Selected) && (colours || boundaries) ? 1 : 0);
             block.SetFloat("_Colour", colours || view==8 ? palette + 1 : 0);

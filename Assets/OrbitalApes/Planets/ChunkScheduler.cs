@@ -21,11 +21,18 @@ namespace OrbitalApes.Planets
         // Only a completed upload returns its buffers. The single writer fills
         // every array again before upload; no active Mesh references these arrays.
         ChunkMeshData scratch;
+        ChunkGenerator.RayCache samples;
+        public long SampleHits=>samples?.Hits??0;
+        public long SampleMisses=>samples?.Misses??0;
+#if OA_GEOM_REVIEW && !UNITY_EDITOR
+        public static bool BypassCache;
+#endif
+        public int CacheBytes { get; private set; }
         public PlanetQuadtree Tree { get; }
         public LODSettings Settings { get; }
         public int Pending { get; private set; }
         public int Staged => ready;
-#if UNITY_EDITOR || OA_R1_STRESS
+#if UNITY_EDITOR || OA_R1_STRESS || OA_DETAIL_BENCH
         public PlanetChunk Prepared(int index) => staged[index];
         public ChunkMeshData InProgress => builder?.Data;
 #endif
@@ -49,7 +56,8 @@ namespace OrbitalApes.Planets
         public double MaxUploadMs { get; private set; }
         public double CommitMs { get; private set; }
         public double CancelMs { get; private set; }
-        public double GeometryMiB => (Tree.Leaves + ready + (builder == null ? 0 : 1))*BytesPerChunk/1048576d;
+        int Allocation => BytesPerChunk+(manager.Atlas && manager.Atlas.Mode!=DetailMode.Canonical ? 3*40*(Cells+1)*(Cells+1) : 0);
+        public double GeometryMiB => ((Tree.Leaves + ready + (builder == null ? 0 : 1))*Allocation+CacheBytes)/1048576d;
         public string Reason { get; private set; } = "ROOTS";
         // Diagnostic inspection holds topology only. Projection and culling remain live.
         public bool Hold { get; set; }
@@ -78,6 +86,21 @@ namespace OrbitalApes.Planets
             Settings = settings;
             Tree = new PlanetQuadtree(radius,Cells,manager.Atlas);
             queue = new Request[settings.maxPending];
+            // Use only budget left over after the full leaf cap and staging.
+#if OA_GEOM_REVIEW && !UNITY_EDITOR
+            if (!BypassCache)
+#endif
+            if (manager.Atlas && manager.Atlas.Extra>0)
+            {
+                long spare=settings.memoryMiB*1048576L-(settings.maxActive+4L)*Allocation;
+                int count=32768;
+                while (count>=4096 && count*64+128>spare) count/=2;
+                if (count>=4096)
+                {
+                    samples=new ChunkGenerator.RayCache(count);
+                    CacheBytes=count*64+128;
+                }
+            }
             manager.BeginTree(radius,Cells);
             // Bootstrap is the only synchronous set. Subsequent changes are sliced.
             foreach (var node in Tree.Nodes)
@@ -126,7 +149,7 @@ namespace OrbitalApes.Planets
         // Do not collapse the very support ring that a more detailed neighbour needs.
         bool MergeWanted(QuadtreeNode n)
         {
-            if (!n.WantsMerge(Settings) || !Tree.CanMerge(n)) return false;
+            if (n.Required || !n.WantsMerge(Settings) || !Tree.CanMerge(n)) return false;
             foreach (var child in n.Children)
             foreach (var key in child.Adjacent)
             {
@@ -137,11 +160,14 @@ namespace OrbitalApes.Planets
         }
 
         bool Capacity => Tree.Leaves+3 <= Settings.maxActive &&
-            (Tree.Leaves+4L)*BytesPerChunk <= Settings.memoryMiB*1048576L;
+            (Tree.Leaves+4L)*Allocation + CacheBytes <= Settings.memoryMiB*1048576L;
 
         void Select(LODView view)
         {
             Tree.Evaluate(view,Settings.heightMargin);
+            if (manager.Atlas)
+                foreach (var node in Tree.Nodes)
+                    if (node.WantsSplit(Settings)) Tree.ProtectSupport(node);
             if (Busy && !(current.Split ? current.Source.WantsSplit(Settings) : MergeWanted(current.Node)))
                 Cancel();
             length = 0;
@@ -154,7 +180,7 @@ namespace OrbitalApes.Planets
                     if (!node.WantsSplit(Settings)) continue;
                     if (!capacity) { limited = true; continue; }
                     var target = Tree.Prerequisite(node);
-                    Offer(new Request(target,node,true,2 + node.Pixels/Settings.splitPixels));
+                    Offer(new Request(target,node,true,2 + node.Priority(view)/Settings.splitPixels));
                 }
                 else if (MergeWanted(node))
                     Offer(new Request(node,node,false,1 + (node.Visible ? 0 : 1) + node.Key.Level*.01));
@@ -197,7 +223,7 @@ namespace OrbitalApes.Planets
                     if (builder == null)
                     {
                         builder = new ChunkGenerator.Builder(key.Patch,Tree.Radius,Cells,
-                            BoundarySampler.TreeCentre(key,Tree.Radius),true,scratch,manager.Atlas);
+                            BoundarySampler.TreeCentre(key,Tree.Radius),true,scratch,manager.Atlas,samples);
                         scratch = null;
                         MaxCreateMs = Math.Max(MaxCreateMs,Ms(start));
                     }
@@ -246,7 +272,17 @@ namespace OrbitalApes.Planets
                 MinLevel = math.min(MinLevel,node.Key.Level);
                 MaxLevel = math.max(MaxLevel,node.Key.Level);
                 if (node.Visible) Visible++;
-                var renderer = manager.Find(node.Key).Renderer;
+                var chunk=manager.Find(node.Key);
+                var renderer = chunk.Renderer;
+                // Reverse only the interior offset over the parent hysteresis band.
+                // Do not contract support leaves adjacent to finer terrain.
+                if (manager.Atlas && manager.Atlas.Extra>0 && node.Parent!=null && node.Visible)
+                {
+                    var p=node.Parent;
+                    float weight=p.Pixels>=Settings.splitPixels || p.Required || !Tree.CanMerge(p) ? 0 :
+                        1-math.smoothstep(Settings.mergePixels,Settings.splitPixels,(float)p.Pixels);
+                    manager.ApproachParent(chunk,math.round(weight*128)/128);
+                }
                 if (renderer.enabled != node.Visible) renderer.enabled = node.Visible;
             }
             SelectionMs += Ms(start);
@@ -273,6 +309,8 @@ namespace OrbitalApes.Planets
             // indices and retiring the old coverage. Staged poses may predate a shift.
             for (int i=0;i<ready;i++)
             {
+                if (current.Split && manager.Atlas && manager.Atlas.Extra>0)
+                    staged[i].MorphStart=UnityEngine.Time.time;
                 manager.Activate(staged[i]);
                 staged[i] = null;
             }
@@ -318,6 +356,8 @@ namespace OrbitalApes.Planets
         {
             Cancel();
             scratch = null;
+            samples=null;
+            CacheBytes=0;
             Pending = length = 0;
         }
     }
