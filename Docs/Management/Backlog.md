@@ -8,7 +8,9 @@
 - [x] OA-PE-004 — Quadtree LOD и швы разных уровней. [Проверка устойчивости R1 принята](../Reports/OA-PE-004/R1/README.md).
 - [x] OA-WD-001 — [пакет Элирии](../WorldDesign/Elyria/README.md) принят в PR #5.
 - [x] OA-PE-005 — [интеграция атласа и макрорельеф](../Reports/OA-PE-005/README.md) приняты в PR #6.
-- [ ] OA-PE-006-R2 — [геоморфология и оптимизация](../Reports/OA-PE-006/R2/README.md) на ревью.
+- [x] OA-PE-006-R2 — [геоморфология и оптимизация](../Reports/OA-PE-006/R2/README.md) приняты в PR #7.
+- [ ] OA-CS-001 — [решения о физических параметрах и времени](../CelestialSystem/Overview.md) на ревью.
+- [ ] OA-CS-002…007 — [предложенный план](../CelestialSystem/SimulationArchitecture.md). Для каждого этапа нужно отдельное задание.
 - [ ] Unity Profiler baseline.
 
 ## После базовой геометрии
@@ -31,4 +33,4 @@
 ## Инструменты (при необходимости)
 Planet Designer, Universe Designer, Terrain Lab, Atmosphere Lab, Orbit Lab, Physics Lab, Performance Lab, Vehicle Designer, Biome Designer.
 
-Не начинать всё одновременно. Основной приоритет — доказать техническую состоятельность «планета → орбита → посадка».
+Не начинать всё одновременно. Текущий приоритет — согласовать систему Аурелис.

@@ -1,0 +1,385 @@
+{
+  "result": "PASS",
+  "samples": 3598,
+  "maxErrors": {
+    "energy": 1.887379141862766e-15,
+    "momentum": 1.1102230246251565e-15,
+    "closure": 1.9178006779110024e-15,
+    "apsis": 4.440892098500626e-16,
+    "local_m": 0.00012287387436814978,
+    "speed_m_s": 1.3091438200856721e-08,
+    "axis": 6.680104550937227e-16,
+    "derivative": 1.0583884361301724e-10,
+    "barycentre_m": 1.0059819604381558e-07,
+    "impulse_m_s": 5.888672653746574e-16,
+    "transfer_m": 1.862645149230957e-09,
+    "transfer_m_s": 3.901554379455571e-14
+  },
+  "negativeControls": [
+    "unbound",
+    "km_as_m",
+    "crossing",
+    "hill",
+    "duplicate",
+    "spin",
+    "roche"
+  ],
+  "reload": true,
+  "atlasDirections": 6,
+  "frameRoundtrips": 14,
+  "pairs": [
+    {
+      "inner": "ignis",
+      "outer": "vespera",
+      "adjacent": true,
+      "gap_m": 66589004205.40401,
+      "deltaHill": 118.01247970296389,
+      "ratio": 7.324170410447799,
+      "nearest": "7:1",
+      "offset": 0.04631005863539994
+    },
+    {
+      "inner": "ignis",
+      "outer": "elyria",
+      "adjacent": false,
+      "gap_m": 117552510816.77301,
+      "deltaHill": 236.4644200314073,
+      "ratio": 13.865166246670809,
+      "nearest": "12:1",
+      "offset": 0.1554305205559008
+    },
+    {
+      "inner": "ignis",
+      "outer": "rubis",
+      "adjacent": false,
+      "gap_m": 196894733499.932,
+      "deltaHill": 235.57719845198434,
+      "ratio": 28.426563203435194,
+      "nearest": "12:1",
+      "offset": 1.368880266952933
+    },
+    {
+      "inner": "ignis",
+      "outer": "titanor",
+      "adjacent": false,
+      "gap_m": 758850158912.2399,
+      "deltaHill": 32.457174574325386,
+      "ratio": 173.74497334637806,
+      "nearest": "12:1",
+      "offset": 13.478747778864838
+    },
+    {
+      "inner": "ignis",
+      "outer": "kronos",
+      "adjacent": false,
+      "gap_m": 1495933827638.21,
+      "deltaHill": 50.23726168494344,
+      "ratio": 474.71212931600724,
+      "nearest": "12:1",
+      "offset": 38.55934410966727
+    },
+    {
+      "inner": "ignis",
+      "outer": "nerea",
+      "adjacent": false,
+      "gap_m": 3106938337419.44,
+      "deltaHill": 81.41982709338858,
+      "ratio": 1390.3325729461803,
+      "nearest": "12:1",
+      "offset": 114.86104774551502
+    },
+    {
+      "inner": "ignis",
+      "outer": "nox",
+      "adjacent": false,
+      "gap_m": 4989238585715.12,
+      "deltaHill": 350.16653623577827,
+      "ratio": 3199.7675910539324,
+      "nearest": "12:1",
+      "offset": 265.6472992544944
+    },
+    {
+      "inner": "vespera",
+      "outer": "elyria",
+      "adjacent": true,
+      "gap_m": 47409061203.537,
+      "deltaHill": 44.96367783121986,
+      "ratio": 1.8930698590645019,
+      "nearest": "11:6",
+      "offset": 0.03258355948972835
+    },
+    {
+      "inner": "vespera",
+      "outer": "rubis",
+      "adjacent": false,
+      "gap_m": 126751283886.696,
+      "deltaHill": 87.13647822133996,
+      "ratio": 3.8811990451348874,
+      "nearest": "4:1",
+      "offset": 0.029700238716278138
+    },
+    {
+      "inner": "vespera",
+      "outer": "titanor",
+      "adjacent": false,
+      "gap_m": 688706709299.0039,
+      "deltaHill": 27.105460232193725,
+      "ratio": 23.72213692605158,
+      "nearest": "12:1",
+      "offset": 0.9768447438376315
+    },
+    {
+      "inner": "vespera",
+      "outer": "kronos",
+      "adjacent": false,
+      "gap_m": 1425790378024.9739,
+      "deltaHill": 45.69779919049646,
+      "ratio": 64.81445716211611,
+      "nearest": "12:1",
+      "offset": 4.401204763509676
+    },
+    {
+      "inner": "vespera",
+      "outer": "nerea",
+      "adjacent": false,
+      "gap_m": 3036794887806.204,
+      "deltaHill": 76.80527204323485,
+      "ratio": 189.8279934834525,
+      "nearest": "12:1",
+      "offset": 14.818999456954375
+    },
+    {
+      "inner": "vespera",
+      "outer": "nox",
+      "adjacent": false,
+      "gap_m": 4919095136101.884,
+      "deltaHill": 209.87830787292464,
+      "ratio": 436.87781847477504,
+      "nearest": "12:1",
+      "offset": 35.40648487289792
+    },
+    {
+      "inner": "elyria",
+      "outer": "rubis",
+      "adjacent": true,
+      "gap_m": 72996281008.065,
+      "deltaHill": 83.68354743117527,
+      "ratio": 2.050214378804203,
+      "nearest": "2:1",
+      "offset": 0.02510718940210155
+    },
+    {
+      "inner": "elyria",
+      "outer": "titanor",
+      "adjacent": false,
+      "gap_m": 634951706420.3729,
+      "deltaHill": 23.79408850192144,
+      "ratio": 12.531041478719832,
+      "nearest": "12:1",
+      "offset": 0.044253456559985915
+    },
+    {
+      "inner": "elyria",
+      "outer": "kronos",
+      "adjacent": false,
+      "gap_m": 1372035375146.3428,
+      "deltaHill": 42.95785758594744,
+      "ratio": 34.237752427237666,
+      "nearest": "12:1",
+      "offset": 1.8531460356031388
+    },
+    {
+      "inner": "elyria",
+      "outer": "nerea",
+      "adjacent": false,
+      "gap_m": 2983039884927.573,
+      "deltaHill": 75.66802671433987,
+      "ratio": 100.27521835737207,
+      "nearest": "12:1",
+      "offset": 7.356268196447672
+    },
+    {
+      "inner": "elyria",
+      "outer": "nox",
+      "adjacent": false,
+      "gap_m": 4865340133223.253,
+      "deltaHill": 566.322876644335,
+      "ratio": 230.7774414044429,
+      "nearest": "12:1",
+      "offset": 18.231453450370243
+    },
+    {
+      "inner": "rubis",
+      "outer": "titanor",
+      "adjacent": true,
+      "gap_m": 528792569435.5319,
+      "deltaHill": 18.675276530136554,
+      "ratio": 6.112063991097663,
+      "nearest": "6:1",
+      "offset": 0.018677331849610512
+    },
+    {
+      "inner": "rubis",
+      "outer": "kronos",
+      "adjacent": false,
+      "gap_m": 1265876238161.502,
+      "deltaHill": 38.14137249500614,
+      "ratio": 16.699596286709777,
+      "nearest": "12:1",
+      "offset": 0.39163302389248145
+    },
+    {
+      "inner": "rubis",
+      "outer": "nerea",
+      "adjacent": false,
+      "gap_m": 2876880747942.732,
+      "deltaHill": 71.28437627573705,
+      "ratio": 48.909625936707194,
+      "nearest": "12:1",
+      "offset": 3.075802161392266
+    },
+    {
+      "inner": "rubis",
+      "outer": "nox",
+      "adjacent": false,
+      "gap_m": 4759180996238.412,
+      "deltaHill": 348.276962423051,
+      "ratio": 112.56259042483397,
+      "nearest": "12:1",
+      "offset": 8.380215868736164
+    },
+    {
+      "inner": "titanor",
+      "outer": "kronos",
+      "adjacent": true,
+      "gap_m": 684903931425.8098,
+      "deltaHill": 10.257120865749604,
+      "ratio": 2.7322351845519055,
+      "nearest": "11:4",
+      "offset": 0.00645993289021618
+    },
+    {
+      "inner": "titanor",
+      "outer": "nerea",
+      "adjacent": false,
+      "gap_m": 2295908441207.04,
+      "deltaHill": 20.294740691986075,
+      "ratio": 8.002145594016193,
+      "nearest": "8:1",
+      "offset": 0.0002681992520241483
+    },
+    {
+      "inner": "titanor",
+      "outer": "nox",
+      "adjacent": false,
+      "gap_m": 4178208689502.7197,
+      "deltaHill": 25.93598173237215,
+      "ratio": 18.416461376841525,
+      "nearest": "12:1",
+      "offset": 0.5347051147367938
+    },
+    {
+      "inner": "kronos",
+      "outer": "nerea",
+      "adjacent": true,
+      "gap_m": 1477174254653.01,
+      "deltaHill": 16.600520610456392,
+      "ratio": 2.92879091787575,
+      "nearest": "3:1",
+      "offset": 0.02373636070808338
+    },
+    {
+      "inner": "kronos",
+      "outer": "nox",
+      "adjacent": false,
+      "gap_m": 3359474502948.6895,
+      "deltaHill": 29.215674399018294,
+      "ratio": 6.740437822105669,
+      "nearest": "7:1",
+      "offset": 0.037080311127761556
+    },
+    {
+      "inner": "nerea",
+      "outer": "nox",
+      "adjacent": true,
+      "gap_m": 1634446496119.92,
+      "deltaHill": 22.50674036141774,
+      "ratio": 2.3014404275039557,
+      "nearest": "7:3",
+      "offset": 0.01366838821259031
+    },
+    {
+      "inner": "phobris",
+      "outer": "selena",
+      "adjacent": true,
+      "gap_m": 24964500.0,
+      "deltaHill": 16.954303226596654,
+      "ratio": 5.509172895721294,
+      "nearest": "11:2",
+      "offset": 0.001667799222053512
+    },
+    {
+      "inner": "pyros",
+      "outer": "cryona",
+      "adjacent": true,
+      "gap_m": 505470000.0,
+      "deltaHill": 26.279065908866663,
+      "ratio": 3.730674442262629,
+      "nearest": "11:3",
+      "offset": 0.017456666071625992
+    },
+    {
+      "inner": "entar",
+      "outer": "mira",
+      "adjacent": true,
+      "gap_m": 894470000.0,
+      "deltaHill": 26.893279108844325,
+      "ratio": 11.178306674487931,
+      "nearest": "11:1",
+      "offset": 0.016209697680721113
+    }
+  ],
+  "elyria": {
+    "season_s": [
+      0.0,
+      7793961.941232042,
+      16016132.236002347,
+      24238302.530772652
+    ],
+    "alternatives": [
+      {
+        "rho": 28018.976991291525,
+        "g": 9.4,
+        "escape_m_s": 4749.736834815167,
+        "scale_m": 8793.26828922069,
+        "p90_Pa": 7.426562558557309,
+        "jeans288": 136.46802992136963,
+        "jeans1000": 39.302792617354456
+      },
+      {
+        "rho": 5500,
+        "g": 1.8451780026111833,
+        "escape_m_s": 2104.3828563896923,
+        "scale_m": 44796.06943162326,
+        "p90_Pa": 15633.22466542777,
+        "jeans288": 26.788064560701702,
+        "jeans1000": 7.714962593482091
+      },
+      {
+        "rho": 3500,
+        "g": 1.1742041834798438,
+        "escape_m_s": 1678.7167838416417,
+        "scale_m": 70393.82339255084,
+        "p90_Pa": 30846.12292096731,
+        "jeans288": 17.046950174991995,
+        "jeans1000": 4.909521650397695
+      }
+    ],
+    "equator_m_s": 174.76830732095624,
+    "effectiveG_m_s2": 9.374546698963474,
+    "orbitSpeed_m_s": 3358.571124749333,
+    "atmosphere_kg": 1.950568088936083e+17,
+    "starTide_m_s2": 9.23412291366179e-08,
+    "starDiameter_deg": 0.5276298778648006
+  }
+}

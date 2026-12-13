@@ -1,5 +1,7 @@
 # Координаты и перенос начала · OA-PE-002
 
+Предлагаемый [контракт систем отсчёта](../CelestialSystem/ReferenceFrames.md) описывает инерциальные и связанные оси, знак долготы, скорости перехода и совместимость с RenderSpace. Реализация ReferenceFrame и FloatingOrigin остаётся прежней.
+
 [Результаты, точность и производительность](../Reports/OA-PE-002/README.md) · [Код](../../Assets/OrbitalApes/Coordinates) · [Решение OA-D015](../Management/Decisions.md)
 
 ## Данные и единицы
