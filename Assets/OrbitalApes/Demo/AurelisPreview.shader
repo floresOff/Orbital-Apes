@@ -66,6 +66,15 @@ Shader "Orbital Apes/Aurelis Preview"
                     float dust=noise(float3(xy*4,5))*.6+noise(float3(xy*10,3))*.4;
                     float band=exp(-pow(abs(xy.y-xy.x*.38-.03+dust*.2)*4,2));
                     float3 sky=float3(.002,.004,.011)+band*dust*dust*float3(.018,.034,.064);
+                    if (_Kind>9.5)
+                    {
+                        // Fainter background and a screen-space reticle for the chart.
+                        float2 d=abs(i.pos.xy-.5*_ScreenParams.xy);
+                        float2 grid=abs(frac(d/56+.5)-.5)*56;
+                        float ticks=1-smoothstep(.35,1.3,length(grid));
+                        float crosshair=(1-smoothstep(.1,.85,min(d.x,d.y)))*(1-smoothstep(8,15,max(d.x,d.y)));
+                        return half4(sky*.7+float3(.25,.55,.72)*(.085*ticks+.34*crosshair+.38*stars(i.pos.xy,28)),1);
+                    }
                     return half4(sky+float3(.59,.78,1)*(.24*stars(i.pos.xy,14)+.73*stars(i.pos.xy,33)),1);
                 }
                 if (_Kind>7.5) return _Tint;
@@ -94,7 +103,7 @@ Shader "Orbital Apes/Aurelis Preview"
                 else if (_Kind<2.5)
                     albedo*=.74+.28*a+.14*b+.14*sin(n.y*24+a*2);
                 else
-                    return half4(lerp(float3(1,.27,.04),float3(1,.96,.59),saturate(.54+.17*a+.23*f-.7*limb)),1);
+                    return half4(_Tint.rgb*(.55+.65*saturate(.54+.17*a+.23*f-.7*limb)),1);
                 if (_SunOS.w<.5) return half4(albedo*(.38+.78*(1-limb)),1);
                 return half4(albedo*(.002+1.35*key),1);
             }

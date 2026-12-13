@@ -31,12 +31,12 @@ namespace OrbitalApes.Demo
         {
             public string mode;
             public int rate, frames, shifts, changes, maxChunks;
-            public double solarUs, fps,p50,p95,p99,max,ephemerisUs,projectionUs,gcBytes,
+            public double uiUs,pathsUs,highlightUs,selectUs,buildUs,solarUs, fps,p50,p95,p99,max,ephemerisUs,projectionUs,gcBytes,
                 unityMiB,managedMiB,chunks,objects,changeMeanMs,changeMaxMs;
         }
         [Serializable] sealed class Report
         {
-            public string hardware;
+            public string hardware,revision;
             public double rotationBatchUs,check;
             public List<Row> runs=new();
             public List<string> shots=new();
@@ -60,6 +60,7 @@ namespace OrbitalApes.Demo
             Directory.CreateDirectory(folder);
             yield return null;
             view=FindAnyObjectByType<AurelisView>();
+            report.revision=view.Catalogue.Revision;
             report.hardware=$"{Application.unityVersion} / {SystemInfo.processorType} / {SystemInfo.graphicsDeviceName} / {SystemInfo.graphicsDeviceVersion} / {SystemInfo.systemMemorySize} MB / {Screen.width} x {Screen.height}";
             gc=ProfilerRecorder.StartNew(ProfilerCategory.Memory,"GC Allocated In Frame");
             view.Clock.SetRate(0);
@@ -74,6 +75,23 @@ namespace OrbitalApes.Demo
                 yield break;
             }
             yield return Capture("System");
+            view.Map(ObservatoryMode.Satellites);
+            yield return Capture("Local");
+            view.SelectBody(view.Catalogue.Index("selena"));
+            yield return Capture("SelenaCard");
+            view.Chart.Physical=true;
+            view.Units.DistanceMode=DistanceUnit.Au;
+            view.Units.Kilograms=true;
+            view.Units.RelativeGravity=true;
+            view.Units.RelativeRadius=true;
+            view.SelectBody(view.Catalogue.Index("selena"));
+            view.CentreOnSelected(true);
+            view.Chart.Zoom(.24,default);
+            yield return Capture("Physical");
+            view.Chart.Physical=false;
+            view.Units.DistanceMode=DistanceUnit.Auto;
+            view.Units.Kilograms=view.Units.RelativeGravity=view.Units.RelativeRadius=false;
+            view.SelectBody(view.Catalogue.Index("elyria"));
             view.Map(ObservatoryMode.Inner);
             yield return Capture("Inner");
             view.Focus("elyria");
@@ -91,6 +109,8 @@ namespace OrbitalApes.Demo
             yield return Capture("Kronos");
             view.Surface(0,1);
             yield return Capture("Surface",900);
+            view.Focus("aurelis");
+            yield return Capture("Star");
             view.StartTour();
             for(int i=0;i<11;i++)
             {
@@ -102,6 +122,10 @@ namespace OrbitalApes.Demo
             {
                 view.Map(ObservatoryMode.System);
                 yield return Measure("System",rate,300);
+                view.SelectBody(view.Catalogue.Index("elyria"));
+                view.Map(ObservatoryMode.Satellites);
+                yield return Measure("Moons",rate,300);
+                yield return Measure("Navigate",rate,360);
                 view.Focus("elyria");
                 yield return Measure("Elyria",rate,300);
                 view.Focus("selena");
@@ -232,6 +256,7 @@ namespace OrbitalApes.Demo
                 view.Clock.SetRate(rate);
             }
             var row=new Row {mode=mode,rate=rate,frames=n};
+            if (mode=="System" || mode=="Moons" || mode=="Reverse") row.buildUs=view.PathBuildUs;
             var ms=new double[n];
             for(int j=0;j<warm;j++) yield return null;
             var origin=surface.GetComponent<Coordinates.UniversePosition>().Origin;
@@ -239,6 +264,17 @@ namespace OrbitalApes.Demo
             double sum=0;
             for(int i=0;i<n;i++)
             {
+                if (mode=="Navigate")
+                {
+                    if (i%10==0)
+                    {
+                        view.SelectBody(view.Catalogue.Index(i%20==0 ? "selena" : "phobris"));
+                        view.CentreOnSelected(true);
+                        row.selectUs+=view.SelectionUs;
+                    }
+                    else view.Chart.Pan(new Unity.Mathematics.double2(Math.Sin(i)*6,Math.Cos(i)*4));
+                    view.Chart.Zoom(i%40<20 ? .96 : 1/.96,default);
+                }
                 if (mode=="Seek") view.Clock.Seek(new SimulationInstant((i-150)*7919113L));
                 if (mode=="Switch" && i%10==0)
                     view.Focus(((i/10)%3) switch {0=>"elyria",1=>"selena",_=>"titanor"});
@@ -252,6 +288,9 @@ namespace OrbitalApes.Demo
                 row.objects+=chunks+(baseline?0:view.Visible);
                 row.gcBytes+=gc.Valid ? gc.LastValue : -1;
                 if (baseline) continue;
+                row.uiUs+=view.UiUs;
+                row.pathsUs+=view.PathUs;
+                row.highlightUs+=view.HighlightUs;
                 row.solarUs+=view.SolarUs;
                 row.ephemerisUs+=view.EphemerisMs*1000;
                 row.projectionUs+=view.ProjectionMs*1000;
@@ -267,6 +306,10 @@ namespace OrbitalApes.Demo
             row.chunks/=n;
             row.objects/=n;
             row.gcBytes/=n;
+            row.selectUs/=Math.Max(1,n/10);
+            row.uiUs/=n;
+            row.pathsUs/=n;
+            row.highlightUs/=n;
             row.solarUs/=n;
             row.ephemerisUs/=n;
             row.projectionUs/=n;

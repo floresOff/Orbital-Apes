@@ -21,7 +21,9 @@ namespace OrbitalApes.Demo
         public SimulationClock Clock { get; } = new();
         public ObservatoryMode Mode { get; private set; }
         public UniversePosition Eye { get; private set; }
-        public int Selected { get; private set; }
+        public OrbitalMap Chart { get; } = new();
+        public DisplayUnits Units { get; private set; }
+        public int Selected { get=>Chart.Selected; private set=>Chart.Selected=value; }
         public int MapParent { get; private set; }
         public bool IsMap => Mode<=ObservatoryMode.Satellites;
         public bool Near => elyria.enabled;
@@ -39,13 +41,17 @@ namespace OrbitalApes.Demo
         UniversePosition home;
         int earth, region, tier=1, display=3;
         float longitude, latitude;
-        double mapRange, speed=200000, tourStart=-1;
+        double speed=200000, tourStart=-1;
         int stage=-1;
-        const double Au=149597870700;
+
+        // Only the chart boundary scales. Orbit elements already contain SI distances.
+        double InnerLimit => 2*DisplayUnits.Au*Catalogue.PlanetaryOrbitScale;
 
         void Start()
         {
+            useGUILayout=false;
             Catalogue=CelestialSystem.Aurelis(Resources.Load<TextAsset>("Aurelis").text);
+            Units=new DisplayUnits(Catalogue);
             lens=GetComponent<Camera>();
             Eye=GetComponent<UniversePosition>();
             home=elyria.GetComponent<UniversePosition>();
@@ -67,10 +73,15 @@ namespace OrbitalApes.Demo
                 if (MapParent==0 || !HasMoons(MapParent)) MapParent=Selected=earth;
             }
             Mode=mode;
-            mapRange=0;
+            double range=0;
             for(int i=1;i<Catalogue.Count;i++)
-                if (i!=MapParent && InChart(i)) mapRange=Math.Max(mapRange,Catalogue[i].Orbit.Apoapsis);
-            mapRange*=1.33;
+                if (i!=MapParent && InChart(i)) range=Math.Max(range,Catalogue[i].Orbit.Apoapsis);
+            Chart.Reset(Catalogue,MapParent,range*1.33);
+            if (!InChart(Selected))
+            {
+                int parent=Catalogue[Selected].Parent;
+                Selected=parent>0 && InChart(parent) ? parent : MapParent;
+            }
             BuildPaths();
         }
 
@@ -81,7 +92,7 @@ namespace OrbitalApes.Demo
         }
 
         bool InChart(int i) => i==MapParent || (Catalogue[i].Parent==MapParent &&
-            (Mode!=ObservatoryMode.Inner || Catalogue[i].Orbit.A<2*Au));
+            (Mode!=ObservatoryMode.Inner || Catalogue[i].Orbit.A<InnerLimit));
 
         public void Focus(string id,double radii=3.65)
         {
@@ -229,7 +240,9 @@ namespace OrbitalApes.Demo
             if (k.rKey.wasPressedThisFrame) Clock.Reverse();
             if (k.digit1Key.wasPressedThisFrame) Clock.SetRate(1);
             if (k.tKey.wasPressedThisFrame) StartTour();
-            if (k.mKey.wasPressedThisFrame) Map(ObservatoryMode.System);
+            if (k.mKey.wasPressedThisFrame) { StopRoute(); Map(ObservatoryMode.System); }
+            if (IsMap && k.cKey.wasPressedThisFrame) CentreOnSelected(false);
+            if (IsMap && k.yKey.wasPressedThisFrame) CentreOnSelected(!Chart.Following);
             if (k.fKey.wasPressedThisFrame) Focus(SelectedId);
             if (k.hKey.wasPressedThisFrame) hide=!hide;
             if (Near && k.pKey.wasPressedThisFrame)
@@ -255,10 +268,18 @@ namespace OrbitalApes.Demo
                 yaw+=delta.x;
                 pitch=Mathf.Clamp(pitch+delta.y,-89,89);
             }
-            if (IsMap && scale!=1)
+            if (IsMap)
             {
-                mapRange=math.clamp(mapRange*scale,100000d,200*Au);
-                BuildPaths();
+                float unit=UiScale;
+                var pointer=m.position.ReadValue();
+                var ui=new Vector2(pointer.x,Screen.height-pointer.y)/unit;
+                if (hide || ChartArea(ui))
+                {
+                    if (scale!=1) Chart.Zoom(scale,(double2)(float2)((pointer-new Vector2(Screen.width,Screen.height)*.5f)*1000/Screen.height));
+                    if (m.rightButton.isPressed || m.middleButton.isPressed)
+                        Chart.Pan((double2)(float2)m.delta.ReadValue()*(1000d/Screen.height));
+                }
+                return;
             }
             if (Mode==ObservatoryMode.Focus)
             {

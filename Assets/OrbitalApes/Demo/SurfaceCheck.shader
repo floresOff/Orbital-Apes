@@ -93,7 +93,7 @@ Shader "Orbital Apes/Surface Check"
                 if (_SunWS.w>0 && !categorical && _View!=6)
                 {
                     float cosine=dot(TransformObjectToWorldDir(ray),_SunWS.xyz);
-                    float day=smoothstep(-.0047,.0047,cosine);
+                    float day=smoothstep(-_SunWS.w,_SunWS.w,cosine);
                     return col*(.002+day*(.024+1.23*saturate(dot(normalWS,_SunWS.xyz))));
                 }
                 float3 keyLight = normalize(mul((float3x3)UNITY_MATRIX_I_V,float3(-.48,.65,.79)));

@@ -42,6 +42,42 @@ namespace OrbitalApes.Tests
             }
         }
 
+        [Test]
+        public void CompactOrbitsAndMoonClearance()
+        {
+            var old=JObject.Parse(File.ReadAllText("Docs/Reports/OA-CS-001/R1/baseline.json"));
+            Assert.AreEqual("OA-CS-001.R1",system.Revision);
+            Assert.AreEqual(.25,system.PlanetaryOrbitScale);
+            Assert.AreEqual(9.94235e29,system[0].Mass,1e15);
+            foreach (var row in old["bodies"].Skip(1))
+            {
+                var body=system[system.Index((string)row["id"])];
+                Assert.AreEqual((double)row["radius_m"],body.Radius);
+                Assert.AreEqual((double)row["orbit"][0]*(body.Parent==0 ? .25 : 1),body.Orbit.A);
+                if (body.Parent==0) continue;
+                var parent=system[body.Parent];
+                double hill=parent.Orbit.Periapsis*Math.Pow(parent.Mass/(3*system[0].Mass),1d/3);
+                double roche=2.44*body.Radius*Math.Pow(parent.Mass/body.Mass,1d/3);
+                Assert.Less(body.Orbit.Apoapsis,.30*hill,body.Id);
+                Assert.Greater(body.Orbit.Periapsis,roche,body.Id);
+            }
+        }
+
+        [Test]
+        public void CompactSolarClockFluxAndSaveBoundary()
+        {
+            var home=system[system.Index("elyria")];
+            Assert.AreEqual(5662557.567461464,home.Orbit.Period,1e-6);
+            Assert.AreEqual(42872.91985719,home.SpinPeriod,1e-6);
+            Assert.AreEqual(43200,1/(1/home.SpinPeriod-1/home.Orbit.Period),1e-8);
+            double flux=5.670374419e-8*Math.Pow(system.StarTemperature,4)*
+                Math.Pow(system[0].Radius/home.Orbit.A,2);
+            Assert.AreEqual(1334.346109,flux,.00001);
+            var clock=new SimulationClock(()=>0,1000);
+            string legacy=clock.Save("OA-CS-001.A");
+            Assert.Throws<FormatException>(()=>clock.Restore(legacy,system.Revision));
+        }
+
         [TestCase("cycle")][TestCase("missing")][TestCase("duplicate")][TestCase("parent")]
         [TestCase("units")][TestCase("mass")][TestCase("schema")][TestCase("hash")]
         public void RejectInvalidCatalogue(string problem)

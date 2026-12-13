@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using Watch=System.Diagnostics.Stopwatch;
 using OrbitalApes.Celestial;
 using Unity.Mathematics;
 using UnityEngine;
@@ -17,10 +18,10 @@ namespace OrbitalApes.Demo
         float width;
         readonly Rect[] occupied=new Rect[32];
         int[] planetOrder;
-        static readonly string[] Names={"Вся система","Внутренние","Спутники","Фокус","Свободный полёт","Поверхность"};
 
         void Fill(Rect area,Color color)
         {
+            if (Event.current.type!=EventType.Repaint) return;
             GUI.color=color;
             GUI.DrawTexture(area,Texture2D.whiteTexture);
             GUI.color=Color.white;
@@ -29,6 +30,7 @@ namespace OrbitalApes.Demo
         void Text(float x,float y,float w,string value,int size,Color color,bool bold=false,
             TextAnchor align=TextAnchor.MiddleLeft)
         {
+            if (Event.current.type!=EventType.Repaint) return;
             label.fontSize=size;
             label.fontStyle=bold ? FontStyle.Bold : FontStyle.Normal;
             label.normal.textColor=color;
@@ -47,25 +49,93 @@ namespace OrbitalApes.Demo
             return click;
         }
 
-        void Pick(int index)
+        public double UiUs { get; private set; }
+        public double SelectionUs { get; private set; }
+        int uiFrame=-1;
+        bool elements;
+        static float UiScale => Mathf.Min(Screen.height/810f,Screen.width/1320f);
+        static bool ChartArea(Vector2 p) => p.x>221 && p.x<Screen.width/UiScale-316 &&
+            p.y>69 && p.y<Screen.height/UiScale-151;
+
+        void StopRoute()
         {
             sequence=-1;
-            if (!IsMap) { Focus(Catalogue[index].Id); return; }
-            Selected=index;
-            if (Catalogue[index].Parent>0) Map(ObservatoryMode.Satellites);
-            else if (!InChart(index)) Map(ObservatoryMode.System);
+            tourStart=-1;
+        }
+
+        public void SelectBody(int index)
+        {
+            long start=Watch.GetTimestamp();
+            StopRoute();
+            if (!IsMap) Focus(Catalogue[index].Id);
+            else
+            {
+                bool follow=Chart.Following;
+                Selected=index;
+                if (!InChart(index))
+                {
+                    if (Catalogue[index].Parent>0) Map(ObservatoryMode.Satellites);
+                    else Map(ObservatoryMode.System);
+                }
+                if (follow) Chart.Lock(Snapshot,true);
+            }
+            SelectionUs=(Watch.GetTimestamp()-start)*1e6/Watch.Frequency;
+        }
+
+        public void CentreOnSelected(bool follow)
+        {
+            StopRoute();
+            if (!IsMap) Map(Catalogue[Selected].Parent>0 ? ObservatoryMode.Satellites : ObservatoryMode.System);
+            Chart.Lock(Snapshot,follow);
+        }
+
+        public void ReturnToSurface()
+        {
+            StopRoute();
+            if (Site.Radius<=0) Surface();
+            else
+            {
+                Mode=ObservatoryMode.Surface;
+                Selected=earth;
+                Mounted=false;
+            }
+        }
+
+        public int HitBody(Vector2 position)
+        {
+            if (!IsMap || !Chart.Shows(ChartLayers.Bodies)) return -1;
+            int hit=-1;
+            float best=float.PositiveInfinity;
+            for (int i=0;i<models.Length;i++)
+            {
+                if (!InChart(i)) continue;
+                float pixels=Screen.height/1000f;
+                Vector2 centre=new Vector2(Screen.width,Screen.height)*.5f+(Vector2)models[i].localPosition*pixels;
+                float d=(centre-position).sqrMagnitude;
+                float radius=Mathf.Max(12*UiScale,models[i].localScale.x*pixels);
+                if (d<best && d<=radius*radius) { best=d; hit=i; }
+            }
+            return hit;
         }
 
         void OnGUI()
         {
-            if (hide || Snapshot==null || Screen.height==0) return;
+            if (hide || Snapshot==null || Screen.height==0 || Event.current.type==EventType.Layout) return;
+            if (uiFrame!=Time.frameCount) { UiUs=0; uiFrame=Time.frameCount; }
+            long start=Watch.GetTimestamp();
+            DrawInterface();
+            UiUs+=(Watch.GetTimestamp()-start)*1e6/Watch.Frequency;
+        }
+
+        void DrawInterface()
+        {
             if (label==null)
             {
                 label=new GUIStyle(GUIStyle.none) {clipping=TextClipping.Clip};
                 entry=new GUIStyle(GUI.skin.textField) {fontSize=16,alignment=TextAnchor.MiddleCenter};
             }
             if (GUIFocusReset) { GUI.FocusControl(null); GUIFocusReset=false; }
-            float unit=Mathf.Min(Screen.height/810f,Screen.width/1320f);
+            float unit=UiScale;
             width=Screen.width/unit;
             float bottom=Screen.height/unit-80;
             var old=GUI.matrix;
@@ -76,15 +146,22 @@ namespace OrbitalApes.Demo
             Text(24,14,215,"А У Р Е Л И С",24,Mint,true);
             if (Button(240,16,108,"Система",Mode==ObservatoryMode.System)) Map(ObservatoryMode.System);
             if (Button(354,16,127,"Внутренние",Mode==ObservatoryMode.Inner)) Map(ObservatoryMode.Inner);
-            if (Button(487,16,107,"Спутники",Mode==ObservatoryMode.Satellites)) Map(ObservatoryMode.Satellites);
+            bool local=Catalogue[Selected].Parent>0 || Selected>0 && HasMoons(Selected);
+            if (Button(487,16,107,local?"Спутники":"Луны Элирии",Mode==ObservatoryMode.Satellites)) Map(ObservatoryMode.Satellites);
             if (Button(600,16,99,"Фокус",Mode==ObservatoryMode.Focus)) Focus(SelectedId);
-            if (Button(705,16,123,"Поверхность",Mode==ObservatoryMode.Surface)) Surface();
+            if (Button(705,16,123,"Поверхность",Mode==ObservatoryMode.Surface)) ReturnToSurface();
             if (Button(834,16,113,"Свободно",Mode==ObservatoryMode.Free)) Free();
             bool wasTour=Touring;
             if (Button(width-158,16,134,wasTour?"Стоп":"Демо   T",wasTour) && !wasTour) StartTour();
-            Text(963,20,width-1134,IsMap?"СХЕМА   /   значки увеличены":"ОБЗОР   /   угловой масштаб",14,Dim);
+            if (IsMap)
+            {
+                if (Button(961,16,Mathf.Min(width-1130,236),Chart.Physical?"Физический масштаб":"Значки увеличены",Chart.Physical))
+                    Chart.Physical=!Chart.Physical;
+            }
+            else Text(965,20,width-1128,"Угловой масштаб",14,Dim);
 
-            Fill(new Rect(20,90,201,584),Panel);
+            Fill(new Rect(20,86,201,598),Panel);
+            Fill(new Rect(20,86,201,2),Edge);
             Text(37,103,170,"КАТАЛОГ   /   15",14,Dim,true);
             if (planetOrder==null)
             {
@@ -100,13 +177,32 @@ namespace OrbitalApes.Demo
                 bool active=i==Selected;
                 if (active || r.Contains(Event.current.mousePosition))
                     Fill(r,active ? new Color(.09f,.24f,.27f) : Edge);
-                float left=moon?61:39;
+                if (active) Fill(new Rect(26,y,3,33),Mint);
+                float left=moon?79:i==0?39:56;
+                if (moon)
+                {
+                    Fill(new Rect(59,y-16,1,33),Edge);
+                    Fill(new Rect(59,y+16,12,1),Edge);
+                }
                 Fill(new Rect(left,y+13,7,7),hues[i]);
                 Text(left+18,y+3,130,Catalogue[i].Name,moon?15:17,active?Mint:moon?Dim:White,active);
+                if (IsMap && !moon && i>0 && HasMoons(i))
+                {
+                    r.width-=38;
+                    var open=new Rect(177,y,38,33);
+                    bool hover=open.Contains(Event.current.mousePosition);
+                    Fill(open,hover ? Edge : new Color(.06f,.13f,.19f,.8f));
+                    Text(177,y+3,38,"+"+SatellitesOf(i),15,hover?White:Mint,true,TextAnchor.MiddleCenter);
+                    if (GUI.Button(open,GUIContent.none,GUIStyle.none))
+                    {
+                        SelectBody(i);
+                        Map(ObservatoryMode.Satellites);
+                    }
+                }
                 if (GUI.Button(r,GUIContent.none,GUIStyle.none))
                 {
                     tourStart=-1;
-                    Pick(i);
+                    SelectBody(i);
                 }
             }
             Item(0,false);
@@ -129,15 +225,10 @@ namespace OrbitalApes.Demo
                 ObservatoryMode.Surface => $"U   {(custom?"Станция":AtlasGuide.Regions[region])}      I   {AtlasGuide.Clearances[tier]} м      G   Вид {display}      V   {elyria.Mode}     L   цель    •    ПКМ   обзор",
                 ObservatoryMode.Free => $"WASD / Q E    {speed:N0} м/с    •    ПКМ   обзор    •    колесо   скорость",
                 ObservatoryMode.Focus => $"B   {(Mounted?"С телом":"Инерциально")}    •    ПКМ   обзор     •     колесо   дистанция     •     {DistanceRadii:N2} R",
-                _ => "Выбор на карте    •    F   фокус    •    колесо   масштаб    •    стрелки вдоль орбит"
+                _ => "ПКМ   сдвиг    •    колесо   масштаб    •    двойной щелчок   слежение    •    F   фокус    •    M   система"
             };
             Text(x,bottom-41,width-480,tip,15,Dim);
-            if (IsMap)
-            {
-                double metres=mapRange*130/(Screen.height*width/Screen.width/2);
-                Fill(new Rect(width-194,bottom-23,130,2),Mint);
-                Text(width-194,bottom-53,160,metres>1e10?$"{metres/Au:F2} а.е.":$"{metres/1000:N0} км",15,Mint);
-            }
+            if (IsMap) ChartTools(bottom-85);
             TimePanel(bottom);
             editing=GUI.GetNameOfFocusedControl()=="AE";
             GUI.matrix=old;
@@ -179,38 +270,100 @@ namespace OrbitalApes.Demo
             }
         }
 
+        static readonly string[] unitNames={"Авто","м","км","млн км","au","ЭЕ"};
+        public string BodyType => Catalogue[Selected].Id switch
+        {
+            "aurelis"=>"Звезда   /   M0 V",
+            "titanor" or "kronos"=>"Газовый гигант   /   1 бар",
+            "nerea"=>"Ледяной гигант   /   1 бар",
+            "nox"=>"Ледяной мир",
+            _=>Catalogue[Selected].Parent>0 ? "Спутник" : "Каменистая планета"
+        };
+        public int MoonCount => SatellitesOf(Selected);
+
+        int SatellitesOf(int index)
+        {
+            int count=0;
+            if (index>0) for(int i=1;i<Catalogue.Count;i++) if (Catalogue[i].Parent==index) count++;
+            return count;
+        }
+        public string CurrentDistance => Selected==0 ? "—" :
+            Units.Distance(Snapshot[Selected].Relative.Radius,Catalogue[Selected].Parent>0);
+
         void Inspector()
         {
-            float x=width-266, y=90;
-            var s=Snapshot[Selected];
-            var b=s.Body;
-            Fill(new Rect(x,y,246,b.Orbit==null?260:516),Panel);
-            Text(x+17,y+14,210,b.Name,26,White,true);
-            Text(x+17,y+54,213,Mode==ObservatoryMode.Focus && b.Parent>0 ? "Фокус / спутник" : Names[(int)Mode],15,Mint);
-            float top=y+95;
+            float x=width-314;
+            var state=Snapshot[Selected];
+            var b=state.Body;
+            var o=b.Orbit;
+            bool moon=b.Parent>0;
+            Fill(new Rect(x,86,294,598),Panel);
+            Fill(new Rect(x,86,294,2),hues[Selected]);
+            Text(x+17,98,256,b.Name,26,White,true);
+            Text(x+17,134,260,BodyType,15,hues[Selected]);
+            if (Button(x+16,173,126,"Сводка",!elements,29)) elements=false;
+            if (Button(x+148,173,130,"Орбита",elements,29)) elements=true;
+            float top=212;
             void Pair(string key,string value)
             {
-                Text(x+17,top,82,key,15,Dim);
-                Text(x+94,top,134,value,15,White,false,TextAnchor.MiddleRight);
-                top+=29;
+                Text(x+17,top,116,key,14,Dim);
+                Text(x+122,top,155,value,15,White,false,TextAnchor.MiddleRight);
+                top+=25;
             }
-            Pair("Радиус",$"{b.Radius/1000:N0} км");
-            Pair("Скорость",$"{math.length(s.Velocity)/1000:N3} км/с");
-            Pair("Модель",Near && Selected==earth ? elyria.Style==OrbitalApes.Planets.TerrainStyle.R2Balanced ? "R2 Balanced" : elyria.Style.ToString() : "Прототип");
-            Pair("Оборот",$"{b.SpinPeriod/3600:N3} ч");
-            Pair("Ось",$"{math.degrees(b.Tilt):F1}°   {(b.Sense<0?"обр.":"пр.")}");
-            if (Mode==ObservatoryMode.Focus && Button(x+16,y+(b.Orbit==null?212:468),214,Mounted?"С телом   B":"Инерциально   B",Mounted))
-                Mounted=!Mounted;
-            if (b.Orbit==null) return;
-            var o=b.Orbit;
-            Pair("Центр",Catalogue[b.Parent].Name);
-            Pair("a",$"{o.A/1000:N0} км");
-            Pair("e",$"{o.E:F4}");
-            Pair("i",$"{math.degrees(o.Inclination):F2}°");
-            Pair("Ω / ω",$"{math.degrees(o.Node):F1}° / {math.degrees(o.Argument):F1}°");
-            Pair("M₀",$"{math.degrees(o.MeanAtEpoch):F1}°");
-            Pair("T",$"{o.Period/86400:N3} д");
-            Pair("Радиус r",$"{s.Relative.Radius/1000:N0} км");
+            Pair("Центр",b.Parent<0 ? "Барицентр" : Catalogue[b.Parent].Name);
+            Pair("Полуось a",o==null?"—":Units.Distance(o.A,moon));
+            Pair("Сейчас r",CurrentDistance);
+            Pair("Период",o==null?"—":Units.Period(o.Period));
+            Pair("Вращение",Units.Seconds?Units.Period(b.SpinPeriod):$"{b.SpinPeriod/3600:F5} ч");
+            Fill(new Rect(x+16,top+4,262,1),Edge);
+            top+=10;
+            if (!elements)
+            {
+                Pair("Радиус",Units.Radius(b.Radius));
+                Pair("Масса",Units.Mass(b.Mass));
+                Pair("Ускорение g",Units.Gravity(b.Mu/(b.Radius*b.Radius)));
+                Pair("Спутники",MoonCount.ToString());
+                Pair("Атмосфера",Selected==0?"Фотосфера":b.PressurePa>0?"Есть":"Нет");
+                Pair("Ход времени",$"{Clock.Rate:N0} ×");
+            }
+            else
+            {
+                Pair("Скорость¹",$"{math.length(state.Velocity)/1000:N3} км/с");
+                Pair("Наклон оси",$"{math.degrees(b.Tilt):F1}°   {(b.Sense<0?"обр.":"пр.")}");
+                Pair("e",o==null?"—":$"{o.E:F5}");
+                Pair("i",o==null?"—":$"{math.degrees(o.Inclination):F2}°");
+                Pair("Ω / ω",o==null?"—":$"{math.degrees(o.Node):F1}° / {math.degrees(o.Argument):F1}°");
+                Pair("M₀",o==null?"—":$"{math.degrees(o.MeanAtEpoch):F1}°");
+            }
+            Text(x+16,501,266,elements?"¹ В барицентре   /   "+Catalogue.Revision:
+                Near && Selected==earth ? elyria.Style.ToString() : Catalogue.Revision+"   /   единицы",13,Dim);
+            for (int i=0;i<unitNames.Length;i++)
+            {
+                float offset=i==0?0:i==1?55:i==2?88:i==3?124:i==4?190:225;
+                float w=i==0?51:i==1?29:i==2?32:i==3?62:i==4?31:37;
+                if (Button(x+16+offset,532,w,unitNames[i],(int)Units.DistanceMode==i,28))
+                    Units.DistanceMode=(DistanceUnit)i;
+            }
+            if (Button(x+16,565,52,Units.Kilograms?"кг":"MЭ",false,28)) Units.Kilograms=!Units.Kilograms;
+            if (Button(x+72,565,66,Units.RelativeGravity?"gЭ":"м/с²",false,28)) Units.RelativeGravity=!Units.RelativeGravity;
+            if (Button(x+142,565,51,Units.RelativeRadius?"RЭ":"км R",false,28)) Units.RelativeRadius=!Units.RelativeRadius;
+            if (Button(x+197,565,81,Units.Seconds?"с":"сут / ч",false,28)) Units.Seconds=!Units.Seconds;
+            if (IsMap)
+            {
+                if (Button(x+16,608,126,"В центр   C")) CentreOnSelected(false);
+                if (Button(x+148,608,130,"Следить   Y",Chart.Following)) CentreOnSelected(!Chart.Following);
+                if (Button(x+16,646,262,moon || (Selected>0 && HasMoons(Selected))?"Система спутников":"К телу   F",false,28))
+                {
+                    if (moon || (Selected>0 && HasMoons(Selected))) Map(ObservatoryMode.Satellites);
+                    else Focus(SelectedId);
+                }
+            }
+            else
+            {
+                if (Mode==ObservatoryMode.Focus && Button(x+16,608,262,Mounted?"С телом   B":"Инерциально   B",Mounted))
+                    Mounted=!Mounted;
+                if (Button(x+16,646,262,"На карту",false,28)) CentreOnSelected(false);
+            }
         }
 
         static readonly string[] seasons={"Весна","Лето","Осень","Зима"};
@@ -281,51 +434,130 @@ namespace OrbitalApes.Demo
             if (Button(x+14,642,230,"Сутки у Венца",sequence==1)) BeginShow(1);
         }
 
+        void ChartTools(float y)
+        {
+            float x=237;
+            Text(x,88,232,Mode==ObservatoryMode.System ? "ОБЩАЯ КАРТА" :
+                Mode==ObservatoryMode.Inner ? "ВНУТРЕННИЕ МИРЫ" : "ЛУНЫ   /   "+Catalogue[MapParent].Name.ToUpperInvariant(),14,Dim,true);
+            if (Chart.Following) Text(x,113,220,"Слежение   /   "+Catalogue[Selected].Name,15,Mint);
+            else if (Mode==ObservatoryMode.System && Chart.Range>InnerLimit*5)
+            {
+                if (Button(x,120,190,"Открыть центр системы",false,30)) Map(ObservatoryMode.Inner);
+            }
+            void Toggle(string name,float w,ChartLayers layer)
+            {
+                bool active=Chart.Shows(layer);
+                var rect=new Rect(x,y,w,29);
+                Fill(rect,rect.Contains(Event.current.mousePosition)?Edge:Panel);
+                Fill(new Rect(x+8,y+12,5,5),active?Mint:Edge);
+                Text(x+19,y+2,w-18,name,14,active?White:Dim);
+                if (GUI.Button(rect,GUIContent.none,GUIStyle.none)) Chart.Layers^=layer;
+                x+=w+5;
+            }
+            Toggle("Орбиты",84,ChartLayers.Orbits);
+            Toggle("Тела",59,ChartLayers.Bodies);
+            Toggle("Имена",75,ChartLayers.Labels);
+            Toggle("Вектор",79,ChartLayers.Motion);
+            if (Button(x+5,y,32,"−",false,29)) Chart.Zoom(1.5,default);
+            if (Button(x+42,y,32,"+",false,29)) Chart.Zoom(1/1.5,default);
+            if (Button(x+79,y,88,"Вписать",false,29)) Map(Mode);
+            // Use 1/2/5 divisions in the selected distance unit.
+            bool local=MapParent>0;
+            double unit=Units.DistanceMode switch
+            {
+                DistanceUnit.Au=>DisplayUnits.Au, DistanceUnit.MillionKm=>1e9,
+                DistanceUnit.Kilometres=>1000, DistanceUnit.Metres=>1,
+                DistanceUnit.Auto when local=>1000, _=>Units.EU
+            };
+            double perPixel=Chart.Range*2*UiScale/Screen.height;
+            double limit=perPixel*144/unit;
+            double power=Math.Pow(10,Math.Floor(Math.Log10(limit)));
+            double metres=unit*power*(limit>=power*5?5:limit>=power*2?2:1);
+            float bar=(float)(metres/perPixel), end=width-337;
+            Fill(new Rect(end-bar,y+23,bar,2),Mint);
+            for (int j=0;j<=4;j++) Fill(new Rect(end-j*bar/4,y+19,1,6),Mint);
+            Text(end-154,y-4,154,Units.Distance(metres,local),14,Mint,false,TextAnchor.MiddleRight);
+        }
+
         void MapLabels()
         {
             float x0=width/2, y0=Screen.height*width/Screen.width/2;
             float px=2*y0/1000;
             int labels=0;
-            for (int i=0;i<models.Length;i++)
+            var ev=Event.current;
+            if (ev.type==EventType.MouseDown && ev.button==0 && ChartArea(ev.mousePosition))
             {
+                var hit=HitBody(new Vector2(ev.mousePosition.x,2*y0-ev.mousePosition.y)*UiScale);
+                if (hit>=0)
+                {
+                    SelectBody(hit);
+                    if (ev.clickCount==2) CentreOnSelected(true);
+                    ev.Use();
+                }
+            }
+            for (int pass=-1;pass<models.Length;pass++)
+            {
+                if (pass==Selected) continue;
+                int i=pass<0?Selected:pass;
                 if (!InChart(i)) continue;
-                if (i!=0 && Mode==ObservatoryMode.System && Catalogue[i].Orbit.A<2*Au) continue;
                 var p=models[i].localPosition;
                 float x=x0+p.x*px, y=y0-p.y*px;
-                if (x<220 || x>width-247 || y<68 || y>2*y0-94) continue;
-                float shift=i==MapParent ? 28 : 18;
-                var area=new Rect(x-46,y+shift,92,24);
-                for (int attempt=0;attempt<10;attempt++)
+                if (!ChartArea(new Vector2(x,y))) continue;
+                float r=Chart.Shows(ChartLayers.Bodies)?models[i].localScale.x*px:0;
+                bool dense=Mode==ObservatoryMode.System && Chart.Range>InnerLimit*5 &&
+                    i!=0 && Catalogue[i].Orbit.A<InnerLimit;
+                if (dense && i!=Selected) continue;
+                if (i==Selected && r<100)
                 {
+                    float d=Mathf.Max(11,r+6);
+                    for(int sx=-1;sx<=1;sx+=2)
+                    for(int sy=-1;sy<=1;sy+=2)
+                    {
+                        Fill(new Rect(x+sx*d-(sx>0?6:0),y+sy*d,7,1),Mint);
+                        Fill(new Rect(x+sx*d,y+sy*d-(sy>0?6:0),1,7),Mint);
+                    }
+                }
+                if (i!=MapParent && !dense && Chart.Shows(ChartLayers.Motion) && r<80)
+                {
+                    var arrow=Chart.Project(Snapshot[i].Relative.Velocity);
+                    float a=(float)Math.Atan2(-arrow.y,arrow.x)*Mathf.Rad2Deg;
+                    var before=GUI.matrix;
+                    var basis=before*Matrix4x4.TRS(new Vector3(x,y),Quaternion.Euler(0,0,a),Vector3.one);
+                    GUI.matrix=basis;
+                    var color=i==Selected?Mint:hues[i];
+                    Fill(new Rect(r+6,-.85f,18,1.7f),color);
+                    for (int sign=-1;sign<=1;sign+=2)
+                    {
+                        GUI.matrix=basis*Matrix4x4.TRS(new Vector3(r+24,0),Quaternion.Euler(0,0,sign*34),Vector3.one);
+                        Fill(new Rect(-7,-1,7,2),color);
+                    }
+                    GUI.matrix=before;
+                }
+                if (!Chart.Shows(ChartLayers.Labels)) continue;
+                float shift=Mode==ObservatoryMode.System && Chart.Range>InnerLimit*5 ? 35 : Mathf.Clamp(r+12,18,104);
+                for (int attempt=0;attempt<14;attempt++)
+                {
+                    float offset=(attempt%2==0?1:-1)*(shift+27*(attempt/2));
+                    var area=new Rect(x-49,y+offset-(offset<0?24:0),98,24);
+                    if (!ChartArea(area.min) || !ChartArea(area.max)) continue;
                     bool overlap=false;
                     for (int j=0;j<labels;j++) overlap|=area.Overlaps(occupied[j]);
                     for (int j=0;j<models.Length;j++)
                         if (j!=i && InChart(j))
                         {
                             var q=models[j].localPosition;
-                            overlap|=area.Overlaps(new Rect(x0+q.x*px-14,y0-q.y*px-13,28,26));
+                            float margin=Mathf.Max(9,models[j].localScale.x*px+3);
+                            overlap|=area.Overlaps(new Rect(x0+q.x*px-margin,y0-q.y*px-margin,2*margin,2*margin));
                         }
-                    if (!overlap) break;
-                    area.y=y+(attempt%2==0 ? -1 : 1)*(shift+27*(attempt/2+1));
+                    overlap|=area.Overlaps(new Rect(230,85,210,70));
+                    if (overlap) continue;
+                    occupied[labels++]=area;
+                    if (attempt>=2) Fill(new Rect(x,offset>0?y+shift:area.yMax,1,Mathf.Abs(offset)-shift),Edge);
+                    Fill(area,i==Selected?new Color(.045f,.17f,.19f,.96f):new Color(.02f,.045f,.085f,.88f));
+                    Text(area.x,area.y,98,Catalogue[i].Name,15,i==Selected?Mint:White,true,TextAnchor.MiddleCenter);
+                    if (GUI.Button(area,GUIContent.none,GUIStyle.none)) SelectBody(i);
+                    break;
                 }
-                occupied[labels++]=area;
-                Text(area.x,area.y,92,Catalogue[i].Name,16,i==Selected?Mint:White,true,TextAnchor.MiddleCenter);
-                if (GUI.Button(new Rect(x-15,y-15,30,30),GUIContent.none,GUIStyle.none) ||
-                    GUI.Button(area,GUIContent.none,GUIStyle.none))
-                { Pick(i); tourStart=-1; }
-                if (i==MapParent) continue;
-                var arrow=Chart(Snapshot[i].Relative.Velocity,0);
-                float a=Mathf.Atan2(-arrow.y,arrow.x)*Mathf.Rad2Deg;
-                var before=GUI.matrix;
-                var arrowBase=before*Matrix4x4.TRS(new Vector3(x,y),Quaternion.Euler(0,0,a),Vector3.one);
-                GUI.matrix=arrowBase;
-                Fill(new Rect(13,-1,21,2),hues[i]);
-                for (int sign=-1;sign<=1;sign+=2)
-                {
-                    GUI.matrix=arrowBase*Matrix4x4.TRS(new Vector3(34,0),Quaternion.Euler(0,0,sign*35),Vector3.one);
-                    Fill(new Rect(-8,-1,8,2),hues[i]);
-                }
-                GUI.matrix=before;
             }
         }
     }

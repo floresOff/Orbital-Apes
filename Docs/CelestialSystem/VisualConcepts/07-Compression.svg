@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000" viewBox="0 0 1600 1000" font-family="Segoe UI, DejaVu Sans, sans-serif">
+    <defs>
+      <radialGradient id="sun" cx="38%" cy="35%" r="70%"><stop stop-color="#fffcdc"/><stop offset=".69" stop-color="#ffc579"/><stop offset="1" stop-color="#eb744a"/></radialGradient>
+      <radialGradient id="glow"><stop stop-color="#ec9652" stop-opacity=".4"/><stop offset="1" stop-color="#ec9652" stop-opacity="0"/></radialGradient>
+      <radialGradient id="shade" cx="27%" cy="28%" r="75%"><stop stop-color="#fff" stop-opacity=".32"/><stop offset=".48" stop-color="#11263f" stop-opacity="0"/><stop offset="1" stop-color="#061322" stop-opacity=".95"/></radialGradient>
+      <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#66e4d1"/></marker>
+    </defs><rect width="1600" height="1000" fill="#091624"/>
+<text x="70" y="65" text-anchor="start" font-size="19" font-weight="600" fill="#66e4d1">ORBITAL APES　 /　 АУРЕЛИС　　 •　　 OA-CS-001　 /　 R1</text>
+<text x="1530" y="65" text-anchor="end" font-size="20" font-weight="600" fill="#a4bdd2">07   /   08</text>
+<text x="68" y="138" text-anchor="start" font-size="53" font-weight="650" fill="#edf4fa">Как изменилась система</text>
+<text x="71" y="184" text-anchor="start" font-size="23" font-weight="400" fill="#a4bdd2">Большая полуось в миллионах километров   /   Время оборота в земных сутках</text>
+<path d="M70 920L1530 920" fill="none" stroke="#a4bdd2" stroke-width="1" opacity="0.4" />
+<text x="74" y="253" text-anchor="start" font-size="18" font-weight="600" fill="#a4bdd2">МИР</text>
+<text x="301" y="253" text-anchor="start" font-size="18" font-weight="600" fill="#a4bdd2">ОРБИТА   /   A  →  R1</text>
+<text x="1010" y="253" text-anchor="end" font-size="18" font-weight="600" fill="#a4bdd2">МЛН КМ</text>
+<text x="1430" y="253" text-anchor="end" font-size="18" font-weight="600" fill="#a4bdd2">ГОД</text>
+<text x="75" y="313" text-anchor="start" font-size="25" font-weight="600" fill="#edf4fa">Игнис</text>
+<path d="M301 289L781.0 289" fill="none" stroke="#a4bdd2" stroke-width="5" opacity="0.88" />
+<circle cx="781.0" cy="289" r="5" fill="#a4bdd2" opacity="1"/>
+<text x="1010" y="296" text-anchor="end" font-size="20" font-weight="500" fill="#a4bdd2">26,1796</text>
+<text x="1430" y="296" text-anchor="end" font-size="20" font-weight="500" fill="#a4bdd2">26,739</text>
+<path d="M301 315L421.0 315" fill="none" stroke="#66e4d1" stroke-width="5" opacity="0.88" />
+<circle cx="421.0" cy="315" r="5" fill="#66e4d1" opacity="1"/>
+<text x="1010" y="322" text-anchor="end" font-size="20" font-weight="500" fill="#66e4d1">6,5449</text>
+<text x="1430" y="322" text-anchor="end" font-size="20" font-weight="500" fill="#66e4d1">4,727</text>
+<text x="75" y="389" text-anchor="start" font-size="25" font-weight="600" fill="#edf4fa">Веспера</text>
+<path d="M301 365L781.0 365" fill="none" stroke="#a4bdd2" stroke-width="5" opacity="0.88" />
+<circle cx="781.0" cy="365" r="5" fill="#a4bdd2" opacity="1"/>
+<text x="1010" y="372" text-anchor="end" font-size="20" font-weight="500" fill="#a4bdd2">98,7346</text>
+<text x="1430" y="372" text-anchor="end" font-size="20" font-weight="500" fill="#a4bdd2">195,843</text>
+<path d="M301 391L421.0 391" fill="none" stroke="#66e4d1" stroke-width="5" opacity="0.88" />
+<circle cx="421.0" cy="391" r="5" fill="#66e4d1" opacity="1"/>
+<text x="1010" y="398" text-anchor="end" font-size="20" font-weight="500" fill="#66e4d1">24,6836</text>
+<text x="1430" y="398" text-anchor="end" font-size="20" font-weight="500" fill="#66e4d1">34,620</text>
+<text x="75" y="465" text-anchor="start" font-size="25" font-weight="600" fill="#edf4fa">Элирия</text>
+<path d="M301 441L781.0 441" fill="none" stroke="#a4bdd2" stroke-width="5" opacity="0.88" />
+<circle cx="781.0" cy="441" r="5" fill="#a4bdd2" opacity="1"/>
+<text x="1010" y="448" text-anchor="end" font-size="20" font-weight="500" fill="#a4bdd2">151,0938</text>
+<text x="1430" y="448" text-anchor="end" font-size="20" font-weight="500" fill="#a4bdd2">370,744</text>
+<path d="M301 467L421.0 467" fill="none" stroke="#66e4d1" stroke-width="5" opacity="0.88" />
+<circle cx="421.0" cy="467" r="5" fill="#66e4d1" opacity="1"/>
+<text x="1010" y="474" text-anchor="end" font-size="20" font-weight="500" fill="#66e4d1">37,7735</text>
+<text x="1430" y="474" text-anchor="end" font-size="20" font-weight="500" fill="#66e4d1">65,539</text>
+<text x="75" y="541" text-anchor="start" font-size="25" font-weight="600" fill="#edf4fa">Рубис</text>
+<path d="M301 517L781.0 517" fill="none" stroke="#a4bdd2" stroke-width="5" opacity="0.88" />
+<circle cx="781.0" cy="517" r="5" fill="#a4bdd2" opacity="1"/>
+<text x="1010" y="524" text-anchor="end" font-size="20" font-weight="500" fill="#a4bdd2">243,8445</text>
+<text x="1430" y="524" text-anchor="end" font-size="20" font-weight="500" fill="#a4bdd2">760,104</text>
+<path d="M301 543L421.0 543" fill="none" stroke="#66e4d1" stroke-width="5" opacity="0.88" />
+<circle cx="421.0" cy="543" r="5" fill="#66e4d1" opacity="1"/>
+<text x="1010" y="550" text-anchor="end" font-size="20" font-weight="500" fill="#66e4d1">60,9611</text>
+<text x="1430" y="550" text-anchor="end" font-size="20" font-weight="500" fill="#66e4d1">134,369</text>
+<text x="75" y="617" text-anchor="start" font-size="25" font-weight="600" fill="#edf4fa">Титанор</text>
+<path d="M301 593L781.0 593" fill="none" stroke="#a4bdd2" stroke-width="5" opacity="0.88" />
+<circle cx="781.0" cy="593" r="5" fill="#a4bdd2" opacity="1"/>
+<text x="1010" y="600" text-anchor="end" font-size="20" font-weight="500" fill="#a4bdd2">815,3084</text>
+<text x="1430" y="600" text-anchor="end" font-size="20" font-weight="500" fill="#a4bdd2">4645,806</text>
+<path d="M301 619L421.0 619" fill="none" stroke="#66e4d1" stroke-width="5" opacity="0.88" />
+<circle cx="421.0" cy="619" r="5" fill="#66e4d1" opacity="1"/>
+<text x="1010" y="626" text-anchor="end" font-size="20" font-weight="500" fill="#66e4d1">203,8271</text>
+<text x="1430" y="626" text-anchor="end" font-size="20" font-weight="500" fill="#66e4d1">821,033</text>
+<text x="75" y="693" text-anchor="start" font-size="25" font-weight="600" fill="#edf4fa">Кронос</text>
+<path d="M301 669L781.0 669" fill="none" stroke="#a4bdd2" stroke-width="5" opacity="0.88" />
+<circle cx="781.0" cy="669" r="5" fill="#a4bdd2" opacity="1"/>
+<text x="1010" y="676" text-anchor="end" font-size="20" font-weight="500" fill="#a4bdd2">1593,2173</text>
+<text x="1430" y="676" text-anchor="end" font-size="20" font-weight="500" fill="#a4bdd2">12693,434</text>
+<path d="M301 695L421.0 695" fill="none" stroke="#66e4d1" stroke-width="5" opacity="0.88" />
+<circle cx="421.0" cy="695" r="5" fill="#66e4d1" opacity="1"/>
+<text x="1010" y="702" text-anchor="end" font-size="20" font-weight="500" fill="#66e4d1">398,3043</text>
+<text x="1430" y="702" text-anchor="end" font-size="20" font-weight="500" fill="#66e4d1">2243,712</text>
+<text x="75" y="769" text-anchor="start" font-size="25" font-weight="600" fill="#edf4fa">Нерея</text>
+<path d="M301 745L781.0 745" fill="none" stroke="#a4bdd2" stroke-width="5" opacity="0.88" />
+<circle cx="781.0" cy="745" r="5" fill="#a4bdd2" opacity="1"/>
+<text x="1010" y="752" text-anchor="end" font-size="20" font-weight="500" fill="#a4bdd2">3261,2336</text>
+<text x="1430" y="752" text-anchor="end" font-size="20" font-weight="500" fill="#a4bdd2">37176,416</text>
+<path d="M301 771L421.0 771" fill="none" stroke="#66e4d1" stroke-width="5" opacity="0.88" />
+<circle cx="421.0" cy="771" r="5" fill="#66e4d1" opacity="1"/>
+<text x="1010" y="778" text-anchor="end" font-size="20" font-weight="500" fill="#66e4d1">815,3084</text>
+<text x="1430" y="778" text-anchor="end" font-size="20" font-weight="500" fill="#66e4d1">6571,786</text>
+<text x="75" y="845" text-anchor="start" font-size="25" font-weight="600" fill="#edf4fa">Нокс</text>
+<path d="M301 821L781.0 821" fill="none" stroke="#a4bdd2" stroke-width="5" opacity="0.88" />
+<circle cx="781.0" cy="821" r="5" fill="#a4bdd2" opacity="1"/>
+<text x="1010" y="828" text-anchor="end" font-size="20" font-weight="500" fill="#a4bdd2">5684,7191</text>
+<text x="1430" y="828" text-anchor="end" font-size="20" font-weight="500" fill="#a4bdd2">85559,306</text>
+<path d="M301 847L421.0 847" fill="none" stroke="#66e4d1" stroke-width="5" opacity="0.88" />
+<circle cx="421.0" cy="847" r="5" fill="#66e4d1" opacity="1"/>
+<text x="1010" y="854" text-anchor="end" font-size="20" font-weight="500" fill="#66e4d1">1421,1798</text>
+<text x="1430" y="854" text-anchor="end" font-size="20" font-weight="500" fill="#66e4d1">15124,891</text>
+<text x="70" y="964" text-anchor="start" font-size="19" font-weight="400" fill="#a4bdd2">Каждая пара полос в собственной шкале. Серый — 100% прежней полуоси, бирюзовый — 25%. Меньшая масса звезды удлиняет оборот при данном радиусе.</text></svg>

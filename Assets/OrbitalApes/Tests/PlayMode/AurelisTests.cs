@@ -29,6 +29,128 @@ namespace OrbitalApes.PlayTests
         }
 
         [UnityTest]
+        public IEnumerator DisplayReferenceAndBodyCard()
+        {
+            view.Clock.Seek(default);
+            yield return null;
+            var u=view.Units;
+            var home=view.Catalogue[view.Selected];
+            Assert.AreEqual("elyria",home.Id);
+            Assert.AreEqual(2,view.MoonCount);
+            Assert.AreEqual(37773462351.75,u.EU);
+            Assert.AreEqual(149597870700d,DisplayUnits.Au);
+            Assert.AreEqual("1 ЭЕ",u.Distance(home.Orbit.A));
+            Assert.AreEqual("0,979 ЭЕ",view.CurrentDistance);
+            Assert.AreEqual("1 MЭ",u.Mass(home.Mass));
+            Assert.AreEqual(2.0280778508607646e23,u.MassUnit,1e9);
+            Assert.AreEqual(9.4,u.GravityUnit,1e-12);
+            u.RelativeGravity=u.RelativeRadius=true;
+            Assert.AreEqual("1 gЭ",u.Gravity(9.4));
+            Assert.AreEqual("1 RЭ",u.Radius(home.Radius));
+            u.DistanceMode=DistanceUnit.Au;
+            Assert.AreEqual("0,2525 au",u.Distance(home.Orbit.A));
+            u.DistanceMode=DistanceUnit.Auto;
+            view.SelectBody(view.Catalogue.Index("phobris"));
+            Assert.AreNotEqual("0 MЭ",u.Mass(view.Snapshot[view.Selected].Body.Mass));
+            Assert.AreEqual("Спутник",view.BodyType);
+            Assert.IsTrue(view.CurrentDistance.EndsWith(" км"));
+            var snapshot=view.Snapshot;
+            foreach (DistanceUnit mode in System.Enum.GetValues(typeof(DistanceUnit)))
+            {
+                u.DistanceMode=mode;
+                u.Kilograms=!u.Kilograms;
+                yield return null;
+                Assert.AreSame(snapshot,view.Snapshot);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator MapPickFollowZoomAndProjection()
+        {
+            view.Map(ObservatoryMode.Satellites);
+            view.Clock.Seek(default);
+            yield return null;
+            int moon=view.Catalogue.Index("selena");
+            var chart=view.Chart;
+            var pixel=chart.ToChart(chart.Point(view.Snapshot,moon))*(Screen.height/1000d);
+            var hit=view.HitBody(new Vector2(Screen.width*.5f+(float)pixel.x,Screen.height*.5f+(float)pixel.y));
+            Assert.AreEqual(moon,hit);
+            view.SelectBody(hit);
+            view.CentreOnSelected(true);
+            chart.Physical=true;
+            var node=view.transform.Find("Aurelis • projected space/Селена");
+            var line=view.transform.Find("Aurelis • projected space/Orbit • selena").GetComponent<LineRenderer>();
+            foreach (int rate in new[]{1,100,10000,1000000,-1000000,0})
+            {
+                view.Clock.SetRate(rate);
+                chart.Zoom(rate==0?1e-8:.92,default);
+                yield return null;
+                Assert.IsTrue(chart.Following);
+                Assert.AreEqual(3,view.Visible);
+                Assert.Less(((Vector2)node.localPosition).magnitude,.001);
+                Assert.AreEqual(view.Catalogue[moon].Radius*500/chart.Range,node.localScale.x,.0001);
+                var path=line.transform.TransformPoint(line.GetPosition(0));
+                var local=view.transform.InverseTransformPoint(path);
+                var peri=chart.ToChart(chart.Project(view.Catalogue[moon].Orbit.Point(0)));
+                Assert.AreEqual(peri.x,local.x,.02);
+                Assert.AreEqual(peri.y,local.y,.02);
+            }
+            chart.Pan(new double2(5,-3));
+            Assert.IsFalse(chart.Following);
+            var cursor=new double2(20,33);
+            var anchor=chart.FromChart(cursor);
+            chart.Zoom(1.25,cursor);
+            Assert.Less(math.distance(anchor,chart.FromChart(cursor)),1e-6);
+            chart.Layers=ChartLayers.Labels;
+            yield return null;
+            Assert.IsFalse(line.enabled);
+            Assert.AreEqual(0,view.Visible);
+            Assert.AreEqual(-1,view.HitBody(Vector2.zero));
+            chart.Layers|=ChartLayers.Bodies|ChartLayers.Orbits;
+            view.SelectBody(view.Catalogue.Index("titanor"));
+            view.Map(ObservatoryMode.Satellites);
+            yield return null;
+            Assert.AreEqual("titanor",view.Catalogue[view.MapParent].Id);
+            Assert.AreEqual(3,view.Visible);
+            view.Map(ObservatoryMode.System);
+            yield return null;
+            Assert.AreEqual(9,view.Visible);
+        }
+
+        [UnityTest]
+        public IEnumerator SurfaceRoundTripAndStarRadius()
+        {
+            view.Observer(-96.02051,4.96582,2);
+            yield return null;
+            var point=view.Site.Radial*view.Site.Radius;
+            view.Map(ObservatoryMode.System);
+            view.Clock.Jump(2831278.78);
+            yield return null;
+            view.ReturnToSurface();
+            yield return null;
+            var home=view.Snapshot["elyria"];
+            Assert.Less(math.distance(point,home.FixedFrame.FromUniverse(view.Eye.Global)),.001);
+            var key=view.elyria.GetComponent<MeshRenderer>().sharedMaterial.GetVector("_SunWS");
+            Assert.AreEqual(view.Catalogue[0].Radius/home.Relative.Radius,key.w,1e-8);
+            Assert.IsTrue(view.Day.Contains(view.Snapshot.Instant));
+        }
+
+        [UnityTest]
+        public IEnumerator CompactInnerMapKeepsFourRockyWorlds()
+        {
+            view.Map(ObservatoryMode.Inner);
+            yield return null;
+            Assert.AreEqual(5,view.Visible);
+            int tracks=0;
+            foreach (var line in view.GetComponentsInChildren<LineRenderer>())
+                if (line.enabled) tracks++;
+            Assert.AreEqual(4,tracks);
+            view.Map(ObservatoryMode.System);
+            yield return null;
+            Assert.AreEqual(9,view.Visible);
+        }
+
+        [UnityTest]
         public IEnumerator SurveyAllBodiesAndReverse()
         {
             Assert.AreEqual(9,view.Visible);

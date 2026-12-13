@@ -14,13 +14,14 @@ namespace OrbitalApes.Celestial
         public readonly int Parent;
         public readonly double Radius, Mass, Mu, SpinPeriod, Tilt, Prime;
         public readonly int Sense;
+        public readonly double? PressurePa;
         public readonly KeplerOrbit Orbit;
         public readonly double3x3 Equator;
 
         internal BodyDefinition(string id, string name, int parent, double r, double m, double mu,
-            double spin, double tilt, double prime, int sense, KeplerOrbit orbit)
+            double spin, double tilt, double prime, int sense, KeplerOrbit orbit, double? pressure)
         {
-            Id=id; Name=name; Parent=parent; Radius=r; Mass=m; Mu=mu;
+            PressurePa=pressure; Id=id; Name=name; Parent=parent; Radius=r; Mass=m; Mu=mu;
             SpinPeriod=spin; Tilt=tilt; Prime=prime; Sense=sense; Orbit=orbit;
             var plane=orbit==null ? KeplerOrbit.Plane : new double3x3(orbit.P,orbit.Q,orbit.W);
             Equator=new double3x3(plane.c0, KeplerOrbit.Rotate(plane.c1,plane.c0,tilt),
@@ -30,12 +31,14 @@ namespace OrbitalApes.Celestial
 
     public sealed class CelestialSystem
     {
-        public const string AurelisRevision="OA-CS-001.A";
-        public const string SourceSha="fd42ee41dd816ba578d1b8f0499c5b3ae35d1498f8c8585f507aa3b67efc7b20";
-        public const string SystemSha="1ab221dbbe6eb39db34fac03d0d8cabda44a29b64876386c12aeca09b00b3258";
+        public const string AurelisRevision="OA-CS-001.R1";
+        public const string SourceSha="e0adb7643f4eeb889a5e797a4194443dd0c56f4f24bd4e4ad1d99753a37a3c72";
+        public const string SystemSha="f5983ebddd6b60d86e145fd685a8e2147d56cf0e16637ce083373c04994b7fab";
         readonly List<BodyDefinition> bodies=new();
         readonly Dictionary<string,int> ids=new(StringComparer.Ordinal);
         public string Revision { get; private set; }
+        public double StarTemperature { get; private set; }
+        public double PlanetaryOrbitScale { get; private set; }
         public double Mass { get; private set; }
         public int Count => bodies.Count;
         public BodyDefinition this[int i] => bodies[i];
@@ -95,7 +98,12 @@ namespace OrbitalApes.Celestial
                     !pending.ContainsKey(id),"id/name");
                 pending.Add(id,(JObject)b);
             }
-            var system=new CelestialSystem {Revision=revision};
+            var system=new CelestialSystem
+            {
+                Revision=revision, StarTemperature=Number(root["starTeff_K"]),
+                PlanetaryOrbitScale=Number(root["planetaryOrbitScale"])
+            };
+            Require(system.StarTemperature>0 && system.PlanetaryOrbitScale>0,"star/scale");
             while (pending.Count>0)
             {
                 var ready=new List<string>();
@@ -133,7 +141,7 @@ namespace OrbitalApes.Celestial
                     }
                     system.ids.Add(entry.Key,system.Count);
                     system.bodies.Add(new BodyDefinition(entry.Key,(string)b["name"],parent,r,m,g*m,
-                        spin,tilt,prime,(int)sense,orbit));
+                        spin,tilt,prime,(int)sense,orbit,parent<0 ? (double?)null : Number(b["p_Pa"])));
                     system.Mass+=m;
                     ready.Add(entry.Key);
                 }

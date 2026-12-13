@@ -27,7 +27,10 @@ namespace OrbitalApes.Tests
         [Test]
         public void AxesPeriodsAndSpin()
         {
-            Assert.AreEqual(43141.81721042,home.SpinPeriod,1e-6);
+            Assert.AreEqual("OA-CS-001.R1",system.Revision);
+            Assert.AreEqual(5662557.567461464,home.Orbit.Period,1e-6);
+            Assert.AreEqual(272267.74619747,system[system.Index("ignis")].SpinPeriod,1e-6);
+            Assert.AreEqual(42872.9198571908,home.SpinPeriod,1e-6);
             Assert.AreEqual(43200,calendar.MeanDay,1e-7);
             Assert.AreEqual(22,math.degrees(home.Tilt),1e-10);
             for (int i=0;i<system.Count;i++)
@@ -102,6 +105,7 @@ namespace OrbitalApes.Tests
         public void SeasonsAndPolarHorizon()
         {
             var polar=Site(0,78);
+            double[] expected={0,1377790.764977038,2831278.783730732,4284766.802484426};
             double last=0;
             for(int i=0;i<4;i++)
             {
@@ -112,6 +116,7 @@ namespace OrbitalApes.Tests
                 Assert.AreEqual(22*Math.Sin(i*Math.PI/2),math.degrees(sun.Declination),1e-8);
                 double elapsed=(double)t.Total;
                 if (elapsed<0) elapsed+=home.Orbit.Period;
+                Assert.AreEqual(expected[i],elapsed,1e-6);
                 if (i==1) Assert.Less(elapsed,home.Orbit.Period*.25);
                 if (i==2) Assert.Greater(elapsed-last,home.Orbit.Period*.25);
                 last=elapsed;

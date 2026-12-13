@@ -5,8 +5,8 @@
       <radialGradient id="shade" cx="27%" cy="28%" r="75%"><stop stop-color="#fff" stop-opacity=".32"/><stop offset=".48" stop-color="#11263f" stop-opacity="0"/><stop offset="1" stop-color="#061322" stop-opacity=".95"/></radialGradient>
       <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#66e4d1"/></marker>
     </defs><rect width="1600" height="1000" fill="#091624"/>
-<text x="70" y="65" text-anchor="start" font-size="19" font-weight="600" fill="#66e4d1">ORBITAL APES　 /　 АУРЕЛИС　　 •　　 OA-CS-001　 /　 A</text>
-<text x="1530" y="65" text-anchor="end" font-size="20" font-weight="600" fill="#a4bdd2">01   /   06</text>
+<text x="70" y="65" text-anchor="start" font-size="19" font-weight="600" fill="#66e4d1">ORBITAL APES　 /　 АУРЕЛИС　　 •　　 OA-CS-001　 /　 R1</text>
+<text x="1530" y="65" text-anchor="end" font-size="20" font-weight="600" fill="#a4bdd2">01   /   08</text>
 <text x="68" y="138" text-anchor="start" font-size="53" font-weight="650" fill="#edf4fa">Восемь орбит Аурелис</text>
 <text x="71" y="184" text-anchor="start" font-size="23" font-weight="400" fill="#a4bdd2">Положение в эпоху AE0   /   Проекция на плоскость орбиты Элирии   /   Две линейные шкалы</text>
 <path d="M70 920L1530 920" fill="none" stroke="#a4bdd2" stroke-width="1" opacity="0.4" />
@@ -48,7 +48,7 @@
 <path d="M84 820L158.5 820" fill="none" stroke="#edf4fa" stroke-width="2" opacity="1" />
 <path d="M84 815L84 825" fill="none" stroke="#edf4fa" stroke-width="2" opacity="1" />
 <path d="M158.5 815L158.5 825" fill="none" stroke="#edf4fa" stroke-width="2" opacity="1" />
-<text x="84" y="805" text-anchor="start" font-size="17" font-weight="400" fill="#a4bdd2">10 а.е.</text>
+<text x="84" y="805" text-anchor="start" font-size="17" font-weight="400" fill="#a4bdd2">2,5 а.е.</text>
 <circle cx="85" cy="875" r="6" fill="#e5ac7f" opacity="1"/>
 <text x="100" y="882" text-anchor="start" font-size="20" font-weight="400" fill="#edf4fa">Титанор</text>
 <circle cx="241" cy="875" r="6" fill="#ffe0ac" opacity="1"/>
@@ -79,7 +79,7 @@
 <path d="M854 820L940.0 820" fill="none" stroke="#edf4fa" stroke-width="2" opacity="1" />
 <path d="M854 815L854 825" fill="none" stroke="#edf4fa" stroke-width="2" opacity="1" />
 <path d="M940.0 815L940.0 825" fill="none" stroke="#edf4fa" stroke-width="2" opacity="1" />
-<text x="854" y="805" text-anchor="start" font-size="17" font-weight="400" fill="#a4bdd2">0,5 а.е.</text>
+<text x="854" y="805" text-anchor="start" font-size="17" font-weight="400" fill="#a4bdd2">0,125 а.е.</text>
 <circle cx="855" cy="875" r="6" fill="#fa8656" opacity="1"/>
 <text x="870" y="882" text-anchor="start" font-size="20" font-weight="400" fill="#edf4fa">Игнис</text>
 <circle cx="1011" cy="875" r="6" fill="#ffd695" opacity="1"/>

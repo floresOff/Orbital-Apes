@@ -16,8 +16,9 @@
 
 ## Celestial System Foundation · текущий приоритет
 - [OA-CS-001](../Reports/OA-CS-001/README.md) — каталог, схемы и контракты приняты в PR #8.
-- [OA-CS-002](../Reports/OA-CS-002/README.md) — часы, аналитические орбиты и сцена Aurelis приняты в PR #9.
-- [OA-CS-003](../Reports/OA-CS-003/README.md) — вращение, день и сезоны на ревью.
+- [OA-CS-002](../Reports/OA-CS-002/README.md) — часы, аналитические орбиты и сцена Aurelis в main.
+- [OA-CS-001-R1](../Reports/OA-CS-001/R1/README.md) — масштаб ¼, каталог R1 и календарь приняты в PR #11.
+- [OA-CS-003-R1](../Reports/OA-CS-003/README.md) — вращение, сезоны и карта в PR #10.
 - OA-CS-004 — звезда и рендер космоса.
 - OA-CS-005 — атмосферное рассеяние.
 - OA-CS-006 — спутники, фазы, затмения, кольца.

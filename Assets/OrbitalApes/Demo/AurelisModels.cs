@@ -1,4 +1,5 @@
 using System;
+using Watch=System.Diagnostics.Stopwatch;
 using OrbitalApes.Celestial;
 using OrbitalApes.Planets;
 using Unity.Mathematics;
@@ -71,6 +72,7 @@ namespace OrbitalApes.Demo
             {
                 var info=Palette(Catalogue[i].Id);
                 ColorUtility.TryParseHtmlString("#"+info.colour,out hues[i]);
+                if (i==0) hues[i]=Mathf.CorrelatedColorTemperatureToRGB((float)Catalogue.StarTemperature).gamma;
                 paints[i]=Paint(info.kind,hues[i]);
                 models[i]=Model(Catalogue[i].Name,globe,paints[i]);
                 if (i==0) continue;
@@ -82,7 +84,7 @@ namespace OrbitalApes.Demo
                 path.sharedMaterial=ink[i]=Paint(8,Color.Lerp(new Color(.05f,.095f,.145f),hues[i],.44f));
                 path.useWorldSpace=false;
                 path.loop=true;
-                path.positionCount=360;
+                path.positionCount=samples.Length;
                 path.widthMultiplier=1.65f;
             }
             night=Paint(9,Color.white);
@@ -93,21 +95,73 @@ namespace OrbitalApes.Demo
             sky=Model("Survey sky",quad,night);
         }
 
-        double3x3 Plane => MapParent==0 ? KeplerOrbit.Plane : Catalogue[MapParent].Equator;
+        public double PathUs { get; private set; }
+        public double HighlightUs { get; private set; }
+        public double PathBuildUs { get; private set; }
+        int highlighted=-1;
+        double previousRange;
+        double2 previousCentre;
+        int previousLayer=-1;
+        static readonly int Tint=Shader.PropertyToID("_Tint");
+        readonly Vector3[] samples=new Vector3[1440];
 
-        Vector3 Chart(double3 v,float z)
-        {
-            var plane=Plane;
-            return new Vector3((float)(math.dot(v,plane.c0)*500/mapRange),
-                (float)(math.dot(v,plane.c1)*500/mapRange),z);
-        }
-
+        // Build only when changing primary or view. Pan, follow and zoom reuse the polyline.
         void BuildPaths()
         {
+            long start=Watch.GetTimestamp();
             for(int i=1;i<tracks.Length;i++)
-                if (i!=MapParent && InChart(i))
-                    for(int j=0;j<360;j++)
-                        tracks[i].SetPosition(j,Chart(Catalogue[i].Orbit.Point(j*Math.PI/180),1250));
+            {
+                if (i==MapParent || !InChart(i)) continue;
+                for(int j=0;j<samples.Length;j++)
+                {
+                    var p=Chart.Project(Catalogue[i].Orbit.Point(j*2*Math.PI/samples.Length))*(500/Chart.Fit);
+                    samples[j]=new Vector3((float)p.x,(float)p.y,1250);
+                }
+                tracks[i].SetPositions(samples);
+            }
+            previousLayer=highlighted=-1;
+            previousRange=0;
+            PathBuildUs=(Watch.GetTimestamp()-start)*1e6/Watch.Frequency;
+        }
+
+        void UpdatePaths()
+        {
+            long start=Watch.GetTimestamp();
+            Chart.Track(Snapshot);
+            var offset=Chart.ToChart(default);
+            bool move=previousRange!=Chart.Range || !previousCentre.Equals(Chart.Centre);
+            bool layers=(int)Chart.Layers!=previousLayer;
+            if (move || layers)
+            {
+                var scale=new Vector3((float)(Chart.Fit/Chart.Range),(float)(Chart.Fit/Chart.Range),1);
+                var pos=new Vector3((float)offset.x,(float)offset.y,0);
+                for(int i=1;i<tracks.Length;i++)
+                {
+                    if (layers) tracks[i].enabled=Chart.Shows(ChartLayers.Orbits) && i!=MapParent && InChart(i);
+                    if (move && i!=MapParent && InChart(i))
+                    {
+                        tracks[i].transform.localScale=scale;
+                        tracks[i].transform.localPosition=pos;
+                    }
+                }
+                previousLayer=(int)Chart.Layers;
+                previousRange=Chart.Range;
+                previousCentre=Chart.Centre;
+            }
+            long style=Watch.GetTimestamp();
+            if (highlighted!=Selected)
+            {
+                for(int i=1;i<tracks.Length;i++)
+                {
+                    bool moon=Catalogue[i].Parent>0;
+                    tracks[i].widthMultiplier=i==Selected ? 2.6f : moon ? 1.75f : 1.55f;
+                    ink[i].SetColor(Tint,i==Selected ? Mint :
+                        Color.Lerp(new Color(.115f,.18f,.25f),hues[i],moon ? .71f : .56f));
+                }
+                highlighted=Selected;
+            }
+            PathUs=(style-start)*1e6/Watch.Frequency;
+            HighlightUs=(Watch.GetTimestamp()-style)*1e6/Watch.Frequency;
         }
 
         public static double ProjectDistance(double d)
@@ -119,9 +173,18 @@ namespace OrbitalApes.Demo
         void ProjectVisuals()
         {
             Visible=0;
+            PathUs=HighlightUs=0;
+            night.SetFloat("_Kind",IsMap ? 10 : 9);
+            if (IsMap) UpdatePaths();
+            else if (previousLayer>=0)
+            {
+                for(int j=1;j<tracks.Length;j++) tracks[j].enabled=false;
+                previousLayer=-1;
+            }
             var sun=Snapshot[0].Position;
             var light=Float(math.normalize(sun-home.Global));
-            var key=new Vector4(light.x,light.y,light.z,1);
+            // Cosine of the zenith angle at limb contact = ±sin(angular radius).
+            var key=new Vector4(light.x,light.y,light.z,(float)(Catalogue[0].Radius/math.distance(sun,home.Global)));
             nearAtlas.SetVector(SunWS,key);
             farAtlas.SetVector(SunWS,key);
             float skyDepth=lens.farClipPlane*.94f;
@@ -134,10 +197,10 @@ namespace OrbitalApes.Demo
                 var state=Snapshot[i];
                 var model=models[i];
                 bool enabledHere=IsMap ? InChart(i) : i!=earth || !Near;
-                if (i>0) tracks[i].enabled=IsMap && i!=MapParent && enabledHere;
-                if (model.gameObject.activeSelf!=enabledHere) model.gameObject.SetActive(enabledHere);
+                bool visible=enabledHere && (!IsMap || Chart.Shows(ChartLayers.Bodies));
+                if (model.gameObject.activeSelf!=visible) model.gameObject.SetActive(visible);
                 if (!enabledHere) continue;
-                Visible++;
+                if (visible) Visible++;
                 if (i==earth)
                 {
                     var renderer=model.GetComponent<MeshRenderer>();
@@ -146,16 +209,17 @@ namespace OrbitalApes.Demo
                 }
                 if (IsMap)
                 {
-                    model.localPosition=Chart(state.Relative.Position,1000);
-                    if (i==MapParent) model.localPosition=Vector3.forward*1000;
+                    var p=Chart.ToChart(Chart.Point(Snapshot,i));
                     model.localRotation=Quaternion.identity;
                     paints[i].SetVector(SunOS,Vector4.zero);
-                    float radius=i==MapParent ? 18 : (i==Selected ? 12 : 8);
-                    if (Mode==ObservatoryMode.System && i!=0 && state.Body.Orbit.A<2*Au)
+                    float radius=(float)(state.Body.Radius*500/Chart.Range);
+                    if (!Chart.Physical)
                     {
-                        radius=2.5f;
-                        model.localPosition+=Vector3.back*35;
+                        bool cluster=Mode==ObservatoryMode.System && Chart.Range>InnerLimit*5;
+                        bool inner=cluster && i!=MapParent && state.Body.Orbit.A<InnerLimit;
+                        radius=Mathf.Max(radius,inner ? 3f : i==MapParent ? (cluster?7:16) : i==Selected ? 11 : 8);
                     }
+                    model.localPosition=new Vector3((float)p.x,(float)p.y,i==Selected ? 950 : 1000);
                     model.localScale=Vector3.one*radius;
                 }
                 else
