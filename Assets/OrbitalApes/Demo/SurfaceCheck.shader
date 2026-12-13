@@ -8,8 +8,9 @@ Shader "Orbital Apes/Surface Check"
         [HideInInspector] _Boundaries("Boundaries", Float) = 0
         [HideInInspector] _Selected("Selected", Float) = 0
         [HideInInspector] _Colour("Colour", Float) = 0
-        [HideInInspector] _BodyHi("Body high", Vector) = (0,0,0,0)
-        [HideInInspector] _BodyLo("Body low", Vector) = (0,0,0,0)
+        [HideInInspector] _OffsetHigh("Offset high", Vector) = (0,0,0,0)
+        [HideInInspector] _OffsetLow("Offset low", Vector) = (0,0,0,0)
+        [HideInInspector] _Pivot("Pivot and tick", Vector) = (0,0,0,1)
     }
     SubShader
     {
@@ -18,40 +19,12 @@ Shader "Orbital Apes/Surface Check"
         {
             Cull Back
             HLSLPROGRAM
-            #pragma vertex Vert
+            #pragma target 3.5
+            #pragma vertex PlanetVert
             #pragma fragment Frag
-            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
-            CBUFFER_START(UnityPerMaterial)
-                float _Cells, _View, _Chunk, _Boundaries;
-                float _Selected, _Colour;
-                float4 _BodyHi, _BodyLo;
-            CBUFFER_END
+            #include "PlanetVertex.hlsl"
 
-            struct Varyings
-            {
-                float4 position : SV_POSITION;
-                float3 normal : TEXCOORD0;
-                float2 uv : TEXCOORD1;
-            };
-
-            Varyings Vert(float3 position : POSITION, float3 normal : NORMAL, float2 uv : TEXCOORD0,
-                          float3 high : TEXCOORD1, float3 low : TEXCOORD2)
-            {
-                Varyings o;
-                if (_Chunk > 0.5 && (any(uv == 0) || any(uv == 1)))
-                {
-                    // Evaluate a shared boundary independently of the chunk's translation.
-                    precise float3 major = TransformObjectToWorldDir(high, false) + _BodyHi.xyz;
-                    precise float3 minor = TransformObjectToWorldDir(low, false) + _BodyLo.xyz;
-                    o.position = TransformWorldToHClip(major + minor);
-                }
-                else o.position = TransformObjectToHClip(position);
-                o.normal = TransformObjectToWorldNormal(normal);
-                o.uv = uv - 0.5; // Preserve small offsets near the centre of each face.
-                return o;
-            }
-
-            half4 Frag(Varyings i) : SV_Target
+            half4 Frag(PlanetVaryings i) : SV_Target
             {
                 float3 n = normalize(i.normal);
                 if (_View > 1.5) return half4(n * 0.5 + 0.5, 1);
@@ -71,7 +44,8 @@ Shader "Orbital Apes/Surface Check"
                     float2 q = i.uv * _Cells + frac(0.5 * _Cells);
                     float2 cell = abs(q - round(q));
                     float2 grid = saturate(1 - cell / (pixel * _Cells)) * saturate(1 - pixel * _Cells * 2);
-                    float2 edge = (0.5 - abs(i.uv)) / pixel;
+                    float4 distancePx = abs(i.edges) / max(fwidth(i.edges), 1e-10);
+                    float2 edge = min(distancePx.xy, distancePx.zw);
                     if (_View < 0.5) col = lerp(col, half3(0.48, 0.92, 1), max(grid.x, grid.y) * 0.38);
                     if (_Chunk < .5 || _Boundaries > .5)
                         col = lerp(col, _Selected > .5 ? half3(1,.94,.62) : half3(.84,.9,1),

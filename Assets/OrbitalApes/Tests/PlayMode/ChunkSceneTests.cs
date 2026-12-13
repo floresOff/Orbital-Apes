@@ -1,5 +1,8 @@
 #if UNITY_EDITOR
 using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using OrbitalApes.Coordinates;
 using NUnit.Framework;
 using OrbitalApes.Demo;
 using OrbitalApes.Planets;
@@ -89,6 +92,120 @@ namespace OrbitalApes.PlayTests
                 int n = chunk.Cells;
                 var exact = chunk.Key.Patch.Direction64(i % (n+1), i / (n+1), n) * m.Radius;
                 Assert.Less(math.distance(global + (double3)(float3)pos[i], body + exact), .028);
+            }
+        }
+
+        [System.Serializable]
+        class Projection
+        {
+            public int level, cells, shifts, samples, duplicates;
+            public double maxSeamM, maxProjectionM, maxRawTransformSeamM;
+        }
+
+        // Check the actual Unity mesh and the block bound to each draw. Reconstruct the
+        // shader inputs independently from C# world-space transforms.
+        void CheckEdges(Projection stats)
+        {
+            var m = rig.planet.Chunks;
+            var samples = new Dictionary<int3, (double3 planet, int3 ticks, Vector3 raw)>();
+            var properties = new MaterialPropertyBlock();
+            var relative = rig.Body.Global - rig.Space.Origin;
+            var frame = new ReferenceFrame(relative, m.Axes);
+            Vector4 pivot = default;
+            int n = m.Cells;
+            foreach (var chunk in m.Active)
+            {
+                var vertices = chunk.Mesh.vertices;
+                var correction = chunk.Mesh.colors32;
+                var tr = chunk.Renderer.transform;
+                Assert.AreEqual((float3)frame.ToUniverse(chunk.Centre), (float3)tr.position);
+                Assert.Less(Quaternion.Angle(rig.planet.transform.rotation, tr.rotation), .1);
+                chunk.Renderer.GetPropertyBlock(properties);
+                var high = properties.GetVector("_OffsetHigh");
+                var low = properties.GetVector("_OffsetLow");
+                var current = properties.GetVector("_Pivot");
+                if (samples.Count > 0) Assert.AreEqual(pivot, current);
+                pivot = current;
+                Assert.AreEqual(BoundarySampler.Tick(m.Radius), pivot.w);
+                int3 anchor = (int3)(float3)(Vector3)high * 4096 + (int3)(float3)(Vector3)low;
+                for (int i = 0; i < vertices.Length; i++)
+                {
+                    int x = i % (n+1), y = i / (n+1);
+                    if (x != n && y != n && x != 0 && y != 0) continue;
+                    var id = BoundarySampler.Id(BoundarySampler.Cube(chunk.Key,x,y,n));
+                    var local = vertices[i];
+                    var planet = chunk.Centre + ChunkGenerator.Decode(local, correction[i], high.w);
+                    var ticks = anchor + (int3)math.round((float3)local / pivot.w);
+                    var raw = tr.TransformPoint(local);
+                    var projected = (double3)(float3)(Vector3)pivot + math.mul(m.Axes, (double3)ticks * pivot.w);
+                    stats.maxProjectionM = math.max(stats.maxProjectionM,
+                        math.distance(projected, frame.ToUniverse(planet)));
+                    stats.samples++;
+                    if (!samples.TryGetValue(id, out var first))
+                    {
+                        samples.Add(id, (planet,ticks,raw));
+                        continue;
+                    }
+                    stats.duplicates++;
+                    stats.maxSeamM = math.max(stats.maxSeamM, math.distance(planet,first.planet));
+                    stats.maxRawTransformSeamM = math.max(stats.maxRawTransformSeamM, Vector3.Distance(raw,first.raw));
+                    if (!ticks.Equals(first.ticks)) Assert.Fail("Projected boundary mismatch " + id);
+                }
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator SharedVerticesAcrossOriginsAndRotations()
+        {
+            Directory.CreateDirectory("Temp/OA-PE-003-R1");
+            foreach (int level in new[] {0,1,2,3})
+            foreach (int n in new[] {64 >> level, (64 >> level) - 1})
+            {
+                rig.planet.SetChunks(level,n);
+                var stats = new Projection {level=level,cells=n};
+                var m = rig.planet.Chunks;
+                var sample = m.Find(m.Selected);
+                var mesh = sample.Mesh;
+                int builds = m.Generations;
+                foreach (double x in new[] {0d, 1200000d, 1e9, 1e11, 1e12})
+                foreach (var rotation in new[] {Quaternion.identity, Quaternion.Euler(23,-51,17)})
+                {
+                    var body = new double3(x,0,0);
+                    rig.Body.Global = body;
+                    rig.planet.transform.rotation = rotation;
+                    rig.NearSurface(1);
+                    var origin = math.round(rig.Eye.Global);
+                    rig.Space.ShiftTo(origin);
+                    rig.Space.ShiftTo(origin + new double3(32,0,0));
+                    var first = sample.Renderer.transform.position;
+                    int shifts = rig.Space.ShiftCount;
+                    for (int k = 0; k < 8; k++)
+                    {
+                        rig.Space.ShiftTo(origin + new double3(k,-k,3*k));
+                        if (k == 0 || k == 7) CheckEdges(stats);
+                    }
+                    rig.Space.ShiftTo(origin + new double3(32,0,0));
+                    stats.shifts += rig.Space.ShiftCount - shifts;
+                    Assert.AreEqual(first, sample.Renderer.transform.position);
+                    Assert.AreEqual(body, rig.Body.Global);
+                    Assert.AreEqual(builds, m.Generations);
+                    Assert.AreSame(mesh, sample.Mesh);
+                    var rotated = rotation * Vector3.forward;
+                    Assert.Less(math.distance((double3)(float3)rotated, m.Axes.c2), 1e-6);
+                    yield return null;
+                }
+                var neighbour = m.Find(m.Selected.Neighbour(ChunkEdge.South));
+                var keep = neighbour.Mesh;
+                m.Rebuild(m.Selected);
+                Assert.AreSame(keep,neighbour.Mesh);
+                Assert.AreEqual(builds+1,m.Generations);
+                CheckEdges(stats);
+                Assert.Greater(stats.duplicates,0);
+                Assert.AreEqual(90,stats.shifts);
+                Assert.AreEqual(0,stats.maxSeamM);
+                Assert.Less(stats.maxProjectionM,1e-6);
+                File.WriteAllText($"Temp/OA-PE-003-R1/Projection-{level}-{n}.json",JsonUtility.ToJson(stats,true));
+                yield return null;
             }
         }
 

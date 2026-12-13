@@ -1,0 +1,943 @@
+{
+  "width": 1920,
+  "height": 1080,
+  "control": 1036797,
+  "rows": [
+    {
+      "rot": 0,
+      "mat": 0,
+      "view": -1,
+      "height": 0,
+      "shift": 0,
+      "checkedPixels": 472889,
+      "sky": 0
+    },
+    {
+      "rot": 0,
+      "mat": 0,
+      "view": -1,
+      "height": 0,
+      "shift": 1,
+      "checkedPixels": 472889,
+      "sky": 0
+    },
+    {
+      "rot": 0,
+      "mat": 0,
+      "view": 0,
+      "height": 1000,
+      "shift": 0,
+      "checkedPixels": 2073600,
+      "sky": 0
+    },
+    {
+      "rot": 0,
+      "mat": 0,
+      "view": 0,
+      "height": 1000,
+      "shift": 1,
+      "checkedPixels": 2073600,
+      "sky": 0
+    },
+    {
+      "rot": 0,
+      "mat": 0,
+      "view": 1,
+      "height": 1000,
+      "shift": 0,
+      "checkedPixels": 2073600,
+      "sky": 0
+    },
+    {
+      "rot": 0,
+      "mat": 0,
+      "view": 1,
+      "height": 1000,
+      "shift": 1,
+      "checkedPixels": 2073600,
+      "sky": 0
+    },
+    {
+      "rot": 0,
+      "mat": 0,
+      "view": 2,
+      "height": 1000,
+      "shift": 0,
+      "checkedPixels": 2073600,
+      "sky": 0
+    },
+    {
+      "rot": 0,
+      "mat": 0,
+      "view": 2,
+      "height": 1000,
+      "shift": 1,
+      "checkedPixels": 2073600,
+      "sky": 0
+    },
+    {
+      "rot": 0,
+      "mat": 0,
+      "view": 3,
+      "height": 100,
+      "shift": 0,
+      "checkedPixels": 2073600,
+      "sky": 0
+    },
+    {
+      "rot": 0,
+      "mat": 0,
+      "view": 3,
+      "height": 100,
+      "shift": 1,
+      "checkedPixels": 2073600,
+      "sky": 0
+    },
+    {
+      "rot": 0,
+      "mat": 0,
+      "view": 4,
+      "height": 100,
+      "shift": 0,
+      "checkedPixels": 2073600,
+      "sky": 0
+    },
+    {
+      "rot": 0,
+      "mat": 0,
+      "view": 4,
+      "height": 100,
+      "shift": 1,
+      "checkedPixels": 2073600,
+      "sky": 0
+    },
+    {
+      "rot": 0,
+      "mat": 0,
+      "view": 5,
+      "height": 100,
+      "shift": 0,
+      "checkedPixels": 2073600,
+      "sky": 0
+    },
+    {
+      "rot": 0,
+      "mat": 0,
+      "view": 5,
+      "height": 100,
+      "shift": 1,
+      "checkedPixels": 2073600,
+      "sky": 0
+    },
+    {
+      "rot": 0,
+      "mat": 0,
+      "view": 6,
+      "height": 10,
+      "shift": 0,
+      "checkedPixels": 2073600,
+      "sky": 0
+    },
+    {
+      "rot": 0,
+      "mat": 0,
+      "view": 6,
+      "height": 10,
+      "shift": 1,
+      "checkedPixels": 2073600,
+      "sky": 0
+    },
+    {
+      "rot": 0,
+      "mat": 0,
+      "view": 7,
+      "height": 10,
+      "shift": 0,
+      "checkedPixels": 2073600,
+      "sky": 0
+    },
+    {
+      "rot": 0,
+      "mat": 0,
+      "view": 7,
+      "height": 10,
+      "shift": 1,
+      "checkedPixels": 2073600,
+      "sky": 0
+    },
+    {
+      "rot": 0,
+      "mat": 0,
+      "view": 8,
+      "height": 10,
+      "shift": 0,
+      "checkedPixels": 2073600,
+      "sky": 0
+    },
+    {
+      "rot": 0,
+      "mat": 0,
+      "view": 8,
+      "height": 10,
+      "shift": 1,
+      "checkedPixels": 2073600,
+      "sky": 0
+    },
+    {
+      "rot": 0,
+      "mat": 0,
+      "view": 9,
+      "height": 1,
+      "shift": 0,
+      "checkedPixels": 2073600,
+      "sky": 0
+    },
+    {
+      "rot": 0,
+      "mat": 0,
+      "view": 9,
+      "height": 1,
+      "shift": 1,
+      "checkedPixels": 2073600,
+      "sky": 0
+    },
+    {
+      "rot": 0,
+      "mat": 0,
+      "view": 10,
+      "height": 1,
+      "shift": 0,
+      "checkedPixels": 2073600,
+      "sky": 0
+    },
+    {
+      "rot": 0,
+      "mat": 0,
+      "view": 10,
+      "height": 1,
+      "shift": 1,
+      "checkedPixels": 2073600,
+      "sky": 0
+    },
+    {
+      "rot": 0,
+      "mat": 0,
+      "view": 11,
+      "height": 1,
+      "shift": 0,
+      "checkedPixels": 2073600,
+      "sky": 0
+    },
+    {
+      "rot": 0,
+      "mat": 0,
+      "view": 11,
+      "height": 1,
+      "shift": 1,
+      "checkedPixels": 2073600,
+      "sky": 0
+    },
+    {
+      "rot": 0,
+      "mat": 1,
+      "view": -1,
+      "height": 0,
+      "shift": 0,
+      "checkedPixels": 472889,
+      "sky": 0
+    },
+    {
+      "rot": 0,
+      "mat": 1,
+      "view": -1,
+      "height": 0,
+      "shift": 1,
+      "checkedPixels": 472889,
+      "sky": 0
+    },
+    {
+      "rot": 0,
+      "mat": 1,
+      "view": 0,
+      "height": 1000,
+      "shift": 0,
+      "checkedPixels": 2073600,
+      "sky": 0
+    },
+    {
+      "rot": 0,
+      "mat": 1,
+      "view": 0,
+      "height": 1000,
+      "shift": 1,
+      "checkedPixels": 2073600,
+      "sky": 0
+    },
+    {
+      "rot": 0,
+      "mat": 1,
+      "view": 1,
+      "height": 1000,
+      "shift": 0,
+      "checkedPixels": 2073600,
+      "sky": 0
+    },
+    {
+      "rot": 0,
+      "mat": 1,
+      "view": 1,
+      "height": 1000,
+      "shift": 1,
+      "checkedPixels": 2073600,
+      "sky": 0
+    },
+    {
+      "rot": 0,
+      "mat": 1,
+      "view": 2,
+      "height": 1000,
+      "shift": 0,
+      "checkedPixels": 2073600,
+      "sky": 0
+    },
+    {
+      "rot": 0,
+      "mat": 1,
+      "view": 2,
+      "height": 1000,
+      "shift": 1,
+      "checkedPixels": 2073600,
+      "sky": 0
+    },
+    {
+      "rot": 0,
+      "mat": 1,
+      "view": 3,
+      "height": 100,
+      "shift": 0,
+      "checkedPixels": 2073600,
+      "sky": 0
+    },
+    {
+      "rot": 0,
+      "mat": 1,
+      "view": 3,
+      "height": 100,
+      "shift": 1,
+      "checkedPixels": 2073600,
+      "sky": 0
+    },
+    {
+      "rot": 0,
+      "mat": 1,
+      "view": 4,
+      "height": 100,
+      "shift": 0,
+      "checkedPixels": 2073600,
+      "sky": 0
+    },
+    {
+      "rot": 0,
+      "mat": 1,
+      "view": 4,
+      "height": 100,
+      "shift": 1,
+      "checkedPixels": 2073600,
+      "sky": 0
+    },
+    {
+      "rot": 0,
+      "mat": 1,
+      "view": 5,
+      "height": 100,
+      "shift": 0,
+      "checkedPixels": 2073600,
+      "sky": 0
+    },
+    {
+      "rot": 0,
+      "mat": 1,
+      "view": 5,
+      "height": 100,
+      "shift": 1,
+      "checkedPixels": 2073600,
+      "sky": 0
+    },
+    {
+      "rot": 0,
+      "mat": 1,
+      "view": 6,
+      "height": 10,
+      "shift": 0,
+      "checkedPixels": 2073600,
+      "sky": 0
+    },
+    {
+      "rot": 0,
+      "mat": 1,
+      "view": 6,
+      "height": 10,
+      "shift": 1,
+      "checkedPixels": 2073600,
+      "sky": 0
+    },
+    {
+      "rot": 0,
+      "mat": 1,
+      "view": 7,
+      "height": 10,
+      "shift": 0,
+      "checkedPixels": 2073600,
+      "sky": 0
+    },
+    {
+      "rot": 0,
+      "mat": 1,
+      "view": 7,
+      "height": 10,
+      "shift": 1,
+      "checkedPixels": 2073600,
+      "sky": 0
+    },
+    {
+      "rot": 0,
+      "mat": 1,
+      "view": 8,
+      "height": 10,
+      "shift": 0,
+      "checkedPixels": 2073600,
+      "sky": 0
+    },
+    {
+      "rot": 0,
+      "mat": 1,
+      "view": 8,
+      "height": 10,
+      "shift": 1,
+      "checkedPixels": 2073600,
+      "sky": 0
+    },
+    {
+      "rot": 0,
+      "mat": 1,
+      "view": 9,
+      "height": 1,
+      "shift": 0,
+      "checkedPixels": 2073600,
+      "sky": 0
+    },
+    {
+      "rot": 0,
+      "mat": 1,
+      "view": 9,
+      "height": 1,
+      "shift": 1,
+      "checkedPixels": 2073600,
+      "sky": 0
+    },
+    {
+      "rot": 0,
+      "mat": 1,
+      "view": 10,
+      "height": 1,
+      "shift": 0,
+      "checkedPixels": 2073600,
+      "sky": 0
+    },
+    {
+      "rot": 0,
+      "mat": 1,
+      "view": 10,
+      "height": 1,
+      "shift": 1,
+      "checkedPixels": 2073600,
+      "sky": 0
+    },
+    {
+      "rot": 0,
+      "mat": 1,
+      "view": 11,
+      "height": 1,
+      "shift": 0,
+      "checkedPixels": 2073600,
+      "sky": 0
+    },
+    {
+      "rot": 0,
+      "mat": 1,
+      "view": 11,
+      "height": 1,
+      "shift": 1,
+      "checkedPixels": 2073600,
+      "sky": 0
+    },
+    {
+      "rot": 1,
+      "mat": 0,
+      "view": -1,
+      "height": 0,
+      "shift": 0,
+      "checkedPixels": 472889,
+      "sky": 0
+    },
+    {
+      "rot": 1,
+      "mat": 0,
+      "view": -1,
+      "height": 0,
+      "shift": 1,
+      "checkedPixels": 472889,
+      "sky": 0
+    },
+    {
+      "rot": 1,
+      "mat": 0,
+      "view": 0,
+      "height": 1000,
+      "shift": 0,
+      "checkedPixels": 2073600,
+      "sky": 0
+    },
+    {
+      "rot": 1,
+      "mat": 0,
+      "view": 0,
+      "height": 1000,
+      "shift": 1,
+      "checkedPixels": 2073600,
+      "sky": 0
+    },
+    {
+      "rot": 1,
+      "mat": 0,
+      "view": 1,
+      "height": 1000,
+      "shift": 0,
+      "checkedPixels": 2073600,
+      "sky": 0
+    },
+    {
+      "rot": 1,
+      "mat": 0,
+      "view": 1,
+      "height": 1000,
+      "shift": 1,
+      "checkedPixels": 2073600,
+      "sky": 0
+    },
+    {
+      "rot": 1,
+      "mat": 0,
+      "view": 2,
+      "height": 1000,
+      "shift": 0,
+      "checkedPixels": 2073600,
+      "sky": 0
+    },
+    {
+      "rot": 1,
+      "mat": 0,
+      "view": 2,
+      "height": 1000,
+      "shift": 1,
+      "checkedPixels": 2073600,
+      "sky": 0
+    },
+    {
+      "rot": 1,
+      "mat": 0,
+      "view": 3,
+      "height": 100,
+      "shift": 0,
+      "checkedPixels": 2073600,
+      "sky": 0
+    },
+    {
+      "rot": 1,
+      "mat": 0,
+      "view": 3,
+      "height": 100,
+      "shift": 1,
+      "checkedPixels": 2073600,
+      "sky": 0
+    },
+    {
+      "rot": 1,
+      "mat": 0,
+      "view": 4,
+      "height": 100,
+      "shift": 0,
+      "checkedPixels": 2073600,
+      "sky": 0
+    },
+    {
+      "rot": 1,
+      "mat": 0,
+      "view": 4,
+      "height": 100,
+      "shift": 1,
+      "checkedPixels": 2073600,
+      "sky": 0
+    },
+    {
+      "rot": 1,
+      "mat": 0,
+      "view": 5,
+      "height": 100,
+      "shift": 0,
+      "checkedPixels": 2073600,
+      "sky": 0
+    },
+    {
+      "rot": 1,
+      "mat": 0,
+      "view": 5,
+      "height": 100,
+      "shift": 1,
+      "checkedPixels": 2073600,
+      "sky": 0
+    },
+    {
+      "rot": 1,
+      "mat": 0,
+      "view": 6,
+      "height": 10,
+      "shift": 0,
+      "checkedPixels": 2073600,
+      "sky": 0
+    },
+    {
+      "rot": 1,
+      "mat": 0,
+      "view": 6,
+      "height": 10,
+      "shift": 1,
+      "checkedPixels": 2073600,
+      "sky": 0
+    },
+    {
+      "rot": 1,
+      "mat": 0,
+      "view": 7,
+      "height": 10,
+      "shift": 0,
+      "checkedPixels": 2073600,
+      "sky": 0
+    },
+    {
+      "rot": 1,
+      "mat": 0,
+      "view": 7,
+      "height": 10,
+      "shift": 1,
+      "checkedPixels": 2073600,
+      "sky": 0
+    },
+    {
+      "rot": 1,
+      "mat": 0,
+      "view": 8,
+      "height": 10,
+      "shift": 0,
+      "checkedPixels": 2073600,
+      "sky": 0
+    },
+    {
+      "rot": 1,
+      "mat": 0,
+      "view": 8,
+      "height": 10,
+      "shift": 1,
+      "checkedPixels": 2073600,
+      "sky": 0
+    },
+    {
+      "rot": 1,
+      "mat": 0,
+      "view": 9,
+      "height": 1,
+      "shift": 0,
+      "checkedPixels": 2073600,
+      "sky": 0
+    },
+    {
+      "rot": 1,
+      "mat": 0,
+      "view": 9,
+      "height": 1,
+      "shift": 1,
+      "checkedPixels": 2073600,
+      "sky": 0
+    },
+    {
+      "rot": 1,
+      "mat": 0,
+      "view": 10,
+      "height": 1,
+      "shift": 0,
+      "checkedPixels": 2073600,
+      "sky": 0
+    },
+    {
+      "rot": 1,
+      "mat": 0,
+      "view": 10,
+      "height": 1,
+      "shift": 1,
+      "checkedPixels": 2073600,
+      "sky": 0
+    },
+    {
+      "rot": 1,
+      "mat": 0,
+      "view": 11,
+      "height": 1,
+      "shift": 0,
+      "checkedPixels": 2073600,
+      "sky": 0
+    },
+    {
+      "rot": 1,
+      "mat": 0,
+      "view": 11,
+      "height": 1,
+      "shift": 1,
+      "checkedPixels": 2073600,
+      "sky": 0
+    },
+    {
+      "rot": 1,
+      "mat": 1,
+      "view": -1,
+      "height": 0,
+      "shift": 0,
+      "checkedPixels": 472889,
+      "sky": 0
+    },
+    {
+      "rot": 1,
+      "mat": 1,
+      "view": -1,
+      "height": 0,
+      "shift": 1,
+      "checkedPixels": 472889,
+      "sky": 0
+    },
+    {
+      "rot": 1,
+      "mat": 1,
+      "view": 0,
+      "height": 1000,
+      "shift": 0,
+      "checkedPixels": 2073600,
+      "sky": 0
+    },
+    {
+      "rot": 1,
+      "mat": 1,
+      "view": 0,
+      "height": 1000,
+      "shift": 1,
+      "checkedPixels": 2073600,
+      "sky": 0
+    },
+    {
+      "rot": 1,
+      "mat": 1,
+      "view": 1,
+      "height": 1000,
+      "shift": 0,
+      "checkedPixels": 2073600,
+      "sky": 0
+    },
+    {
+      "rot": 1,
+      "mat": 1,
+      "view": 1,
+      "height": 1000,
+      "shift": 1,
+      "checkedPixels": 2073600,
+      "sky": 0
+    },
+    {
+      "rot": 1,
+      "mat": 1,
+      "view": 2,
+      "height": 1000,
+      "shift": 0,
+      "checkedPixels": 2073600,
+      "sky": 0
+    },
+    {
+      "rot": 1,
+      "mat": 1,
+      "view": 2,
+      "height": 1000,
+      "shift": 1,
+      "checkedPixels": 2073600,
+      "sky": 0
+    },
+    {
+      "rot": 1,
+      "mat": 1,
+      "view": 3,
+      "height": 100,
+      "shift": 0,
+      "checkedPixels": 2073600,
+      "sky": 0
+    },
+    {
+      "rot": 1,
+      "mat": 1,
+      "view": 3,
+      "height": 100,
+      "shift": 1,
+      "checkedPixels": 2073600,
+      "sky": 0
+    },
+    {
+      "rot": 1,
+      "mat": 1,
+      "view": 4,
+      "height": 100,
+      "shift": 0,
+      "checkedPixels": 2073600,
+      "sky": 0
+    },
+    {
+      "rot": 1,
+      "mat": 1,
+      "view": 4,
+      "height": 100,
+      "shift": 1,
+      "checkedPixels": 2073600,
+      "sky": 0
+    },
+    {
+      "rot": 1,
+      "mat": 1,
+      "view": 5,
+      "height": 100,
+      "shift": 0,
+      "checkedPixels": 2073600,
+      "sky": 0
+    },
+    {
+      "rot": 1,
+      "mat": 1,
+      "view": 5,
+      "height": 100,
+      "shift": 1,
+      "checkedPixels": 2073600,
+      "sky": 0
+    },
+    {
+      "rot": 1,
+      "mat": 1,
+      "view": 6,
+      "height": 10,
+      "shift": 0,
+      "checkedPixels": 2073600,
+      "sky": 0
+    },
+    {
+      "rot": 1,
+      "mat": 1,
+      "view": 6,
+      "height": 10,
+      "shift": 1,
+      "checkedPixels": 2073600,
+      "sky": 0
+    },
+    {
+      "rot": 1,
+      "mat": 1,
+      "view": 7,
+      "height": 10,
+      "shift": 0,
+      "checkedPixels": 2073600,
+      "sky": 0
+    },
+    {
+      "rot": 1,
+      "mat": 1,
+      "view": 7,
+      "height": 10,
+      "shift": 1,
+      "checkedPixels": 2073600,
+      "sky": 0
+    },
+    {
+      "rot": 1,
+      "mat": 1,
+      "view": 8,
+      "height": 10,
+      "shift": 0,
+      "checkedPixels": 2073600,
+      "sky": 0
+    },
+    {
+      "rot": 1,
+      "mat": 1,
+      "view": 8,
+      "height": 10,
+      "shift": 1,
+      "checkedPixels": 2073600,
+      "sky": 0
+    },
+    {
+      "rot": 1,
+      "mat": 1,
+      "view": 9,
+      "height": 1,
+      "shift": 0,
+      "checkedPixels": 2073600,
+      "sky": 0
+    },
+    {
+      "rot": 1,
+      "mat": 1,
+      "view": 9,
+      "height": 1,
+      "shift": 1,
+      "checkedPixels": 2073600,
+      "sky": 0
+    },
+    {
+      "rot": 1,
+      "mat": 1,
+      "view": 10,
+      "height": 1,
+      "shift": 0,
+      "checkedPixels": 2073600,
+      "sky": 0
+    },
+    {
+      "rot": 1,
+      "mat": 1,
+      "view": 10,
+      "height": 1,
+      "shift": 1,
+      "checkedPixels": 2073600,
+      "sky": 0
+    },
+    {
+      "rot": 1,
+      "mat": 1,
+      "view": 11,
+      "height": 1,
+      "shift": 0,
+      "checkedPixels": 2073600,
+      "sky": 0
+    },
+    {
+      "rot": 1,
+      "mat": 1,
+      "view": 11,
+      "height": 1,
+      "shift": 1,
+      "checkedPixels": 2073600,
+      "sky": 0
+    }
+  ]
+}

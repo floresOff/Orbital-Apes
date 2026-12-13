@@ -13,9 +13,19 @@ namespace OrbitalApes.Planets
     {
         public readonly CubeFace Face;
         public readonly Rect Domain;
+        public readonly ChunkKey? Address;
+
+        internal FacePatch(ChunkKey key)
+        {
+            Address = key;
+            Face = key.Face;
+            Domain = new Rect(2f * key.X / key.Side - 1, 2f * key.Y / key.Side - 1,
+                              2f / key.Side, 2f / key.Side);
+        }
 
         public FacePatch(CubeFace face, Rect domain)
         {
+            Address = null;
             Face = face;
             Domain = domain;
         }

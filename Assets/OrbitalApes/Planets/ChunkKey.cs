@@ -11,7 +11,7 @@ namespace OrbitalApes.Planets
         public readonly CubeFace Face;
         public readonly int Level, X, Y;
         public int Side => 1 << Level;
-        public FacePatch Patch => new(Face, new Rect(2f * X / Side - 1, 2f * Y / Side - 1, 2f / Side, 2f / Side));
+        public FacePatch Patch => new(this);
 
         public ChunkKey(CubeFace face, int level, int x, int y)
         {

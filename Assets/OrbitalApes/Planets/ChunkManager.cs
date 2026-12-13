@@ -66,7 +66,11 @@ namespace OrbitalApes.Planets
         readonly int layer;
         double3 relativeCentre;
         Quaternion orientation = Quaternion.identity;
+        double3 pivot, pivotWorld;
+        double3x3 axes = double3x3.identity;
+        double tick;
         int view;
+        public double3x3 Axes => axes;
         bool boundaries = true, colours;
         public int Count => chunks.Count;
         public int Level { get; private set; }
@@ -100,6 +104,7 @@ namespace OrbitalApes.Planets
             Level = level;
             Cells = cells;
             Radius = radius;
+            UpdatePivot();
             Selected = new ChunkKey(CubeFace.Back, level, (Side - 1) / 2, Side / 2);
             for (int face = 0; face < 6; face++)
             for (int y = 0; y < Side; y++)
@@ -171,9 +176,14 @@ namespace OrbitalApes.Planets
             block.SetFloat("_Boundaries", boundaries ? 1 : 0);
             block.SetFloat("_Selected", key.Equals(Selected) && (colours || boundaries) ? 1 : 0);
             block.SetFloat("_Colour", colours ? palette + 1 : 0);
-            var hi = (float3)relativeCentre;
-            block.SetVector("_BodyHi", new Vector4(hi.x, hi.y, hi.z, 0));
-            block.SetVector("_BodyLo", ChunkGenerator.Float(relativeCentre - (double3)hi));
+            // Transfer signed ticks without losing integer bits to float property storage.
+            double3 offset = (chunk.Centre - pivot) / tick;
+            double3 high = math.floor(offset / 4096);
+            block.SetVector("_OffsetHigh", new Vector4((float)high.x, (float)high.y, (float)high.z,
+                (float)ChunkGenerator.ResidualUnit(tick, Side)));
+            block.SetVector("_OffsetLow", ChunkGenerator.Float(offset - high * 4096));
+            block.SetVector("_Pivot", new Vector4((float)pivotWorld.x, (float)pivotWorld.y,
+                (float)pivotWorld.z, (float)tick));
             chunk.Renderer.SetPropertyBlock(block);
         }
 
@@ -182,14 +192,31 @@ namespace OrbitalApes.Planets
             if (relativeCentre.Equals(bodyMinusOrigin) && orientation.Equals(rotation)) return;
             relativeCentre = bodyMinusOrigin;
             orientation = rotation;
+            axes = Rotation(rotation);
+            if (Radius > 0) UpdatePivot();
             foreach (var item in chunks.Values) Project(item);
+        }
+
+        public static double3x3 Rotation(Quaternion rotation)
+        {
+            var q = math.normalize(new double4(rotation.x, rotation.y, rotation.z, rotation.w));
+            double3 Rotate(double3 p) => p + 2 * math.cross(q.xyz, math.cross(q.xyz, p) + q.w * p);
+            return new double3x3(Rotate(new double3(1,0,0)), Rotate(new double3(0,1,0)), Rotate(new double3(0,0,1)));
+        }
+
+        void UpdatePivot()
+        {
+            tick = BoundarySampler.Tick(Radius);
+            // Close to the surface, rotate only small displacements about a common
+            // planet-space pivot. For distant views keep the pivot at the planet centre.
+            pivot = math.length(relativeCentre) <= 1.1 * Radius
+                ? math.round(math.mul(math.transpose(axes), -relativeCentre) / tick) * tick : default;
+            pivotWorld = relativeCentre + math.mul(axes, pivot);
         }
 
         void Project(PlanetChunk item)
         {
-            var v = new double3(orientation.x, orientation.y, orientation.z);
-            var c = item.Centre;
-            var rotated = c + 2 * math.cross(v, math.cross(v, c) + orientation.w * c);
+            var rotated = math.mul(axes, item.Centre);
             item.Renderer.transform.SetPositionAndRotation(ChunkGenerator.Float(relativeCentre + rotated), orientation);
             Style(item);
         }

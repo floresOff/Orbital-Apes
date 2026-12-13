@@ -1,0 +1,45 @@
+#ifndef OA_PLANET_VERTEX_INCLUDED
+#define OA_PLANET_VERTEX_INCLUDED
+#include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+
+CBUFFER_START(UnityPerMaterial)
+    float _Cells, _View, _Chunk, _Boundaries;
+    float _Selected, _Colour;
+    float4 _OffsetHigh, _OffsetLow, _Pivot;
+CBUFFER_END
+
+// The input is the welded Mesh itself. All passes must use this world position
+// before applying their view/projection or a light-specific shadow bias.
+float3 PlanetPositionWS(float3 position, float3 correction)
+{
+    if (_Chunk > 0.5)
+    {
+        int3 offset = (int3)_OffsetHigh.xyz * 4096 + (int3)_OffsetLow.xyz;
+        float3 whole = round(position / _Pivot.w);
+        precise float3 remainder = position - whole * _Pivot.w;
+        float3 residual = (round(correction * 255.0) - 128.0) * _OffsetHigh.w;
+        float3 delta = (float3)(offset + (int3)whole) * _Pivot.w + (remainder + residual);
+        return TransformObjectToWorldDir(delta, false) + _Pivot.xyz;
+    }
+    return TransformObjectToWorld(position);
+}
+
+struct PlanetVaryings
+{
+    float4 position : SV_POSITION;
+    float3 normal : TEXCOORD0;
+    float2 uv : TEXCOORD1;
+    float4 edges : TEXCOORD2;
+};
+
+PlanetVaryings PlanetVert(float3 position : POSITION, float3 normal : NORMAL, float2 uv : TEXCOORD0, float4 packed : COLOR)
+{
+    PlanetVaryings o;
+    o.position = TransformWorldToHClip(PlanetPositionWS(position, packed.rgb));
+    o.normal = TransformObjectToWorldNormal(normal);
+    o.uv = uv - 0.5;
+    // Interpolate distances from zero at each edge, avoiding cancellation near 1.
+    o.edges = float4(uv, 1.0 - uv);
+    return o;
+}
+#endif
