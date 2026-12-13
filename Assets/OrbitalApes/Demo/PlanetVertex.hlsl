@@ -5,7 +5,7 @@
 CBUFFER_START(UnityPerMaterial)
     float _Cells, _View, _Chunk, _Boundaries;
     float _Selected, _Colour, _MorphStart, _MergeWeight;
-    float4 _OffsetHigh, _OffsetLow, _Pivot, _Anchor;
+    float4 _OffsetHigh, _OffsetLow, _Pivot, _Anchor, _SunWS;
 CBUFFER_END
 
 // The input is the welded Mesh itself. All passes must use this world position

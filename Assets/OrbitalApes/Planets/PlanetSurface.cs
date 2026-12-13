@@ -113,10 +113,13 @@ namespace OrbitalApes.Planets
 
         void OnShift(OriginShift _) => Project();
 
+        // Optional ephemeris basis keeps the pivot and LOD in double at planetary radii.
+        public double3x3? BodyAxes { get; set; }
+
         void Project()
         {
             double3 offset = body && origin ? body.Global - origin.Origin : (double3)(float3)transform.position;
-            Chunks.Project(offset, transform.rotation);
+            Chunks.Project(offset, transform.rotation, BodyAxes);
         }
 
         void Rebuild()

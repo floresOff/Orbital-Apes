@@ -51,6 +51,7 @@ namespace OrbitalApes.Demo
             home=elyria.GetComponent<UniversePosition>();
             earth=Catalogue.Index("elyria");
             Selected=earth;
+            calendar=new SolarCalendar(Catalogue);
             CreateVisuals();
             Map(ObservatoryMode.System);
             Tick();
@@ -86,7 +87,8 @@ namespace OrbitalApes.Demo
         {
             Selected=Catalogue.Index(id);
             Mode=ObservatoryMode.Focus;
-            longitude=Selected==earth ? -85 : 0;
+            Mounted=false;
+            longitude=Selected==earth ? -50 : 0;
             latitude=Selected==earth ? 12 : 0;
             DistanceRadii=Math.Clamp(radii,1.015,10000000);
         }
@@ -94,6 +96,7 @@ namespace OrbitalApes.Demo
         public void Surface(int site=0,int height=1)
         {
             Selected=earth; region=site; tier=height;
+            custom=false; Mounted=false; Tracking=0; yaw=0; pitch=-12;
             Mode=ObservatoryMode.Surface;
         }
 
@@ -110,6 +113,7 @@ namespace OrbitalApes.Demo
 
         public void StartTour()
         {
+            sequence=-1;
             tourStart=Time.realtimeSinceStartupAsDouble;
             stage=-1;
             Clock.Seek(default);
@@ -140,6 +144,7 @@ namespace OrbitalApes.Demo
         void Update()
         {
             if (Touring) Tour((int)((Time.realtimeSinceStartupAsDouble-tourStart)/4));
+            AdvanceShow();
             InputControls();
             Tick();
         }
@@ -161,7 +166,11 @@ namespace OrbitalApes.Demo
                 Snapshot=CelestialEphemeris.EvaluateAll(Catalogue,instant);
             long projection=Watch.GetTimestamp();
             EphemerisMs=(projection-start)*1000d/Watch.Frequency;
-            home.Global=Snapshot[earth].Position;
+            var world=Snapshot[earth];
+            home.Global=world.Position;
+            elyria.BodyAxes=world.Rotation.Axes;
+            home.transform.rotation=Orient(world.Rotation.Axes);
+            SolarUs=0;
             var target=Snapshot[Selected];
             lens.orthographic=IsMap;
             lens.orthographicSize=500;
@@ -176,21 +185,14 @@ namespace OrbitalApes.Demo
             else if (Mode==ObservatoryMode.Focus)
             {
                 var ray=PlanetAtlas.Direction(longitude,latitude);
+                if (Mounted) ray=math.mul(target.Rotation.Axes,ray);
                 Eye.Global=target.Position+ray*(DistanceRadii*target.Body.Radius);
-                transform.rotation=Quaternion.LookRotation((Vector3)(float3)(-ray),Vector3.up);
+                transform.rotation=Quaternion.LookRotation(Float(-ray),Mounted ? Float(target.Rotation.Axes.c1) : Vector3.up);
                 lens.nearClipPlane=(float)Math.Min(50000,(DistanceRadii-1)*target.Body.Radius*.015);
             }
-            else if (Mode==ObservatoryMode.Surface)
-            {
-                var ray=AtlasGuide.Ray(region);
-                var alt=AtlasGuide.Clearances[tier];
-                Eye.Global=home.Global+ray*(elyria.RadiusMetres+elyria.Atlas.Elevation(ray)+alt);
-                transform.rotation=Quaternion.LookRotation((Vector3)(float3)(-ray),Vector3.up)*
-                    Quaternion.Euler((tier==0 ? 40 : tier==1 ? 23 : 12)-90,0,0);
-            }
-            Eye.Origin.Synchronize();
+            if (Mode!=ObservatoryMode.Surface) Eye.Origin.Synchronize();
             double d=math.distance(Eye.Global,home.Global)/elyria.RadiusMetres;
-            bool detail=!IsMap && d<(Near?135:110);
+            bool detail=Mode==ObservatoryMode.Surface || (!IsMap && d<(Near?135:110));
             Switched=Near!=detail;
             SwitchMs=0;
             if (Switched)
@@ -201,10 +203,12 @@ namespace OrbitalApes.Demo
                 SwitchMs=(Watch.GetTimestamp()-t)*1000d/Watch.Frequency;
             }
             // An incoming surface view needs the full atlas view, created by OnEnable.
-            if (Switched && detail && Mode==ObservatoryMode.Surface)
+            if (Mode==ObservatoryMode.Surface)
             {
-                var ray=AtlasGuide.Ray(region);
-                Eye.Global=home.Global+ray*(elyria.RadiusMetres+elyria.Atlas.Elevation(ray)+AtlasGuide.Clearances[tier]);
+                long solar=Watch.GetTimestamp();
+                ObserveSite(world);
+                SolarUs=(Watch.GetTimestamp()-solar)*1e6/Watch.Frequency;
+                PlaceObserver(world);
                 Eye.Origin.Synchronize();
             }
             ProjectVisuals();
@@ -215,8 +219,10 @@ namespace OrbitalApes.Demo
         {
             var k=Keyboard.current;
             if (k==null) return;
-            if (k.escapeKey.wasPressedThisFrame) { tourStart=-1; GUIFocusReset=true; }
+            if (k.escapeKey.wasPressedThisFrame) { sequence=-1; tourStart=-1; GUIFocusReset=true; }
             if (editing) return;
+            if (k.bKey.wasPressedThisFrame && Mode==ObservatoryMode.Focus) Mounted=!Mounted;
+            if (k.lKey.wasPressedThisFrame && Mode==ObservatoryMode.Surface) Tracking=(Tracking+1)%4;
             if (k.spaceKey.wasPressedThisFrame) Clock.Toggle();
             if (k.commaKey.wasPressedThisFrame) Clock.Step(-1);
             if (k.periodKey.wasPressedThisFrame) Clock.Step(1);
@@ -230,7 +236,7 @@ namespace OrbitalApes.Demo
                 elyria.SetDetail(elyria.Mode,1,1,(TerrainStyle)(((int)elyria.Style+1)%5));
             if (Mode==ObservatoryMode.Surface)
             {
-                if (k.uKey.wasPressedThisFrame) region=(region+1)%AtlasGuide.Regions.Length;
+                if (k.uKey.wasPressedThisFrame) Surface((region+1)%AtlasGuide.Regions.Length,tier);
                 if (k.iKey.wasPressedThisFrame) tier=(tier+1)%4;
                 if (k.gKey.wasPressedThisFrame) elyria.Chunks.Diagnostics(display=display==7 ? 3 : display+1,false,false);
                 if (k.vKey.wasPressedThisFrame)
@@ -243,6 +249,12 @@ namespace OrbitalApes.Demo
             if (m==null) return;
             double scale=Math.Exp(-.0016*math.clamp(m.scroll.y.ReadValue(),-500,500));
             var delta=m.rightButton.isPressed ? m.delta.ReadValue()*.18f : Vector2.zero;
+            if (Mode==ObservatoryMode.Surface && delta!=Vector2.zero)
+            {
+                Tracking=0;
+                yaw+=delta.x;
+                pitch=Mathf.Clamp(pitch+delta.y,-89,89);
+            }
             if (IsMap && scale!=1)
             {
                 mapRange=math.clamp(mapRange*scale,100000d,200*Au);
@@ -263,6 +275,14 @@ namespace OrbitalApes.Demo
             Eye.Global+=(double3)(float3)offset*(speed*Time.unscaledDeltaTime);
         }
 
-        void OnDestroy() => ReleaseVisuals();
+        void OnDestroy()
+        {
+            if (elyria && nearAtlas)
+            {
+                elyria.enabled=false;
+                elyria.BodyAxes=null;
+            }
+            ReleaseVisuals();
+        }
     }
 }

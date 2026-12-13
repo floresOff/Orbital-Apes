@@ -13,7 +13,12 @@ namespace OrbitalApes.Demo
         LineRenderer[] tracks;
         Material[] paints, ink;
         Mesh globe, quad;
-        Material farAtlas, night;
+        Material farAtlas, nearAtlas, sourceAtlas, night;
+        MeshRenderer sourceGlobe;
+        static readonly int SunWS=Shader.PropertyToID("_SunWS"), SunOS=Shader.PropertyToID("_SunOS");
+
+        static Vector3 Float(double3 v) => (Vector3)(float3)v;
+        static Quaternion Orient(double3x3 r) => Quaternion.LookRotation(Float(r.c2),Float(r.c1));
         Transform sky;
         Transform layer;
         Color[] hues;
@@ -56,7 +61,10 @@ namespace OrbitalApes.Demo
             hues=new Color[n]; tracks=new LineRenderer[n];
             globe=new Mesh {name="Aurelis • shared sphere"};
             CubeSphere.Build(globe,1,44);
-            farAtlas=new Material(elyria.GetComponent<MeshRenderer>().sharedMaterial);
+            sourceGlobe=elyria.GetComponent<MeshRenderer>();
+            sourceAtlas=sourceGlobe.sharedMaterial;
+            sourceGlobe.sharedMaterial=nearAtlas=new Material(sourceAtlas);
+            farAtlas=new Material(sourceAtlas);
             farAtlas.SetFloat("_View",12);
             farAtlas.SetTexture("_Atlas",elyria.Atlas.map);
             for (int i=0;i<n;i++)
@@ -111,6 +119,11 @@ namespace OrbitalApes.Demo
         void ProjectVisuals()
         {
             Visible=0;
+            var sun=Snapshot[0].Position;
+            var light=Float(math.normalize(sun-home.Global));
+            var key=new Vector4(light.x,light.y,light.z,1);
+            nearAtlas.SetVector(SunWS,key);
+            farAtlas.SetVector(SunWS,key);
             float skyDepth=lens.farClipPlane*.94f;
             float height=IsMap ? 500 : skyDepth*Mathf.Tan(lens.fieldOfView*Mathf.Deg2Rad*.5f);
             sky.localPosition=Vector3.forward*skyDepth;
@@ -136,6 +149,7 @@ namespace OrbitalApes.Demo
                     model.localPosition=Chart(state.Relative.Position,1000);
                     if (i==MapParent) model.localPosition=Vector3.forward*1000;
                     model.localRotation=Quaternion.identity;
+                    paints[i].SetVector(SunOS,Vector4.zero);
                     float radius=i==MapParent ? 18 : (i==Selected ? 12 : 8);
                     if (Mode==ObservatoryMode.System && i!=0 && state.Body.Orbit.A<2*Au)
                     {
@@ -151,7 +165,12 @@ namespace OrbitalApes.Demo
                     double scale=ProjectDistance(d)/d;
                     model.localPosition=inverse*(Vector3)(float3)(delta*scale);
                     model.localScale=Vector3.one*(float)(state.Body.Radius*scale);
-                    model.localRotation=inverse;
+                    model.localRotation=inverse*Orient(state.Rotation.Axes);
+                    if (i!=0 && i!=earth)
+                    {
+                        var dir=Float(math.mul(math.transpose(state.Rotation.Axes),math.normalize(sun-state.Position)));
+                        paints[i].SetVector(SunOS,new Vector4(dir.x,dir.y,dir.z,1));
+                    }
                 }
             }
         }
@@ -162,6 +181,8 @@ namespace OrbitalApes.Demo
             if (paints!=null) foreach(var m in paints) if (m) Destroy(m);
             if (ink!=null) foreach(var m in ink) if (m) Destroy(m);
             if (night) Destroy(night);
+            if (sourceGlobe && sourceGlobe.sharedMaterial==nearAtlas) sourceGlobe.sharedMaterial=sourceAtlas;
+            if (nearAtlas) Destroy(nearAtlas);
             if (farAtlas) Destroy(farAtlas);
             if (quad) Destroy(quad);
             if (globe) Destroy(globe);

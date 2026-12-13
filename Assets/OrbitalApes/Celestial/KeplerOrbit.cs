@@ -84,9 +84,12 @@ namespace OrbitalApes.Celestial
         public readonly BodyDefinition Body;
         public readonly OrbitalState Relative;
         public readonly double3 Position, Velocity;
+        public readonly BodyRotation Rotation;
+        public ReferenceFrame FixedFrame => new(Position,Rotation.Axes,Velocity,Rotation.Spin);
         public ReferenceFrame Inertial => new(Position,double3x3.identity,Velocity);
-        internal BodyState(BodyDefinition body, OrbitalState relative, double3 position, double3 velocity)
+        internal BodyState(BodyDefinition body, OrbitalState relative, double3 position, double3 velocity, BodyRotation rotation=default)
         {
+            Rotation=rotation;
             Body=body; Relative=relative; Position=position; Velocity=velocity;
         }
     }
@@ -132,7 +135,7 @@ namespace OrbitalApes.Celestial
             for (int i=0;i<states.Length;i++)
             {
                 var s=states[i];
-                states[i]=new BodyState(s.Body,s.Relative,s.Position-centre,s.Velocity-speed);
+                states[i]=new BodyState(s.Body,s.Relative,s.Position-centre,s.Velocity-speed,BodyRotation.At(s.Body,instant));
             }
             return new CelestialSnapshot(system,instant,states);
         }

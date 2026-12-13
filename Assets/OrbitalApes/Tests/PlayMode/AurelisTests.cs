@@ -79,12 +79,69 @@ namespace OrbitalApes.PlayTests
             {
                 yield return null;
                 var ray=AtlasGuide.Ray(0);
-                var actual=view.Eye.Global-view.Snapshot["elyria"].Position;
+                var actual=view.Snapshot["elyria"].FixedFrame.FromUniverse(view.Eye.Global);
+                Assert.IsTrue(surface.Chunks.Axes.Equals(view.Snapshot["elyria"].Rotation.Axes));
                 Assert.Less(math.distance(ray*(1200100+surface.Atlas.Elevation(ray)),actual),.001);
                 Assert.AreSame(tree,surface.Scheduler);
                 audit.Check(surface.Chunks,tree,i%30==0);
             }
             Assert.Greater(origin.ShiftCount,shifts);
+        }
+
+        [UnityTest]
+        public IEnumerator FirstObserverAfterMapAndAfterUnload()
+        {
+            foreach (var date in new[]{-1000000000L,9876543210L})
+            {
+                view.Map(ObservatoryMode.System);
+                yield return null;
+                Assert.IsFalse(view.Near);
+                view.Clock.Seek(new SimulationInstant(date));
+                view.Observer(-96.02051,4.96582,2);
+                yield return null;
+                Assert.IsTrue(view.Near);
+                Assert.IsTrue(view.Day.Contains(view.Snapshot.Instant));
+                var point=view.Snapshot["elyria"].FixedFrame.FromUniverse(view.Eye.Global);
+                Assert.Less(math.distance(point,view.Site.Radial*view.Site.Radius),.001);
+                Assert.AreEqual(1200100+view.elyria.Atlas.Elevation(view.Site.Radial),view.Site.Radius,.001);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator RotatingCameraAndSky()
+        {
+            view.Clock.Seek(default);
+            view.Focus("elyria");
+            yield return null;
+            var eye=view.Eye.Global-view.Snapshot["elyria"].Position;
+            view.Clock.Jump(4000);
+            yield return null;
+            Assert.Less(math.distance(view.Eye.Global-view.Snapshot["elyria"].Position,eye),.001);
+            view.Mounted=true;
+            yield return null;
+            var point=view.Snapshot["elyria"].FixedFrame.FromUniverse(view.Eye.Global);
+            view.Clock.Jump(-9456);
+            yield return null;
+            Assert.Less(math.distance(view.Snapshot["elyria"].FixedFrame.FromUniverse(view.Eye.Global),point),.001);
+            view.Observer(-96.02051,4.96582,2);
+            yield return null;
+            view.GoToEvent(2);
+            yield return null;
+            Assert.Less(math.abs(view.Sky.HourAngle),1e-8);
+            var layer=view.transform.Find("Aurelis • projected space");
+            var sun=layer.Find("Аурелис");
+            var look=sun.position-view.transform.position;
+            Assert.Less(Vector3.Angle(look,(Vector3)(float3)view.Sky.Sun.Direction),.05);
+            var material=view.elyria.GetComponent<MeshRenderer>().sharedMaterial;
+            var key=(Vector3)material.GetVector("_SunWS");
+            Assert.Less(Vector3.Angle(key,look),.05);
+            for (int i=0;i<6;i++)
+            {
+                view.BeginShow(i);
+                yield return null;
+                Assert.AreEqual(i,view.Show);
+                Assert.IsTrue(math.all(math.isfinite(view.Eye.Global)));
+            }
         }
 
         [UnityTest]

@@ -2,6 +2,7 @@ Shader "Orbital Apes/Aurelis Preview"
 {
     Properties
     {
+        _SunOS("To star",Vector)=(0,0,0,0)
         _Kind("Appearance",Float)=0
         _Tint("Tint",Color)=(1,1,1,1)
     }
@@ -17,7 +18,7 @@ Shader "Orbital Apes/Aurelis Preview"
             #pragma target 3.5
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             CBUFFER_START(UnityPerMaterial)
-                float4 _Tint;
+                float4 _Tint, _SunOS;
                 float _Kind;
             CBUFFER_END
             struct Varyings
@@ -71,7 +72,7 @@ Shader "Orbital Apes/Aurelis Preview"
                 float3 n=normalize(i.n);
                 float3 v=normalize(TransformWorldToObjectDir(GetWorldSpaceNormalizeViewDir(TransformObjectToWorld(n))));
                 float limb=1-saturate(dot(v,n));
-                float key=saturate(dot(n,normalize(float3(-.67,.43,-.62)))+.05);
+                float key=saturate(dot(n,_SunOS.xyz));
                 float a=noise(n*5);
                 float b=noise(n*18+2*a);
                 float f=noise(n*75+3*b);
@@ -94,7 +95,8 @@ Shader "Orbital Apes/Aurelis Preview"
                     albedo*=.74+.28*a+.14*b+.14*sin(n.y*24+a*2);
                 else
                     return half4(lerp(float3(1,.27,.04),float3(1,.96,.59),saturate(.54+.17*a+.23*f-.7*limb)),1);
-                return half4(albedo*(.063+1.32*pow(key,.76)) + .065*limb*limb*albedo,1);
+                if (_SunOS.w<.5) return half4(albedo*(.38+.78*(1-limb)),1);
+                return half4(albedo*(.002+1.35*key),1);
             }
             ENDHLSL
         }

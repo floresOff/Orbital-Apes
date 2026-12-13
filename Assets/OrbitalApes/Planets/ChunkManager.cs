@@ -270,12 +270,12 @@ namespace OrbitalApes.Planets
             chunk.Renderer.SetPropertyBlock(block);
         }
 
-        public void Project(double3 bodyMinusOrigin, Quaternion rotation)
+        public void Project(double3 bodyMinusOrigin, Quaternion rotation, double3x3? preciseAxes=null)
         {
-            if (relativeCentre.Equals(bodyMinusOrigin) && orientation.Equals(rotation)) return;
+            if ((!preciseAxes.HasValue || axes.Equals(preciseAxes.Value)) && relativeCentre.Equals(bodyMinusOrigin) && orientation.Equals(rotation)) return;
             relativeCentre = bodyMinusOrigin;
             orientation = rotation;
-            axes = Rotation(rotation);
+            axes = preciseAxes ?? Rotation(rotation);
             if (Radius > 0) UpdatePivot();
             foreach (var item in chunks.Values) Project(item);
         }

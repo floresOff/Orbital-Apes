@@ -4,6 +4,8 @@ using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using OrbitalApes.Planets;
+using OrbitalApes.Celestial;
+using Watch=System.Diagnostics.Stopwatch;
 using Unity.Profiling;
 using UnityEngine;
 using UnityEngine.Profiling;
@@ -17,22 +19,25 @@ namespace OrbitalApes.Demo
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot()
         {
-            if (Array.IndexOf(Environment.GetCommandLineArgs(),"-oaAurelis")<0) return;
+            if (Array.IndexOf(Environment.GetCommandLineArgs(),"-oaAurelis")<0 && !Seasons) return;
             var host=new GameObject("Aurelis measurement");
             DontDestroyOnLoad(host);
             host.AddComponent<AurelisBench>();
         }
 
+        static readonly bool Seasons=Array.IndexOf(Environment.GetCommandLineArgs(),"-oaSeasons")>=0;
+
         [Serializable] sealed class Row
         {
             public string mode;
             public int rate, frames, shifts, changes, maxChunks;
-            public double fps,p50,p95,p99,max,ephemerisUs,projectionUs,gcBytes,
+            public double solarUs, fps,p50,p95,p99,max,ephemerisUs,projectionUs,gcBytes,
                 unityMiB,managedMiB,chunks,objects,changeMeanMs,changeMaxMs;
         }
         [Serializable] sealed class Report
         {
             public string hardware;
+            public double rotationBatchUs,check;
             public List<Row> runs=new();
             public List<string> shots=new();
             public bool complete;
@@ -51,7 +56,7 @@ namespace OrbitalApes.Demo
             Application.runInBackground=true;
             QualitySettings.vSyncCount=0;
             Application.targetFrameRate=-1;
-            folder=Path.GetFullPath("Build/CS002Results");
+            folder=Path.GetFullPath(Seasons?"Build/CS003Results":"Build/CS002Results");
             Directory.CreateDirectory(folder);
             yield return null;
             view=FindAnyObjectByType<AurelisView>();
@@ -59,6 +64,15 @@ namespace OrbitalApes.Demo
             gc=ProfilerRecorder.StartNew(ProfilerCategory.Memory,"GC Allocated In Frame");
             view.Clock.SetRate(0);
             view.Clock.Seek(default);
+            if (Seasons)
+            {
+                yield return SeasonsRun();
+                gc.Dispose();
+                report.complete=true;
+                Save();
+                Application.Quit();
+                yield break;
+            }
             yield return Capture("System");
             view.Map(ObservatoryMode.Inner);
             yield return Capture("Inner");
@@ -112,10 +126,87 @@ namespace OrbitalApes.Demo
             Application.Quit();
         }
 
+        IEnumerator SeasonsRun()
+        {
+            var cat=view.Catalogue;
+            var earth=cat[cat.Index("elyria")];
+            for(int j=0;j<3;j++)
+            {
+                view.Focus("elyria");
+                view.Clock.Seek(SimulationInstant.FromSeconds((decimal)earth.SpinPeriod*j/3));
+                yield return Capture("Rotation"+j,120);
+            }
+            view.Observer(-96.02051,4.96582,2);
+            view.Clock.Seek(default);
+            yield return null;
+            yield return null;
+            var d=view.Day;
+            foreach(var pair in new[]{
+                ("Dawn",d.Rise.Value.Total-950),("Rise",d.Rise.Value.Total),
+                ("Morning",d.Rise.Value.Total+1250),("Noon",d.Noon.Total),
+                ("Set",d.Set.Value.Total),("Night",d.Set.Value.Total+1200)})
+            {
+                view.Clock.Seek(SimulationInstant.FromSeconds(pair.Item2));
+                yield return Capture(pair.Item1,240);
+            }
+            for(int i=0;i<6;i++)
+            {
+                view.Observer(-96,i<4?49:78);
+                view.Clock.Seek(view.SeasonalNoon(i<4?i:i==4?1:3));
+                yield return Capture(i<4?"Season"+i:"Polar"+(i-4),420);
+            }
+            for(int i=1;i<5;i++)
+            {
+                view.WorldPreview(i);
+                view.Clock.Seek(default);
+                yield return Capture("World"+i);
+            }
+            for(int j=0;j<2;j++)
+            {
+                view.MoonPreview(j);
+                for(int k=0;k<2;k++)
+                {
+                    view.Clock.Seek(new SimulationInstant(k*2700));
+                    yield return Capture("Moon"+j+k,180);
+                }
+            }
+
+            long start=Watch.GetTimestamp();
+            double sum=0;
+            for(int i=0;i<10000;i++)
+            {
+                var instant=new SimulationInstant(i*77777L);
+                for(int j=0;j<cat.Count;j++) sum+=BodyRotation.At(cat[j],instant).Axes.c0.x;
+            }
+            report.rotationBatchUs=(Watch.GetTimestamp()-start)*1e6/Watch.Frequency/10000;
+            report.check=sum;
+            foreach(int rate in new[]{1,100,10000,1000000,-1000000})
+            {
+                view.Focus("elyria");
+                yield return Measure("Orbit",rate,360,140);
+                view.Observer(-96.02051,4.96582,2,0);
+                yield return Measure("Surface",rate,360,500);
+            }
+            yield return Measure("Seek",0,300,60);
+            view.Focus("elyria");
+            yield return Measure("Switch",10000,360);
+            view.Observer(-96.02051,4.96582,2,0);
+            yield return Measure("Long0",1000000,2000,600);
+            yield return Measure("Long1",1000000,2000,10);
+            yield return Measure("Long2",1000000,2000,10);
+        }
+
         IEnumerator Capture(string label,int warm=25)
         {
             for(int j=0;j<warm;j++) yield return null;
             yield return end;
+            if (Seasons && (view.Snapshot==null || view.Mode==ObservatoryMode.Surface &&
+                (!view.Near || view.Site.Radius<=0 || !view.Day.Contains(view.Snapshot.Instant))))
+            {
+                Debug.LogError("Observer did not synchronize on "+label);
+                Application.Quit(3);
+                yield break;
+            }
             var image=ScreenCapture.CaptureScreenshotAsTexture();
             if (!image)
             {
@@ -125,7 +216,9 @@ namespace OrbitalApes.Demo
             }
             File.WriteAllBytes(Path.Combine(folder,label+".jpg"),image.EncodeToJPG(94));
             Destroy(image);
-            report.shots.Add(label+" "+view.Mode+" "+view.Snapshot.Instant+" "+view.elyria.Scheduler?.Reason);
+            report.shots.Add(label+" "+view.Mode+" "+view.Snapshot.Instant+" "+view.elyria.Scheduler?.Reason+
+                (Seasons && view.Mode==ObservatoryMode.Surface ? FormattableString.Invariant(
+                    $" sunDeg={Unity.Mathematics.math.degrees(view.Sky.Sun.Altitude):F3} daylightSec={view.Day.Daylight:F3}") : ""));
             Save();
         }
 
@@ -146,6 +239,7 @@ namespace OrbitalApes.Demo
             double sum=0;
             for(int i=0;i<n;i++)
             {
+                if (mode=="Seek") view.Clock.Seek(new SimulationInstant((i-150)*7919113L));
                 if (mode=="Switch" && i%10==0)
                     view.Focus(((i/10)%3) switch {0=>"elyria",1=>"selena",_=>"titanor"});
                 yield return end;
@@ -158,6 +252,7 @@ namespace OrbitalApes.Demo
                 row.objects+=chunks+(baseline?0:view.Visible);
                 row.gcBytes+=gc.Valid ? gc.LastValue : -1;
                 if (baseline) continue;
+                row.solarUs+=view.SolarUs;
                 row.ephemerisUs+=view.EphemerisMs*1000;
                 row.projectionUs+=view.ProjectionMs*1000;
                 if (!view.Switched) continue;
@@ -172,6 +267,7 @@ namespace OrbitalApes.Demo
             row.chunks/=n;
             row.objects/=n;
             row.gcBytes/=n;
+            row.solarUs/=n;
             row.ephemerisUs/=n;
             row.projectionUs/=n;
             row.fps=1000*n/sum;
