@@ -31,7 +31,7 @@ Shader "Orbital Apes/Surface Check"
                 Varyings o;
                 o.position = TransformObjectToHClip(position);
                 o.normal = TransformObjectToWorldNormal(normal);
-                o.uv = uv;
+                o.uv = uv - 0.5; // Preserve small offsets near the centre of each face.
                 return o;
             }
 
@@ -44,10 +44,11 @@ Shader "Orbital Apes/Surface Check"
                 if (_View < 0.5)
                 {
                     // Cell and face boundaries in pixel units. Fade subpixel lines.
-                    float2 pixel = max(fwidth(i.uv), 1e-7);
-                    float2 cell = abs(frac(i.uv * _Cells + 0.5) - 0.5);
+                    float2 pixel = max(fwidth(i.uv), 1e-10);
+                    float2 q = i.uv * _Cells + frac(0.5 * _Cells);
+                    float2 cell = abs(q - round(q));
                     float2 grid = saturate(1 - cell / (pixel * _Cells)) * saturate(1 - pixel * _Cells * 2);
-                    float2 edge = min(i.uv, 1 - i.uv) / pixel;
+                    float2 edge = (0.5 - abs(i.uv)) / pixel;
                     col = lerp(col, half3(0.48, 0.92, 1), max(grid.x, grid.y) * 0.38);
                     col = lerp(col, half3(1, 0.63, 0.21), saturate(1.45 - min(edge.x, edge.y)));
                 }

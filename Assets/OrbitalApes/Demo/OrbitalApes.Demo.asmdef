@@ -1,5 +1,5 @@
 {
     "name": "OrbitalApes.Demo",
     "rootNamespace": "OrbitalApes.Demo",
-    "references": ["OrbitalApes.Planets", "Unity.InputSystem"]
+    "references": ["OrbitalApes.Planets", "Unity.InputSystem", "OrbitalApes.Coordinates", "Unity.Mathematics"]
 }

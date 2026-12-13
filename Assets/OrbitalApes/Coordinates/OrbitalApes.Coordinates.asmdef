@@ -1,0 +1,4 @@
+{
+    "name": "OrbitalApes.Coordinates",
+    "references": ["Unity.Mathematics"]
+}
