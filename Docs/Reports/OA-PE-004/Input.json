@@ -1,0 +1,11 @@
+{
+  "fixedCount": 96,
+  "automatic": true,
+  "low": 7,
+  "high": 13,
+  "balanced": 11,
+  "hold": true,
+  "flight": true,
+  "opposite": -1.0,
+  "passed": true
+}

@@ -44,6 +44,25 @@ namespace OrbitalApes.Planets
         public static double3 Centre(ChunkKey key, double radius) =>
             Anchor(Direction(Cube(key, 1, 1, 2)), radius, AnchorStep(Tick(radius), key.Side));
 
+        // All auto-LOD anchors must be multiples of every permitted edge step.
+        public static double3 TreeCentre(ChunkKey key, double radius) =>
+            Anchor(Direction(Cube(key, 1, 1, 2)), radius, 128 * Tick(radius));
+
+        // Use the first dyadic sampling grid containing this ray at the configured
+        // resolution. A parent and its refined edge therefore choose the same step.
+        public static double3 TreePoint(int3 cube, double3 point, int side, double radius, double tick)
+        {
+            while (side > 1 && ((cube.x | cube.y | cube.z) & 1) == 0)
+            {
+                cube /= 2;
+                side /= 2;
+            }
+            double extent = radius * math.sqrt(2d) / side + 64 * tick;
+            double step = tick;
+            while (extent > 16777216d * step) step *= 2;
+            return math.round(point / step) * step;
+        }
+
         // Inclusive cell interval touching one integer grid coordinate.
         static void Range(int coordinate, int side, int cells, out int first, out int last)
         {

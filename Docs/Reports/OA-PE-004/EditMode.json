@@ -1,0 +1,380 @@
+[
+  {
+    "fullName": "OrbitalApes.Tests.ChunkTests.AddressHierarchyPartitionsParent",
+    "status": "Passed",
+    "duration": 0.0215925,
+    "message": null,
+    "stackTrace": null
+  },
+  {
+    "fullName": "OrbitalApes.Tests.ChunkTests.BadAddressAndDamagedMeshAreRejected",
+    "status": "Passed",
+    "duration": 0.0010835,
+    "message": null,
+    "stackTrace": null
+  },
+  {
+    "fullName": "OrbitalApes.Tests.ChunkTests.CompleteSurface(0,64)",
+    "status": "Passed",
+    "duration": 0.05308,
+    "message": null,
+    "stackTrace": null
+  },
+  {
+    "fullName": "OrbitalApes.Tests.ChunkTests.CompleteSurface(1,32)",
+    "status": "Passed",
+    "duration": 0.0394069,
+    "message": null,
+    "stackTrace": null
+  },
+  {
+    "fullName": "OrbitalApes.Tests.ChunkTests.CompleteSurface(2,16)",
+    "status": "Passed",
+    "duration": 0.0504661,
+    "message": null,
+    "stackTrace": null
+  },
+  {
+    "fullName": "OrbitalApes.Tests.ChunkTests.CompleteSurface(3,8)",
+    "status": "Passed",
+    "duration": 0.0768178,
+    "message": null,
+    "stackTrace": null
+  },
+  {
+    "fullName": "OrbitalApes.Tests.ChunkTests.CompleteSurface(0,63)",
+    "status": "Passed",
+    "duration": 0.0405296,
+    "message": null,
+    "stackTrace": null
+  },
+  {
+    "fullName": "OrbitalApes.Tests.ChunkTests.CompleteSurface(1,31)",
+    "status": "Passed",
+    "duration": 0.0446865,
+    "message": null,
+    "stackTrace": null
+  },
+  {
+    "fullName": "OrbitalApes.Tests.ChunkTests.CompleteSurface(2,15)",
+    "status": "Passed",
+    "duration": 0.0504115,
+    "message": null,
+    "stackTrace": null
+  },
+  {
+    "fullName": "OrbitalApes.Tests.ChunkTests.CompleteSurface(3,7)",
+    "status": "Passed",
+    "duration": 0.0642331,
+    "message": null,
+    "stackTrace": null
+  },
+  {
+    "fullName": "OrbitalApes.Tests.ChunkTests.OrderAndCommonRefinement(0,64)",
+    "status": "Passed",
+    "duration": 0.072197,
+    "message": null,
+    "stackTrace": null
+  },
+  {
+    "fullName": "OrbitalApes.Tests.ChunkTests.OrderAndCommonRefinement(1,32)",
+    "status": "Passed",
+    "duration": 0.01912,
+    "message": null,
+    "stackTrace": null
+  },
+  {
+    "fullName": "OrbitalApes.Tests.ChunkTests.OrderAndCommonRefinement(2,16)",
+    "status": "Passed",
+    "duration": 0.0052661,
+    "message": null,
+    "stackTrace": null
+  },
+  {
+    "fullName": "OrbitalApes.Tests.ChunkTests.OrderAndCommonRefinement(3,8)",
+    "status": "Passed",
+    "duration": 0.0015602,
+    "message": null,
+    "stackTrace": null
+  },
+  {
+    "fullName": "OrbitalApes.Tests.ChunkTests.OrderAndCommonRefinement(0,63)",
+    "status": "Passed",
+    "duration": 0.0647476,
+    "message": null,
+    "stackTrace": null
+  },
+  {
+    "fullName": "OrbitalApes.Tests.ChunkTests.OrderAndCommonRefinement(1,31)",
+    "status": "Passed",
+    "duration": 0.0143625,
+    "message": null,
+    "stackTrace": null
+  },
+  {
+    "fullName": "OrbitalApes.Tests.ChunkTests.OrderAndCommonRefinement(2,15)",
+    "status": "Passed",
+    "duration": 0.0037237,
+    "message": null,
+    "stackTrace": null
+  },
+  {
+    "fullName": "OrbitalApes.Tests.ChunkTests.OrderAndCommonRefinement(3,7)",
+    "status": "Passed",
+    "duration": 0.0010725,
+    "message": null,
+    "stackTrace": null
+  },
+  {
+    "fullName": "OrbitalApes.Tests.ChunkTests.RectangleIsIndependentOfBuildOrder",
+    "status": "Passed",
+    "duration": 0.0022903,
+    "message": null,
+    "stackTrace": null
+  },
+  {
+    "fullName": "OrbitalApes.Tests.CoordinateTests.DoubleVectorAndInvalidInput",
+    "status": "Passed",
+    "duration": 0.0019745,
+    "message": null,
+    "stackTrace": null
+  },
+  {
+    "fullName": "OrbitalApes.Tests.CoordinateTests.NearbyOffsetsSurviveFloatProjection(0)",
+    "status": "Passed",
+    "duration": 0.0019821,
+    "message": null,
+    "stackTrace": null
+  },
+  {
+    "fullName": "OrbitalApes.Tests.CoordinateTests.NearbyOffsetsSurviveFloatProjection(1)",
+    "status": "Passed",
+    "duration": 0.000523,
+    "message": null,
+    "stackTrace": null
+  },
+  {
+    "fullName": "OrbitalApes.Tests.CoordinateTests.NearbyOffsetsSurviveFloatProjection(2)",
+    "status": "Passed",
+    "duration": 0.0004916,
+    "message": null,
+    "stackTrace": null
+  },
+  {
+    "fullName": "OrbitalApes.Tests.CoordinateTests.NearbyOffsetsSurviveFloatProjection(3)",
+    "status": "Passed",
+    "duration": 0.0004779,
+    "message": null,
+    "stackTrace": null
+  },
+  {
+    "fullName": "OrbitalApes.Tests.CoordinateTests.NearbyOffsetsSurviveFloatProjection(4)",
+    "status": "Passed",
+    "duration": 0.0004736,
+    "message": null,
+    "stackTrace": null
+  },
+  {
+    "fullName": "OrbitalApes.Tests.CoordinateTests.RigidFramesComposeAndInvertWithVelocity",
+    "status": "Passed",
+    "duration": 0.0042824,
+    "message": null,
+    "stackTrace": null
+  },
+  {
+    "fullName": "OrbitalApes.Tests.CoordinateTests.RotatingPointHasExpectedTangentialSpeed",
+    "status": "Passed",
+    "duration": 0.0002632,
+    "message": null,
+    "stackTrace": null
+  },
+  {
+    "fullName": "OrbitalApes.Tests.CoordinateTests.ShiftSequencePreservesStateAndNotifiesAfterProjection",
+    "status": "Passed",
+    "duration": 0.0053217,
+    "message": null,
+    "stackTrace": null
+  },
+  {
+    "fullName": "OrbitalApes.Tests.CubeSphereTests.EveryBoundaryVertexHasExactPartnersAndAllEdgesClose(1)",
+    "status": "Passed",
+    "duration": 0.0101689,
+    "message": null,
+    "stackTrace": null
+  },
+  {
+    "fullName": "OrbitalApes.Tests.CubeSphereTests.EveryBoundaryVertexHasExactPartnersAndAllEdgesClose(7)",
+    "status": "Passed",
+    "duration": 0.0004102,
+    "message": null,
+    "stackTrace": null
+  },
+  {
+    "fullName": "OrbitalApes.Tests.CubeSphereTests.EveryBoundaryVertexHasExactPartnersAndAllEdgesClose(64)",
+    "status": "Passed",
+    "duration": 0.0222471,
+    "message": null,
+    "stackTrace": null
+  },
+  {
+    "fullName": "OrbitalApes.Tests.CubeSphereTests.EveryBoundaryVertexHasExactPartnersAndAllEdgesClose(127)",
+    "status": "Passed",
+    "duration": 0.2548849,
+    "message": null,
+    "stackTrace": null
+  },
+  {
+    "fullName": "OrbitalApes.Tests.CubeSphereTests.GeometryHasExpectedRadiusUnitNormalsAndOutwardWinding(1,1.0f)",
+    "status": "Passed",
+    "duration": 0.0021867,
+    "message": null,
+    "stackTrace": null
+  },
+  {
+    "fullName": "OrbitalApes.Tests.CubeSphereTests.GeometryHasExpectedRadiusUnitNormalsAndOutwardWinding(7,42.5f)",
+    "status": "Passed",
+    "duration": 0.0008156,
+    "message": null,
+    "stackTrace": null
+  },
+  {
+    "fullName": "OrbitalApes.Tests.CubeSphereTests.GeometryHasExpectedRadiusUnitNormalsAndOutwardWinding(64,1200000.0f)",
+    "status": "Passed",
+    "duration": 0.0252208,
+    "message": null,
+    "stackTrace": null
+  },
+  {
+    "fullName": "OrbitalApes.Tests.CubeSphereTests.GeometryHasExpectedRadiusUnitNormalsAndOutwardWinding(105,1200000.0f)",
+    "status": "Passed",
+    "duration": 0.0673321,
+    "message": null,
+    "stackTrace": null
+  },
+  {
+    "fullName": "OrbitalApes.Tests.CubeSphereTests.GeometryHasExpectedRadiusUnitNormalsAndOutwardWinding(256,1E+09.0f)",
+    "status": "Passed",
+    "duration": 0.2770334,
+    "message": null,
+    "stackTrace": null
+  },
+  {
+    "fullName": "OrbitalApes.Tests.CubeSphereTests.InvalidSettingsAreRejectedBeforeMutation(0.0f,8)",
+    "status": "Passed",
+    "duration": 0.0012756,
+    "message": null,
+    "stackTrace": null
+  },
+  {
+    "fullName": "OrbitalApes.Tests.CubeSphereTests.InvalidSettingsAreRejectedBeforeMutation(float.NaN,8)",
+    "status": "Passed",
+    "duration": 0.0001836,
+    "message": null,
+    "stackTrace": null
+  },
+  {
+    "fullName": "OrbitalApes.Tests.CubeSphereTests.InvalidSettingsAreRejectedBeforeMutation(float.PositiveInfinity,8)",
+    "status": "Passed",
+    "duration": 0.0001235,
+    "message": null,
+    "stackTrace": null
+  },
+  {
+    "fullName": "OrbitalApes.Tests.CubeSphereTests.InvalidSettingsAreRejectedBeforeMutation(1.0f,0)",
+    "status": "Passed",
+    "duration": 0.0001165,
+    "message": null,
+    "stackTrace": null
+  },
+  {
+    "fullName": "OrbitalApes.Tests.CubeSphereTests.InvalidSettingsAreRejectedBeforeMutation(1.0f,257)",
+    "status": "Passed",
+    "duration": 0.0001134,
+    "message": null,
+    "stackTrace": null
+  },
+  {
+    "fullName": "OrbitalApes.Tests.CubeSphereTests.RebuildRestoresIdenticalDataAfterChangingIndexSize",
+    "status": "Passed",
+    "duration": 0.0231484,
+    "message": null,
+    "stackTrace": null
+  },
+  {
+    "fullName": "OrbitalApes.Tests.CubeSphereTests.SurfaceOwnsItsMeshAndUsesPlanetRelativeAltitude",
+    "status": "Passed",
+    "duration": 0.0107991,
+    "message": null,
+    "stackTrace": null
+  },
+  {
+    "fullName": "OrbitalApes.Tests.QuadtreeTests.AllMasksAndLevels",
+    "status": "Passed",
+    "duration": 0.0057674,
+    "message": null,
+    "stackTrace": null
+  },
+  {
+    "fullName": "OrbitalApes.Tests.QuadtreeTests.ClosedManifoldAcrossEveryFaceAndCorner(0)",
+    "status": "Passed",
+    "duration": 0.0145788,
+    "message": null,
+    "stackTrace": null
+  },
+  {
+    "fullName": "OrbitalApes.Tests.QuadtreeTests.ClosedManifoldAcrossEveryFaceAndCorner(1)",
+    "status": "Passed",
+    "duration": 0.0095087,
+    "message": null,
+    "stackTrace": null
+  },
+  {
+    "fullName": "OrbitalApes.Tests.QuadtreeTests.ClosedManifoldAcrossEveryFaceAndCorner(2)",
+    "status": "Passed",
+    "duration": 0.0111282,
+    "message": null,
+    "stackTrace": null
+  },
+  {
+    "fullName": "OrbitalApes.Tests.QuadtreeTests.ClosedManifoldAcrossEveryFaceAndCorner(3)",
+    "status": "Passed",
+    "duration": 0.0118426,
+    "message": null,
+    "stackTrace": null
+  },
+  {
+    "fullName": "OrbitalApes.Tests.QuadtreeTests.ClosedManifoldAcrossEveryFaceAndCorner(4)",
+    "status": "Passed",
+    "duration": 0.0115996,
+    "message": null,
+    "stackTrace": null
+  },
+  {
+    "fullName": "OrbitalApes.Tests.QuadtreeTests.ClosedManifoldAcrossEveryFaceAndCorner(5)",
+    "status": "Passed",
+    "duration": 0.0108226,
+    "message": null,
+    "stackTrace": null
+  },
+  {
+    "fullName": "OrbitalApes.Tests.QuadtreeTests.CurvatureProjectionAndHysteresis",
+    "status": "Passed",
+    "duration": 0.0014191,
+    "message": null,
+    "stackTrace": null
+  },
+  {
+    "fullName": "OrbitalApes.Tests.QuadtreeTests.SixRootsAndBalancedRoundTrip",
+    "status": "Passed",
+    "duration": 0.0006545,
+    "message": null,
+    "stackTrace": null
+  },
+  {
+    "fullName": "OrbitalApes.Tests.QuadtreeTests.VisibilityIsConservative",
+    "status": "Passed",
+    "duration": 0.0002239,
+    "message": null,
+    "stackTrace": null
+  }
+]

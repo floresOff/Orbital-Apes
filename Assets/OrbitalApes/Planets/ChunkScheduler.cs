@@ -1,0 +1,276 @@
+using System;
+using System.Diagnostics;
+using Unity.Mathematics;
+
+namespace OrbitalApes.Planets
+{
+    // One writer, one staged replacement. The bounded priority queue is revalidated
+    // against the committed tree every frame. No worker owns Unity objects.
+    public sealed class ChunkScheduler : IDisposable
+    {
+        public const int Cells = 16;
+        // CPU + graphics buffer estimate, one temporary managed copy and object allowance.
+        const int BytesPerChunk = 3*36*(Cells+1)*(Cells+1) + 8*6*Cells*Cells + 8192;
+        readonly ChunkManager manager;
+        readonly StitchPatterns patterns = new(Cells);
+        readonly PlanetChunk[] staged = new PlanetChunk[4];
+        readonly Request[] queue;
+        int length, ready;
+        Request current;
+        ChunkGenerator.Builder builder;
+        public PlanetQuadtree Tree { get; }
+        public LODSettings Settings { get; }
+        public int Pending { get; private set; }
+        public int Staged => ready;
+        public int Visible { get; private set; }
+        public int MinLevel { get; private set; }
+        public int MaxLevel { get; private set; }
+        public int Splits { get; private set; }
+        public int Merges { get; private set; }
+        public int Cancelled { get; private set; }
+        public int Uploads { get; private set; }
+        public double SelectionMs { get; private set; }
+        public double GenerationMs { get; private set; }
+        public double UploadMs { get; private set; }
+        public double GeometryMiB => (Tree.Leaves + ready + (builder == null ? 0 : 1))*BytesPerChunk/1048576d;
+        public string Reason { get; private set; } = "ROOTS";
+        // Diagnostic inspection holds topology only. Projection and culling remain live.
+        public bool Hold { get; set; }
+        public bool Busy => current.Node != null;
+        public ChunkKey? Target => current.Node?.Key;
+
+        readonly struct Request
+        {
+            public readonly QuadtreeNode Node, Source;
+            public readonly bool Split;
+            public readonly double Priority;
+            public int Cost => Split ? 4 : 1;
+            public Request(QuadtreeNode node, QuadtreeNode source, bool split, double priority)
+            {
+                Node = node;
+                Source = source;
+                Split = split;
+                Priority = priority;
+            }
+        }
+
+        public ChunkScheduler(ChunkManager manager, double radius, LODSettings settings)
+        {
+            settings.Validate();
+            this.manager = manager;
+            Settings = settings;
+            Tree = new PlanetQuadtree(radius,Cells);
+            queue = new Request[settings.maxPending];
+            manager.BeginTree(radius,Cells);
+            // Bootstrap is the only synchronous set. Subsequent changes are sliced.
+            foreach (var node in Tree.Nodes)
+            {
+                var job = new ChunkGenerator.Builder(node.Key,radius,Cells);
+                while (!job.Complete) job.Row();
+                manager.Activate(Upload(node.Key,job.Data));
+            }
+        }
+
+        PlanetChunk Upload(ChunkKey key, ChunkMeshData data)
+        {
+            var mesh = data.Upload();
+            mesh.SetTriangles(patterns[0],0,false);
+            return manager.Prepare(key,mesh);
+        }
+
+        static double Ms(long start) => (Stopwatch.GetTimestamp()-start)*1000d/Stopwatch.Frequency;
+
+        void Offer(Request r)
+        {
+            if (r.Node == current.Node) return;
+            int index = 0;
+            while (index < length && queue[index].Priority >= r.Priority)
+            {
+                if (queue[index].Node == r.Node) return;
+                index++;
+            }
+            int old = index;
+            while (old < length && queue[old].Node != r.Node) old++;
+            if (old < length)
+            {
+                Pending -= queue[old].Cost;
+                Array.Copy(queue,old+1,queue,old,length-old-1);
+                length--;
+            }
+            int keep = length, total = Pending + r.Cost;
+            while (keep > index && total > Settings.maxPending) total -= queue[--keep].Cost;
+            if (total > Settings.maxPending) return;
+            Array.Copy(queue,index,queue,index+1,keep-index);
+            queue[index] = r;
+            length = keep+1;
+            Pending = total;
+        }
+
+        // Do not collapse the very support ring that a more detailed neighbour needs.
+        bool MergeWanted(QuadtreeNode n)
+        {
+            if (!n.WantsMerge(Settings) || !Tree.CanMerge(n)) return false;
+            foreach (var child in n.Children)
+            foreach (var key in child.Adjacent)
+            {
+                var other = Tree.Find(key);
+                if (other != null && other.Parent != n && other.WantsSplit(Settings)) return false;
+            }
+            return true;
+        }
+
+        bool Capacity => Tree.Leaves+3 <= Settings.maxActive &&
+            (Tree.Leaves+4L)*BytesPerChunk <= Settings.memoryMiB*1048576L;
+
+        void Select(LODView view)
+        {
+            Tree.Evaluate(view,Settings.heightMargin);
+            if (Busy && !(current.Split ? current.Source.WantsSplit(Settings) : MergeWanted(current.Node)))
+                Cancel();
+            length = 0;
+            Pending = Busy ? current.Cost-ready : 0;
+            bool capacity = Capacity, limited = false;
+            foreach (var node in Tree.Nodes)
+            {
+                if (node.Leaf)
+                {
+                    if (!node.WantsSplit(Settings)) continue;
+                    if (!capacity) { limited = true; continue; }
+                    var target = Tree.Prerequisite(node);
+                    Offer(new Request(target,node,true,2 + node.Pixels/Settings.splitPixels));
+                }
+                else if (MergeWanted(node))
+                    Offer(new Request(node,node,false,1 + (node.Visible ? 0 : 1) + node.Key.Level*.01));
+            }
+            if (!Busy && length > 0)
+            {
+                current = queue[0];
+                current.Node.Phase = current.Split ? NodePhase.SplitRequested : NodePhase.MergeRequested;
+                Reason = current.Split ? current.Source == current.Node ? "SSE HIGH" : "BALANCE 2:1"
+                    : current.Node.Visible ? "SSE LOW" : "CULLED";
+            }
+            else if (!Busy) Reason = limited ? "LIMIT" : "STABLE";
+            Array.Clear(queue,0,queue.Length);
+        }
+
+        public void Tick(LODView view)
+        {
+            long start = Stopwatch.GetTimestamp();
+            GenerationMs = UploadMs = 0;
+            Uploads = 0;
+            if (Hold)
+            {
+                Cancel();
+                Pending = 0;
+                Reason = "HOLD";
+                Tree.Evaluate(view,Settings.heightMargin);
+            }
+            else Select(view);
+            SelectionMs = Ms(start);
+            if (Busy)
+            {
+                current.Node.Phase = NodePhase.Generating;
+                while (ready < current.Cost && Uploads < Settings.maxUploads &&
+                       UploadMs < Settings.uploadMs)
+                {
+                    var key = current.Split ? current.Node.Key.Child(ready) : current.Node.Key;
+                    start = Stopwatch.GetTimestamp();
+                    builder ??= new ChunkGenerator.Builder(key,Tree.Radius,Cells);
+                    while (!builder.Complete && GenerationMs + Ms(start) < Settings.generationMs)
+                        builder.Row();
+                    GenerationMs += Ms(start);
+                    if (!builder.Complete) break;
+                    start = Stopwatch.GetTimestamp();
+                    staged[ready++] = Upload(key,builder.Data);
+                    builder = null;
+                    Uploads++;
+                    Pending--;
+                    UploadMs += Ms(start);
+                }
+                if (ready == current.Cost)
+                {
+                    current.Node.Phase = NodePhase.Ready;
+                    if (UploadMs < Settings.uploadMs)
+                    {
+                        start = Stopwatch.GetTimestamp();
+                        Commit();
+                        UploadMs += Ms(start);
+                        start = Stopwatch.GetTimestamp();
+                        Tree.Evaluate(view,Settings.heightMargin);
+                        SelectionMs += Ms(start);
+                    }
+                }
+            }
+            start = Stopwatch.GetTimestamp();
+            MinLevel = 20;
+            MaxLevel = Visible = 0;
+            foreach (var node in Tree.Nodes)
+            {
+                if (!node.Leaf) continue;
+                MinLevel = math.min(MinLevel,node.Key.Level);
+                MaxLevel = math.max(MaxLevel,node.Key.Level);
+                if (node.Visible) Visible++;
+                var renderer = manager.Find(node.Key).Renderer;
+                if (renderer.enabled != node.Visible) renderer.enabled = node.Visible;
+            }
+            SelectionMs += Ms(start);
+        }
+
+        void Restitch(QuadtreeNode node) => manager.Stitch(node.Key,Tree.StitchMask(node),patterns);
+
+        void Commit()
+        {
+            var root = current.Node;
+            var ring = root.Children;
+            if (current.Split)
+            {
+                Tree.Split(root);
+                ring = root.Children;
+                Splits++;
+            }
+            else
+            {
+                Tree.Merge(root);
+                Merges++;
+            }
+            // No yield between installing the incoming meshes, updating the one-ring
+            // indices and retiring the old coverage. Staged poses may predate a shift.
+            for (int i=0;i<ready;i++)
+            {
+                manager.Activate(staged[i]);
+                staged[i] = null;
+            }
+            if (!current.Split) Restitch(root);
+            foreach (var child in ring)
+            {
+                if (current.Split) Restitch(child);
+                foreach (var key in child.Adjacent)
+                {
+                    var adjacent = Tree.Find(key);
+                    if (adjacent != null && adjacent.Leaf && adjacent.Parent != root) Restitch(adjacent);
+                }
+            }
+            if (current.Split) manager.Drop(root.Key);
+            else foreach (var child in ring) manager.Drop(child.Key);
+            ready = 0;
+            current = default;
+        }
+
+        void Cancel()
+        {
+            if (!Busy) return;
+            for (int i=0;i<ready;i++)
+            {
+                staged[i].Retire();
+                staged[i] = null;
+            }
+            current.Node.Phase = current.Node.Leaf ? NodePhase.Leaf : NodePhase.Branch;
+            ready = 0;
+            builder = null;
+            current = default;
+            Cancelled++;
+        }
+
+        public void Dispose() => Cancel();
+    }
+}

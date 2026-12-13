@@ -1,0 +1,214 @@
+using System;
+using System.Collections.Generic;
+using Unity.Mathematics;
+using UnityEngine;
+
+namespace OrbitalApes.Planets
+{
+    public enum LODPreset { Low, Balanced, High }
+
+    [Serializable]
+    public struct LODSettings
+    {
+        public int maxLevel, maxActive, maxPending, maxUploads, memoryMiB;
+        public float splitPixels, mergePixels, generationMs, uploadMs;
+        [Min(0)] public float heightMargin;
+
+        public static LODSettings Preset(LODPreset preset) => preset switch
+        {
+            LODPreset.Low => new LODSettings(7, 150, 8, 2, 8, 4, 2, .65f, .55f),
+            LODPreset.High => new LODSettings(13, 420, 32, 6, 24, 1, .5f, 2, 1.5f),
+            _ => new LODSettings(11, 288, 16, 4, 16, 2, 1, 1.25f, 1)
+        };
+
+        LODSettings(int depth, int active, int pending, int uploads, int memory,
+                    float split, float merge, float generate, float upload)
+        {
+            maxLevel = depth;
+            maxActive = active;
+            maxPending = pending;
+            maxUploads = uploads;
+            memoryMiB = memory;
+            splitPixels = split;
+            mergePixels = merge;
+            generationMs = generate;
+            uploadMs = upload;
+            heightMargin = 0;
+        }
+
+        public void Validate()
+        {
+            if ((uint)maxLevel > 16 || maxActive < 6 || maxActive > 4096 ||
+                maxPending < 4 || maxPending > 256 || maxUploads < 1 || memoryMiB < 1 ||
+                !(splitPixels > mergePixels && mergePixels > 0) || !(generationMs > 0 && uploadMs > 0) ||
+                !(heightMargin >= 0)) throw new ArgumentOutOfRangeException(nameof(LODSettings));
+        }
+    }
+
+    public readonly struct LODView
+    {
+        public readonly double3 Eye;
+        readonly double3 forward, right, up;
+        readonly double vertical, horizontal, yScale, xScale;
+        public readonly double Pixels;
+
+        public LODView(double3 eye, double3 forward, double3 up, double fov, int height, double aspect)
+        {
+            Eye = eye;
+            this.forward = math.normalize(forward);
+            right = math.normalize(math.cross(up, this.forward));
+            this.up = math.cross(this.forward, right);
+            vertical = math.tan(math.radians(fov * .5));
+            horizontal = vertical * aspect;
+            yScale = math.sqrt(1 + vertical * vertical);
+            xScale = math.sqrt(1 + horizontal * horizontal);
+            Pixels = height / (2 * vertical);
+        }
+
+        // Every point of the occluded patch must be beyond the tangent cone of
+        // the inscribed sphere. Expand both bounds for possible displacement.
+        public bool Visible(double3 centre, double bound, double radius, double inner, double margin)
+        {
+            var delta = centre - Eye;
+            double z = math.dot(delta,forward);
+            bound += margin;
+            if (z < -bound || math.abs(math.dot(delta,right)) > z*horizontal + bound*xScale ||
+                math.abs(math.dot(delta,up)) > z*vertical + bound*yScale) return false;
+            double d2 = math.lengthsq(Eye);
+            if (inner <= 0 || d2 <= inner*inner) return true;
+            double outer = radius + margin;
+            double minDot = inner*inner - math.sqrt((d2-inner*inner)*(outer*outer-inner*inner));
+            return math.dot(Eye,centre) + math.sqrt(d2)*bound >= minDot;
+        }
+    }
+
+    public enum NodePhase { Leaf, Branch, SplitRequested, MergeRequested, Generating, Ready, Releasing }
+
+    public sealed class QuadtreeNode
+    {
+        public readonly ChunkKey Key;
+        public readonly QuadtreeNode Parent;
+        public QuadtreeNode[] Children { get; internal set; }
+        public readonly double3 Centre;
+        public readonly double Bound, Error;
+        public bool Leaf => Children == null;
+        public bool Visible { get; internal set; }
+        public double Pixels { get; internal set; }
+        public NodePhase Phase { get; internal set; }
+        internal readonly ChunkKey[] Adjacent = new ChunkKey[4];
+
+        internal QuadtreeNode(ChunkKey key, QuadtreeNode parent, double r, int n)
+        {
+            Key = key;
+            Parent = parent;
+            Centre = key.Patch.Direction64(1,1,2)*r;
+            Bound = math.sqrt(2d)*r/key.Side + 256*BoundarySampler.Tick(r);
+            // Diagonal chord sagitta, first-order estimate for a smooth sphere.
+            double width = (double)n*key.Side;
+            Error = r/(width*width);
+            for (int i=0;i<4;i++) Adjacent[i] = key.Neighbour((ChunkEdge)i);
+        }
+
+        public double ScreenError(LODView view, double radius)
+        {
+            double distance = math.max(math.length(view.Eye)-radius, math.distance(view.Eye,Centre)-Bound);
+            return Error * view.Pixels / math.max(.01, distance);
+        }
+
+        public bool WantsSplit(LODSettings settings) =>
+            Key.Level < settings.maxLevel && Visible && Pixels > settings.splitPixels;
+
+        public bool WantsMerge(LODSettings settings) =>
+            Key.Level >= settings.maxLevel || !Visible || Pixels < settings.mergePixels;
+    }
+
+    // Only the committed topology lives here. No reference to scenes or renderers.
+    public sealed class PlanetQuadtree
+    {
+        readonly Dictionary<ChunkKey,QuadtreeNode> nodes = new();
+        public readonly double Radius;
+        public readonly int Cells;
+        public int Leaves { get; private set; }
+        public Dictionary<ChunkKey,QuadtreeNode>.ValueCollection Nodes => nodes.Values;
+        public QuadtreeNode Find(ChunkKey key) => nodes.TryGetValue(key, out var n) ? n : null;
+
+        public PlanetQuadtree(double radius, int cells)
+        {
+            Radius = radius;
+            Cells = cells;
+            for (int f=0;f<6;f++)
+            {
+                var key = new ChunkKey((CubeFace)f,0,0,0);
+                nodes.Add(key,new QuadtreeNode(key,null,radius,cells));
+            }
+            Leaves = 6;
+        }
+
+        public void Evaluate(LODView view, double margin)
+        {
+            double inner = Radius*(1-8d/(Cells*Cells)) - margin - 256*BoundarySampler.Tick(Radius);
+            foreach (var node in nodes.Values)
+            {
+                node.Visible = view.Visible(node.Centre,node.Bound,Radius,inner,margin);
+                node.Pixels = node.ScreenError(view,Radius);
+            }
+        }
+
+        // A missing same-level key adjacent to a leaf means exactly one coarser level.
+        public int StitchMask(QuadtreeNode node)
+        {
+            int mask = 0;
+            for (int i=0;i<4;i++)
+                if (!nodes.ContainsKey(node.Adjacent[i])) mask |= 1<<i;
+            return mask;
+        }
+
+        public QuadtreeNode Prerequisite(QuadtreeNode node)
+        {
+            foreach (var key in node.Adjacent)
+                if (!nodes.ContainsKey(key)) return Prerequisite(nodes[key.Parent]);
+            return node;
+        }
+
+        public bool CanMerge(QuadtreeNode node)
+        {
+            if (node.Leaf) return false;
+            foreach (var child in node.Children)
+            {
+                if (!child.Leaf) return false;
+                foreach (var key in child.Adjacent)
+                    if (nodes.TryGetValue(key,out var adjacent) && !adjacent.Leaf) return false;
+            }
+            return true;
+        }
+
+        public void Split(QuadtreeNode node)
+        {
+            if (Find(node.Key) != node || !node.Leaf || Prerequisite(node) != node || node.Key.Level >= 20)
+                throw new InvalidOperationException("Unbalanced split");
+            node.Children = new QuadtreeNode[4];
+            for (int i=0;i<4;i++)
+            {
+                var key = node.Key.Child(i);
+                var child = new QuadtreeNode(key,node,Radius,Cells);
+                node.Children[i] = child;
+                nodes.Add(key,child);
+            }
+            node.Phase = NodePhase.Branch;
+            Leaves += 3;
+        }
+
+        public void Merge(QuadtreeNode node)
+        {
+            if (Find(node.Key) != node || !CanMerge(node)) throw new InvalidOperationException("Unbalanced merge");
+            foreach (var child in node.Children)
+            {
+                child.Phase = NodePhase.Releasing;
+                nodes.Remove(child.Key);
+            }
+            node.Children = null;
+            node.Phase = NodePhase.Leaf;
+            Leaves -= 3;
+        }
+    }
+}

@@ -45,6 +45,32 @@ namespace OrbitalApes.Demo
         public void NearSurface(double height = 1) =>
             Place(new double3(0, 0, -planet.RadiusMetres - Math.Max(0.25, height)), "SURFACE", 6);
 
+        public void Survey(double height, double longitude = 0, float depression = 26)
+        {
+            var radial = new double3(Math.Sin(longitude),0,-Math.Cos(longitude));
+            Place(radial * (planet.RadiusMetres + Math.Max(.25, height)), "LOD SURVEY", depression);
+        }
+
+        public void Antipode() => Place(Body.Global-Eye.Global,"ANTIPODE",26);
+
+        // A log-altitude round trip with stops at each decade.
+        float flight = -1;
+        public void ToggleFlight()
+        {
+            flight = flight < 0 ? 0 : -1;
+            if (flight < 0) FramePlanet();
+        }
+
+        void Fly()
+        {
+            flight += Time.unscaledDeltaTime;
+            if (flight >= 40) { flight = -1; FramePlanet(); return; }
+            double phase = Math.Min(flight,40-flight) / 4;
+            double decade = Math.Floor(phase);
+            double f = Math.Min(1,(phase-decade)/.7);
+            Survey(Math.Pow(10,6-decade-f*f*(3-2*f)),0, (float)math.lerp(18,90,math.saturate(1-phase)));
+        }
+
         void Place(double3 offset, string preset, float depression = 90)
         {
             Preset = preset;
@@ -83,6 +109,11 @@ namespace OrbitalApes.Demo
             bool fast = false;
             if (keys != null)
             {
+                if (keys.f4Key.wasPressedThisFrame) ToggleFlight();
+                if (keys.f5Key.wasPressedThisFrame) { flight = -1; Antipode(); }
+                if (keys.digit1Key.wasPressedThisFrame || keys.digit2Key.wasPressedThisFrame ||
+                    keys.digit3Key.wasPressedThisFrame || keys.digit4Key.wasPressedThisFrame || keys.fKey.wasPressedThisFrame)
+                    flight = -1;
                 if (keys.fKey.wasPressedThisFrame || keys.digit1Key.wasPressedThisFrame) FramePlanet();
                 if (keys.digit2Key.wasPressedThisFrame) LowOrbit();
                 if (keys.digit3Key.wasPressedThisFrame) FarView();
@@ -93,6 +124,7 @@ namespace OrbitalApes.Demo
                     keys.eKey.ReadValue() - keys.qKey.ReadValue(),
                     keys.wKey.ReadValue() - keys.sKey.ReadValue());
             }
+            if (flight >= 0) { Fly(); return; }
             if (mouse != null)
             {
                 float wheel = mouse.scroll.ReadValue().y;

@@ -1,0 +1,77 @@
+{
+  "status": "completed",
+  "duration": 7.67,
+  "summary": {
+    "total": 9,
+    "passed": 9,
+    "failed": 0,
+    "skipped": 0,
+    "inconclusive": 0
+  },
+  "results": [
+    {
+      "fullName": "OrbitalApes.PlayTests.ChunkSceneTests.LayoutAndRelease",
+      "status": "Passed",
+      "duration": 0.8825025,
+      "message": null,
+      "stackTrace": null
+    },
+    {
+      "fullName": "OrbitalApes.PlayTests.ChunkSceneTests.RebuildRemoveAndRecreate",
+      "status": "Passed",
+      "duration": 0.3958611,
+      "message": null,
+      "stackTrace": null
+    },
+    {
+      "fullName": "OrbitalApes.PlayTests.ChunkSceneTests.SharedVerticesAcrossOriginsAndRotations",
+      "status": "Passed",
+      "duration": 2.2593488,
+      "message": null,
+      "stackTrace": null
+    },
+    {
+      "fullName": "OrbitalApes.PlayTests.ChunkSceneTests.ShiftDistantPlanetWithoutRegeneration",
+      "status": "Passed",
+      "duration": 0.4174436,
+      "message": null,
+      "stackTrace": null
+    },
+    {
+      "fullName": "OrbitalApes.PlayTests.CoordinateSceneTests.SurfaceStability",
+      "status": "Passed",
+      "duration": 0.8073828,
+      "message": null,
+      "stackTrace": null
+    },
+    {
+      "fullName": "OrbitalApes.PlayTests.CoordinateSceneTests.TravelAndRegistration",
+      "status": "Passed",
+      "duration": 0.4113201,
+      "message": null,
+      "stackTrace": null
+    },
+    {
+      "fullName": "OrbitalApes.PlayTests.LODSceneTests.FlightAndReturnReleasesOldMeshes",
+      "status": "Passed",
+      "duration": 0.9300881,
+      "message": null,
+      "stackTrace": null
+    },
+    {
+      "fullName": "OrbitalApes.PlayTests.LODSceneTests.RotatedFarBodyShiftAndReversal",
+      "status": "Passed",
+      "duration": 0.9897465,
+      "message": null,
+      "stackTrace": null
+    },
+    {
+      "fullName": "OrbitalApes.PlayTests.LODSceneTests.StagingCancellationAndBudget",
+      "status": "Passed",
+      "duration": 0.5248234,
+      "message": null,
+      "stackTrace": null
+    }
+  ],
+  "id": "c5095179ecbf4685a200eeb6675e1a66"
+}
