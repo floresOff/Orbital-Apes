@@ -311,6 +311,19 @@ MonoBehaviour:
   independentChunks: 1
   chunkLevel: 2
   chunkCells: 16
+  automaticLOD: 1
+  lodSettings:
+    maxLevel: 11
+    maxActive: 288
+    maxPending: 16
+    maxUploads: 4
+    memoryMiB: 16
+    splitPixels: 2
+    mergePixels: 1
+    generationMs: 1.25
+    uploadMs: 1
+    heightMargin: 0
+  observer: {fileID: 599583646}
 --- !u!23 &2138236670
 MeshRenderer:
   m_ObjectHideFlags: 0

@@ -18,9 +18,14 @@ namespace OrbitalApes.Demo
         GUIStyle heading, label, value;
         float elapsed;
         int frames, mode, lastCells;
-        bool hidden, details = true, edges = true, colours;
+        bool hidden, details, edges = true, colours, queue = true;
+        string time, range, activity, visible, budget, timings, memory, calls, cause, target;
+        readonly DrawMetrics draws = new();
+        void OnEnable() => draws.Start();
+        void OnDisable() => draws.Dispose();
+        const string AutoKeys = "9  Auto    5–8  Fixed    F1–3  Low / Balanced / High    F4  Flight    F5  Antipode    B  Borders    C  Levels    J  Queue    L  Hold";
         string layout, active, vertices, cells, builds, full, single, selected;
-        const string SurfaceKeys = "5–8   Layout     [ ]   Resolution     B   Borders     C   Colours     Arrows   Select     Enter   Rebuild";
+        const string SurfaceKeys = "9 Auto    5–8 Layout    [ ] Cells     B   Borders     C   Colours     Arrows   Select     Enter   Rebuild";
         readonly string[] components = new string[9];
         string centre, shifts, last, error, title, modeTitle;
         const string Keys = "1   Home     2   Orbit     3   Deep space     4   Surface      /      R   Shift origin     Tab   Details     G   View     H   HUD";
@@ -57,13 +62,28 @@ namespace OrbitalApes.Demo
             int level = keys.digit5Key.wasPressedThisFrame ? 0 : keys.digit6Key.wasPressedThisFrame ? 1 :
                         keys.digit7Key.wasPressedThisFrame ? 2 : keys.digit8Key.wasPressedThisFrame ? 3 : -1;
             if (level >= 0) rig.planet.SetChunks(level, 64 >> level);
-            else if (keys.leftBracketKey.wasPressedThisFrame && chunks.Cells > 1)
+            else if (keys.digit9Key.wasPressedThisFrame || keys.f1Key.wasPressedThisFrame ||
+                     keys.f2Key.wasPressedThisFrame || keys.f3Key.wasPressedThisFrame)
+            {
+                var preset = keys.f1Key.wasPressedThisFrame ? LODPreset.Low :
+                             keys.f3Key.wasPressedThisFrame ? LODPreset.High : LODPreset.Balanced;
+                rig.planet.SetAutomatic(keys.digit9Key.wasPressedThisFrame ?
+                    rig.planet.Settings : LODSettings.Preset(preset));
+            }
+            else if (!chunks.Automatic && keys.leftBracketKey.wasPressedThisFrame && chunks.Cells > 1)
                 rig.planet.SetChunks(chunks.Level, chunks.Cells / 2);
-            else if (keys.rightBracketKey.wasPressedThisFrame && chunks.Cells < 64)
+            else if (!chunks.Automatic && keys.rightBracketKey.wasPressedThisFrame && chunks.Cells < 64)
                 rig.planet.SetChunks(chunks.Level, Mathf.Min(64, chunks.Cells * 2));
 
             if (keys.bKey.wasPressedThisFrame) SetOverlay(!edges, colours);
             if (keys.cKey.wasPressedThisFrame) SetOverlay(edges, !colours);
+            if (keys.jKey.wasPressedThisFrame) queue = !queue;
+            if (chunks.Automatic)
+            {
+                var scheduler = rig.planet.Scheduler;
+                if (keys.lKey.wasPressedThisFrame) scheduler.Hold = !scheduler.Hold;
+                return;
+            }
             var key = chunks.Selected;
             if (keys.leftArrowKey.wasPressedThisFrame) key = key.Neighbour(ChunkEdge.West);
             if (keys.rightArrowKey.wasPressedThisFrame) key = key.Neighbour(ChunkEdge.East);
@@ -114,6 +134,26 @@ namespace OrbitalApes.Demo
                 full = $"{chunks.LastBuildMs:F3} ms";
                 single = chunks.LastSingleMs > 0 ? $"{chunks.LastSingleMs:F3} ms" : "—";
                 selected = chunks.Selected.ToString();
+                var s = rig.planet.Scheduler;
+                if (s != null)
+                {
+                    var config = s.Settings;
+                    string name = config.Equals(LODSettings.Preset(LODPreset.Balanced)) ? "BALANCED" :
+                        config.Equals(LODSettings.Preset(LODPreset.Low)) ? "LOW" :
+                        config.Equals(LODSettings.Preset(LODPreset.High)) ? "HIGH" : "CUSTOM";
+                    layout = $"{name}    /    L{config.maxLevel}    ·    {config.splitPixels:0.#} px";
+                    time = $"{Time.unscaledDeltaTime*1000:F2} ms";
+                    range = $"L{s.MinLevel} – L{s.MaxLevel}";
+                    activity = $"{s.Splits}  /  {s.Merges}";
+                    visible = $"{s.Visible}  /  {chunks.Count}";
+                    budget = $"{s.Pending}  /  {config.maxPending}";
+                    timings = $"{s.SelectionMs:F2}   {s.GenerationMs:F2}   {s.UploadMs:F2}";
+                    memory = $"{s.GeometryMiB:F2} MiB";
+                    calls = draws.Count < 0 ? "—" : draws.Count.ToString();
+                    cause = "QUEUE    /    " + s.Reason;
+                    target = s.Target?.ToString() ?? "—";
+                    selected = space.ShiftCount.ToString("N0");
+                }
             }
             if (!details) return;
             var local = transform.position;
@@ -171,7 +211,30 @@ namespace OrbitalApes.Demo
             Row(27, 117, "CENTRE", centre);
             Row(27, 140, "SPEED", speed);
             Row(27, 163, "TRIS", triangles);
-            if (rig.planet.Chunks != null && layout != null)
+            bool auto = rig.planet.Scheduler != null;
+            if (auto && time != null)
+            {
+                Panel(14,207,232,272);
+                GUI.Label(new Rect(27,215,213,23),layout,heading);
+                Row(27,243,"FRAME",time);
+                Row(27,266,"IN / ALL",visible);
+                Row(27,289,"LEVELS",range);
+                Row(27,312,"+ / −",activity);
+                Row(27,335,"DRAWS",calls);
+                Row(27,358,"EST.",memory);
+                Row(27,381,"SHIFTS",selected);
+                GUI.Label(new Rect(27,413,213,22),"SELECT    BUILD    UPLOAD    / ms",label);
+                GUI.Label(new Rect(27,438,213,23),timings,value);
+                if (queue)
+                {
+                    float top = details ? 433 : 14;
+                    Panel(w-270,top,256,99);
+                    GUI.Label(new Rect(w-257,top+7,230,22),cause,heading);
+                    Row(w-257,top+34,"PENDING",budget);
+                    Row(w-257,top+59,"TARGET",target);
+                }
+            }
+            else if (!auto && rig.planet.Chunks != null && layout != null)
             {
                 Panel(14, 207, 232, 210);
                 GUI.Label(new Rect(27, 215, 213, 23), layout, heading);
@@ -206,7 +269,7 @@ namespace OrbitalApes.Demo
                 }
             }
             Panel(14, h - 67, 740, 66);
-            GUI.Label(new Rect(27, h - 66, 720, 23), SurfaceKeys, label);
+            GUI.Label(new Rect(27, h - 66, 720, 23), auto ? AutoKeys : SurfaceKeys, label);
             GUI.Label(new Rect(27, h - 46, 696, 23), Keys, label);
             GUI.Label(new Rect(27, h - 26, 696, 23), Motion, label);
             GUI.matrix = saved;

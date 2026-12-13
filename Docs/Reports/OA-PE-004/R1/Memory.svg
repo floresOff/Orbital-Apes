@@ -1,0 +1,115 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="660" viewBox="0 0 1000 660">
+<rect width="1000" height="660" fill="#101d2b"/>
+<g font-family="Segoe UI, sans-serif" fill="#ecf4ff">
+<text x="40" y="46" font-size="24">Элирия   /   Память на дальней орбите, МиБ</text>
+<text x="40" y="76" font-size="15" fill="#bdd3e8">Balanced  ·  6 активных Mesh после каждого возврата  ·  отдельная шкала для каждого ряда</text>
+<text x="40" y="135" font-size="16">Mono, занято</text>
+<text x="40" y="162" fill="#63d9a2" font-size="15">2.133 – 2.980</text>
+<circle cx="249.0" cy="191.0" r="3" fill="#63d9a2"/>
+<circle cx="249.7" cy="170.5" r="3" fill="#63d9a2"/>
+<circle cx="284.0" cy="167.1" r="3" fill="#63d9a2"/>
+<circle cx="319.0" cy="161.0" r="3" fill="#63d9a2"/>
+<circle cx="354.0" cy="170.2" r="3" fill="#63d9a2"/>
+<circle cx="389.0" cy="138.1" r="3" fill="#63d9a2"/>
+<circle cx="424.0" cy="173.3" r="3" fill="#63d9a2"/>
+<circle cx="459.0" cy="153.5" r="3" fill="#63d9a2"/>
+<circle cx="494.0" cy="164.1" r="3" fill="#63d9a2"/>
+<circle cx="529.0" cy="146.7" r="3" fill="#63d9a2"/>
+<circle cx="564.0" cy="171.2" r="3" fill="#63d9a2"/>
+<circle cx="599.0" cy="152.5" r="3" fill="#63d9a2"/>
+<circle cx="634.0" cy="165.8" r="3" fill="#63d9a2"/>
+<circle cx="669.0" cy="172.2" r="3" fill="#63d9a2"/>
+<circle cx="704.0" cy="170.2" r="3" fill="#63d9a2"/>
+<circle cx="739.0" cy="148.7" r="3" fill="#63d9a2"/>
+<circle cx="774.0" cy="117.0" r="3" fill="#63d9a2"/>
+<circle cx="809.0" cy="156.9" r="3" fill="#63d9a2"/>
+<circle cx="844.0" cy="168.2" r="3" fill="#63d9a2"/>
+<circle cx="879.0" cy="178.4" r="3" fill="#63d9a2"/>
+<circle cx="914.0" cy="152.5" r="3" fill="#63d9a2"/>
+<circle cx="949.0" cy="168.5" r="3" fill="#63d9a2"/>
+<polyline points="249.0,191.0 249.7,170.5 284.0,167.1 319.0,161.0 354.0,170.2 389.0,138.1 424.0,173.3 459.0,153.5 494.0,164.1 529.0,146.7 564.0,171.2 599.0,152.5 634.0,165.8 669.0,172.2 704.0,170.2 739.0,148.7 774.0,117.0 809.0,156.9 844.0,168.2 879.0,178.4 914.0,152.5 949.0,168.5" fill="none" stroke="#63d9a2" stroke-width="2"/>
+<path d="M40 211h915" stroke="#36516b"/>
+<text x="40" y="261" font-size="16">Unity, выделено</text>
+<text x="40" y="288" fill="#74c4ff" font-size="15">140.658 – 141.605</text>
+<circle cx="249.0" cy="317.0" r="3" fill="#74c4ff"/>
+<circle cx="249.7" cy="299.9" r="3" fill="#74c4ff"/>
+<circle cx="284.0" cy="272.0" r="3" fill="#74c4ff"/>
+<circle cx="319.0" cy="275.0" r="3" fill="#74c4ff"/>
+<circle cx="354.0" cy="262.4" r="3" fill="#74c4ff"/>
+<circle cx="389.0" cy="259.6" r="3" fill="#74c4ff"/>
+<circle cx="424.0" cy="260.2" r="3" fill="#74c4ff"/>
+<circle cx="459.0" cy="243.0" r="3" fill="#74c4ff"/>
+<circle cx="494.0" cy="262.4" r="3" fill="#74c4ff"/>
+<circle cx="529.0" cy="262.5" r="3" fill="#74c4ff"/>
+<circle cx="564.0" cy="263.4" r="3" fill="#74c4ff"/>
+<circle cx="599.0" cy="261.7" r="3" fill="#74c4ff"/>
+<circle cx="634.0" cy="267.5" r="3" fill="#74c4ff"/>
+<circle cx="669.0" cy="266.7" r="3" fill="#74c4ff"/>
+<circle cx="704.0" cy="266.5" r="3" fill="#74c4ff"/>
+<circle cx="739.0" cy="258.9" r="3" fill="#74c4ff"/>
+<circle cx="774.0" cy="263.2" r="3" fill="#74c4ff"/>
+<circle cx="809.0" cy="261.3" r="3" fill="#74c4ff"/>
+<circle cx="844.0" cy="262.5" r="3" fill="#74c4ff"/>
+<circle cx="879.0" cy="259.7" r="3" fill="#74c4ff"/>
+<circle cx="914.0" cy="260.0" r="3" fill="#74c4ff"/>
+<circle cx="949.0" cy="270.3" r="3" fill="#74c4ff"/>
+<polyline points="249.0,317.0 249.7,299.9 284.0,272.0 319.0,275.0 354.0,262.4 389.0,259.6 424.0,260.2 459.0,243.0 494.0,262.4 529.0,262.5 564.0,263.4 599.0,261.7 634.0,267.5 669.0,266.7 704.0,266.5 739.0,258.9 774.0,263.2 809.0,261.3 844.0,262.5 879.0,259.7 914.0,260.0 949.0,270.3" fill="none" stroke="#74c4ff" stroke-width="2"/>
+<path d="M40 337h915" stroke="#36516b"/>
+<text x="40" y="387" font-size="16">Графический драйвер</text>
+<text x="40" y="414" fill="#ffbf6b" font-size="15">224.754 – 224.805</text>
+<circle cx="249.0" cy="424.9" r="3" fill="#ffbf6b"/>
+<circle cx="249.7" cy="387.1" r="3" fill="#ffbf6b"/>
+<circle cx="284.0" cy="387.1" r="3" fill="#ffbf6b"/>
+<circle cx="319.0" cy="387.1" r="3" fill="#ffbf6b"/>
+<circle cx="354.0" cy="387.1" r="3" fill="#ffbf6b"/>
+<circle cx="389.0" cy="387.1" r="3" fill="#ffbf6b"/>
+<circle cx="424.0" cy="387.1" r="3" fill="#ffbf6b"/>
+<circle cx="459.0" cy="387.1" r="3" fill="#ffbf6b"/>
+<circle cx="494.0" cy="387.1" r="3" fill="#ffbf6b"/>
+<circle cx="529.0" cy="387.1" r="3" fill="#ffbf6b"/>
+<circle cx="564.0" cy="387.1" r="3" fill="#ffbf6b"/>
+<circle cx="599.0" cy="387.1" r="3" fill="#ffbf6b"/>
+<circle cx="634.0" cy="387.1" r="3" fill="#ffbf6b"/>
+<circle cx="669.0" cy="387.1" r="3" fill="#ffbf6b"/>
+<circle cx="704.0" cy="387.1" r="3" fill="#ffbf6b"/>
+<circle cx="739.0" cy="387.1" r="3" fill="#ffbf6b"/>
+<circle cx="774.0" cy="387.1" r="3" fill="#ffbf6b"/>
+<circle cx="809.0" cy="387.1" r="3" fill="#ffbf6b"/>
+<circle cx="844.0" cy="387.1" r="3" fill="#ffbf6b"/>
+<circle cx="879.0" cy="387.1" r="3" fill="#ffbf6b"/>
+<circle cx="914.0" cy="387.1" r="3" fill="#ffbf6b"/>
+<circle cx="949.0" cy="387.1" r="3" fill="#ffbf6b"/>
+<polyline points="249.0,424.9 249.7,387.1 284.0,387.1 319.0,387.1 354.0,387.1 389.0,387.1 424.0,387.1 459.0,387.1 494.0,387.1 529.0,387.1 564.0,387.1 599.0,387.1 634.0,387.1 669.0,387.1 704.0,387.1 739.0,387.1 774.0,387.1 809.0,387.1 844.0,387.1 879.0,387.1 914.0,387.1 949.0,387.1" fill="none" stroke="#ffbf6b" stroke-width="2"/>
+<path d="M40 463h915" stroke="#36516b"/>
+<text x="40" y="513" font-size="16">Активные Mesh</text>
+<text x="40" y="540" fill="#d7acff" font-size="15">0.160 – 0.160</text>
+<circle cx="249.0" cy="532.0" r="3" fill="#d7acff"/>
+<circle cx="249.7" cy="532.0" r="3" fill="#d7acff"/>
+<circle cx="284.0" cy="532.0" r="3" fill="#d7acff"/>
+<circle cx="319.0" cy="532.0" r="3" fill="#d7acff"/>
+<circle cx="354.0" cy="532.0" r="3" fill="#d7acff"/>
+<circle cx="389.0" cy="532.0" r="3" fill="#d7acff"/>
+<circle cx="424.0" cy="532.0" r="3" fill="#d7acff"/>
+<circle cx="459.0" cy="532.0" r="3" fill="#d7acff"/>
+<circle cx="494.0" cy="532.0" r="3" fill="#d7acff"/>
+<circle cx="529.0" cy="532.0" r="3" fill="#d7acff"/>
+<circle cx="564.0" cy="532.0" r="3" fill="#d7acff"/>
+<circle cx="599.0" cy="532.0" r="3" fill="#d7acff"/>
+<circle cx="634.0" cy="532.0" r="3" fill="#d7acff"/>
+<circle cx="669.0" cy="532.0" r="3" fill="#d7acff"/>
+<circle cx="704.0" cy="532.0" r="3" fill="#d7acff"/>
+<circle cx="739.0" cy="532.0" r="3" fill="#d7acff"/>
+<circle cx="774.0" cy="532.0" r="3" fill="#d7acff"/>
+<circle cx="809.0" cy="532.0" r="3" fill="#d7acff"/>
+<circle cx="844.0" cy="532.0" r="3" fill="#d7acff"/>
+<circle cx="879.0" cy="532.0" r="3" fill="#d7acff"/>
+<circle cx="914.0" cy="532.0" r="3" fill="#d7acff"/>
+<circle cx="949.0" cy="532.0" r="3" fill="#d7acff"/>
+<polyline points="249.0,532.0 249.7,532.0 284.0,532.0 319.0,532.0 354.0,532.0 389.0,532.0 424.0,532.0 459.0,532.0 494.0,532.0 529.0,532.0 564.0,532.0 599.0,532.0 634.0,532.0 669.0,532.0 704.0,532.0 739.0,532.0 774.0,532.0 809.0,532.0 844.0,532.0 879.0,532.0 914.0,532.0 949.0,532.0" fill="none" stroke="#d7acff" stroke-width="2"/>
+<path d="M40 589h915" stroke="#36516b"/>
+<text x="249.0" y="632" text-anchor="middle" font-size="14">0</text>
+<text x="424.0" y="632" text-anchor="middle" font-size="14">250</text>
+<text x="599.0" y="632" text-anchor="middle" font-size="14">500</text>
+<text x="774.0" y="632" text-anchor="middle" font-size="14">750</text>
+<text x="949.0" y="632" text-anchor="middle" font-size="14">1000</text>
+<text x="40" y="632" font-size="15">Циклы</text></g></svg>

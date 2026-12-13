@@ -1,0 +1,58 @@
+[Original/Replay.log]
+PlayerConnection::Cleanup##utp:{"type":"MemoryLeaks","version":2,"phase":"Immediate","time":1797165174962,"processId":23692,"allocatedMemory":574365,"memoryLabels":[{"Default":12928},{"Thread":8128},{"Manager":539799},{"Shader":8},{"GfxDevice":2488},{"GfxThread":1536},{"Audio":752},{"Serialization":728},{"Input":2440},{"String":505},{"PoolAlloc":240},{"CodeReload":440},{"CloudService":144},{"WebRequest":3785},{"VR":1928},{"Video":144},{"NativeArray":372},{"Subsystems":96},{"CoreBusinessMetrics":128}]}
+[Original/Windowed.log]
+PlayerConnection::Cleanup##utp:{"type":"MemoryLeaks","version":2,"phase":"Immediate","time":1797164142705,"processId":17968,"allocatedMemory":577484,"memoryLabels":[{"Default":16000},{"Thread":8128},{"Manager":539799},{"Shader":8},{"GfxDevice":2488},{"GfxThread":1536},{"Audio":752},{"Serialization":728},{"Input":2440},{"String":505},{"PoolAlloc":240},{"CodeReload":440},{"CloudService":144},{"WebRequest":3832},{"VR":1928},{"Video":144},{"NativeArray":372},{"Subsystems":96},{"CoreBusinessMetrics":128}]}
+[Empty/Empty.log]
+Empty control
+PlayerConnection::Cleanup##utp:{"type":"MemoryLeaks","version":2,"phase":"Immediate","time":1797165301112,"processId":18164,"allocatedMemory":39795,"memoryLabels":[{"Default":5248},{"Thread":7616},{"Manager":15255},{"Shader":8},{"GfxDevice":2448},{"Audio":752},{"Serialization":520},{"Input":2440},{"String":504},{"PoolAlloc":144},{"CodeReload":440},{"CloudService":144},{"WebRequest":3832},{"VR":1928},{"Video":144},{"NativeArray":372},{"Subsystems":96},{"CoreBusinessMetrics":128}]}
+[Empty/Visible.log]
+Empty control
+PlayerConnection::Cleanup##utp:{"type":"MemoryLeaks","version":2,"phase":"Immediate","time":1797165341143,"processId":24056,"allocatedMemory":564516,"memoryLabels":[{"Default":5248},{"Thread":7616},{"Manager":539799},{"Shader":8},{"GfxDevice":2448},{"Audio":752},{"Serialization":520},{"Input":2440},{"String":503},{"PoolAlloc":240},{"CodeReload":440},{"CloudService":144},{"WebRequest":3914},{"VR":1928},{"Video":144},{"NativeArray":372},{"Subsystems":96},{"CoreBusinessMetrics":128}]}
+[Fixed/Fixed.log]
+Fixed 96 Auto False
+PlayerConnection::Cleanup##utp:{"type":"MemoryLeaks","version":2,"phase":"Immediate","time":1797165323817,"processId":20448,"allocatedMemory":40003,"memoryLabels":[{"Default":5248},{"Thread":7616},{"Manager":15255},{"Shader":8},{"GfxDevice":2448},{"Audio":752},{"Serialization":728},{"Input":2440},{"String":504},{"PoolAlloc":144},{"CodeReload":440},{"CloudService":144},{"WebRequest":3832},{"VR":1928},{"Video":144},{"NativeArray":372},{"Subsystems":96},{"CoreBusinessMetrics":128}]}
+[Fixed/Visible.log]
+Fixed 96 Auto False
+PlayerConnection::Cleanup##utp:{"type":"MemoryLeaks","version":2,"phase":"Immediate","time":1797165373495,"processId":12128,"allocatedMemory":579160,"memoryLabels":[{"Default":16000},{"Thread":8384},{"Manager":539799},{"Shader":8},{"GfxDevice":2448},{"GfxThread":2304},{"Audio":752},{"Serialization":728},{"Input":2440},{"String":503},{"PoolAlloc":240},{"CodeReload":440},{"CloudService":144},{"WebRequest":3867},{"VR":1928},{"Video":144},{"NativeArray":372},{"Subsystems":96},{"Gui":659},{"CoreBusinessMetrics":128}]}
+[Initial/Balanced.log]
+R1 pass=True phase=7 stage=0 frames=5867 cycles=20 flips=1000 shifts=1000 maxBusy=1
+PlayerConnection::Cleanup##utp:{"type":"MemoryLeaks","version":2,"phase":"Immediate","time":1797165848866,"processId":24188,"allocatedMemory":606743,"memoryLabels":[{"Default":45184},{"Thread":8128},{"Manager":539799},{"Shader":8},{"GfxDevice":2608},{"GfxThread":1536},{"Audio":752},{"Serialization":728},{"Input":2440},{"String":506},{"PoolAlloc":240},{"CodeReload":440},{"CloudService":144},{"WebRequest":3786},{"VR":1928},{"Video":144},{"NativeArray":372},{"Subsystems":96},{"CoreBusinessMetrics":128}]}
+[Initial/High.log]
+R1 pass=True phase=7 stage=0 frames=6040 cycles=20 flips=1000 shifts=1000 maxBusy=1
+PlayerConnection::Cleanup##utp:{"type":"MemoryLeaks","version":2,"phase":"Immediate","time":1797165871664,"processId":27244,"allocatedMemory":614975,"memoryLabels":[{"Default":51328},{"Thread":8640},{"Manager":539799},{"Shader":8},{"GfxDevice":2648},{"GfxThread":3072},{"Audio":752},{"Serialization":728},{"Input":2440},{"String":506},{"PoolAlloc":240},{"CodeReload":440},{"CloudService":144},{"WebRequest":3786},{"VR":1928},{"Video":144},{"NativeArray":372},{"Subsystems":96},{"CoreBusinessMetrics":128}]}
+[Initial/Long.log]
+R1 pass=True phase=7 stage=0 frames=113880 cycles=1000 flips=1000 shifts=1000 maxBusy=2
+PlayerConnection::Cleanup##utp:{"type":"MemoryLeaks","version":2,"phase":"Immediate","time":1797165775391,"processId":27988,"allocatedMemory":601625,"memoryLabels":[{"Default":39040},{"Thread":8384},{"Manager":539799},{"Shader":8},{"GfxDevice":2608},{"GfxThread":2304},{"Audio":752},{"Serialization":728},{"Input":2440},{"String":508},{"PoolAlloc":240},{"CodeReload":440},{"CloudService":144},{"WebRequest":3786},{"VR":1928},{"Video":144},{"NativeArray":372},{"Subsystems":96},{"CoreBusinessMetrics":128}]}
+[Initial/Low.log]
+R1 pass=True phase=7 stage=0 frames=5436 cycles=20 flips=1000 shifts=1000 maxBusy=2
+PlayerConnection::Cleanup##utp:{"type":"MemoryLeaks","version":2,"phase":"Immediate","time":1797165826777,"processId":28092,"allocatedMemory":579095,"memoryLabels":[{"Default":17536},{"Thread":8128},{"Manager":539799},{"Shader":8},{"GfxDevice":2608},{"GfxThread":1536},{"Audio":752},{"Serialization":728},{"Input":2440},{"String":506},{"PoolAlloc":240},{"CodeReload":440},{"CloudService":144},{"WebRequest":3786},{"VR":1928},{"Video":144},{"NativeArray":372},{"Subsystems":96},{"CoreBusinessMetrics":128}]}
+[Initial/Snapshots.log]
+R1 snapshot near True
+R1 snapshot released True
+R1 pass=True phase=7 stage=0 frames=4028 cycles=3 flips=1000 shifts=1000 maxBusy=1
+PlayerConnection::Cleanup##utp:{"type":"MemoryLeaks","version":2,"phase":"Immediate","time":1797165889459,"processId":28556,"allocatedMemory":600598,"memoryLabels":[{"Default":39040},{"Thread":8128},{"Manager":539799},{"Shader":8},{"GfxDevice":2608},{"GfxThread":1536},{"Audio":752},{"Serialization":728},{"Input":2440},{"String":506},{"PoolAlloc":240},{"CodeReload":440},{"CloudService":144},{"WebRequest":3785},{"VR":1928},{"Video":144},{"NativeArray":372},{"Subsystems":96},{"CoreBusinessMetrics":128}]}
+[Initial/Texture.log]
+PlayerConnection::Cleanup##utp:{"type":"MemoryLeaks","version":2,"phase":"Immediate","time":1797165808711,"processId":28628,"allocatedMemory":577486,"memoryLabels":[{"Default":16000},{"Thread":8128},{"Manager":539799},{"Shader":8},{"GfxDevice":2488},{"GfxThread":1536},{"Audio":752},{"Serialization":728},{"Input":2440},{"String":506},{"PoolAlloc":240},{"CodeReload":440},{"CloudService":144},{"WebRequest":3833},{"VR":1928},{"Video":144},{"NativeArray":372},{"Subsystems":96},{"CoreBusinessMetrics":128}]}
+[Initial/Window.log]
+PlayerConnection::Cleanup##utp:{"type":"MemoryLeaks","version":2,"phase":"Immediate","time":1797165790607,"processId":28428,"allocatedMemory":572408,"memoryLabels":[{"Default":9856},{"Thread":8384},{"Manager":539799},{"Shader":8},{"GfxDevice":2448},{"GfxThread":2304},{"Audio":752},{"Serialization":728},{"Input":2440},{"String":506},{"PoolAlloc":240},{"CodeReload":440},{"CloudService":144},{"WebRequest":3915},{"VR":1928},{"Video":144},{"NativeArray":372},{"Subsystems":96},{"CoreBusinessMetrics":128}]}
+[Final/Balanced.log]
+R1 pass=True phase=7 stage=0 frames=5696 cycles=20 flips=1000 shifts=1000 maxBusy=1
+PlayerConnection::Cleanup##utp:{"type":"MemoryLeaks","version":2,"phase":"Immediate","time":1797166210982,"processId":8144,"allocatedMemory":588357,"memoryLabels":[{"Default":26752},{"Thread":8128},{"Manager":539799},{"Shader":8},{"GfxDevice":2608},{"GfxThread":1536},{"Audio":752},{"Serialization":728},{"Input":2440},{"String":505},{"PoolAlloc":240},{"CodeReload":440},{"CloudService":144},{"WebRequest":3833},{"VR":1928},{"Video":144},{"NativeArray":372},{"Subsystems":96},{"CoreBusinessMetrics":128}]}
+[Final/High.log]
+R1 pass=True phase=7 stage=0 frames=6030 cycles=20 flips=1000 shifts=1000 maxBusy=0
+PlayerConnection::Cleanup##utp:{"type":"MemoryLeaks","version":2,"phase":"Immediate","time":1797166228312,"processId":26728,"allocatedMemory":585750,"memoryLabels":[{"Default":22144},{"Thread":8640},{"Manager":539799},{"Shader":8},{"GfxDevice":2608},{"GfxThread":3072},{"Audio":752},{"Serialization":728},{"Input":2440},{"String":505},{"PoolAlloc":240},{"CodeReload":440},{"CloudService":144},{"WebRequest":3786},{"VR":1928},{"Video":144},{"NativeArray":372},{"Subsystems":96},{"CoreBusinessMetrics":128}]}
+[Final/Long.log]
+R1 pass=True phase=7 stage=0 frames=109640 cycles=1000 flips=1000 shifts=1000 maxBusy=1
+PlayerConnection::Cleanup##utp:{"type":"MemoryLeaks","version":2,"phase":"Immediate","time":1797166154825,"processId":25596,"allocatedMemory":601671,"memoryLabels":[{"Default":39040},{"Thread":8384},{"Manager":539799},{"Shader":8},{"GfxDevice":2608},{"GfxThread":2304},{"Audio":752},{"Serialization":728},{"Input":2440},{"String":507},{"PoolAlloc":240},{"CodeReload":440},{"CloudService":144},{"WebRequest":3833},{"VR":1928},{"Video":144},{"NativeArray":372},{"Subsystems":96},{"CoreBusinessMetrics":128}]}
+[Final/Low.log]
+R1 pass=True phase=7 stage=0 frames=5260 cycles=20 flips=1000 shifts=1000 maxBusy=2
+PlayerConnection::Cleanup##utp:{"type":"MemoryLeaks","version":2,"phase":"Immediate","time":1797166195276,"processId":6256,"allocatedMemory":589333,"memoryLabels":[{"Default":26752},{"Thread":8384},{"Manager":539799},{"Shader":8},{"GfxDevice":2608},{"GfxThread":2304},{"Audio":752},{"Serialization":728},{"Input":2440},{"String":504},{"PoolAlloc":240},{"CodeReload":440},{"CloudService":144},{"WebRequest":3786},{"VR":1928},{"Video":144},{"NativeArray":372},{"Subsystems":96},{"CoreBusinessMetrics":128}]}
+[Final/Snapshots.log]
+R1 snapshot near True
+R1 snapshot released True
+R1 pass=True phase=7 stage=0 frames=3893 cycles=3 flips=1000 shifts=1000 maxBusy=1
+PlayerConnection::Cleanup##utp:{"type":"MemoryLeaks","version":2,"phase":"Immediate","time":1797166242355,"processId":14972,"allocatedMemory":595524,"memoryLabels":[{"Default":32896},{"Thread":8384},{"Manager":539799},{"Shader":8},{"GfxDevice":2608},{"GfxThread":2304},{"Audio":752},{"Serialization":728},{"Input":2440},{"String":504},{"PoolAlloc":240},{"CodeReload":440},{"CloudService":144},{"WebRequest":3833},{"VR":1928},{"Video":144},{"NativeArray":372},{"Subsystems":96},{"CoreBusinessMetrics":128}]}
+[Final/Texture.log]
+PlayerConnection::Cleanup##utp:{"type":"MemoryLeaks","version":2,"phase":"Immediate","time":1797166181754,"processId":27156,"allocatedMemory":574365,"memoryLabels":[{"Default":12928},{"Thread":8128},{"Manager":539799},{"Shader":8},{"GfxDevice":2488},{"GfxThread":1536},{"Audio":752},{"Serialization":728},{"Input":2440},{"String":504},{"PoolAlloc":240},{"CodeReload":440},{"CloudService":144},{"WebRequest":3786},{"VR":1928},{"Video":144},{"NativeArray":372},{"Subsystems":96},{"CoreBusinessMetrics":128}]}
+[Final/Window.log]
+PlayerConnection::Cleanup##utp:{"type":"MemoryLeaks","version":2,"phase":"Immediate","time":1797166168841,"processId":25344,"allocatedMemory":572406,"memoryLabels":[{"Default":9856},{"Thread":8384},{"Manager":539799},{"Shader":8},{"GfxDevice":2448},{"GfxThread":2304},{"Audio":752},{"Serialization":728},{"Input":2440},{"String":504},{"PoolAlloc":240},{"CodeReload":440},{"CloudService":144},{"WebRequest":3915},{"VR":1928},{"Video":144},{"NativeArray":372},{"Subsystems":96},{"CoreBusinessMetrics":128}]}

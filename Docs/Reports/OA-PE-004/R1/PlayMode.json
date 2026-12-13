@@ -1,0 +1,112 @@
+{
+  "status": "completed",
+  "duration": 11.74,
+  "summary": {
+    "total": 14,
+    "passed": 14,
+    "failed": 0,
+    "skipped": 0,
+    "inconclusive": 0
+  },
+  "results": [
+    {
+      "fullName": "OrbitalApes.PlayTests.ChunkSceneTests.LayoutAndRelease",
+      "status": "Passed",
+      "duration": 0.9588378,
+      "message": null,
+      "stackTrace": null
+    },
+    {
+      "fullName": "OrbitalApes.PlayTests.ChunkSceneTests.RebuildRemoveAndRecreate",
+      "status": "Passed",
+      "duration": 0.4113372,
+      "message": null,
+      "stackTrace": null
+    },
+    {
+      "fullName": "OrbitalApes.PlayTests.ChunkSceneTests.SharedVerticesAcrossOriginsAndRotations",
+      "status": "Passed",
+      "duration": 1.9638224,
+      "message": null,
+      "stackTrace": null
+    },
+    {
+      "fullName": "OrbitalApes.PlayTests.ChunkSceneTests.ShiftDistantPlanetWithoutRegeneration",
+      "status": "Passed",
+      "duration": 0.4267326,
+      "message": null,
+      "stackTrace": null
+    },
+    {
+      "fullName": "OrbitalApes.PlayTests.CoordinateSceneTests.SurfaceStability",
+      "status": "Passed",
+      "duration": 0.9584352,
+      "message": null,
+      "stackTrace": null
+    },
+    {
+      "fullName": "OrbitalApes.PlayTests.CoordinateSceneTests.TravelAndRegistration",
+      "status": "Passed",
+      "duration": 0.4549268,
+      "message": null,
+      "stackTrace": null
+    },
+    {
+      "fullName": "OrbitalApes.PlayTests.LODSceneTests.DisposeDuringPreparationDetachesShift",
+      "status": "Passed",
+      "duration": 0.4281954,
+      "message": null,
+      "stackTrace": null
+    },
+    {
+      "fullName": "OrbitalApes.PlayTests.LODSceneTests.FlightAndReturnReleasesOldMeshes",
+      "status": "Passed",
+      "duration": 0.9566012,
+      "message": null,
+      "stackTrace": null
+    },
+    {
+      "fullName": "OrbitalApes.PlayTests.LODSceneTests.IndependentCapsAndDepth",
+      "status": "Passed",
+      "duration": 1.8420794,
+      "message": null,
+      "stackTrace": null
+    },
+    {
+      "fullName": "OrbitalApes.PlayTests.LODSceneTests.InterruptEachStagingBoundary",
+      "status": "Passed",
+      "duration": 1.122283,
+      "message": null,
+      "stackTrace": null
+    },
+    {
+      "fullName": "OrbitalApes.PlayTests.LODSceneTests.RotatedFarBodyShiftAndReversal",
+      "status": "Passed",
+      "duration": 0.9224458,
+      "message": null,
+      "stackTrace": null
+    },
+    {
+      "fullName": "OrbitalApes.PlayTests.LODSceneTests.ScratchReuseDoesNotMutateUploadedMesh",
+      "status": "Passed",
+      "duration": 0.3994208,
+      "message": null,
+      "stackTrace": null
+    },
+    {
+      "fullName": "OrbitalApes.PlayTests.LODSceneTests.StagingCancellationAndBudget",
+      "status": "Passed",
+      "duration": 0.4606859,
+      "message": null,
+      "stackTrace": null
+    },
+    {
+      "fullName": "OrbitalApes.PlayTests.LODSceneTests.TinyPositiveBudgetsStillFinishAndDisposeClearsWork",
+      "status": "Passed",
+      "duration": 0.3672519,
+      "message": null,
+      "stackTrace": null
+    }
+  ],
+  "id": "b0e349203a5b418db832b34094272da6"
+}

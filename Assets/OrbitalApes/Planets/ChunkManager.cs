@@ -20,6 +20,8 @@ namespace OrbitalApes.Planets
         public MeshRenderer Renderer { get; }
         public ChunkState State { get; private set; }
         internal readonly MeshFilter Filter;
+        internal int Mask;
+        internal int IndexCount;
 
         internal PlanetChunk(ChunkKey key, double3 centre, int cells, Material material, Mesh mesh, int layer)
         {
@@ -35,6 +37,7 @@ namespace OrbitalApes.Planets
             Renderer.lightProbeUsage = LightProbeUsage.Off;
             Renderer.reflectionProbeUsage = ReflectionProbeUsage.Off;
             Filter.sharedMesh = Mesh = mesh;
+            IndexCount = (int)mesh.GetIndexCount(0);
         }
 
         internal static void Release(Object item)
@@ -78,7 +81,9 @@ namespace OrbitalApes.Planets
         public int Cells { get; private set; }
         public double Radius { get; private set; }
         public int Vertices => Count * (Cells + 1) * (Cells + 1);
-        public int Triangles => Count * Cells * Cells * 2;
+        int treeIndices;
+        public bool Automatic { get; private set; }
+        public int Triangles => Automatic ? treeIndices / 3 : Count * Cells * Cells * 2;
         public int Generations { get; private set; }
         public double LastBuildMs { get; private set; }
         public double LastSingleMs { get; private set; }
@@ -100,6 +105,7 @@ namespace OrbitalApes.Planets
             if (!(radius >= 1 && radius <= CubeSphere.MaxRadius)) throw new ArgumentOutOfRangeException(nameof(radius));
             long start = Stopwatch.GetTimestamp();
             Clear();
+            Automatic = false;
             LastSingleMs = 0;
             Level = level;
             Cells = cells;
@@ -113,10 +119,62 @@ namespace OrbitalApes.Planets
             LastBuildMs = Elapsed(start);
         }
 
+        internal void BeginTree(double radius, int cells)
+        {
+            Clear();
+            Automatic = true;
+            Radius = radius;
+            Cells = cells;
+            Level = 0;
+            treeIndices = 0;
+            UpdatePivot();
+        }
+
+        internal PlanetChunk Prepare(ChunkKey key, Mesh mesh)
+        {
+            var c = new PlanetChunk(key, BoundarySampler.TreeCentre(key,Radius), Cells, material, mesh, layer);
+            c.Renderer.enabled = false;
+            Generations++;
+            return c;
+        }
+
+        internal void Activate(PlanetChunk c)
+        {
+            Project(c);
+            chunks.Add(c.Key,c);
+            treeIndices += c.IndexCount;
+            c.Renderer.enabled = true;
+        }
+
+        internal void Stitch(ChunkKey key, int mask, StitchPatterns patterns)
+        {
+            var c = chunks[key];
+            if (mask == c.Mask) return;
+            var indices = patterns[mask];
+            c.Mesh.SetTriangles(indices,0,false);
+            treeIndices += indices.Length - c.IndexCount;
+            c.IndexCount = indices.Length;
+            c.Mask = mask;
+        }
+
+        internal void Drop(ChunkKey key)
+        {
+            var c = chunks[key];
+            treeIndices -= c.IndexCount;
+            chunks.Remove(key);
+            c.Retire();
+        }
+
+        void RequireFixed()
+        {
+            if (Automatic) throw new InvalidOperationException("The scheduler owns dynamic chunks.");
+        }
+
         public PlanetChunk Find(ChunkKey key) => chunks.TryGetValue(key, out var chunk) ? chunk : null;
 
         public PlanetChunk Create(ChunkKey key)
         {
+            RequireFixed();
             if (key.Level != Level || Cells == 0 || chunks.ContainsKey(key))
                 throw new InvalidOperationException("Expected a vacant key on the configured level.");
             var centre = ChunkGenerator.Centre(key.Patch, Radius);
@@ -130,6 +188,7 @@ namespace OrbitalApes.Planets
 
         public void Rebuild(ChunkKey key)
         {
+            RequireFixed();
             long start = Stopwatch.GetTimestamp();
             var chunk = chunks[key];
             var next = ChunkGenerator.Generate(key.Patch, Radius, Cells, chunk.Centre).Upload();
@@ -142,6 +201,7 @@ namespace OrbitalApes.Planets
 
         public bool Remove(ChunkKey key)
         {
+            RequireFixed();
             if (!chunks.TryGetValue(key, out var item)) return false;
             chunks.Remove(key);
             item.Retire();
@@ -169,18 +229,18 @@ namespace OrbitalApes.Planets
         {
             var key = chunk.Key;
             // Each pair of opposing faces owns two colours. Adjacent faces never share a pair.
-            int palette = ((int)key.Face / 2) * 2 + ((key.X + key.Y) & 1);
+            int palette = Automatic ? key.Level % 6 : ((int)key.Face / 2) * 2 + ((key.X + key.Y) & 1);
             block.SetFloat("_Cells", Cells);
             block.SetFloat("_View", view);
             block.SetFloat("_Chunk", 1);
             block.SetFloat("_Boundaries", boundaries ? 1 : 0);
-            block.SetFloat("_Selected", key.Equals(Selected) && (colours || boundaries) ? 1 : 0);
+            block.SetFloat("_Selected", !Automatic && key.Equals(Selected) && (colours || boundaries) ? 1 : 0);
             block.SetFloat("_Colour", colours ? palette + 1 : 0);
             // Transfer signed ticks without losing integer bits to float property storage.
             double3 offset = (chunk.Centre - pivot) / tick;
             double3 high = math.floor(offset / 4096);
             block.SetVector("_OffsetHigh", new Vector4((float)high.x, (float)high.y, (float)high.z,
-                (float)ChunkGenerator.ResidualUnit(tick, Side)));
+                (float)ChunkGenerator.ResidualUnit(tick, key.Side)));
             block.SetVector("_OffsetLow", ChunkGenerator.Float(offset - high * 4096));
             block.SetVector("_Pivot", new Vector4((float)pivotWorld.x, (float)pivotWorld.y,
                 (float)pivotWorld.z, (float)tick));

@@ -62,34 +62,75 @@ namespace OrbitalApes.Planets
             var address = patch.Address;
             if (address.HasValue && !centre.Equals(Centre(patch, radius)))
                 throw new ArgumentException("An addressed patch requires its aligned anchor.", nameof(centre));
-            double tick = BoundarySampler.Tick(radius);
-            double unit = ResidualUnit(tick, address?.Side ?? 1);
-            var data = new ChunkMeshData(cells);
-            int stride = cells + 1, t = 0;
-            for (int y = 0; y <= cells; y++)
-            for (int x = 0; x <= cells; x++)
+            var builder = new Builder(patch, radius, cells, centre, false);
+            while (!builder.Complete) builder.Row();
+            return builder.Data;
+        }
+
+        // The fixed and dynamic modes share sampling and storage. No Mesh API here.
+        public sealed class Builder
+        {
+            readonly FacePatch patch;
+            readonly double radius, tick, unit;
+            readonly int cells;
+            readonly double3 centre;
+            readonly bool tree;
+            int y, t;
+            public ChunkMeshData Data { get; }
+            public bool Complete => y > cells;
+
+            public Builder(ChunkKey key, double radius, int cells)
+                : this(key.Patch, radius, cells, BoundarySampler.TreeCentre(key, radius), true) { }
+
+            internal Builder(FacePatch patch, double radius, int cells, double3 centre, bool tree,
+                             ChunkMeshData reusable = null)
             {
-                int i = y * stride + x;
-                bool edge = address.HasValue && (x == 0 || y == 0 || x == cells || y == cells);
-                var cube = edge ? BoundarySampler.Cube(address.Value, x, y, cells) : default;
-                var n = edge ? BoundarySampler.Direction(cube) : patch.Direction64(x, y, cells);
-                var point = n * radius; // Future shared height sampling belongs before welding.
-                if (edge) point = BoundarySampler.Weld(cube, point, address.Value.Side, cells, radius, tick);
-                data.Positions[i] = Float(point - centre);
-                var error = point - centre - (double3)(float3)data.Positions[i];
-                var rgb = math.clamp(math.round(error / unit), -127, 127) + 128;
-                data.Residual[i] = new Color32((byte)rgb.x, (byte)rgb.y, (byte)rgb.z, 255);
-                data.Normals[i] = Float(n);
-                data.UV[i] = new Vector2((float)x / cells, (float)y / cells);
-                if (x == cells || y == cells) continue;
-                data.Indices[t++] = i;
-                data.Indices[t++] = i + 1;
-                data.Indices[t++] = i + stride;
-                data.Indices[t++] = i + 1;
-                data.Indices[t++] = i + stride + 1;
-                data.Indices[t++] = i + stride;
+                if (cells < 1 || cells > CubeSphere.MaxCells || !(radius >= 1 && radius <= CubeSphere.MaxRadius))
+                    throw new ArgumentOutOfRangeException();
+                this.patch = patch;
+                this.radius = radius;
+                this.cells = cells;
+                this.centre = centre;
+                this.tree = tree;
+                tick = BoundarySampler.Tick(radius);
+                unit = ResidualUnit(tick, patch.Address?.Side ?? 1);
+                if (reusable != null && reusable.Indices.Length != cells*cells*6)
+                    throw new ArgumentException("Incompatible scratch resolution",nameof(reusable));
+                Data = reusable ?? new ChunkMeshData(cells);
             }
-            return data;
+
+            public void Row()
+            {
+                if (Complete) throw new InvalidOperationException();
+                var address = patch.Address;
+                var data = Data;
+                int stride = cells + 1;
+                for (int x = 0; x <= cells; x++)
+                {
+                    int i = y * stride + x;
+                    bool edge = address.HasValue && (x == 0 || y == 0 || x == cells || y == cells);
+                    var cube = edge ? BoundarySampler.Cube(address.Value, x, y, cells) : default;
+                    var n = edge ? BoundarySampler.Direction(cube) : patch.Direction64(x, y, cells);
+                    var point = n * radius; // Future shared height sampling belongs before welding.
+                    if (edge) point = tree
+                        ? BoundarySampler.TreePoint(cube, point, address.Value.Side, radius, tick)
+                        : BoundarySampler.Weld(cube, point, address.Value.Side, cells, radius, tick);
+                    data.Positions[i] = Float(point - centre);
+                    var error = point - centre - (double3)(float3)data.Positions[i];
+                    var rgb = math.clamp(math.round(error / unit), -127, 127) + 128;
+                    data.Residual[i] = new Color32((byte)rgb.x, (byte)rgb.y, (byte)rgb.z, 255);
+                    data.Normals[i] = Float(n);
+                    data.UV[i] = new Vector2((float)x / cells, (float)y / cells);
+                    if (x == cells || y == cells) continue;
+                    data.Indices[t++] = i;
+                    data.Indices[t++] = i + 1;
+                    data.Indices[t++] = i + stride;
+                    data.Indices[t++] = i + 1;
+                    data.Indices[t++] = i + stride + 1;
+                    data.Indices[t++] = i + stride;
+                }
+                y++;
+            }
         }
     }
 }

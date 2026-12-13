@@ -15,6 +15,12 @@ namespace OrbitalApes.Planets
         [SerializeField] bool independentChunks;
         [SerializeField, Range(0, 3)] int chunkLevel = 2;
         [SerializeField, Range(1, 64)] int chunkCells = 16;
+        [SerializeField] bool automaticLOD;
+        [SerializeField] LODSettings lodSettings = LODSettings.Preset(LODPreset.Balanced);
+        [SerializeField] Camera observer;
+        UniversePosition eye;
+        public ChunkScheduler Scheduler { get; private set; }
+        public LODSettings Settings => lodSettings;
         public ChunkManager Chunks { get; private set; }
         UniversePosition body;
         FloatingOrigin origin;
@@ -38,21 +44,39 @@ namespace OrbitalApes.Planets
         {
             if (!Application.isPlaying || (uint)level > 3 || cells < 1 || cells > 64)
                 throw new System.ArgumentOutOfRangeException();
+            automaticLOD = false;
             independentChunks = true;
             chunkLevel = level;
             chunkCells = cells;
             Rebuild();
         }
 
+        public void SetAutomatic(LODSettings settings)
+        {
+            if (!Application.isPlaying || !observer) throw new System.InvalidOperationException();
+            settings.Validate();
+            independentChunks = automaticLOD = true;
+            lodSettings = settings;
+            Rebuild();
+        }
+
         public void SetSingleMesh()
         {
-            independentChunks = false;
+            automaticLOD = independentChunks = false;
             Rebuild();
         }
 
         void LateUpdate()
         {
-            if (Chunks != null) Project();
+            if (Chunks == null) return;
+            Project();
+            if (Scheduler == null || !eye || !observer) return;
+            var inverse = math.transpose(Chunks.Axes);
+            double3 Local(Vector3 v) => math.mul(inverse,(double3)(float3)v);
+            var cameraTransform = observer.transform;
+            Scheduler.Tick(new LODView(math.mul(inverse,eye.Global-body.Global),
+                Local(cameraTransform.forward),Local(cameraTransform.up),observer.fieldOfView,
+                observer.pixelHeight,observer.aspect));
         }
 
         void OnShift(OriginShift _) => Project();
@@ -80,7 +104,11 @@ namespace OrbitalApes.Planets
                     Chunks = new ChunkManager(source.sharedMaterial, gameObject.layer);
                     Project();
                 }
-                Chunks.Configure(Mathf.Clamp(chunkLevel, 0, 3), Mathf.Clamp(chunkCells, 1, 64), radiusMetres);
+                Scheduler?.Dispose();
+                Scheduler = null;
+                if (automaticLOD && observer && body && (eye = observer.GetComponent<UniversePosition>()))
+                    Scheduler = new ChunkScheduler(Chunks,radiusMetres,lodSettings);
+                else Chunks.Configure(Mathf.Clamp(chunkLevel, 0, 3), Mathf.Clamp(chunkCells, 1, 64), radiusMetres);
                 return;
             }
             ReleaseChunks();
@@ -100,6 +128,8 @@ namespace OrbitalApes.Planets
         {
             if (origin) origin.Shifted -= OnShift;
             origin = null;
+            Scheduler?.Dispose();
+            Scheduler = null;
             Chunks?.Dispose();
             Chunks = null;
         }
