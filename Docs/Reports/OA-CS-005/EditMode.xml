@@ -1,0 +1,961 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="138" result="Passed" total="138" passed="138" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-12-13 21:56:19Z" end-time="2026-12-13 21:56:28Z" duration="9,4597146">
+  <test-suite type="TestSuite" id="1232" name="Orbital-Apes" fullname="Orbital-Apes" runstate="Runnable" testcasecount="138" result="Passed" start-time="2026-12-13 21:56:19Z" end-time="2026-12-13 21:56:28Z" duration="9.459715" total="138" passed="138" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="EditMode" />
+    </properties>
+    <test-suite type="Assembly" id="1220" name="OrbitalApes.Tests.dll" fullname="[repo]/Library/ScriptAssemblies/OrbitalApes.Tests.dll" runstate="Runnable" testcasecount="138" result="Passed" start-time="2026-12-13 21:56:19Z" end-time="2026-12-13 21:56:28Z" duration="9.447035" total="138" passed="138" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="15372" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+        <property name="EditorOnly" value="True" />
+      </properties>
+      <test-suite type="TestSuite" id="1221" name="OrbitalApes" fullname="OrbitalApes" runstate="Runnable" testcasecount="138" result="Passed" start-time="2026-12-13 21:56:19Z" end-time="2026-12-13 21:56:28Z" duration="9.442997" total="138" passed="138" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1222" name="Tests" fullname="OrbitalApes.Tests" runstate="Runnable" testcasecount="138" result="Passed" start-time="2026-12-13 21:56:19Z" end-time="2026-12-13 21:56:28Z" duration="9.422908" total="138" passed="138" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestFixture" id="1052" name="AtlasTests" fullname="OrbitalApes.Tests.AtlasTests" classname="OrbitalApes.Tests.AtlasTests" runstate="Runnable" testcasecount="13" result="Passed" start-time="2026-12-13 21:56:19Z" end-time="2026-12-13 21:56:21Z" duration="2.256996" total="13" passed="13" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1063" name="ArchipelagoShoreAndSlope" fullname="OrbitalApes.Tests.AtlasTests.ArchipelagoShoreAndSlope" methodname="ArchipelagoShoreAndSlope" classname="OrbitalApes.Tests.AtlasTests" runstate="Runnable" seed="1149069006" result="Passed" start-time="2026-12-13 21:56:20Z" end-time="2026-12-13 21:56:20Z" duration="0.445911" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1066" name="DetailedMixedEdges" fullname="OrbitalApes.Tests.AtlasTests.DetailedMixedEdges" methodname="DetailedMixedEdges" classname="OrbitalApes.Tests.AtlasTests" runstate="Runnable" seed="733331178" result="Passed" start-time="2026-12-13 21:56:20Z" end-time="2026-12-13 21:56:20Z" duration="0.058429" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1064" name="EnnaProfileBesideShore" fullname="OrbitalApes.Tests.AtlasTests.EnnaProfileBesideShore" methodname="EnnaProfileBesideShore" classname="OrbitalApes.Tests.AtlasTests" runstate="Runnable" seed="967267523" result="Passed" start-time="2026-12-13 21:56:20Z" end-time="2026-12-13 21:56:20Z" duration="0.000282" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1067" name="HeightAwareVisibilityAndGradient" fullname="OrbitalApes.Tests.AtlasTests.HeightAwareVisibilityAndGradient" methodname="HeightAwareVisibilityAndGradient" classname="OrbitalApes.Tests.AtlasTests" runstate="Runnable" seed="1525954828" result="Passed" start-time="2026-12-13 21:56:20Z" end-time="2026-12-13 21:56:20Z" duration="0.003313" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-suite type="ParameterizedMethod" id="1061" name="InlandWater" fullname="OrbitalApes.Tests.AtlasTests.InlandWater" classname="OrbitalApes.Tests.AtlasTests" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-12-13 21:56:20Z" end-time="2026-12-13 21:56:20Z" duration="0.005601" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1058" name="InlandWater(-122.65137d,21.22559d,98)" fullname="OrbitalApes.Tests.AtlasTests.InlandWater(-122.65137d,21.22559d,98)" methodname="InlandWater" classname="OrbitalApes.Tests.AtlasTests" runstate="Runnable" seed="330211474" result="Passed" start-time="2026-12-13 21:56:20Z" end-time="2026-12-13 21:56:20Z" duration="0.000550" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1059" name="InlandWater(94.43848d,-16.30371d,225)" fullname="OrbitalApes.Tests.AtlasTests.InlandWater(94.43848d,-16.30371d,225)" methodname="InlandWater" classname="OrbitalApes.Tests.AtlasTests" runstate="Runnable" seed="1233852571" result="Passed" start-time="2026-12-13 21:56:20Z" end-time="2026-12-13 21:56:20Z" duration="0.000058" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1060" name="InlandWater(51.72363d,-15.16113d,312)" fullname="OrbitalApes.Tests.AtlasTests.InlandWater(51.72363d,-15.16113d,312)" methodname="InlandWater" classname="OrbitalApes.Tests.AtlasTests" runstate="Runnable" seed="1168260064" result="Passed" start-time="2026-12-13 21:56:20Z" end-time="2026-12-13 21:56:20Z" duration="0.000031" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-suite type="ParameterizedMethod" id="1057" name="Landmarks" fullname="OrbitalApes.Tests.AtlasTests.Landmarks" classname="OrbitalApes.Tests.AtlasTests" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-12-13 21:56:20Z" end-time="2026-12-13 21:56:20Z" duration="0.007560" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1054" name="Landmarks(&quot;EL-S01&quot;,-115.00488d,-4.96582d,2,7,1)" fullname="OrbitalApes.Tests.AtlasTests.Landmarks(&quot;EL-S01&quot;,-115.00488d,-4.96582d,2,7,1)" methodname="Landmarks" classname="OrbitalApes.Tests.AtlasTests" runstate="Runnable" seed="911292767" result="Passed" start-time="2026-12-13 21:56:20Z" end-time="2026-12-13 21:56:20Z" duration="0.003339" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1055" name="Landmarks(&quot;EL-S02&quot;,-96.02051d,4.96582d,2,6,1)" fullname="OrbitalApes.Tests.AtlasTests.Landmarks(&quot;EL-S02&quot;,-96.02051d,4.96582d,2,6,1)" methodname="Landmarks" classname="OrbitalApes.Tests.AtlasTests" runstate="Runnable" seed="50264925" result="Passed" start-time="2026-12-13 21:56:20Z" end-time="2026-12-13 21:56:20Z" duration="0.000181" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1056" name="Landmarks(&quot;EL-S12&quot;,93.03223d,-12.96387d,4,6,5)" fullname="OrbitalApes.Tests.AtlasTests.Landmarks(&quot;EL-S12&quot;,93.03223d,-12.96387d,4,6,5)" methodname="Landmarks" classname="OrbitalApes.Tests.AtlasTests" runstate="Runnable" seed="1307259409" result="Passed" start-time="2026-12-13 21:56:20Z" end-time="2026-12-13 21:56:20Z" duration="0.000141" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-case id="1053" name="ManifestAndPayload" fullname="OrbitalApes.Tests.AtlasTests.ManifestAndPayload" methodname="ManifestAndPayload" classname="OrbitalApes.Tests.AtlasTests" runstate="Runnable" seed="189554829" result="Passed" start-time="2026-12-13 21:56:20Z" end-time="2026-12-13 21:56:21Z" duration="0.958287" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1065" name="MixedEdgesAcrossCubeAndNormals" fullname="OrbitalApes.Tests.AtlasTests.MixedEdgesAcrossCubeAndNormals" methodname="MixedEdgesAcrossCubeAndNormals" classname="OrbitalApes.Tests.AtlasTests" runstate="Runnable" seed="1225352944" result="Passed" start-time="2026-12-13 21:56:21Z" end-time="2026-12-13 21:56:21Z" duration="0.193806" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1062" name="SeamPolesAndPrimeMeridian" fullname="OrbitalApes.Tests.AtlasTests.SeamPolesAndPrimeMeridian" methodname="SeamPolesAndPrimeMeridian" classname="OrbitalApes.Tests.AtlasTests" runstate="Runnable" seed="1393180389" result="Passed" start-time="2026-12-13 21:56:21Z" end-time="2026-12-13 21:56:21Z" duration="0.004583" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="1068" name="CelestialTests" fullname="OrbitalApes.Tests.CelestialTests" classname="OrbitalApes.Tests.CelestialTests" runstate="Runnable" testcasecount="19" result="Passed" start-time="2026-12-13 21:56:21Z" end-time="2026-12-13 21:56:21Z" duration="0.131074" total="19" passed="19" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1081" name="AllBodiesMatchIndependentEpochAndOrder" fullname="OrbitalApes.Tests.CelestialTests.AllBodiesMatchIndependentEpochAndOrder" methodname="AllBodiesMatchIndependentEpochAndOrder" classname="OrbitalApes.Tests.CelestialTests" runstate="Runnable" seed="261282830" result="Passed" start-time="2026-12-13 21:56:21Z" end-time="2026-12-13 21:56:21Z" duration="0.015802" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[AE0 15 bodies: max m 0,00018563118073419859, m/s 1,458739910262506E-11, barycentre m 8,80024416510583E-08
+]]></output>
+            </test-case>
+            <test-case id="1089" name="AnchorPauseSeekWarpReverseSaveAndRestore" fullname="OrbitalApes.Tests.CelestialTests.AnchorPauseSeekWarpReverseSaveAndRestore" methodname="AnchorPauseSeekWarpReverseSaveAndRestore" classname="OrbitalApes.Tests.CelestialTests" runstate="Runnable" seed="478386572" result="Passed" start-time="2026-12-13 21:56:21Z" end-time="2026-12-13 21:56:21Z" duration="0.006582" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-suite type="ParameterizedMethod" id="1086" name="ApsidesAndCircular" fullname="OrbitalApes.Tests.CelestialTests.ApsidesAndCircular" classname="OrbitalApes.Tests.CelestialTests" runstate="Runnable" testcasecount="4" result="Passed" start-time="2026-12-13 21:56:21Z" end-time="2026-12-13 21:56:21Z" duration="0.006252" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1082" name="ApsidesAndCircular(0.0d)" fullname="OrbitalApes.Tests.CelestialTests.ApsidesAndCircular(0.0d)" methodname="ApsidesAndCircular" classname="OrbitalApes.Tests.CelestialTests" runstate="Runnable" seed="1465042173" result="Passed" start-time="2026-12-13 21:56:21Z" end-time="2026-12-13 21:56:21Z" duration="0.000887" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1083" name="ApsidesAndCircular(0.16d)" fullname="OrbitalApes.Tests.CelestialTests.ApsidesAndCircular(0.16d)" methodname="ApsidesAndCircular" classname="OrbitalApes.Tests.CelestialTests" runstate="Runnable" seed="938893099" result="Passed" start-time="2026-12-13 21:56:21Z" end-time="2026-12-13 21:56:21Z" duration="0.000077" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1084" name="ApsidesAndCircular(0.95d)" fullname="OrbitalApes.Tests.CelestialTests.ApsidesAndCircular(0.95d)" methodname="ApsidesAndCircular" classname="OrbitalApes.Tests.CelestialTests" runstate="Runnable" seed="328759340" result="Passed" start-time="2026-12-13 21:56:21Z" end-time="2026-12-13 21:56:21Z" duration="0.000041" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1085" name="ApsidesAndCircular(0.9999d)" fullname="OrbitalApes.Tests.CelestialTests.ApsidesAndCircular(0.9999d)" methodname="ApsidesAndCircular" classname="OrbitalApes.Tests.CelestialTests" runstate="Runnable" seed="754883656" result="Passed" start-time="2026-12-13 21:56:21Z" end-time="2026-12-13 21:56:21Z" duration="0.000048" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-case id="1069" name="CatalogueSourceAndPhysics" fullname="OrbitalApes.Tests.CelestialTests.CatalogueSourceAndPhysics" methodname="CatalogueSourceAndPhysics" classname="OrbitalApes.Tests.CelestialTests" runstate="Runnable" seed="116427865" result="Passed" start-time="2026-12-13 21:56:21Z" end-time="2026-12-13 21:56:21Z" duration="0.010164" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1070" name="CompactOrbitsAndMoonClearance" fullname="OrbitalApes.Tests.CelestialTests.CompactOrbitsAndMoonClearance" methodname="CompactOrbitsAndMoonClearance" classname="OrbitalApes.Tests.CelestialTests" runstate="Runnable" seed="1477235667" result="Passed" start-time="2026-12-13 21:56:21Z" end-time="2026-12-13 21:56:21Z" duration="0.003781" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1071" name="CompactSolarClockFluxAndSaveBoundary" fullname="OrbitalApes.Tests.CelestialTests.CompactSolarClockFluxAndSaveBoundary" methodname="CompactSolarClockFluxAndSaveBoundary" classname="OrbitalApes.Tests.CelestialTests" runstate="Runnable" seed="1261555633" result="Passed" start-time="2026-12-13 21:56:21Z" end-time="2026-12-13 21:56:21Z" duration="0.000976" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1087" name="InvariantsAndNoFrameHistory" fullname="OrbitalApes.Tests.CelestialTests.InvariantsAndNoFrameHistory" methodname="InvariantsAndNoFrameHistory" classname="OrbitalApes.Tests.CelestialTests" runstate="Runnable" seed="634575904" result="Passed" start-time="2026-12-13 21:56:21Z" end-time="2026-12-13 21:56:21Z" duration="0.017269" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[2814 samples: energy 1,8873791418627661E-15, angular momentum 8,8817841970012523E-16, closure 1,8335495349482635E-12
+]]></output>
+            </test-case>
+            <test-suite type="ParameterizedMethod" id="1080" name="RejectInvalidCatalogue" fullname="OrbitalApes.Tests.CelestialTests.RejectInvalidCatalogue" classname="OrbitalApes.Tests.CelestialTests" runstate="Runnable" testcasecount="8" result="Passed" start-time="2026-12-13 21:56:21Z" end-time="2026-12-13 21:56:21Z" duration="0.052357" total="8" passed="8" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1072" name="RejectInvalidCatalogue(&quot;cycle&quot;)" fullname="OrbitalApes.Tests.CelestialTests.RejectInvalidCatalogue(&quot;cycle&quot;)" methodname="RejectInvalidCatalogue" classname="OrbitalApes.Tests.CelestialTests" runstate="Runnable" seed="603660215" result="Passed" start-time="2026-12-13 21:56:21Z" end-time="2026-12-13 21:56:21Z" duration="0.008179" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1073" name="RejectInvalidCatalogue(&quot;missing&quot;)" fullname="OrbitalApes.Tests.CelestialTests.RejectInvalidCatalogue(&quot;missing&quot;)" methodname="RejectInvalidCatalogue" classname="OrbitalApes.Tests.CelestialTests" runstate="Runnable" seed="1848342208" result="Passed" start-time="2026-12-13 21:56:21Z" end-time="2026-12-13 21:56:21Z" duration="0.007445" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1074" name="RejectInvalidCatalogue(&quot;duplicate&quot;)" fullname="OrbitalApes.Tests.CelestialTests.RejectInvalidCatalogue(&quot;duplicate&quot;)" methodname="RejectInvalidCatalogue" classname="OrbitalApes.Tests.CelestialTests" runstate="Runnable" seed="1633592823" result="Passed" start-time="2026-12-13 21:56:21Z" end-time="2026-12-13 21:56:21Z" duration="0.005146" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1075" name="RejectInvalidCatalogue(&quot;parent&quot;)" fullname="OrbitalApes.Tests.CelestialTests.RejectInvalidCatalogue(&quot;parent&quot;)" methodname="RejectInvalidCatalogue" classname="OrbitalApes.Tests.CelestialTests" runstate="Runnable" seed="238753978" result="Passed" start-time="2026-12-13 21:56:21Z" end-time="2026-12-13 21:56:21Z" duration="0.005973" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1076" name="RejectInvalidCatalogue(&quot;units&quot;)" fullname="OrbitalApes.Tests.CelestialTests.RejectInvalidCatalogue(&quot;units&quot;)" methodname="RejectInvalidCatalogue" classname="OrbitalApes.Tests.CelestialTests" runstate="Runnable" seed="1970913119" result="Passed" start-time="2026-12-13 21:56:21Z" end-time="2026-12-13 21:56:21Z" duration="0.004831" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1077" name="RejectInvalidCatalogue(&quot;mass&quot;)" fullname="OrbitalApes.Tests.CelestialTests.RejectInvalidCatalogue(&quot;mass&quot;)" methodname="RejectInvalidCatalogue" classname="OrbitalApes.Tests.CelestialTests" runstate="Runnable" seed="795089982" result="Passed" start-time="2026-12-13 21:56:21Z" end-time="2026-12-13 21:56:21Z" duration="0.004983" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1078" name="RejectInvalidCatalogue(&quot;schema&quot;)" fullname="OrbitalApes.Tests.CelestialTests.RejectInvalidCatalogue(&quot;schema&quot;)" methodname="RejectInvalidCatalogue" classname="OrbitalApes.Tests.CelestialTests" runstate="Runnable" seed="1885734682" result="Passed" start-time="2026-12-13 21:56:21Z" end-time="2026-12-13 21:56:21Z" duration="0.004915" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1079" name="RejectInvalidCatalogue(&quot;hash&quot;)" fullname="OrbitalApes.Tests.CelestialTests.RejectInvalidCatalogue(&quot;hash&quot;)" methodname="RejectInvalidCatalogue" classname="OrbitalApes.Tests.CelestialTests" runstate="Runnable" seed="1770218883" result="Passed" start-time="2026-12-13 21:56:21Z" end-time="2026-12-13 21:56:21Z" duration="0.004968" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-case id="1088" name="VeryLargeDatesRetainSecondsAndFraction" fullname="OrbitalApes.Tests.CelestialTests.VeryLargeDatesRetainSecondsAndFraction" methodname="VeryLargeDatesRetainSecondsAndFraction" classname="OrbitalApes.Tests.CelestialTests" runstate="Runnable" seed="137446887" result="Passed" start-time="2026-12-13 21:56:21Z" end-time="2026-12-13 21:56:21Z" duration="0.000760" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="1090" name="ChunkTests" fullname="OrbitalApes.Tests.ChunkTests" classname="OrbitalApes.Tests.ChunkTests" runstate="Runnable" testcasecount="19" result="Passed" start-time="2026-12-13 21:56:21Z" end-time="2026-12-13 21:56:22Z" duration="0.842887" total="19" passed="19" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1111" name="AddressHierarchyPartitionsParent" fullname="OrbitalApes.Tests.ChunkTests.AddressHierarchyPartitionsParent" methodname="AddressHierarchyPartitionsParent" classname="OrbitalApes.Tests.ChunkTests" runstate="Runnable" seed="1123007220" result="Passed" start-time="2026-12-13 21:56:21Z" end-time="2026-12-13 21:56:21Z" duration="0.001793" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1100" name="BadAddressAndDamagedMeshAreRejected" fullname="OrbitalApes.Tests.ChunkTests.BadAddressAndDamagedMeshAreRejected" methodname="BadAddressAndDamagedMeshAreRejected" classname="OrbitalApes.Tests.ChunkTests" runstate="Runnable" seed="142976745" result="Passed" start-time="2026-12-13 21:56:21Z" end-time="2026-12-13 21:56:21Z" duration="0.001430" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-suite type="ParameterizedMethod" id="1099" name="CompleteSurface" fullname="OrbitalApes.Tests.ChunkTests.CompleteSurface" classname="OrbitalApes.Tests.ChunkTests" runstate="Runnable" testcasecount="8" result="Passed" start-time="2026-12-13 21:56:21Z" end-time="2026-12-13 21:56:22Z" duration="0.574310" total="8" passed="8" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1091" name="CompleteSurface(0,64)" fullname="OrbitalApes.Tests.ChunkTests.CompleteSurface(0,64)" methodname="CompleteSurface" classname="OrbitalApes.Tests.ChunkTests" runstate="Runnable" seed="745747089" result="Passed" start-time="2026-12-13 21:56:21Z" end-time="2026-12-13 21:56:21Z" duration="0.074881" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1092" name="CompleteSurface(1,32)" fullname="OrbitalApes.Tests.ChunkTests.CompleteSurface(1,32)" methodname="CompleteSurface" classname="OrbitalApes.Tests.ChunkTests" runstate="Runnable" seed="1007580699" result="Passed" start-time="2026-12-13 21:56:21Z" end-time="2026-12-13 21:56:22Z" duration="0.059142" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1093" name="CompleteSurface(2,16)" fullname="OrbitalApes.Tests.ChunkTests.CompleteSurface(2,16)" methodname="CompleteSurface" classname="OrbitalApes.Tests.ChunkTests" runstate="Runnable" seed="1432544030" result="Passed" start-time="2026-12-13 21:56:22Z" end-time="2026-12-13 21:56:22Z" duration="0.085398" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1094" name="CompleteSurface(3,8)" fullname="OrbitalApes.Tests.ChunkTests.CompleteSurface(3,8)" methodname="CompleteSurface" classname="OrbitalApes.Tests.ChunkTests" runstate="Runnable" seed="807946575" result="Passed" start-time="2026-12-13 21:56:22Z" end-time="2026-12-13 21:56:22Z" duration="0.098239" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1095" name="CompleteSurface(0,63)" fullname="OrbitalApes.Tests.ChunkTests.CompleteSurface(0,63)" methodname="CompleteSurface" classname="OrbitalApes.Tests.ChunkTests" runstate="Runnable" seed="210264466" result="Passed" start-time="2026-12-13 21:56:22Z" end-time="2026-12-13 21:56:22Z" duration="0.050793" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1096" name="CompleteSurface(1,31)" fullname="OrbitalApes.Tests.ChunkTests.CompleteSurface(1,31)" methodname="CompleteSurface" classname="OrbitalApes.Tests.ChunkTests" runstate="Runnable" seed="444584516" result="Passed" start-time="2026-12-13 21:56:22Z" end-time="2026-12-13 21:56:22Z" duration="0.054590" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1097" name="CompleteSurface(2,15)" fullname="OrbitalApes.Tests.ChunkTests.CompleteSurface(2,15)" methodname="CompleteSurface" classname="OrbitalApes.Tests.ChunkTests" runstate="Runnable" seed="1487050403" result="Passed" start-time="2026-12-13 21:56:22Z" end-time="2026-12-13 21:56:22Z" duration="0.054858" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1098" name="CompleteSurface(3,7)" fullname="OrbitalApes.Tests.ChunkTests.CompleteSurface(3,7)" methodname="CompleteSurface" classname="OrbitalApes.Tests.ChunkTests" runstate="Runnable" seed="1211922382" result="Passed" start-time="2026-12-13 21:56:22Z" end-time="2026-12-13 21:56:22Z" duration="0.089738" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-suite type="ParameterizedMethod" id="1109" name="OrderAndCommonRefinement" fullname="OrbitalApes.Tests.ChunkTests.OrderAndCommonRefinement" classname="OrbitalApes.Tests.ChunkTests" runstate="Runnable" testcasecount="8" result="Passed" start-time="2026-12-13 21:56:22Z" end-time="2026-12-13 21:56:22Z" duration="0.248617" total="8" passed="8" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1101" name="OrderAndCommonRefinement(0,64)" fullname="OrbitalApes.Tests.ChunkTests.OrderAndCommonRefinement(0,64)" methodname="OrderAndCommonRefinement" classname="OrbitalApes.Tests.ChunkTests" runstate="Runnable" seed="1414740581" result="Passed" start-time="2026-12-13 21:56:22Z" end-time="2026-12-13 21:56:22Z" duration="0.088887" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1102" name="OrderAndCommonRefinement(1,32)" fullname="OrbitalApes.Tests.ChunkTests.OrderAndCommonRefinement(1,32)" methodname="OrderAndCommonRefinement" classname="OrbitalApes.Tests.ChunkTests" runstate="Runnable" seed="154246332" result="Passed" start-time="2026-12-13 21:56:22Z" end-time="2026-12-13 21:56:22Z" duration="0.024838" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1103" name="OrderAndCommonRefinement(2,16)" fullname="OrbitalApes.Tests.ChunkTests.OrderAndCommonRefinement(2,16)" methodname="OrderAndCommonRefinement" classname="OrbitalApes.Tests.ChunkTests" runstate="Runnable" seed="1151711626" result="Passed" start-time="2026-12-13 21:56:22Z" end-time="2026-12-13 21:56:22Z" duration="0.007092" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1104" name="OrderAndCommonRefinement(3,8)" fullname="OrbitalApes.Tests.ChunkTests.OrderAndCommonRefinement(3,8)" methodname="OrderAndCommonRefinement" classname="OrbitalApes.Tests.ChunkTests" runstate="Runnable" seed="429974219" result="Passed" start-time="2026-12-13 21:56:22Z" end-time="2026-12-13 21:56:22Z" duration="0.002337" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1105" name="OrderAndCommonRefinement(0,63)" fullname="OrbitalApes.Tests.ChunkTests.OrderAndCommonRefinement(0,63)" methodname="OrderAndCommonRefinement" classname="OrbitalApes.Tests.ChunkTests" runstate="Runnable" seed="1571789040" result="Passed" start-time="2026-12-13 21:56:22Z" end-time="2026-12-13 21:56:22Z" duration="0.093888" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1106" name="OrderAndCommonRefinement(1,31)" fullname="OrbitalApes.Tests.ChunkTests.OrderAndCommonRefinement(1,31)" methodname="OrderAndCommonRefinement" classname="OrbitalApes.Tests.ChunkTests" runstate="Runnable" seed="1974192217" result="Passed" start-time="2026-12-13 21:56:22Z" end-time="2026-12-13 21:56:22Z" duration="0.021587" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1107" name="OrderAndCommonRefinement(2,15)" fullname="OrbitalApes.Tests.ChunkTests.OrderAndCommonRefinement(2,15)" methodname="OrderAndCommonRefinement" classname="OrbitalApes.Tests.ChunkTests" runstate="Runnable" seed="1134744582" result="Passed" start-time="2026-12-13 21:56:22Z" end-time="2026-12-13 21:56:22Z" duration="0.005571" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1108" name="OrderAndCommonRefinement(3,7)" fullname="OrbitalApes.Tests.ChunkTests.OrderAndCommonRefinement(3,7)" methodname="OrderAndCommonRefinement" classname="OrbitalApes.Tests.ChunkTests" runstate="Runnable" seed="2124743311" result="Passed" start-time="2026-12-13 21:56:22Z" end-time="2026-12-13 21:56:22Z" duration="0.001558" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-case id="1110" name="RectangleIsIndependentOfBuildOrder" fullname="OrbitalApes.Tests.ChunkTests.RectangleIsIndependentOfBuildOrder" methodname="RectangleIsIndependentOfBuildOrder" classname="OrbitalApes.Tests.ChunkTests" runstate="Runnable" seed="554903786" result="Passed" start-time="2026-12-13 21:56:22Z" end-time="2026-12-13 21:56:22Z" duration="0.010414" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="1112" name="CoordinateTests" fullname="OrbitalApes.Tests.CoordinateTests" classname="OrbitalApes.Tests.CoordinateTests" runstate="Runnable" testcasecount="9" result="Passed" start-time="2026-12-13 21:56:22Z" end-time="2026-12-13 21:56:22Z" duration="0.039501" total="9" passed="9" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1119" name="DoubleVectorAndInvalidInput" fullname="OrbitalApes.Tests.CoordinateTests.DoubleVectorAndInvalidInput" methodname="DoubleVectorAndInvalidInput" classname="OrbitalApes.Tests.CoordinateTests" runstate="Runnable" seed="2127586000" result="Passed" start-time="2026-12-13 21:56:22Z" end-time="2026-12-13 21:56:22Z" duration="0.002483" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-suite type="ParameterizedMethod" id="1118" name="NearbyOffsetsSurviveFloatProjection" fullname="OrbitalApes.Tests.CoordinateTests.NearbyOffsetsSurviveFloatProjection" classname="OrbitalApes.Tests.CoordinateTests" runstate="Runnable" testcasecount="5" result="Passed" start-time="2026-12-13 21:56:22Z" end-time="2026-12-13 21:56:22Z" duration="0.010398" total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1113" name="NearbyOffsetsSurviveFloatProjection(0)" fullname="OrbitalApes.Tests.CoordinateTests.NearbyOffsetsSurviveFloatProjection(0)" methodname="NearbyOffsetsSurviveFloatProjection" classname="OrbitalApes.Tests.CoordinateTests" runstate="Runnable" seed="1876298956" result="Passed" start-time="2026-12-13 21:56:22Z" end-time="2026-12-13 21:56:22Z" duration="0.002795" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1114" name="NearbyOffsetsSurviveFloatProjection(1)" fullname="OrbitalApes.Tests.CoordinateTests.NearbyOffsetsSurviveFloatProjection(1)" methodname="NearbyOffsetsSurviveFloatProjection" classname="OrbitalApes.Tests.CoordinateTests" runstate="Runnable" seed="124473282" result="Passed" start-time="2026-12-13 21:56:22Z" end-time="2026-12-13 21:56:22Z" duration="0.000648" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1115" name="NearbyOffsetsSurviveFloatProjection(2)" fullname="OrbitalApes.Tests.CoordinateTests.NearbyOffsetsSurviveFloatProjection(2)" methodname="NearbyOffsetsSurviveFloatProjection" classname="OrbitalApes.Tests.CoordinateTests" runstate="Runnable" seed="1695195767" result="Passed" start-time="2026-12-13 21:56:22Z" end-time="2026-12-13 21:56:22Z" duration="0.000624" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1116" name="NearbyOffsetsSurviveFloatProjection(3)" fullname="OrbitalApes.Tests.CoordinateTests.NearbyOffsetsSurviveFloatProjection(3)" methodname="NearbyOffsetsSurviveFloatProjection" classname="OrbitalApes.Tests.CoordinateTests" runstate="Runnable" seed="2023161476" result="Passed" start-time="2026-12-13 21:56:22Z" end-time="2026-12-13 21:56:22Z" duration="0.000598" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1117" name="NearbyOffsetsSurviveFloatProjection(4)" fullname="OrbitalApes.Tests.CoordinateTests.NearbyOffsetsSurviveFloatProjection(4)" methodname="NearbyOffsetsSurviveFloatProjection" classname="OrbitalApes.Tests.CoordinateTests" runstate="Runnable" seed="1075131287" result="Passed" start-time="2026-12-13 21:56:22Z" end-time="2026-12-13 21:56:22Z" duration="0.000731" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-case id="1120" name="RigidFramesComposeAndInvertWithVelocity" fullname="OrbitalApes.Tests.CoordinateTests.RigidFramesComposeAndInvertWithVelocity" methodname="RigidFramesComposeAndInvertWithVelocity" classname="OrbitalApes.Tests.CoordinateTests" runstate="Runnable" seed="401304483" result="Passed" start-time="2026-12-13 21:56:22Z" end-time="2026-12-13 21:56:22Z" duration="0.004141" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1121" name="RotatingPointHasExpectedTangentialSpeed" fullname="OrbitalApes.Tests.CoordinateTests.RotatingPointHasExpectedTangentialSpeed" methodname="RotatingPointHasExpectedTangentialSpeed" classname="OrbitalApes.Tests.CoordinateTests" runstate="Runnable" seed="1844343370" result="Passed" start-time="2026-12-13 21:56:22Z" end-time="2026-12-13 21:56:22Z" duration="0.000375" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1122" name="ShiftSequencePreservesStateAndNotifiesAfterProjection" fullname="OrbitalApes.Tests.CoordinateTests.ShiftSequencePreservesStateAndNotifiesAfterProjection" methodname="ShiftSequencePreservesStateAndNotifiesAfterProjection" classname="OrbitalApes.Tests.CoordinateTests" runstate="Runnable" seed="1236942641" result="Passed" start-time="2026-12-13 21:56:22Z" end-time="2026-12-13 21:56:22Z" duration="0.008125" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="1123" name="CubeSphereTests" fullname="OrbitalApes.Tests.CubeSphereTests" classname="OrbitalApes.Tests.CubeSphereTests" runstate="Runnable" testcasecount="16" result="Passed" start-time="2026-12-13 21:56:22Z" end-time="2026-12-13 21:56:23Z" duration="0.408788" total="16" passed="16" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-suite type="ParameterizedMethod" id="1134" name="EveryBoundaryVertexHasExactPartnersAndAllEdgesClose" fullname="OrbitalApes.Tests.CubeSphereTests.EveryBoundaryVertexHasExactPartnersAndAllEdgesClose" classname="OrbitalApes.Tests.CubeSphereTests" runstate="Runnable" testcasecount="4" result="Passed" start-time="2026-12-13 21:56:22Z" end-time="2026-12-13 21:56:22Z" duration="0.190234" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1130" name="EveryBoundaryVertexHasExactPartnersAndAllEdgesClose(1)" fullname="OrbitalApes.Tests.CubeSphereTests.EveryBoundaryVertexHasExactPartnersAndAllEdgesClose(1)" methodname="EveryBoundaryVertexHasExactPartnersAndAllEdgesClose" classname="OrbitalApes.Tests.CubeSphereTests" runstate="Runnable" seed="1388067148" result="Passed" start-time="2026-12-13 21:56:22Z" end-time="2026-12-13 21:56:22Z" duration="0.014857" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1131" name="EveryBoundaryVertexHasExactPartnersAndAllEdgesClose(7)" fullname="OrbitalApes.Tests.CubeSphereTests.EveryBoundaryVertexHasExactPartnersAndAllEdgesClose(7)" methodname="EveryBoundaryVertexHasExactPartnersAndAllEdgesClose" classname="OrbitalApes.Tests.CubeSphereTests" runstate="Runnable" seed="1061521993" result="Passed" start-time="2026-12-13 21:56:22Z" end-time="2026-12-13 21:56:22Z" duration="0.000677" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1132" name="EveryBoundaryVertexHasExactPartnersAndAllEdgesClose(64)" fullname="OrbitalApes.Tests.CubeSphereTests.EveryBoundaryVertexHasExactPartnersAndAllEdgesClose(64)" methodname="EveryBoundaryVertexHasExactPartnersAndAllEdgesClose" classname="OrbitalApes.Tests.CubeSphereTests" runstate="Runnable" seed="881172842" result="Passed" start-time="2026-12-13 21:56:22Z" end-time="2026-12-13 21:56:22Z" duration="0.031870" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1133" name="EveryBoundaryVertexHasExactPartnersAndAllEdgesClose(127)" fullname="OrbitalApes.Tests.CubeSphereTests.EveryBoundaryVertexHasExactPartnersAndAllEdgesClose(127)" methodname="EveryBoundaryVertexHasExactPartnersAndAllEdgesClose" classname="OrbitalApes.Tests.CubeSphereTests" runstate="Runnable" seed="1832534654" result="Passed" start-time="2026-12-13 21:56:22Z" end-time="2026-12-13 21:56:22Z" duration="0.141331" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-suite type="ParameterizedMethod" id="1129" name="GeometryHasExpectedRadiusUnitNormalsAndOutwardWinding" fullname="OrbitalApes.Tests.CubeSphereTests.GeometryHasExpectedRadiusUnitNormalsAndOutwardWinding" classname="OrbitalApes.Tests.CubeSphereTests" runstate="Runnable" testcasecount="5" result="Passed" start-time="2026-12-13 21:56:22Z" end-time="2026-12-13 21:56:23Z" duration="0.171388" total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1124" name="GeometryHasExpectedRadiusUnitNormalsAndOutwardWinding(1,1.0f)" fullname="OrbitalApes.Tests.CubeSphereTests.GeometryHasExpectedRadiusUnitNormalsAndOutwardWinding(1,1.0f)" methodname="GeometryHasExpectedRadiusUnitNormalsAndOutwardWinding" classname="OrbitalApes.Tests.CubeSphereTests" runstate="Runnable" seed="758776628" result="Passed" start-time="2026-12-13 21:56:22Z" end-time="2026-12-13 21:56:22Z" duration="0.001692" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1125" name="GeometryHasExpectedRadiusUnitNormalsAndOutwardWinding(7,42.5f)" fullname="OrbitalApes.Tests.CubeSphereTests.GeometryHasExpectedRadiusUnitNormalsAndOutwardWinding(7,42.5f)" methodname="GeometryHasExpectedRadiusUnitNormalsAndOutwardWinding" classname="OrbitalApes.Tests.CubeSphereTests" runstate="Runnable" seed="2059469626" result="Passed" start-time="2026-12-13 21:56:22Z" end-time="2026-12-13 21:56:22Z" duration="0.000270" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1126" name="GeometryHasExpectedRadiusUnitNormalsAndOutwardWinding(64,1200000.0f)" fullname="OrbitalApes.Tests.CubeSphereTests.GeometryHasExpectedRadiusUnitNormalsAndOutwardWinding(64,1200000.0f)" methodname="GeometryHasExpectedRadiusUnitNormalsAndOutwardWinding" classname="OrbitalApes.Tests.CubeSphereTests" runstate="Runnable" seed="2110299582" result="Passed" start-time="2026-12-13 21:56:22Z" end-time="2026-12-13 21:56:22Z" duration="0.008555" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1127" name="GeometryHasExpectedRadiusUnitNormalsAndOutwardWinding(105,1200000.0f)" fullname="OrbitalApes.Tests.CubeSphereTests.GeometryHasExpectedRadiusUnitNormalsAndOutwardWinding(105,1200000.0f)" methodname="GeometryHasExpectedRadiusUnitNormalsAndOutwardWinding" classname="OrbitalApes.Tests.CubeSphereTests" runstate="Runnable" seed="1769430590" result="Passed" start-time="2026-12-13 21:56:22Z" end-time="2026-12-13 21:56:22Z" duration="0.021999" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1128" name="GeometryHasExpectedRadiusUnitNormalsAndOutwardWinding(256,1E+09.0f)" fullname="OrbitalApes.Tests.CubeSphereTests.GeometryHasExpectedRadiusUnitNormalsAndOutwardWinding(256,1E+09.0f)" methodname="GeometryHasExpectedRadiusUnitNormalsAndOutwardWinding" classname="OrbitalApes.Tests.CubeSphereTests" runstate="Runnable" seed="2012272459" result="Passed" start-time="2026-12-13 21:56:22Z" end-time="2026-12-13 21:56:23Z" duration="0.133001" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-suite type="ParameterizedMethod" id="1141" name="InvalidSettingsAreRejectedBeforeMutation" fullname="OrbitalApes.Tests.CubeSphereTests.InvalidSettingsAreRejectedBeforeMutation" classname="OrbitalApes.Tests.CubeSphereTests" runstate="Runnable" testcasecount="5" result="Passed" start-time="2026-12-13 21:56:23Z" end-time="2026-12-13 21:56:23Z" duration="0.008134" total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1136" name="InvalidSettingsAreRejectedBeforeMutation(0.0f,8)" fullname="OrbitalApes.Tests.CubeSphereTests.InvalidSettingsAreRejectedBeforeMutation(0.0f,8)" methodname="InvalidSettingsAreRejectedBeforeMutation" classname="OrbitalApes.Tests.CubeSphereTests" runstate="Runnable" seed="1239527041" result="Passed" start-time="2026-12-13 21:56:23Z" end-time="2026-12-13 21:56:23Z" duration="0.000962" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1137" name="InvalidSettingsAreRejectedBeforeMutation(float.NaN,8)" fullname="OrbitalApes.Tests.CubeSphereTests.InvalidSettingsAreRejectedBeforeMutation(float.NaN,8)" methodname="InvalidSettingsAreRejectedBeforeMutation" classname="OrbitalApes.Tests.CubeSphereTests" runstate="Runnable" seed="1899204840" result="Passed" start-time="2026-12-13 21:56:23Z" end-time="2026-12-13 21:56:23Z" duration="0.000177" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1138" name="InvalidSettingsAreRejectedBeforeMutation(float.PositiveInfinity,8)" fullname="OrbitalApes.Tests.CubeSphereTests.InvalidSettingsAreRejectedBeforeMutation(float.PositiveInfinity,8)" methodname="InvalidSettingsAreRejectedBeforeMutation" classname="OrbitalApes.Tests.CubeSphereTests" runstate="Runnable" seed="1174373986" result="Passed" start-time="2026-12-13 21:56:23Z" end-time="2026-12-13 21:56:23Z" duration="0.000133" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1139" name="InvalidSettingsAreRejectedBeforeMutation(1.0f,0)" fullname="OrbitalApes.Tests.CubeSphereTests.InvalidSettingsAreRejectedBeforeMutation(1.0f,0)" methodname="InvalidSettingsAreRejectedBeforeMutation" classname="OrbitalApes.Tests.CubeSphereTests" runstate="Runnable" seed="583721172" result="Passed" start-time="2026-12-13 21:56:23Z" end-time="2026-12-13 21:56:23Z" duration="0.000125" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1140" name="InvalidSettingsAreRejectedBeforeMutation(1.0f,257)" fullname="OrbitalApes.Tests.CubeSphereTests.InvalidSettingsAreRejectedBeforeMutation(1.0f,257)" methodname="InvalidSettingsAreRejectedBeforeMutation" classname="OrbitalApes.Tests.CubeSphereTests" runstate="Runnable" seed="458188338" result="Passed" start-time="2026-12-13 21:56:23Z" end-time="2026-12-13 21:56:23Z" duration="0.000115" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-case id="1135" name="RebuildRestoresIdenticalDataAfterChangingIndexSize" fullname="OrbitalApes.Tests.CubeSphereTests.RebuildRestoresIdenticalDataAfterChangingIndexSize" methodname="RebuildRestoresIdenticalDataAfterChangingIndexSize" classname="OrbitalApes.Tests.CubeSphereTests" runstate="Runnable" seed="292610676" result="Passed" start-time="2026-12-13 21:56:23Z" end-time="2026-12-13 21:56:23Z" duration="0.026615" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1142" name="SurfaceOwnsItsMeshAndUsesPlanetRelativeAltitude" fullname="OrbitalApes.Tests.CubeSphereTests.SurfaceOwnsItsMeshAndUsesPlanetRelativeAltitude" methodname="SurfaceOwnsItsMeshAndUsesPlanetRelativeAltitude" classname="OrbitalApes.Tests.CubeSphereTests" runstate="Runnable" seed="1479883634" result="Passed" start-time="2026-12-13 21:56:23Z" end-time="2026-12-13 21:56:23Z" duration="0.009074" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="1143" name="DetailTests" fullname="OrbitalApes.Tests.DetailTests" classname="OrbitalApes.Tests.DetailTests" runstate="Runnable" testcasecount="28" result="Passed" start-time="2026-12-13 21:56:23Z" end-time="2026-12-13 21:56:27Z" duration="3.941562" total="28" passed="28" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-suite type="ParameterizedMethod" id="1154" name="DisplacementNormalsAndBounds" fullname="OrbitalApes.Tests.DetailTests.DisplacementNormalsAndBounds" classname="OrbitalApes.Tests.DetailTests" runstate="Runnable" testcasecount="8" result="Passed" start-time="2026-12-13 21:56:23Z" end-time="2026-12-13 21:56:23Z" duration="0.082091" total="8" passed="8" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1146" name="DisplacementNormalsAndBounds(-148.51d,9.42d)" fullname="OrbitalApes.Tests.DetailTests.DisplacementNormalsAndBounds(-148.51d,9.42d)" methodname="DisplacementNormalsAndBounds" classname="OrbitalApes.Tests.DetailTests" runstate="Runnable" seed="822217777" result="Passed" start-time="2026-12-13 21:56:23Z" end-time="2026-12-13 21:56:23Z" duration="0.007568" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1147" name="DisplacementNormalsAndBounds(-122.56d,-5.64d)" fullname="OrbitalApes.Tests.DetailTests.DisplacementNormalsAndBounds(-122.56d,-5.64d)" methodname="DisplacementNormalsAndBounds" classname="OrbitalApes.Tests.DetailTests" runstate="Runnable" seed="925292200" result="Passed" start-time="2026-12-13 21:56:23Z" end-time="2026-12-13 21:56:23Z" duration="0.008822" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1148" name="DisplacementNormalsAndBounds(76,-12)" fullname="OrbitalApes.Tests.DetailTests.DisplacementNormalsAndBounds(76,-12)" methodname="DisplacementNormalsAndBounds" classname="OrbitalApes.Tests.DetailTests" runstate="Runnable" seed="1195321687" result="Passed" start-time="2026-12-13 21:56:23Z" end-time="2026-12-13 21:56:23Z" duration="0.009872" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1149" name="DisplacementNormalsAndBounds(112.53d,-23)" fullname="OrbitalApes.Tests.DetailTests.DisplacementNormalsAndBounds(112.53d,-23)" methodname="DisplacementNormalsAndBounds" classname="OrbitalApes.Tests.DetailTests" runstate="Runnable" seed="1472457440" result="Passed" start-time="2026-12-13 21:56:23Z" end-time="2026-12-13 21:56:23Z" duration="0.008651" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1150" name="DisplacementNormalsAndBounds(66.55d,63.8d)" fullname="OrbitalApes.Tests.DetailTests.DisplacementNormalsAndBounds(66.55d,63.8d)" methodname="DisplacementNormalsAndBounds" classname="OrbitalApes.Tests.DetailTests" runstate="Runnable" seed="865296243" result="Passed" start-time="2026-12-13 21:56:23Z" end-time="2026-12-13 21:56:23Z" duration="0.010436" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1151" name="DisplacementNormalsAndBounds(0.42d,-71.1d)" fullname="OrbitalApes.Tests.DetailTests.DisplacementNormalsAndBounds(0.42d,-71.1d)" methodname="DisplacementNormalsAndBounds" classname="OrbitalApes.Tests.DetailTests" runstate="Runnable" seed="86790979" result="Passed" start-time="2026-12-13 21:56:23Z" end-time="2026-12-13 21:56:23Z" duration="0.006111" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1152" name="DisplacementNormalsAndBounds(-15.27d,-5.24d)" fullname="OrbitalApes.Tests.DetailTests.DisplacementNormalsAndBounds(-15.27d,-5.24d)" methodname="DisplacementNormalsAndBounds" classname="OrbitalApes.Tests.DetailTests" runstate="Runnable" seed="322608726" result="Passed" start-time="2026-12-13 21:56:23Z" end-time="2026-12-13 21:56:23Z" duration="0.008034" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1153" name="DisplacementNormalsAndBounds(-96,4.14d)" fullname="OrbitalApes.Tests.DetailTests.DisplacementNormalsAndBounds(-96,4.14d)" methodname="DisplacementNormalsAndBounds" classname="OrbitalApes.Tests.DetailTests" runstate="Runnable" seed="1702909825" result="Passed" start-time="2026-12-13 21:56:23Z" end-time="2026-12-13 21:56:23Z" duration="0.012186" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-case id="1175" name="HorizonAndIntensity" fullname="OrbitalApes.Tests.DetailTests.HorizonAndIntensity" methodname="HorizonAndIntensity" classname="OrbitalApes.Tests.DetailTests" runstate="Runnable" seed="314874059" result="Passed" start-time="2026-12-13 21:56:23Z" end-time="2026-12-13 21:56:23Z" duration="0.001170" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1155" name="MeridiansAndPoles" fullname="OrbitalApes.Tests.DetailTests.MeridiansAndPoles" methodname="MeridiansAndPoles" classname="OrbitalApes.Tests.DetailTests" runstate="Runnable" seed="584843186" result="Passed" start-time="2026-12-13 21:56:23Z" end-time="2026-12-13 21:56:23Z" duration="0.098939" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1144" name="ProfilesAndProtectedSites" fullname="OrbitalApes.Tests.DetailTests.ProfilesAndProtectedSites" methodname="ProfilesAndProtectedSites" classname="OrbitalApes.Tests.DetailTests" runstate="Runnable" seed="63304627" result="Passed" start-time="2026-12-13 21:56:23Z" end-time="2026-12-13 21:56:23Z" duration="0.011507" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1158" name="ProvinceTransitionsAndCanyonFootprint" fullname="OrbitalApes.Tests.DetailTests.ProvinceTransitionsAndCanyonFootprint" methodname="ProvinceTransitionsAndCanyonFootprint" classname="OrbitalApes.Tests.DetailTests" runstate="Runnable" seed="1708777291" result="Passed" start-time="2026-12-13 21:56:23Z" end-time="2026-12-13 21:56:23Z" duration="0.088955" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[Canyon cells 1919, tested transitions 5582
+]]></output>
+            </test-case>
+            <test-case id="1156" name="RebuildAndMorphLeaveSharedEdgesPinned" fullname="OrbitalApes.Tests.DetailTests.RebuildAndMorphLeaveSharedEdgesPinned" methodname="RebuildAndMorphLeaveSharedEdgesPinned" classname="OrbitalApes.Tests.DetailTests" runstate="Runnable" seed="1637033269" result="Passed" start-time="2026-12-13 21:56:23Z" end-time="2026-12-13 21:56:23Z" duration="0.009163" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-suite type="ParameterizedMethod" id="1168" name="ReferenceCrossSections" fullname="OrbitalApes.Tests.DetailTests.ReferenceCrossSections" classname="OrbitalApes.Tests.DetailTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-12-13 21:56:23Z" end-time="2026-12-13 21:56:23Z" duration="0.044986" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1166" name="ReferenceCrossSections(V1Character,3)" fullname="OrbitalApes.Tests.DetailTests.ReferenceCrossSections(V1Character,3)" methodname="ReferenceCrossSections" classname="OrbitalApes.Tests.DetailTests" runstate="Runnable" seed="449436749" result="Passed" start-time="2026-12-13 21:56:23Z" end-time="2026-12-13 21:56:23Z" duration="0.027673" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[Reference max error 0,00049999539788814218 m
+]]></output>
+              </test-case>
+              <test-case id="1167" name="ReferenceCrossSections(R1Smooth,4)" fullname="OrbitalApes.Tests.DetailTests.ReferenceCrossSections(R1Smooth,4)" methodname="ReferenceCrossSections" classname="OrbitalApes.Tests.DetailTests" runstate="Runnable" seed="208689475" result="Passed" start-time="2026-12-13 21:56:23Z" end-time="2026-12-13 21:56:23Z" duration="0.015869" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[Reference max error 0,00049996373491012491 m
+]]></output>
+              </test-case>
+            </test-suite>
+            <test-suite type="ParameterizedMethod" id="1165" name="RegionalControls" fullname="OrbitalApes.Tests.DetailTests.RegionalControls" classname="OrbitalApes.Tests.DetailTests" runstate="Runnable" testcasecount="6" result="Passed" start-time="2026-12-13 21:56:23Z" end-time="2026-12-13 21:56:23Z" duration="0.007502" total="6" passed="6" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1159" name="RegionalControls(-105,-8,Plain,0.08d)" fullname="OrbitalApes.Tests.DetailTests.RegionalControls(-105,-8,Plain,0.08d)" methodname="RegionalControls" classname="OrbitalApes.Tests.DetailTests" runstate="Runnable" seed="752087028" result="Passed" start-time="2026-12-13 21:56:23Z" end-time="2026-12-13 21:56:23Z" duration="0.001106" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1160" name="RegionalControls(-110,8,Hills,0.28d)" fullname="OrbitalApes.Tests.DetailTests.RegionalControls(-110,8,Hills,0.28d)" methodname="RegionalControls" classname="OrbitalApes.Tests.DetailTests" runstate="Runnable" seed="1361079731" result="Passed" start-time="2026-12-13 21:56:23Z" end-time="2026-12-13 21:56:23Z" duration="0.000220" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1161" name="RegionalControls(-148.51d,9.42d,Alpine,1)" fullname="OrbitalApes.Tests.DetailTests.RegionalControls(-148.51d,9.42d,Alpine,1)" methodname="RegionalControls" classname="OrbitalApes.Tests.DetailTests" runstate="Runnable" seed="1286382140" result="Passed" start-time="2026-12-13 21:56:23Z" end-time="2026-12-13 21:56:23Z" duration="0.000308" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1162" name="RegionalControls(112.53d,-23,Canyon,0.92d)" fullname="OrbitalApes.Tests.DetailTests.RegionalControls(112.53d,-23,Canyon,0.92d)" methodname="RegionalControls" classname="OrbitalApes.Tests.DetailTests" runstate="Runnable" seed="1798592809" result="Passed" start-time="2026-12-13 21:56:23Z" end-time="2026-12-13 21:56:23Z" duration="0.000126" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1163" name="RegionalControls(76,-12,Plateau,0.27d)" fullname="OrbitalApes.Tests.DetailTests.RegionalControls(76,-12,Plateau,0.27d)" methodname="RegionalControls" classname="OrbitalApes.Tests.DetailTests" runstate="Runnable" seed="1664604291" result="Passed" start-time="2026-12-13 21:56:23Z" end-time="2026-12-13 21:56:23Z" duration="0.000122" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1164" name="RegionalControls(-15.13d,-5.03d,Volcanic,0.76d)" fullname="OrbitalApes.Tests.DetailTests.RegionalControls(-15.13d,-5.03d,Volcanic,0.76d)" methodname="RegionalControls" classname="OrbitalApes.Tests.DetailTests" runstate="Runnable" seed="40467474" result="Passed" start-time="2026-12-13 21:56:23Z" end-time="2026-12-13 21:56:23Z" duration="0.000108" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-suite type="ParameterizedMethod" id="1174" name="SharedGeographyAndDerivatives" fullname="OrbitalApes.Tests.DetailTests.SharedGeographyAndDerivatives" classname="OrbitalApes.Tests.DetailTests" runstate="Runnable" testcasecount="5" result="Passed" start-time="2026-12-13 21:56:23Z" end-time="2026-12-13 21:56:26Z" duration="3.051029" total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1169" name="SharedGeographyAndDerivatives(V1Character)" fullname="OrbitalApes.Tests.DetailTests.SharedGeographyAndDerivatives(V1Character)" methodname="SharedGeographyAndDerivatives" classname="OrbitalApes.Tests.DetailTests" runstate="Runnable" seed="19144627" result="Passed" start-time="2026-12-13 21:56:23Z" end-time="2026-12-13 21:56:23Z" duration="0.270605" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1170" name="SharedGeographyAndDerivatives(R1Smooth)" fullname="OrbitalApes.Tests.DetailTests.SharedGeographyAndDerivatives(R1Smooth)" methodname="SharedGeographyAndDerivatives" classname="OrbitalApes.Tests.DetailTests" runstate="Runnable" seed="412682462" result="Passed" start-time="2026-12-13 21:56:23Z" end-time="2026-12-13 21:56:24Z" duration="0.284401" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1171" name="SharedGeographyAndDerivatives(R2Balanced)" fullname="OrbitalApes.Tests.DetailTests.SharedGeographyAndDerivatives(R2Balanced)" methodname="SharedGeographyAndDerivatives" classname="OrbitalApes.Tests.DetailTests" runstate="Runnable" seed="1326665147" result="Passed" start-time="2026-12-13 21:56:24Z" end-time="2026-12-13 21:56:24Z" duration="0.284553" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1172" name="SharedGeographyAndDerivatives(R2Dramatic)" fullname="OrbitalApes.Tests.DetailTests.SharedGeographyAndDerivatives(R2Dramatic)" methodname="SharedGeographyAndDerivatives" classname="OrbitalApes.Tests.DetailTests" runstate="Runnable" seed="446020496" result="Passed" start-time="2026-12-13 21:56:24Z" end-time="2026-12-13 21:56:26Z" duration="1.950830" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1173" name="SharedGeographyAndDerivatives(R2Natural)" fullname="OrbitalApes.Tests.DetailTests.SharedGeographyAndDerivatives(R2Natural)" methodname="SharedGeographyAndDerivatives" classname="OrbitalApes.Tests.DetailTests" runstate="Runnable" seed="499694906" result="Passed" start-time="2026-12-13 21:56:26Z" end-time="2026-12-13 21:56:26Z" duration="0.254051" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-case id="1157" name="UniformFastPathMatchesFourTaps" fullname="OrbitalApes.Tests.DetailTests.UniformFastPathMatchesFourTaps" methodname="UniformFastPathMatchesFourTaps" classname="OrbitalApes.Tests.DetailTests" runstate="Runnable" seed="2090176205" result="Passed" start-time="2026-12-13 21:56:26Z" end-time="2026-12-13 21:56:26Z" duration="0.385603" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[64000 directions, max m 4.5474735088646412E-13, max degrees 2.091309789151873E-06
+]]></output>
+            </test-case>
+            <test-case id="1145" name="WaterCoastAndIslands" fullname="OrbitalApes.Tests.DetailTests.WaterCoastAndIslands" methodname="WaterCoastAndIslands" classname="OrbitalApes.Tests.DetailTests" runstate="Runnable" seed="252817267" result="Passed" start-time="2026-12-13 21:56:26Z" end-time="2026-12-13 21:56:27Z" duration="0.150176" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="1176" name="QuadtreeTests" fullname="OrbitalApes.Tests.QuadtreeTests" classname="OrbitalApes.Tests.QuadtreeTests" runstate="Runnable" testcasecount="13" result="Passed" start-time="2026-12-13 21:56:27Z" end-time="2026-12-13 21:56:28Z" duration="1.687647" total="13" passed="13" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1180" name="AllMasksAndLevels" fullname="OrbitalApes.Tests.QuadtreeTests.AllMasksAndLevels" methodname="AllMasksAndLevels" classname="OrbitalApes.Tests.QuadtreeTests" runstate="Runnable" seed="1428887706" result="Passed" start-time="2026-12-13 21:56:27Z" end-time="2026-12-13 21:56:27Z" duration="0.008489" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-suite type="ParameterizedMethod" id="1187" name="ClosedManifoldAcrossEveryFaceAndCorner" fullname="OrbitalApes.Tests.QuadtreeTests.ClosedManifoldAcrossEveryFaceAndCorner" classname="OrbitalApes.Tests.QuadtreeTests" runstate="Runnable" testcasecount="6" result="Passed" start-time="2026-12-13 21:56:27Z" end-time="2026-12-13 21:56:27Z" duration="0.098647" total="6" passed="6" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1181" name="ClosedManifoldAcrossEveryFaceAndCorner(0)" fullname="OrbitalApes.Tests.QuadtreeTests.ClosedManifoldAcrossEveryFaceAndCorner(0)" methodname="ClosedManifoldAcrossEveryFaceAndCorner" classname="OrbitalApes.Tests.QuadtreeTests" runstate="Runnable" seed="595822132" result="Passed" start-time="2026-12-13 21:56:27Z" end-time="2026-12-13 21:56:27Z" duration="0.023263" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1182" name="ClosedManifoldAcrossEveryFaceAndCorner(1)" fullname="OrbitalApes.Tests.QuadtreeTests.ClosedManifoldAcrossEveryFaceAndCorner(1)" methodname="ClosedManifoldAcrossEveryFaceAndCorner" classname="OrbitalApes.Tests.QuadtreeTests" runstate="Runnable" seed="1463912562" result="Passed" start-time="2026-12-13 21:56:27Z" end-time="2026-12-13 21:56:27Z" duration="0.014390" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1183" name="ClosedManifoldAcrossEveryFaceAndCorner(2)" fullname="OrbitalApes.Tests.QuadtreeTests.ClosedManifoldAcrossEveryFaceAndCorner(2)" methodname="ClosedManifoldAcrossEveryFaceAndCorner" classname="OrbitalApes.Tests.QuadtreeTests" runstate="Runnable" seed="1059954414" result="Passed" start-time="2026-12-13 21:56:27Z" end-time="2026-12-13 21:56:27Z" duration="0.014363" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1184" name="ClosedManifoldAcrossEveryFaceAndCorner(3)" fullname="OrbitalApes.Tests.QuadtreeTests.ClosedManifoldAcrossEveryFaceAndCorner(3)" methodname="ClosedManifoldAcrossEveryFaceAndCorner" classname="OrbitalApes.Tests.QuadtreeTests" runstate="Runnable" seed="2103971258" result="Passed" start-time="2026-12-13 21:56:27Z" end-time="2026-12-13 21:56:27Z" duration="0.013522" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1185" name="ClosedManifoldAcrossEveryFaceAndCorner(4)" fullname="OrbitalApes.Tests.QuadtreeTests.ClosedManifoldAcrossEveryFaceAndCorner(4)" methodname="ClosedManifoldAcrossEveryFaceAndCorner" classname="OrbitalApes.Tests.QuadtreeTests" runstate="Runnable" seed="1980078568" result="Passed" start-time="2026-12-13 21:56:27Z" end-time="2026-12-13 21:56:27Z" duration="0.013489" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1186" name="ClosedManifoldAcrossEveryFaceAndCorner(5)" fullname="OrbitalApes.Tests.QuadtreeTests.ClosedManifoldAcrossEveryFaceAndCorner(5)" methodname="ClosedManifoldAcrossEveryFaceAndCorner" classname="OrbitalApes.Tests.QuadtreeTests" runstate="Runnable" seed="1078575678" result="Passed" start-time="2026-12-13 21:56:27Z" end-time="2026-12-13 21:56:27Z" duration="0.013388" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-case id="1178" name="CurvatureProjectionAndHysteresis" fullname="OrbitalApes.Tests.QuadtreeTests.CurvatureProjectionAndHysteresis" methodname="CurvatureProjectionAndHysteresis" classname="OrbitalApes.Tests.QuadtreeTests" runstate="Runnable" seed="1954961501" result="Passed" start-time="2026-12-13 21:56:27Z" end-time="2026-12-13 21:56:27Z" duration="0.001228" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-suite type="ParameterizedMethod" id="1191" name="SeededRoundTrips" fullname="OrbitalApes.Tests.QuadtreeTests.SeededRoundTrips" classname="OrbitalApes.Tests.QuadtreeTests" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-12-13 21:56:27Z" end-time="2026-12-13 21:56:28Z" duration="1.575092" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1188" name="SeededRoundTrips(410041)" fullname="OrbitalApes.Tests.QuadtreeTests.SeededRoundTrips(410041)" methodname="SeededRoundTrips" classname="OrbitalApes.Tests.QuadtreeTests" runstate="Runnable" seed="485494064" result="Passed" start-time="2026-12-13 21:56:27Z" end-time="2026-12-13 21:56:27Z" duration="0.531202" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1189" name="SeededRoundTrips(410042)" fullname="OrbitalApes.Tests.QuadtreeTests.SeededRoundTrips(410042)" methodname="SeededRoundTrips" classname="OrbitalApes.Tests.QuadtreeTests" runstate="Runnable" seed="1264581260" result="Passed" start-time="2026-12-13 21:56:27Z" end-time="2026-12-13 21:56:28Z" duration="0.594334" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1190" name="SeededRoundTrips(410043)" fullname="OrbitalApes.Tests.QuadtreeTests.SeededRoundTrips(410043)" methodname="SeededRoundTrips" classname="OrbitalApes.Tests.QuadtreeTests" runstate="Runnable" seed="1900617014" result="Passed" start-time="2026-12-13 21:56:28Z" end-time="2026-12-13 21:56:28Z" duration="0.447985" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-case id="1177" name="SixRootsAndBalancedRoundTrip" fullname="OrbitalApes.Tests.QuadtreeTests.SixRootsAndBalancedRoundTrip" methodname="SixRootsAndBalancedRoundTrip" classname="OrbitalApes.Tests.QuadtreeTests" runstate="Runnable" seed="2025477055" result="Passed" start-time="2026-12-13 21:56:28Z" end-time="2026-12-13 21:56:28Z" duration="0.001201" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1179" name="VisibilityIsConservative" fullname="OrbitalApes.Tests.QuadtreeTests.VisibilityIsConservative" methodname="VisibilityIsConservative" classname="OrbitalApes.Tests.QuadtreeTests" runstate="Runnable" seed="111680806" result="Passed" start-time="2026-12-13 21:56:28Z" end-time="2026-12-13 21:56:28Z" duration="0.000327" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="1192" name="RotationTests" fullname="OrbitalApes.Tests.RotationTests" classname="OrbitalApes.Tests.RotationTests" runstate="Runnable" testcasecount="8" result="Passed" start-time="2026-12-13 21:56:28Z" end-time="2026-12-13 21:56:28Z" duration="0.045818" total="8" passed="8" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1200" name="ApparentTimeAndEvents" fullname="OrbitalApes.Tests.RotationTests.ApparentTimeAndEvents" methodname="ApparentTimeAndEvents" classname="OrbitalApes.Tests.RotationTests" runstate="Runnable" seed="880942508" result="Passed" start-time="2026-12-13 21:56:28Z" end-time="2026-12-13 21:56:28Z" duration="0.002548" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[Venets rise -22310.875583076, noon -11519.576953427, set -722.691418191, daylight 21588,184 s
+]]></output>
+            </test-case>
+            <test-suite type="ParameterizedMethod" id="1198" name="AtlasPointAndVelocity" fullname="OrbitalApes.Tests.RotationTests.AtlasPointAndVelocity" classname="OrbitalApes.Tests.RotationTests" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-12-13 21:56:28Z" end-time="2026-12-13 21:56:28Z" duration="0.012841" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1195" name="AtlasPointAndVelocity(-115.00488d,-4.96582d)" fullname="OrbitalApes.Tests.RotationTests.AtlasPointAndVelocity(-115.00488d,-4.96582d)" methodname="AtlasPointAndVelocity" classname="OrbitalApes.Tests.RotationTests" runstate="Runnable" seed="1108184920" result="Passed" start-time="2026-12-13 21:56:28Z" end-time="2026-12-13 21:56:28Z" duration="0.003557" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1196" name="AtlasPointAndVelocity(-96.02051d,4.96582d)" fullname="OrbitalApes.Tests.RotationTests.AtlasPointAndVelocity(-96.02051d,4.96582d)" methodname="AtlasPointAndVelocity" classname="OrbitalApes.Tests.RotationTests" runstate="Runnable" seed="787324726" result="Passed" start-time="2026-12-13 21:56:28Z" end-time="2026-12-13 21:56:28Z" duration="0.000449" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1197" name="AtlasPointAndVelocity(0,0)" fullname="OrbitalApes.Tests.RotationTests.AtlasPointAndVelocity(0,0)" methodname="AtlasPointAndVelocity" classname="OrbitalApes.Tests.RotationTests" runstate="Runnable" seed="1667693549" result="Passed" start-time="2026-12-13 21:56:28Z" end-time="2026-12-13 21:56:28Z" duration="0.000403" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-case id="1193" name="AxesPeriodsAndSpin" fullname="OrbitalApes.Tests.RotationTests.AxesPeriodsAndSpin" methodname="AxesPeriodsAndSpin" classname="OrbitalApes.Tests.RotationTests" runstate="Runnable" seed="1056267608" result="Passed" start-time="2026-12-13 21:56:28Z" end-time="2026-12-13 21:56:28Z" duration="0.002719" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1194" name="ResonancesAndOpticalLibration" fullname="OrbitalApes.Tests.RotationTests.ResonancesAndOpticalLibration" methodname="ResonancesAndOpticalLibration" classname="OrbitalApes.Tests.RotationTests" runstate="Runnable" seed="409245470" result="Passed" start-time="2026-12-13 21:56:28Z" end-time="2026-12-13 21:56:28Z" duration="0.007484" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1199" name="SeasonsAndPolarHorizon" fullname="OrbitalApes.Tests.RotationTests.SeasonsAndPolarHorizon" methodname="SeasonsAndPolarHorizon" classname="OrbitalApes.Tests.RotationTests" runstate="Runnable" seed="192096218" result="Passed" start-time="2026-12-13 21:56:28Z" end-time="2026-12-13 21:56:28Z" duration="0.007243" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[Quarter 0: AE0 0, delta 0,000000, light at 78N 21596,694 s
+Quarter 1: AE0 1377790.76497704, delta 22,000000, light at 78N 43226,040 s
+Quarter 2: AE0 2831278.78373073, delta 0,000000, light at 78N 21070,132 s
+Quarter 3: AE0 -1377790.76497704, delta -22,000000, light at 78N 0,000 s
+]]></output>
+            </test-case>
+            <test-case id="1201" name="TopocentricSkyAtReverseWarp" fullname="OrbitalApes.Tests.RotationTests.TopocentricSkyAtReverseWarp" methodname="TopocentricSkyAtReverseWarp" classname="OrbitalApes.Tests.RotationTests" runstate="Runnable" seed="942320798" result="Passed" start-time="2026-12-13 21:56:28Z" end-time="2026-12-13 21:56:28Z" duration="0.001640" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="1202" name="StellarLightTests" fullname="OrbitalApes.Tests.StellarLightTests" classname="OrbitalApes.Tests.StellarLightTests" runstate="Runnable" testcasecount="6" result="Passed" start-time="2026-12-13 21:56:28Z" end-time="2026-12-13 21:56:28Z" duration="0.019562" total="6" passed="6" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1203" name="CompactStar" fullname="OrbitalApes.Tests.StellarLightTests.CompactStar" methodname="CompactStar" classname="OrbitalApes.Tests.StellarLightTests" runstate="Runnable" seed="410557043" result="Passed" start-time="2026-12-13 21:56:28Z" end-time="2026-12-13 21:56:28Z" duration="0.000982" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1208" name="DiscContactsAndPartialArea" fullname="OrbitalApes.Tests.StellarLightTests.DiscContactsAndPartialArea" methodname="DiscContactsAndPartialArea" classname="OrbitalApes.Tests.StellarLightTests" runstate="Runnable" seed="1613940033" result="Passed" start-time="2026-12-13 21:56:28Z" end-time="2026-12-13 21:56:28Z" duration="0.002869" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-suite type="ParameterizedMethod" id="1207" name="InverseSquareAndFixedFrame" fullname="OrbitalApes.Tests.StellarLightTests.InverseSquareAndFixedFrame" classname="OrbitalApes.Tests.StellarLightTests" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-12-13 21:56:28Z" end-time="2026-12-13 21:56:28Z" duration="0.008150" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1204" name="InverseSquareAndFixedFrame(&quot;elyria&quot;)" fullname="OrbitalApes.Tests.StellarLightTests.InverseSquareAndFixedFrame(&quot;elyria&quot;)" methodname="InverseSquareAndFixedFrame" classname="OrbitalApes.Tests.StellarLightTests" runstate="Runnable" seed="359013276" result="Passed" start-time="2026-12-13 21:56:28Z" end-time="2026-12-13 21:56:28Z" duration="0.002207" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1205" name="InverseSquareAndFixedFrame(&quot;rubis&quot;)" fullname="OrbitalApes.Tests.StellarLightTests.InverseSquareAndFixedFrame(&quot;rubis&quot;)" methodname="InverseSquareAndFixedFrame" classname="OrbitalApes.Tests.StellarLightTests" runstate="Runnable" seed="626633776" result="Passed" start-time="2026-12-13 21:56:28Z" end-time="2026-12-13 21:56:28Z" duration="0.000237" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1206" name="InverseSquareAndFixedFrame(&quot;titanor&quot;)" fullname="OrbitalApes.Tests.StellarLightTests.InverseSquareAndFixedFrame(&quot;titanor&quot;)" methodname="InverseSquareAndFixedFrame" classname="OrbitalApes.Tests.StellarLightTests" runstate="Runnable" seed="1059968386" result="Passed" start-time="2026-12-13 21:56:28Z" end-time="2026-12-13 21:56:28Z" duration="0.000196" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-case id="1209" name="RealObserverBehindElyria" fullname="OrbitalApes.Tests.StellarLightTests.RealObserverBehindElyria" methodname="RealObserverBehindElyria" classname="OrbitalApes.Tests.StellarLightTests" runstate="Runnable" seed="975547070" result="Passed" start-time="2026-12-13 21:56:28Z" end-time="2026-12-13 21:56:28Z" duration="0.001255" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="1210" name="WeatherTests" fullname="OrbitalApes.Tests.WeatherTests" classname="OrbitalApes.Tests.WeatherTests" runstate="Runnable" testcasecount="7" result="Passed" start-time="2026-12-13 21:56:28Z" end-time="2026-12-13 21:56:28Z" duration="0.045394" total="7" passed="7" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1215" name="ElyriaColourAndBoundary" fullname="OrbitalApes.Tests.WeatherTests.ElyriaColourAndBoundary" methodname="ElyriaColourAndBoundary" classname="OrbitalApes.Tests.WeatherTests" runstate="Runnable" seed="487724129" result="Passed" start-time="2026-12-13 21:56:28Z" end-time="2026-12-13 21:56:28Z" duration="0.000510" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-suite type="ParameterizedMethod" id="1214" name="PressureAndOpticalDepth" fullname="OrbitalApes.Tests.WeatherTests.PressureAndOpticalDepth" classname="OrbitalApes.Tests.WeatherTests" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-12-13 21:56:28Z" end-time="2026-12-13 21:56:28Z" duration="0.004331" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1211" name="PressureAndOpticalDepth(&quot;elyria&quot;)" fullname="OrbitalApes.Tests.WeatherTests.PressureAndOpticalDepth(&quot;elyria&quot;)" methodname="PressureAndOpticalDepth" classname="OrbitalApes.Tests.WeatherTests" runstate="Runnable" seed="1679640348" result="Passed" start-time="2026-12-13 21:56:28Z" end-time="2026-12-13 21:56:28Z" duration="0.002034" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1212" name="PressureAndOpticalDepth(&quot;rubis&quot;)" fullname="OrbitalApes.Tests.WeatherTests.PressureAndOpticalDepth(&quot;rubis&quot;)" methodname="PressureAndOpticalDepth" classname="OrbitalApes.Tests.WeatherTests" runstate="Runnable" seed="733820212" result="Passed" start-time="2026-12-13 21:56:28Z" end-time="2026-12-13 21:56:28Z" duration="0.000463" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1213" name="PressureAndOpticalDepth(&quot;vespera&quot;)" fullname="OrbitalApes.Tests.WeatherTests.PressureAndOpticalDepth(&quot;vespera&quot;)" methodname="PressureAndOpticalDepth" classname="OrbitalApes.Tests.WeatherTests" runstate="Runnable" seed="2124215387" result="Passed" start-time="2026-12-13 21:56:28Z" end-time="2026-12-13 21:56:28Z" duration="0.000739" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-suite type="ParameterizedMethod" id="1219" name="WindIsAnalytic" fullname="OrbitalApes.Tests.WeatherTests.WindIsAnalytic" classname="OrbitalApes.Tests.WeatherTests" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-12-13 21:56:28Z" end-time="2026-12-13 21:56:28Z" duration="0.027127" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1216" name="WindIsAnalytic(0L)" fullname="OrbitalApes.Tests.WeatherTests.WindIsAnalytic(0L)" methodname="WindIsAnalytic" classname="OrbitalApes.Tests.WeatherTests" runstate="Runnable" seed="1598908113" result="Passed" start-time="2026-12-13 21:56:28Z" end-time="2026-12-13 21:56:28Z" duration="0.001523" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1217" name="WindIsAnalytic(-23000000L)" fullname="OrbitalApes.Tests.WeatherTests.WindIsAnalytic(-23000000L)" methodname="WindIsAnalytic" classname="OrbitalApes.Tests.WeatherTests" runstate="Runnable" seed="740819735" result="Passed" start-time="2026-12-13 21:56:28Z" end-time="2026-12-13 21:56:28Z" duration="0.000159" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1218" name="WindIsAnalytic(8100000000000L)" fullname="OrbitalApes.Tests.WeatherTests.WindIsAnalytic(8100000000000L)" methodname="WindIsAnalytic" classname="OrbitalApes.Tests.WeatherTests" runstate="Runnable" seed="667628815" result="Passed" start-time="2026-12-13 21:56:28Z" end-time="2026-12-13 21:56:28Z" duration="0.000172" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[Saving results to: [user]/AppData/LocalLow/DefaultCompany/Orbital-Apes\TestResults.xml
+]]></output>
+              </test-case>
+            </test-suite>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

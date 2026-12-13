@@ -1,0 +1,101 @@
+[Cloud04]
+Initialize engine version: 6000.5.9f1 (b57deb96f08d)
+    Version:         Direct3D 12 [level 12.2]
+    Renderer:        NVIDIA GeForce RTX 4050 Laptop GPU (ID=0x28a1)
+    VRAM:            5920 MB
+d3d12: upload buffer was too small for the requested resource! Size: 16777216. Requested: 33554432.
+OAWeather Orbit 0 21772800
+OAWeather OrbitBare 0 21772800
+OAWeather OrbitAir 0 21772800
+OAWeather OrbitUnshadowed 0 21772800
+OAWeather OrbitPerformance 0 9676800
+OAWeather OrbitUltra 0 38707200
+OAWeather OrbitHigh 0 21772800
+OAWeather Moved 3100 21772800
+OAWeather Restored 0 21772800
+OAWeather Vespera 0 21772800
+OAWeather Rubis 0 21772800
+OAWeather Limb 0 21772800
+OAWeather Dark 0 21772800
+OAWeather Edge -5998.497880232 21772800
+OAWeather Above -5998.497880232 21772800
+OAWeather Top -5998.497880232 21772800
+OAWeather Middle -5998.497880232 21772800
+OAWeather Base -5998.497880232 21772800
+OAWeather CloudBare -5998.497880232 21772800
+OAWeather CloudAir -5998.497880232 21772800
+OAWeather CloudUnshadowed -5998.497880232 21772800
+OAWeather CloudPerformance -5998.497880232 9676800
+OAWeather CloudUltra -5998.497880232 38707200
+OAWeather CloudHigh -5998.497880232 21772800
+OAWeather ClearDay -5998.497880232 21772800
+OAWeather Day -5998.497880232 21772800
+OAWeather Low 4311.611901711 21772800
+OAWeather Set 4761.611901711 21772800
+OAWeather After 5201.611901711 21772800
+OAWeather Dawn -15998.388098289 21772800
+OAWeather Night -25998.388098289 21772800
+OAWeather Venets -11519.57695302 21772800
+OAWeather VenetsNoShadow -11519.57695302 21772800
+PlayerConnection::Cleanup##utp:{"type":"MemoryLeaks","version":2,"phase":"Immediate","time":1797198357782,"processId":49892,"allocatedMemory":624669,"memoryLabels":[{"Default":59008},{"Thread":9152},{"Manager":539799},{"Shader":8},{"GfxDevice":2488},{"GfxThread":4608},{"Audio":752},{"Serialization":728},{"Input":2440},{"String":504},{"PoolAlloc":240},{"CodeReload":440},{"CloudService":144},{"WebRequest":3914},{"VR":1928},{"Video":144},{"NativeArray":372},{"Subsystems":96},{"CoreBusinessMetrics":128}]}
+[SkyBench02]
+Initialize engine version: 6000.5.9f1 (b57deb96f08d)
+    Version:         Direct3D 12 [level 12.2]
+    Renderer:        NVIDIA GeForce RTX 4050 Laptop GPU (ID=0x28a1)
+    VRAM:            5920 MB
+d3d12: upload buffer was too small for the requested resource! Size: 16777216. Requested: 33554432.
+PlayerConnection::Cleanup##utp:{"type":"MemoryLeaks","version":2,"phase":"Immediate","time":1797198418357,"processId":48132,"allocatedMemory":629830,"memoryLabels":[{"Default":65152},{"Thread":8896},{"Manager":539799},{"Shader":8},{"GfxDevice":2528},{"GfxThread":3840},{"Audio":752},{"Serialization":728},{"Input":2440},{"String":504},{"PoolAlloc":240},{"CodeReload":440},{"CloudService":144},{"WebRequest":3915},{"VR":1928},{"Video":144},{"NativeArray":372},{"Subsystems":96},{"CoreBusinessMetrics":128}]}
+[CloudControls01]
+Initialize engine version: 6000.5.9f1 (b57deb96f08d)
+    Version:         Direct3D 12 [level 12.2]
+    Renderer:        NVIDIA GeForce RTX 4050 Laptop GPU (ID=0x28a1)
+    VRAM:            5920 MB
+d3d12: upload buffer was too small for the requested resource! Size: 16777216. Requested: 33554432.
+PlayerConnection::Cleanup##utp:{"type":"MemoryLeaks","version":2,"phase":"Immediate","time":1797198527050,"processId":49224,"allocatedMemory":572406,"memoryLabels":[{"Default":6784},{"Thread":9152},{"Manager":539799},{"Shader":8},{"GfxDevice":2448},{"GfxThread":4608},{"Audio":752},{"Serialization":728},{"Input":2440},{"String":504},{"PoolAlloc":240},{"CodeReload":440},{"CloudService":144},{"WebRequest":3915},{"VR":1928},{"Video":144},{"NativeArray":372},{"Subsystems":96},{"CoreBusinessMetrics":128}]}
+[CloudFilm01]
+Initialize engine version: 6000.5.9f1 (b57deb96f08d)
+    Version:         Direct3D 12 [level 12.2]
+    Renderer:        NVIDIA GeForce RTX 4050 Laptop GPU (ID=0x28a1)
+    VRAM:            5920 MB
+d3d12: upload buffer was too small for the requested resource! Size: 16777216. Requested: 33554432.
+PlayerConnection::Cleanup##utp:{"type":"MemoryLeaks","version":2,"phase":"Immediate","time":1797198656814,"processId":49836,"allocatedMemory":617416,"memoryLabels":[{"Default":52864},{"Thread":8896},{"Manager":539799},{"Shader":8},{"GfxDevice":2448},{"GfxThread":3840},{"Audio":752},{"Serialization":728},{"Input":2440},{"String":505},{"PoolAlloc":240},{"CodeReload":440},{"CloudService":144},{"WebRequest":3868},{"VR":1928},{"Video":144},{"NativeArray":372},{"Subsystems":96},{"CoreBusinessMetrics":128}]}
+[Cloud05]
+Initialize engine version: 6000.5.9f1 (b57deb96f08d)
+    Version:         Direct3D 12 [level 12.2]
+    Renderer:        NVIDIA GeForce RTX 4050 Laptop GPU (ID=0x28a1)
+    VRAM:            5920 MB
+d3d12: upload buffer was too small for the requested resource! Size: 16777216. Requested: 33554432.
+OAWeather Orbit 0 21772800
+OAWeather OrbitBare 0 21772800
+OAWeather OrbitAir 0 21772800
+OAWeather OrbitUnshadowed 0 21772800
+OAWeather OrbitPerformance 0 9676800
+OAWeather OrbitUltra 0 38707200
+OAWeather OrbitHigh 0 21772800
+OAWeather Moved 3100 21772800
+OAWeather Restored 0 21772800
+OAWeather Vespera 0 21772800
+OAWeather Rubis 0 21772800
+OAWeather Limb 0 21772800
+OAWeather Dark 0 21772800
+OAWeather Edge -5998.497880232 21772800
+OAWeather Above -5998.497880232 21772800
+OAWeather Top -5998.497880232 21772800
+OAWeather Middle -5998.497880232 21772800
+OAWeather Base -5998.497880232 21772800
+OAWeather CloudBare -5998.497880232 21772800
+OAWeather CloudAir -5998.497880232 21772800
+OAWeather CloudUnshadowed -5998.497880232 21772800
+OAWeather CloudPerformance -5998.497880232 9676800
+OAWeather CloudUltra -5998.497880232 38707200
+OAWeather CloudHigh -5998.497880232 21772800
+OAWeather ClearDay -5998.497880232 21772800
+OAWeather Day -5998.497880232 21772800
+OAWeather Low 4311.611901711 21772800
+OAWeather Set 4761.611901711 21772800
+OAWeather After 5201.611901711 21772800
+OAWeather Dawn -15998.388098289 21772800
+OAWeather Night -25998.388098289 21772800
+OAWeather Venets -11519.57695302 21772800
+OAWeather VenetsNoShadow -11519.57695302 21772800
+PlayerConnection::Cleanup##utp:{"type":"MemoryLeaks","version":2,"phase":"Immediate","time":1797198989862,"processId":51160,"allocatedMemory":617462,"memoryLabels":[{"Default":52864},{"Thread":8896},{"Manager":539799},{"Shader":8},{"GfxDevice":2448},{"GfxThread":3840},{"Audio":752},{"Serialization":728},{"Input":2440},{"String":504},{"PoolAlloc":240},{"CodeReload":440},{"CloudService":144},{"WebRequest":3915},{"VR":1928},{"Video":144},{"NativeArray":372},{"Subsystems":96},{"CoreBusinessMetrics":128}]}

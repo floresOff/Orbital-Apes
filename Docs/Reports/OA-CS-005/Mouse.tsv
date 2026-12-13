@@ -1,0 +1,163 @@
+real_s	selected	focus	reference	range_m	yaw	pitch	flying	paths	wheel	pins_xy
+4.117	elyria	elyria	elyria	5580000.0	57.00	18.00	False	2	0	selena=1275,165
+4.179	elyria	elyria	elyria	5580000.0	57.00	18.00	False	2	0	selena=1275,165
+4.242	elyria	elyria	elyria	5580000.0	57.00	18.00	False	2	0	selena=1275,165
+4.305	elyria	elyria	elyria	5580000.0	57.00	18.00	False	2	0	selena=1275,165
+4.366	elyria	elyria	elyria	5580000.0	57.00	18.00	False	2	0	selena=1275,165
+4.426	elyria	elyria	elyria	5580000.0	57.00	18.00	False	2	0	selena=1275,165
+4.489	elyria	elyria	elyria	5580000.0	57.00	18.00	False	2	0	selena=1275,165
+4.550	elyria	elyria	elyria	5580000.0	57.00	18.00	False	2	0	selena=1275,165
+4.612	elyria	elyria	elyria	5580000.0	57.00	18.00	False	2	0	selena=1275,165
+4.674	elyria	elyria	elyria	5580000.0	57.00	18.00	False	2	0	selena=1275,165
+4.738	elyria	elyria	elyria	5580000.0	57.00	18.00	False	2	0	selena=1275,165
+4.799	elyria	elyria	elyria	5580000.0	57.00	18.00	False	2	0	selena=1275,165
+4.860	elyria	elyria	elyria	5580000.0	57.00	18.00	False	2	0	selena=1275,165
+4.925	elyria	elyria	elyria	5580000.0	57.00	18.00	False	2	0	selena=1275,165
+4.988	elyria	elyria	elyria	5580000.0	57.00	18.00	False	2	0	selena=1275,165
+5.051	elyria	elyria	elyria	5580000.0	57.00	18.00	False	2	0	selena=1275,165
+5.113	elyria	elyria	elyria	5580000.0	57.00	18.00	False	2	0	selena=1275,165
+5.173	elyria	elyria	elyria	5580000.0	57.00	18.00	False	2	0	selena=1275,165
+5.235	elyria	elyria	elyria	5580000.0	57.00	18.00	False	2	0	selena=1275,165
+5.296	elyria	elyria	elyria	5580000.0	57.00	18.00	False	2	0	selena=1275,165
+5.357	elyria	elyria	elyria	5580000.0	57.00	18.00	False	2	0	selena=1275,165
+5.420	elyria	elyria	elyria	5580000.0	57.00	18.00	False	2	0	selena=1275,165
+5.482	elyria	elyria	elyria	5580000.0	57.00	18.00	False	2	0	selena=1275,165
+5.545	elyria	elyria	elyria	5580000.0	57.00	18.00	False	2	0	selena=1275,165
+5.586	elyria	elyria	elyria	5492910.1	57.00	18.00	False	2	1	selena=1276,164
+5.648	elyria	elyria	elyria	4562470.9	57.00	18.00	False	2	0	selena=1290,158
+5.705	elyria	elyria	elyria	4312369.4	57.00	18.00	False	2	1	selena=1294,156
+5.768	elyria	elyria	elyria	3655328.2	57.00	18.00	False	2	0	selena=1305,151
+5.828	elyria	elyria	elyria	3462509.3	57.00	18.00	False	2	1	selena=1308,150
+5.890	elyria	elyria	elyria	3020307.6	57.00	18.00	False	2	0	selena=1316,147
+5.946	elyria	elyria	elyria	2898038.3	57.00	18.00	False	2	1	selena=1318,146
+6.010	elyria	elyria	elyria	2569493.9	57.00	18.00	False	2	0	selena=1324,143
+6.067	elyria	elyria	elyria	2474869.2	57.00	18.00	False	2	1	selena=1326,142
+6.130	elyria	elyria	elyria	2242629.1	57.00	18.00	False	2	0	selena=1330,141
+6.190	elyria	elyria	elyria	2169460.3	57.00	18.00	False	2	1	selena=1331,140
+6.251	elyria	elyria	elyria	2009865.2	57.00	18.00	False	2	0	selena=1334,139
+6.311	elyria	elyria	elyria	1974142.0	57.00	18.00	False	2	0	selena=1335,138
+6.371	elyria	elyria	elyria	1965695.4	57.00	18.00	False	2	0	selena=1335,138
+6.433	elyria	elyria	elyria	1963561.5	57.00	18.00	False	2	0	selena=1335,138
+6.494	elyria	elyria	elyria	1963045.1	57.00	18.00	False	2	0	selena=1335,138
+6.555	elyria	elyria	elyria	1962918.1	57.00	18.00	False	2	0	selena=1335,138
+6.616	elyria	elyria	elyria	1962887.3	57.00	18.00	False	2	0	selena=1335,138
+6.678	elyria	elyria	elyria	1962879.5	57.00	18.00	False	2	0	selena=1335,138
+6.741	elyria	elyria	elyria	1962877.7	57.00	18.00	False	2	0	selena=1335,138
+6.802	elyria	elyria	elyria	1962877.2	57.00	18.00	False	2	0	selena=1335,138
+6.864	elyria	elyria	elyria	1962877.1	57.00	18.00	False	2	0	selena=1335,138
+6.926	elyria	elyria	elyria	1962877.1	57.00	18.00	False	2	0	selena=1335,138
+6.987	elyria	elyria	elyria	1962877.1	57.00	18.00	False	2	0	selena=1335,138
+7.048	elyria	elyria	elyria	1962877.1	57.00	18.00	False	2	0	selena=1335,138
+7.109	elyria	elyria	elyria	1962877.1	57.00	18.00	False	2	0	selena=1335,138
+7.172	elyria	elyria	elyria	1962877.1	57.00	18.00	False	2	0	selena=1335,138
+7.236	elyria	elyria	elyria	1962877.1	57.00	18.00	False	2	0	selena=1335,138
+7.298	elyria	elyria	elyria	1962877.1	58.35	17.55	False	2	0	selena=1304,145
+7.361	elyria	elyria	elyria	1962877.1	61.67	16.38	False	2	0	selena=1231,163
+7.424	elyria	elyria	elyria	1962877.1	65.52	14.99	False	2	0	selena=1152,185
+7.486	elyria	elyria	elyria	1962877.1	69.42	13.63	False	2	0	selena=1078,206
+7.549	elyria	elyria	elyria	1962877.1	73.33	12.29	False	2	0	selena=1009,226
+7.610	elyria	elyria	elyria	1962877.1	77.32	10.85	False	2	0	selena=941,249
+7.673	elyria	elyria	elyria	1962877.1	81.24	9.47	False	2	0	selena=878,270
+7.734	elyria	elyria	elyria	1962877.1	85.05	8.16	False	2	0	selena=818,290
+7.795	elyria	elyria	elyria	1962877.1	88.98	6.75	False	2	0	selena=758,311
+7.857	elyria	elyria	elyria	1962877.1	92.85	5.36	False	2	0	selena=699,333
+7.922	elyria	elyria	elyria	1962877.1	95.91	4.32	False	2	0	selena=652,348
+7.982	elyria	elyria	elyria	1962877.1	96.71	4.05	False	2	0	selena=640,353
+8.042	elyria	elyria	elyria	1962877.1	96.90	3.98	False	2	0	selena=637,354
+8.103	elyria	elyria	elyria	1962877.1	96.94	3.97	False	2	0	selena=637,354
+8.166	elyria	elyria	elyria	1962877.1	96.96	3.96	False	2	0	selena=636,354
+8.227	elyria	elyria	elyria	1962877.1	96.96	3.96	False	2	0	selena=636,354
+8.291	elyria	elyria	elyria	1962877.1	96.96	3.96	False	2	0	selena=636,354
+8.355	elyria	elyria	elyria	1962877.1	96.96	3.96	False	2	0	selena=636,354
+8.417	elyria	elyria	elyria	1962877.1	96.96	3.96	False	2	0	selena=636,354
+8.480	elyria	elyria	elyria	1962877.1	96.96	3.96	False	2	0	selena=636,354
+8.516	elyria	elyria	elyria	1981195.9	96.96	3.96	False	2	-1	selena=636,354
+8.576	elyria	elyria	elyria	2120311.0	96.96	3.96	False	2	0	selena=637,354
+8.617	elyria	elyria	elyria	2173108.4	96.96	3.96	False	2	-1	selena=637,354
+8.679	elyria	elyria	elyria	2377700.2	96.96	3.96	False	2	0	selena=637,354
+8.717	elyria	elyria	elyria	2431746.7	96.96	3.96	False	2	-1	selena=637,354
+8.777	elyria	elyria	elyria	2719444.0	96.96	3.96	False	2	0	selena=638,355
+8.820	elyria	elyria	elyria	2829351.9	96.96	3.96	False	2	-1	selena=638,355
+8.883	elyria	elyria	elyria	3221738.6	96.96	3.96	False	2	0	selena=639,355
+8.918	elyria	elyria	elyria	3353978.8	96.96	3.96	False	2	-1	selena=639,356
+8.979	elyria	elyria	elyria	3893214.2	96.96	3.96	False	2	0	selena=640,356
+9.021	elyria	elyria	elyria	4088150.2	96.96	3.96	False	2	-1	selena=640,356
+9.083	elyria	elyria	elyria	4860402.6	96.96	3.96	False	2	0	selena=642,357
+9.121	elyria	elyria	elyria	5147601.3	96.96	3.96	False	2	-1	selena=642,358
+9.182	elyria	elyria	elyria	6261429.8	96.96	3.96	False	2	0	selena=644,359
+9.220	elyria	elyria	elyria	6610142.0	96.96	3.96	False	2	-1	selena=645,359
+9.281	elyria	elyria	elyria	8301434.1	96.96	3.96	False	2	0	selena=647,361
+9.320	elyria	elyria	elyria	8775343.1	96.96	3.96	False	2	-1	selena=648,361
+9.381	elyria	elyria	elyria	11357557.8	96.96	3.96	False	2	0	selena=652,363
+9.421	elyria	elyria	elyria	12183799.8	96.96	3.96	False	2	-1	selena=653,364
+9.483	elyria	elyria	elyria	16166223.0	96.96	3.96	False	2	0	elyria=720,405	phobris=1090,459	selena=658,367
+9.523	elyria	elyria	elyria	17501406.3	96.96	3.96	False	2	-1	elyria=720,405	phobris=993,445	selena=659,368
+9.585	elyria	elyria	elyria	23716213.6	96.96	3.96	False	2	0	elyria=720,405	phobris=843,423	selena=665,372
+9.621	elyria	elyria	elyria	25688059.1	96.96	3.96	False	2	-1	elyria=720,405	phobris=825,421	selena=667,373
+9.682	elyria	elyria	elyria	35835571.7	96.96	3.96	False	2	0	elyria=720,405	phobris=779,414	selena=674,377
+9.722	elyria	elyria	elyria	39321842.4	96.96	3.96	False	2	-1	elyria=720,405	phobris=772,413	selena=676,378
+9.782	elyria	elyria	elyria	56483624.4	96.96	3.96	False	2	0	elyria=720,406	phobris=751,410	selena=684,383
+9.823	elyria	elyria	elyria	62761158.6	96.96	3.96	False	2	-1	elyria=720,405	phobris=747,410	selena=686,385
+9.884	elyria	elyria	elyria	93355206.4	96.96	3.96	False	2	0	elyria=720,405	phobris=737,408	selena=694,389
+9.924	elyria	elyria	elyria	105024839.2	96.96	3.96	False	2	-1	elyria=720,405	phobris=735,408	selena=696,391
+9.985	elyria	elyria	elyria	162302834.8	96.96	3.96	False	3	0	elyria=720,405	phobris=729,407	selena=702,395
+10.045	elyria	elyria	elyria	180866976.9	96.96	3.96	False	3	0	elyria=720,405	phobris=728,407	selena=704,396
+10.108	elyria	elyria	elyria	185769717.9	96.96	3.96	False	3	0	elyria=720,405	phobris=728,407	selena=704,396
+10.179	elyria	elyria	elyria	186969591.2	96.96	3.96	False	3	0	elyria=720,405	phobris=728,407	selena=704,396
+10.243	elyria	elyria	elyria	187289265.3	96.96	3.96	False	3	0	elyria=720,405	phobris=728,407	selena=704,396
+10.305	elyria	elyria	elyria	187344474.9	96.96	3.96	False	3	0	elyria=720,405	phobris=728,407	selena=704,396
+10.368	elyria	elyria	elyria	187357504.0	96.96	3.96	False	3	0	elyria=720,405	phobris=728,407	selena=704,396
+10.431	elyria	elyria	elyria	187360593.6	96.96	3.96	False	3	0	elyria=720,405	phobris=728,407	selena=704,396
+10.491	elyria	elyria	elyria	187361308.0	96.96	3.96	False	3	0	elyria=720,405	phobris=728,407	selena=704,396
+10.551	elyria	elyria	elyria	187361484.8	96.96	3.96	False	3	0	elyria=720,405	phobris=728,407	selena=704,396
+10.612	elyria	elyria	elyria	187361529.8	96.96	3.96	False	3	0	elyria=720,405	phobris=728,407	selena=704,396
+10.672	elyria	elyria	elyria	187361540.8	96.96	3.96	False	3	0	elyria=720,405	phobris=728,407	selena=704,396
+10.733	elyria	elyria	elyria	187361543.5	96.96	3.96	False	3	0	elyria=720,405	phobris=728,407	selena=704,396
+10.795	elyria	elyria	elyria	187361544.2	96.96	3.96	False	3	0	elyria=720,405	phobris=728,407	selena=704,396
+10.855	elyria	elyria	elyria	187361544.4	96.96	3.96	False	3	0	elyria=720,405	phobris=728,407	selena=704,396
+10.917	elyria	elyria	elyria	187361544.4	96.96	3.96	False	3	0	elyria=720,405	phobris=728,407	selena=704,396
+10.978	elyria	elyria	elyria	187361544.4	96.96	3.96	False	3	0	elyria=720,405	phobris=728,407	selena=704,396
+11.039	elyria	elyria	elyria	187361544.5	96.96	3.96	False	3	0	elyria=720,405	phobris=728,407	selena=704,396
+11.099	elyria	elyria	elyria	187361544.5	96.96	3.96	False	3	0	elyria=720,405	phobris=728,407	selena=704,396
+11.160	elyria	elyria	elyria	187361544.5	96.96	3.96	False	3	0	elyria=720,405	phobris=728,407	selena=704,396
+11.221	elyria	elyria	elyria	187361544.5	96.96	3.96	False	3	0	elyria=720,405	phobris=728,407	selena=704,396
+11.281	elyria	elyria	elyria	187361544.5	96.96	3.96	False	3	0	elyria=720,405	phobris=728,407	selena=704,396
+11.342	elyria	elyria	elyria	187361544.5	96.96	3.96	False	3	0	elyria=720,405	phobris=728,407	selena=704,396
+11.402	elyria	elyria	elyria	187361544.5	96.96	3.96	False	3	0	elyria=720,405	phobris=728,407	selena=704,396
+11.462	elyria	elyria	elyria	187361544.5	96.96	3.96	False	3	0	elyria=720,405	phobris=728,407	selena=704,396
+11.524	elyria	elyria	elyria	187361544.5	96.96	3.96	False	3	0	elyria=720,405	phobris=728,407	selena=704,396
+11.586	elyria	elyria	elyria	187361544.5	96.96	3.96	False	3	0	elyria=720,405	phobris=728,407	selena=704,396
+11.651	elyria	elyria	elyria	187361544.5	96.96	3.96	False	3	0	elyria=720,405	phobris=728,407	selena=704,396
+11.711	elyria	elyria	elyria	187361544.5	96.96	3.96	False	3	0	elyria=720,405	phobris=728,407	selena=704,396
+11.774	elyria	elyria	elyria	187361544.5	96.96	3.96	False	3	0	elyria=720,405	phobris=728,407	selena=704,396
+11.846	elyria	elyria	elyria	187361544.5	96.96	3.96	False	3	0	elyria=720,405	phobris=728,407	selena=704,396
+11.906	elyria	elyria	elyria	187361544.5	96.96	3.96	False	3	0	elyria=720,405	phobris=728,407	selena=704,396
+11.967	elyria	elyria	elyria	187361544.5	96.96	3.96	False	3	0	elyria=720,405	phobris=728,407	selena=704,396
+12.027	rubis	rubis	rubis	259125675.7	96.96	3.96	True	3	0	phobris=725,406	selena=708,398
+12.097	rubis	rubis	rubis	887639074.8	96.96	3.96	True	3	0	phobris=721,406	selena=716,403
+12.165	rubis	rubis	rubis	3885798623.6	96.96	3.96	True	8	0	elyria=720,405	nerea=531,373	nox=755,300
+12.227	rubis	rubis	rubis	23369427558.7	96.96	3.96	True	8	0	elyria=720,405	nerea=536,374	nox=755,301
+12.288	rubis	rubis	rubis	80923397315.8	96.96	3.96	True	8	0	aurelis=811,458	elyria=720,405	ignis=921,448	nerea=548,376	nox=753,305	vespera=334,459
+12.350	rubis	rubis	rubis	155212798944.5	96.96	3.96	True	8	0	aurelis=754,425	elyria=720,405	ignis=795,422	nerea=561,378	nox=752,310	rubis=949,493	vespera=569,426
+12.411	rubis	rubis	rubis	159220192650.0	96.96	3.96	True	8	0	aurelis=744,421	elyria=714,403	ignis=782,418	nerea=562,378	nox=751,310	rubis=898,473	vespera=575,422
+12.474	rubis	rubis	rubis	159220192420.8	96.96	3.96	True	8	0	aurelis=721,411	elyria=699,398	ignis=754,409	nerea=563,378	nox=749,311	rubis=823,445	vespera=577,413
+12.535	rubis	rubis	rubis	159220192142.2	96.96	3.96	True	10	0	aurelis=697,401	elyria=682,391	ignis=724,399	nerea=564,377	nox=746,312	rubis=758,420	vespera=578,402
+12.596	rubis	rubis	rubis	159220191889.8	96.96	3.96	True	10	0	aurelis=683,395	elyria=672,387	ignis=707,393	nerea=564,377	nox=743,313	rubis=728,409	vespera=579,396
+12.657	rubis	rubis	rubis	158931243809.8	96.96	3.96	True	10	0	aurelis=679,393	elyria=669,386	ignis=701,392	nerea=564,376	nox=742,313	rubis=720,405	titanor=948,690	vespera=579,395	cryona=925,679	pyros=962,692
+12.720	rubis	rubis	rubis	106670894915.7	96.96	3.96	True	10	0	aurelis=666,390	elyria=656,381	ignis=696,387	nerea=556,375	nox=743,310	rubis=720,405	vespera=537,391
+12.783	rubis	rubis	rubis	39250766056.8	96.96	3.96	True	8	0	aurelis=630,379	elyria=624,369	ignis=680,376	nerea=544,373	nox=744,306	rubis=720,405	vespera=418,382
+12.843	rubis	rubis	rubis	10460186300.9	96.96	3.96	True	8	0	aurelis=595,369	elyria=599,360	ignis=664,364	nerea=539,371	nox=744,304	rubis=720,405	vespera=303,373
+12.912	rubis	rubis	rubis	1842778170.0	96.96	3.96	True	8	0	aurelis=578,364	elyria=589,356	ignis=657,358	nerea=537,371	nox=744,303	rubis=720,405	vespera=249,369
+13.098	rubis	rubis	rubis	637057751.9	96.96	3.96	True	1	0	aurelis=575,363	rubis=720,405
+13.160	rubis	rubis	rubis	17801046.6	96.96	3.96	True	1	0	aurelis=574,362	rubis=720,405
+13.222	rubis	rubis	rubis	17158500.0	96.96	3.96	False	1	0	aurelis=574,362	rubis=720,405
+13.284	rubis	rubis	rubis	17158500.0	96.96	3.96	False	1	0	aurelis=574,362	rubis=720,405
+13.344	rubis	rubis	rubis	17158500.0	96.96	3.96	False	1	0	aurelis=574,362	rubis=720,405
+13.406	rubis	rubis	rubis	17158500.0	96.96	3.96	False	1	0	aurelis=574,362	rubis=720,405
+13.468	rubis	rubis	rubis	17158500.0	96.96	3.96	False	1	0	aurelis=574,362	rubis=719,405
+13.528	rubis	rubis	rubis	17158500.0	96.96	3.96	False	1	0	aurelis=574,362	rubis=720,405
+13.592	rubis	rubis	rubis	17158500.0	96.96	3.96	False	1	0	aurelis=574,362	rubis=720,405
+13.656	rubis	rubis	rubis	17158500.0	96.96	3.96	False	1	0	aurelis=574,362	rubis=720,405
+13.717	rubis	rubis	rubis	17158500.0	96.96	3.96	False	1	0	aurelis=574,362	rubis=720,405
+13.778	rubis	rubis	rubis	17158500.0	96.96	3.96	False	1	0	aurelis=574,362	rubis=720,405
+13.842	rubis	rubis	rubis	17158500.0	96.96	3.96	False	1	0	aurelis=574,362	rubis=720,405

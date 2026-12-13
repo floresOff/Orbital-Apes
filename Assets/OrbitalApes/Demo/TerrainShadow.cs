@@ -19,11 +19,17 @@ namespace OrbitalApes.Demo
 
         // After PlanetSurface.LateUpdate has supplied the final stitched, morphed poses.
         void OnEnable() => RenderPipelineManager.beginCameraRendering+=BeforeRender;
-        void OnDisable() => RenderPipelineManager.beginCameraRendering-=BeforeRender;
+        void OnDisable()
+        {
+            RenderPipelineManager.beginCameraRendering-=BeforeRender;
+            Atmosphere?.Dispose();
+            Atmosphere=null;
+        }
 
         void BeforeRender(ScriptableRenderContext context,Camera camera)
         {
             if (camera!=lens || !nearAtlas) return;
+            QueueAtmosphere(camera);
             ShadowCasters=0;
             nearAtlas.SetVector("_ShadowInfo",Vector4.zero);
             if (!Near || !TerrainShadows || elyria.Chunks==null) return;

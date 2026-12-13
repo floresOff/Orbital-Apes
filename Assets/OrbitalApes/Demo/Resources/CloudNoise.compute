@@ -1,0 +1,57 @@
+#pragma kernel Build
+RWTexture3D<float4> _Noise;
+uint hash(uint a)
+{
+    a^=a>>16;
+    a*=0x7feb352du;
+    a^=a>>15;
+    a*=0x846ca68bu;
+    return a^(a>>16);
+}
+float3 randomSite(int3 p,int n)
+{
+    uint3 u=(uint3)(p+n)%(uint)n;
+    uint k=hash(u.x+u.y*257u+u.z*65537u);
+    return (uint3(k,hash(k+17u),hash(k+37u))&65535u)/65536.;
+}
+float cells(float3 p,int n)
+{
+    p*=n;
+    int3 tile=(int3)floor(p);
+    float3 f=frac(p);
+    float closest=2;
+    [loop] for(int z=-1;z<=1;z++)
+    [loop] for(int y=-1;y<=1;y++)
+    [loop] for(int x=-1;x<=1;x++)
+    {
+        int3 offset=int3(x,y,z);
+        float3 v=offset+.08+.84*randomSite(tile+offset,n)-f;
+        closest=min(closest,dot(v,v));
+    }
+    return saturate(1-sqrt(closest));
+}
+float field(float3 p,int n)
+{
+    p*=n;
+    int3 a=(int3)floor(p);
+    float3 f=smoothstep(0,1,frac(p));
+    float v=0;
+    [unroll] for(int i=0;i<8;i++)
+    {
+        int3 off=int3(i&1,(i>>1)&1,i>>2);
+        float3 w=lerp(1-f,f,off);
+        v+=w.x*w.y*w.z*randomSite(a+off,n).y;
+    }
+    return v;
+}
+[numthreads(4,4,4)]
+void Build(uint3 id:SV_DispatchThreadID)
+{
+    float3 p=(id+.5)/128;
+    float a=field(p,6);
+    float b=field(p,13);
+    float c=field(p,27);
+    float shape=cells(p,9),fine=cells(p,21);
+    _Noise[id]=float4(.62*a+.27*b+.11*c,.72*shape+.28*fine,
+        .6*b+.4*c,.6*fine+.4*field(p,45));
+}
