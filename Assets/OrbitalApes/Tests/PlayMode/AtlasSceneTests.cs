@@ -15,6 +15,28 @@ namespace OrbitalApes.PlayTests
     public sealed class AtlasSceneTests
     {
         [UnityTest]
+        public IEnumerator IdleUraiMustStopSplittingSupportRing()
+        {
+            yield return EditorSceneManager.LoadSceneAsyncInPlayMode("Assets/Scenes/Elyria.unity",
+                new LoadSceneParameters(LoadSceneMode.Single));
+            yield return null;
+            var rig=Object.FindAnyObjectByType<ElyriaCamera>();
+            rig.planet.SetAutomatic(LODSettings.Preset(LODPreset.Low));
+            rig.GetComponent<AtlasGuide>().Local(2,2);
+            var scheduler=rig.planet.Scheduler;
+            var view=new LODView(rig.Eye.Global-rig.Body.Global,(double3)(float3)rig.transform.forward,
+                (double3)(float3)rig.transform.up,48,720,1280d/720);
+            int idle=0;
+            for (int i=0;i<1300 && idle<25;i++)
+            {
+                scheduler.Tick(view);
+                idle=scheduler.Pending==0 && !scheduler.Busy ? idle+1 : 0;
+            }
+            Assert.AreEqual(25,idle,$"{scheduler.Splits} splits / {scheduler.Merges} merges");
+            new TreeAudit().Check(rig.planet.Chunks,scheduler,true);
+        }
+
+        [UnityTest]
         public IEnumerator TerrainTourRotationShiftAndRelease()
         {
             yield return EditorSceneManager.LoadSceneAsyncInPlayMode("Assets/Scenes/Elyria.unity",
@@ -24,6 +46,7 @@ namespace OrbitalApes.PlayTests
             var guide=rig.GetComponent<AtlasGuide>();
             var p=rig.planet;
             Assert.IsNotNull(p.Atlas);
+            Assert.AreEqual(DetailMode.Full,p.Atlas.Mode);
             Assert.AreSame(p.Atlas,p.Chunks.Atlas);
             Assert.IsNotNull(guide);
             var audit=new TreeAudit();
@@ -62,8 +85,13 @@ namespace OrbitalApes.PlayTests
             Assert.AreEqual(before,rig.Body.Global);
             Assert.AreEqual(builds,p.Chunks.Generations);
             Assert.AreEqual(65000,rig.Altitude,.001);
+            var previous=p.Scheduler;
+            var terrain=p.Atlas;
             p.SetAtlas(null);
             yield return null;
+            Assert.IsTrue(terrain==null);
+            Assert.IsNull(previous.InProgress);
+            Assert.AreEqual(0,previous.Staged);
             foreach (var mesh in meshes) Assert.IsTrue(mesh==null,"retained terrain mesh");
         }
     }

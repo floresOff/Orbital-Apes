@@ -10,12 +10,20 @@ namespace OrbitalApes.Planets
     {
         public readonly Vector3[] Positions, Normals;
         public readonly Vector2[] UV;
+        public readonly Vector4[] Detail;
+        public readonly Vector3[] ParentDelta, BroadNormals;
         public readonly Color32[] Residual;
         public readonly int[] Indices;
 
-        internal ChunkMeshData(int cells)
+        internal ChunkMeshData(int cells,bool detail=false)
         {
             int length = (cells + 1) * (cells + 1);
+            if (detail)
+            {
+                Detail=new Vector4[length];
+                ParentDelta=new Vector3[length];
+                BroadNormals=new Vector3[length];
+            }
             Positions = new Vector3[length];
             Normals = new Vector3[length];
             UV = new Vector2[length];
@@ -30,6 +38,12 @@ namespace OrbitalApes.Planets
             mesh.vertices = Positions;
             mesh.normals = Normals;
             mesh.uv = UV;
+            if (Detail!=null)
+            {
+                mesh.SetUVs(1,Detail);
+                mesh.SetUVs(2,ParentDelta);
+                mesh.SetUVs(3,BroadNormals);
+            }
             mesh.colors32 = Residual;
             mesh.SetTriangles(Indices, 0);
             return mesh;
@@ -101,7 +115,7 @@ namespace OrbitalApes.Planets
                 unit = ResidualUnit(tick, patch.Address?.Side ?? 1);
                 if (reusable != null && reusable.Indices.Length != cells*cells*6)
                     throw new ArgumentException("Incompatible scratch resolution",nameof(reusable));
-                Data = reusable ?? new ChunkMeshData(cells);
+                Data = reusable ?? new ChunkMeshData(cells,terrain && atlas.Mode!=DetailMode.Canonical);
             }
 
             public void Row()
@@ -118,7 +132,14 @@ namespace OrbitalApes.Planets
                     var cube = canonical ? BoundarySampler.Cube(address.Value, x, y, cells) : default;
                     var n = canonical ? BoundarySampler.Direction(cube) : patch.Direction64(x, y, cells);
                     var normal = n;
-                    double height = !terrain ? 0 : atlas.Sample(n,radius,out normal);
+                    Vector4 diagnostic=default;
+                    double3 broad=n;
+                    double height = !terrain ? 0 : atlas.Sample(n,radius,out normal,out diagnostic,out broad);
+                    if (data.Detail!=null)
+                    {
+                        data.Detail[i]=diagnostic;
+                        data.BroadNormals[i]=Float(broad);
+                    }
                     var point = n * (radius + height);
                     if (edge) point = tree
                         ? BoundarySampler.TreePoint(cube, point, address.Value.Side, radius, tick, !terrain ? 0 : PlanetAtlas.MaxHeight)
@@ -138,6 +159,24 @@ namespace OrbitalApes.Planets
                     data.Indices[t++] = i + stride;
                 }
                 y++;
+                if (Complete && tree && data.ParentDelta!=null) ParentOffsets();
+            }
+
+            // Even child samples coincide with the parent lattice. Interpolate
+            // along the parent's alternating fan diagonals. Never move a seam.
+            void ParentOffsets()
+            {
+                int s=cells+1;
+                for (int j=1;j<cells;j++)
+                for (int i=1;i<cells;i++)
+                {
+                    bool oddX=(i&1)!=0, oddY=(j&1)!=0;
+                    if (!oddX && !oddY) continue;
+                    int d=oddX ? 1 : s;
+                    if (oddX && oddY) d=((i^j)&2)==0 ? s+1 : s-1;
+                    int k=j*s+i;
+                    Data.ParentDelta[k]=(Data.Positions[k-d]+Data.Positions[k+d])*.5f-Data.Positions[k];
+                }
             }
         }
     }

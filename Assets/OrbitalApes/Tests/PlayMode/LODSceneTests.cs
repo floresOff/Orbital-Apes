@@ -141,7 +141,7 @@ namespace OrbitalApes.PlayTests
                 var action=(System.Delegate)field.GetValue(rig.Space);
                 int count=0;
                 if (action!=null)
-                    foreach(var callback in action.GetInvocationList()) if (callback.Target==rig.planet) count++;
+                    foreach(var callback in action.GetInvocationList()) if (ReferenceEquals(callback.Target,rig.planet)) count++;
                 return count;
             }
             var s=LODSettings.Preset(LODPreset.High);

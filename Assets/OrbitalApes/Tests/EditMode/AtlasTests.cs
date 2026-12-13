@@ -141,7 +141,17 @@ namespace OrbitalApes.Tests
         }
 
         [Test]
-        public void MixedEdgesAcrossCubeAndNormals()
+        public void MixedEdgesAcrossCubeAndNormals() => VerifyEdges(atlas);
+
+        [Test]
+        public void DetailedMixedEdges()
+        {
+            var full=atlas.WithDetail(DetailMode.Full);
+            try { VerifyEdges(full); }
+            finally { Object.DestroyImmediate(full); }
+        }
+
+        static void VerifyEdges(PlanetAtlas atlas)
         {
             var vertices=new Dictionary<int3,(double3 point,Vector3 normal)>();
             int duplicates=0;

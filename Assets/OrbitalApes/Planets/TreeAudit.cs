@@ -1,4 +1,4 @@
-#if UNITY_EDITOR || OA_R1_STRESS
+#if UNITY_EDITOR || OA_R1_STRESS || OA_DETAIL_BENCH
 using System;
 using System.Collections.Generic;
 using UnityEngine;

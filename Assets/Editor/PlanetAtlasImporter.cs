@@ -10,7 +10,7 @@ using UnityEngine;
 using OrbitalApes.Planets;
 
 // Atlas input stays outside Assets. Commit the recipe and hashes, not the Library artifact.
-[ScriptedImporter(2, "planetatlas")]
+[ScriptedImporter(3, "planetatlas")]
 public sealed class PlanetAtlasImporter : ScriptedImporter
 {
     const int W = PlanetAtlas.Width, H = PlanetAtlas.Height, N = W*H;
@@ -181,6 +181,7 @@ public sealed class PlanetAtlasImporter : ScriptedImporter
         var biome=Layer("C/Biomes");
         float[] bands={-6200,-4100,-1860,-540,-89,0,95,390,950,1870,3060,4350};
         var h=new float[N];
+        var protection=new byte[N];
         for (int i=0;i<N;i++)
         {
             bool dry=land[i]==255;
@@ -243,6 +244,8 @@ public sealed class PlanetAtlasImporter : ScriptedImporter
                         if (water[i]!=1) continue;
                         if (river)
                         {
+                            // A 2-pixel core covers both bilinear taps along the entire polyline.
+                            if (Math.Abs(dx)<=2 && Math.Abs(dy)<=2) protection[i]|=2;
                             float target=(float)(oldZ+t*(z-oldZ));
                             h[i]+=weight*weight*(target-h[i]);
                         }
@@ -295,9 +298,22 @@ public sealed class PlanetAtlasImporter : ScriptedImporter
             }
         }
         FitProfiles(Data("Rivers.geojson"),h,water,shore);
+        // Site footprints are editable here without changing the source gazetteer.
+        void Protect(Landmark site,int radius)
+        {
+            int x=(int)((site.longitude+180)*W/360), y=(int)((90-site.latitude)*H/180);
+            for (int j=-radius;j<=radius;j++)
+            for (int i=-radius;i<=radius;i++)
+                if (i*i+j*j<=radius*radius) protection[Cell(x+i,y+j)]|=4;
+        }
+        foreach (var site in sites)
+            if (site.id.StartsWith("EL-S",StringComparison.Ordinal) || site.kind=="range")
+                Protect(site,site.kind=="spaceport"?4:2);
+
         var packed=new byte[4*N];
         for (int i=0;i<N;i++)
         {
+            if (water[i]!=1 || shore[i]==1 || shore[i]==2) protection[i]|=1;
             int value=(int)Math.Round((Math.Min(h[i],6000)+8192)*4);
             packed[4*i]=(byte)(climate[i]*16+relief[i]);
             packed[4*i+1]=(byte)((water[i]==2?7:region[i])*16+biome[i]);
@@ -315,6 +331,8 @@ public sealed class PlanetAtlasImporter : ScriptedImporter
         atlas.version=PlanetAtlas.Version;
         atlas.checksum=PlanetAtlas.Digest(packed);
         atlas.map=map;
+        atlas.protection=protection;
+        atlas.protectionHash=PlanetAtlas.Digest(protection);
         atlas.sites=sites.ToArray();
         ctx.AddObjectToAsset("Map",map);
         ctx.AddObjectToAsset("Atlas",atlas);

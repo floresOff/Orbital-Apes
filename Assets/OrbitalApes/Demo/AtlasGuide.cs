@@ -15,6 +15,39 @@ namespace OrbitalApes.Demo
         Camera view;
         PlanetAtlas Atlas => rig.planet.Atlas;
         int stop, selected;
+        public static readonly string[] Regions={"Elun","Eyra","Urai","Anara","Northern Suture","Nivar","Volcanic arc","Venets coast"};
+        static readonly double2[] Points={
+            new(-148.51,9.42),new(-122.56,-5.64),new(76,-12),new(112.53,-23),
+            new(66.55,63.8),new(.42,-71.1),new(-15.27,-5.24),new(-96,4.14)
+        };
+        public static readonly int[] Clearances={18000,1000,100,10};
+        int region=-1, height;
+        float survey=-1;
+        public static double3 Ray(int index) => PlanetAtlas.Direction(Points[index].x,Points[index].y);
+        public void Local(int index,int tier,double? clearance=null)
+        {
+            elapsed=-1;
+            region=index;
+            height=tier;
+            double alt=clearance??Clearances[tier];
+            float tilt=(float)math.lerp(10,38,math.saturate(math.log10(alt/100)/2.25));
+            rig.Visit(Ray(index),alt,Regions[index],tilt);
+            float azimuth=index switch { 7=>180, 3=>90, 1=>100, 0=>-55, 6=>125, _=>0 };
+            rig.transform.rotation=Quaternion.AngleAxis(azimuth,
+                (Vector3)(float3)math.normalize(rig.Eye.Global-rig.Body.Global))*rig.transform.rotation;
+        }
+
+        // Hold each target so the scheduler can refine before descending.
+        void Survey(float time)
+        {
+            int index=(int)(time/24);
+            if (index>=Regions.Length) { survey=-1; return; }
+            double phase=time%24/6;
+            int tier=(int)phase;
+            double t=math.smoothstep(.62,1.0,phase-tier);
+            Local(index,tier,math.exp(math.lerp(math.log(Clearances[tier]),
+                math.log(Clearances[math.min(3,tier+1)]),t)));
+        }
         bool open;
         float elapsed = -1;
         public bool Flying => elapsed>=0;
@@ -74,6 +107,13 @@ namespace OrbitalApes.Demo
             var k=Keyboard.current;
             if (k!=null)
             {
+                if (k.yKey.wasPressedThisFrame) survey=survey<0?0:-1;
+                if (k.uKey.wasPressedThisFrame) { survey=-1; Local((region+1)%Regions.Length,height); }
+                if (k.iKey.wasPressedThisFrame) { survey=-1; Local(math.max(0,region),(height+1)%4); }
+                if (k.tKey.wasPressedThisFrame || k.escapeKey.wasPressedThisFrame || k.pageUpKey.wasPressedThisFrame ||
+                    k.pageDownKey.wasPressedThisFrame || k.mKey.wasPressedThisFrame ||
+                    k.digit1Key.wasPressedThisFrame || k.digit2Key.wasPressedThisFrame ||
+                    k.digit3Key.wasPressedThisFrame || k.digit4Key.wasPressedThisFrame) survey=-1;
                 if (k.mKey.wasPressedThisFrame) open=!open;
                 if (k.pageDownKey.wasPressedThisFrame) Show((stop+1)%Stops.Length);
                 if (k.pageUpKey.wasPressedThisFrame) Show((stop+Stops.Length-1)%Stops.Length);
@@ -83,7 +123,8 @@ namespace OrbitalApes.Demo
                     k.digit3Key.wasPressedThisFrame || k.digit4Key.wasPressedThisFrame)
                     elapsed=-1;
             }
-            if (Flying) Tour(elapsed+=Time.unscaledDeltaTime);
+            if (survey>=0) Survey(survey+=Time.unscaledDeltaTime);
+            else if (Flying) Tour(elapsed+=Time.unscaledDeltaTime);
         }
 
         void OnGUI()

@@ -25,7 +25,7 @@ namespace OrbitalApes.Planets
         public LODSettings Settings { get; }
         public int Pending { get; private set; }
         public int Staged => ready;
-#if UNITY_EDITOR || OA_R1_STRESS
+#if UNITY_EDITOR || OA_R1_STRESS || OA_DETAIL_BENCH
         public PlanetChunk Prepared(int index) => staged[index];
         public ChunkMeshData InProgress => builder?.Data;
 #endif
@@ -49,7 +49,8 @@ namespace OrbitalApes.Planets
         public double MaxUploadMs { get; private set; }
         public double CommitMs { get; private set; }
         public double CancelMs { get; private set; }
-        public double GeometryMiB => (Tree.Leaves + ready + (builder == null ? 0 : 1))*BytesPerChunk/1048576d;
+        int Allocation => BytesPerChunk+(manager.Atlas && manager.Atlas.Mode!=DetailMode.Canonical ? 3*40*(Cells+1)*(Cells+1) : 0);
+        public double GeometryMiB => (Tree.Leaves + ready + (builder == null ? 0 : 1))*Allocation/1048576d;
         public string Reason { get; private set; } = "ROOTS";
         // Diagnostic inspection holds topology only. Projection and culling remain live.
         public bool Hold { get; set; }
@@ -126,7 +127,7 @@ namespace OrbitalApes.Planets
         // Do not collapse the very support ring that a more detailed neighbour needs.
         bool MergeWanted(QuadtreeNode n)
         {
-            if (!n.WantsMerge(Settings) || !Tree.CanMerge(n)) return false;
+            if (n.Required || !n.WantsMerge(Settings) || !Tree.CanMerge(n)) return false;
             foreach (var child in n.Children)
             foreach (var key in child.Adjacent)
             {
@@ -137,11 +138,14 @@ namespace OrbitalApes.Planets
         }
 
         bool Capacity => Tree.Leaves+3 <= Settings.maxActive &&
-            (Tree.Leaves+4L)*BytesPerChunk <= Settings.memoryMiB*1048576L;
+            (Tree.Leaves+4L)*Allocation <= Settings.memoryMiB*1048576L;
 
         void Select(LODView view)
         {
             Tree.Evaluate(view,Settings.heightMargin);
+            if (manager.Atlas)
+                foreach (var node in Tree.Nodes)
+                    if (node.WantsSplit(Settings)) Tree.ProtectSupport(node);
             if (Busy && !(current.Split ? current.Source.WantsSplit(Settings) : MergeWanted(current.Node)))
                 Cancel();
             length = 0;
@@ -273,6 +277,8 @@ namespace OrbitalApes.Planets
             // indices and retiring the old coverage. Staged poses may predate a shift.
             for (int i=0;i<ready;i++)
             {
+                if (current.Split && manager.Atlas && manager.Atlas.Extra>0)
+                    staged[i].MorphStart=UnityEngine.Time.time;
                 manager.Activate(staged[i]);
                 staged[i] = null;
             }
