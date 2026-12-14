@@ -4,6 +4,7 @@
 #include "Packages/com.unity.render-pipelines.core/Runtime/Utilities/Blit.hlsl"
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
 
+#include "Occultation.hlsl"
 TEXTURE2D_X_FLOAT(_AirDepth);
 TEXTURE2D(_Optical);
 TEXTURE2D(_Sky);
@@ -93,8 +94,9 @@ AirResult skyView(Varyings i)
         float3 ext=mol+aer;
         float4 lut=optical(h,z);
         float sunHeight=z-horizon(h);
-        float3 direct=lut.rgb*smoothstep(-_Sun.w,_Sun.w,sunHeight);
-        float3 ambient=lut.a*float3(.46,.69,1)*smoothstep(-.16,.22,sunHeight);
+        float visible=stellarWindow(v/R);
+        float3 direct=visible*lut.rgb*smoothstep(-_Sun.w,_Sun.w,sunHeight);
+        float3 ambient=lerp(.2,1,visible)*lut.a*float3(.46,.69,1)*smoothstep(-.16,.22,sunHeight);
         float3 source=(mol*rayPhase+aer*(.92*miePhase))*direct+ext*ambient;
         float3 segment=exp(-ext*ds);
         sum+=T*source*(1-segment)/max(ext,1e-8);

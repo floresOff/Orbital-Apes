@@ -195,7 +195,7 @@ namespace OrbitalApes.Demo
             return popup switch
             {
                 Popup.Clock=>p.y<uiHeight-82,
-                Popup.Menu=>p.x<width-242 || p.y>163,
+                Popup.Menu=>p.x<width-242 || p.y>(Catalogue[Selected].Parent>0?272:163),
                 Popup.Options=>p.x<width-312 || p.y>466,
                 Popup.Info=>p.x<width-318 || p.y>687,
                 Popup.Objects=>p.x<width-258 || p.y>654,
@@ -348,7 +348,8 @@ namespace OrbitalApes.Demo
                     editing=GUI.GetNameOfFocusedControl()=="AE";
                     break;
                 case Popup.Menu:
-                    Box(new Rect(x,70,220,91),Panel);
+                    bool satellite=Catalogue[Selected].Parent>0;
+                    Box(new Rect(x,70,220,satellite?200:91),Panel);
                     Text(x+16,79,156,Catalogue[Selected].Name,19,hues[Selected],true);
                     if (Icon(x+177,74,Glyph.Close,"Закрыть")) ClosePopups();
                     if (Icon(x+10,115,Glyph.Focus,"Сфокусироваться")) Approach(Selected);
@@ -360,6 +361,12 @@ namespace OrbitalApes.Demo
                         ClosePopups();
                     }
                     if (Icon(x+169,115,Glyph.Parent,"К родителю")) Up();
+                    if(satellite && Catalogue[Selected].Parent>0)
+                    {
+                        Text(x+15,158,196,$"Освещено  {Phase(Selected).Fraction:P1}",14,White);
+                        if(Chip(x+12,189,196,"В тень планеты")) NextEclipse(false);
+                        if(Catalogue[Selected].Parent==earth && Chip(x+12,226,196,"На диске Аурелиса")) NextEclipse(true);
+                    }
                     break;
                 case Popup.Info: Inspector(); break;
                 case Popup.Objects:

@@ -98,6 +98,7 @@ namespace OrbitalApes.Demo
                 tracks[i]=Model("Orbit • "+b.Id,ribbons[0],ink[i]).GetComponent<MeshRenderer>();
                 tracks[i].enabled=false;
             }
+            CreateRings();
             night=Paint(10,Color.white);
             quad=new Mesh {name="Aurelis • background"};
             quad.vertices=new[]{new Vector3(-1,-1),new Vector3(1,-1),new Vector3(-1,1),new Vector3(1,1)};
@@ -268,7 +269,9 @@ namespace OrbitalApes.Demo
                 if (i==0)
                 {
                     Star.Update(Snapshot,Eye.Global,model,Clock.Rate,proxy);
-                    var flux=Star.Irradiance(illumination);
+                    var flux=Star.Irradiance(illumination,true);
+                    BindShadow(nearAtlas,earth,double3x3.identity);
+                    BindShadow(farAtlas,earth,double3x3.identity);
                     nearAtlas.SetVector("_StarFlux",flux);
                     farAtlas.SetVector("_StarFlux",flux);
                 }
@@ -279,7 +282,11 @@ namespace OrbitalApes.Demo
                     var eye=Float(math.mul(math.transpose(state.Rotation.Axes),-delta/state.Body.Radius));
                     paints[i].SetVector(SunOS,new Vector4(dir.x,dir.y,dir.z,(float)Math.Sin(solar.AngularRadius)));
                     paints[i].SetVector("_EyeOS",eye);
-                    paints[i].SetVector("_StarFlux",Star.Irradiance(solar));
+                    var flux=Star.Irradiance(solar,true);
+                    paints[i].SetVector("_StarFlux",flux);
+                    var basis=math.transpose(state.Rotation.Axes);
+                    BindShadow(paints[i],i,basis);
+                    if(i==kronos) ProjectRings(new Vector4(dir.x,dir.y,dir.z,(float)Math.Sin(solar.AngularRadius)),eye,flux,basis);
                     paints[i].SetVector("_Finish",Finish(state.Body.Id));
                 }
             }
@@ -304,6 +311,8 @@ namespace OrbitalApes.Demo
         void ReleaseVisuals()
         {
             Star?.Dispose();
+            if (belt) Destroy(belt);
+            if (ringIce) Destroy(ringIce);
             ReleaseShadow();
             if (layer) Destroy(layer.gameObject);
             if (paints!=null) foreach(var m in paints) if (m) Destroy(m);

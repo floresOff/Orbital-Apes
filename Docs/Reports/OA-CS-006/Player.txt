@@ -1,0 +1,96 @@
+[Moon02]
+Initialize engine version: 6000.5.9f1 (b57deb96f08d)
+    Version:         Direct3D 12 [level 12.2]
+    Renderer:        NVIDIA GeForce RTX 4050 Laptop GPU (ID=0x28a1)
+    VRAM:            5920 MB
+d3d12: upload buffer was too small for the requested resource! Size: 16777216. Requested: 33554432.
+OAEclipse Kronos 0 phase=0.859620 visible=1.0000000
+OAEclipse NoShadow 0 phase=0.859620 visible=1.0000000
+OAEclipse Pole 0 phase=0.808253 visible=1.0000000
+OAEclipse Side 0 phase=0.245376 visible=1.0000000
+OAEclipse Edge 0 phase=0.883806 visible=1.0000000
+OAEclipse Far 0 phase=0.976941 visible=1.0000000
+OAEclipse Ice 0 phase=0.505651 visible=1.0000000
+OAEclipse Back 0 phase=0.344146 visible=1.0000000
+OAEclipse South 50000000 phase=0.965494 visible=1.0000000
+OAEclipse Selena0 0 phase=0.999187 visible=1.0000000
+OAEclipse Selena1 56250 phase=0.859596 visible=1.0000000
+OAEclipse Selena2 112500 phase=0.532624 visible=1.0000000
+OAEclipse Selena3 168750 phase=0.180399 visible=1.0000000
+OAEclipse Selena4 225000 phase=0.004165 visible=1.0000000
+OAEclipse Selena5 281250 phase=0.144935 visible=1.0000000
+OAEclipse Selena6 337500 phase=0.520730 visible=1.0000000
+OAEclipse Selena7 393750 phase=0.870247 visible=1.0000000
+OAEclipse Phobris0 0 phase=0.001277 visible=1.0000000
+OAEclipse Phobris1 9562.5 phase=0.134559 visible=1.0000000
+OAEclipse Phobris2 19125 phase=0.465813 visible=1.0000000
+OAEclipse Phobris3 28687.5 phase=0.813714 visible=1.0000000
+OAEclipse Phobris4 38250 phase=0.992182 visible=1.0000000
+OAEclipse Phobris5 47812.5 phase=0.884470 visible=1.0000000
+OAEclipse Phobris6 57375 phase=0.533929 visible=1.0000000
+OAEclipse Phobris7 66937.5 phase=0.160604 visible=1.0000000
+OAEclipse PhobrisTransit 76651 phase=0.997873 visible=0.9688056
+OAEclipse Before 2913175 phase=0.935898 visible=1.0000000
+OAEclipse Ingress 2913835 phase=0.944545 visible=0.8658154
+OAEclipse Annular 2914865 phase=0.949708 visible=0.6958118
+OAEclipse Egress 2916025 phase=0.943263 visible=0.9068426
+OAEclipse After 2916585 phase=0.935544 visible=1.0000000
+OAEclipse Shadow 2914865 phase=1.000000 visible=0.9797728
+OAEclipse Clear 2914865 phase=1.000000 visible=0.9797728
+OAEclipse Cloud 2914865 phase=1.000000 visible=0.9797728
+OAEclipse ClearCloud 2914865 phase=1.000000 visible=0.9797728
+OAEclipse West 2913265 phase=1.000000 visible=1.0000000
+OAEclipse East 2916465 phase=1.000000 visible=1.0000000
+OAEclipse Luna-3500 -4990 phase=0.995828 visible=1.0000000
+OAEclipse Luna-2400 -3890 phase=0.995828 visible=0.9813223
+OAEclipse Luna-1800 -3290 phase=0.995828 visible=0.6683626
+OAEclipse Luna0 -1490 phase=0.995828 visible=0.0000000
+OAEclipse Luna1800 310 phase=0.995828 visible=0.4454712
+OAEclipse Luna2400 910 phase=0.995828 visible=0.8235223
+OAEclipse Luna3500 2010 phase=0.995828 visible=1.0000000
+OAEclipse Map 0 phase=0.900284 visible=1.0000000
+PlayerConnection::Cleanup##utp:{"type":"MemoryLeaks","version":2,"phase":"Immediate","time":1797235747309,"processId":29616,"allocatedMemory":592839,"memoryLabels":[{"Default":28288},{"Thread":8896},{"Manager":539799},{"Shader":8},{"GfxDevice":2448},{"GfxThread":3840},{"Audio":752},{"Serialization":728},{"Input":2440},{"String":504},{"PoolAlloc":240},{"CodeReload":440},{"CloudService":144},{"WebRequest":3868},{"VR":1928},{"Video":144},{"NativeArray":372},{"Subsystems":96},{"CoreBusinessMetrics":128}]}
+[MoonFilm01]
+Initialize engine version: 6000.5.9f1 (b57deb96f08d)
+    Version:         Direct3D 12 [level 12.2]
+    Renderer:        NVIDIA GeForce RTX 4050 Laptop GPU (ID=0x28a1)
+    VRAM:            5920 MB
+d3d12: upload buffer was too small for the requested resource! Size: 16777216. Requested: 33554432.
+PlayerConnection::Cleanup##utp:{"type":"MemoryLeaks","version":2,"phase":"Immediate","time":1797235931534,"processId":34808,"allocatedMemory":570788,"memoryLabels":[{"Default":6784},{"Thread":8640},{"Manager":539799},{"Shader":8},{"GfxDevice":2448},{"GfxThread":3072},{"Audio":752},{"Serialization":728},{"Input":2440},{"String":506},{"PoolAlloc":240},{"CodeReload":440},{"CloudService":144},{"WebRequest":3915},{"VR":1928},{"Video":144},{"NativeArray":372},{"Subsystems":96},{"Gui":428},{"CoreBusinessMetrics":128}]}
+[MoonBench03]
+Initialize engine version: 6000.5.9f1 (b57deb96f08d)
+    Version:         Direct3D 12 [level 12.2]
+    Renderer:        NVIDIA GeForce RTX 4050 Laptop GPU (ID=0x28a1)
+    VRAM:            5920 MB
+d3d12: upload buffer was too small for the requested resource! Size: 16777216. Requested: 33554432.
+OASwitch Map 0 1 0
+OASwitch Map 0 2 0
+OASwitch Moons 0 1 0
+OASwitch Moons 0 2 0
+OASwitch Transit 0 1 0
+OASwitch Transit 0 2 0
+OASwitch Shadow 0 1 0
+OASwitch Shadow 0 2 0
+OASwitch Lunar 0 1 0
+OASwitch Lunar 0 2 0
+OASwitch Ring 0 0 0
+OASwitch Ring 0 1 0
+OASwitch Ring 0 2 0
+OASwitch Close 0 0 0
+OASwitch Close 0 1 0
+OASwitch Close 0 2 0
+OASwitch Fast 1 1 0
+OASwitch Fast 1 2 0
+OASwitch Fast 100 1 0
+OASwitch Fast 100 2 0
+OASwitch Fast 10000 1 0
+OASwitch Fast 10000 2 0
+OASwitch Fast 1000000 1 0
+OASwitch Fast 1000000 2 0
+OASwitch Fast -1000000 1 0
+OASwitch Fast -1000000 2 0
+PlayerConnection::Cleanup##utp:{"type":"MemoryLeaks","version":2,"phase":"Immediate","time":1797236124989,"processId":22572,"allocatedMemory":592839,"memoryLabels":[{"Default":28288},{"Thread":8896},{"Manager":539799},{"Shader":8},{"GfxDevice":2448},{"GfxThread":3840},{"Audio":752},{"Serialization":728},{"Input":2440},{"String":504},{"PoolAlloc":240},{"CodeReload":440},{"CloudService":144},{"WebRequest":3868},{"VR":1928},{"Video":144},{"NativeArray":372},{"Subsystems":96},{"CoreBusinessMetrics":128}]}
+[Moon03]
+    Version:         Direct3D 12 [level 12.2]
+d3d12: upload buffer was too small for the requested resource! Size: 16777216. Requested: 33554432.
+PlayerConnection::Cleanup##utp:{"type":"MemoryLeaks","version":2,"phase":"Immediate","time":1797236265521,"processId":29624,"allocatedMemory":593862,"memoryLabels":[{"Default":28288},{"Thread":9152},{"Manager":539799},{"Shader":8},{"GfxDevice":2448},{"GfxThread":4608},{"Audio":752},{"Serialization":728},{"Input":2440},{"String":503},{"PoolAlloc":240},{"CodeReload":440},{"CloudService":144},{"WebRequest":3868},{"VR":1928},{"Video":144},{"NativeArray":372},{"Subsystems":96},{"CoreBusinessMetrics":128}]}

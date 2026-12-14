@@ -198,7 +198,7 @@ namespace OrbitalApes.Demo
         public void Surface(int site=0,int height=1)
         {
             Selected=earth; region=site; tier=height;
-            custom=false; Mounted=false; Tracking=0; yaw=0; pitch=-12;
+            custom=false; SolarZoom=false; Mounted=false; Tracking=0; yaw=0; pitch=-12;
             Mode=ObservatoryMode.Surface;
         }
 
@@ -291,6 +291,8 @@ namespace OrbitalApes.Demo
             Map(ObservatoryMode.System);
         }
 
+        partial void ReviewCamera();
+
         void Tick()
         {
             long start=Watch.GetTimestamp();
@@ -322,7 +324,11 @@ namespace OrbitalApes.Demo
                 transform.rotation=Quaternion.LookRotation(Float(-ray),Mounted ? Float(target.Rotation.Axes.c1) : Vector3.up);
                 lens.nearClipPlane=(float)Math.Min(50000,(DistanceRadii-1)*target.Body.Radius*.015);
             }
-            if (Mode!=ObservatoryMode.Surface) Eye.Origin.Synchronize();
+            if (Mode!=ObservatoryMode.Surface)
+            {
+                ReviewCamera();
+                Eye.Origin.Synchronize();
+            }
             double d=math.distance(Eye.Global,home.Global)/elyria.RadiusMetres;
             bool detail=Mode==ObservatoryMode.Surface || (IsMap ? d<(Near?12:9) && Chart.Shows(ChartLayers.Bodies) : d<(Near?135:110));
             RenderScale=IsMap && !detail ? 1000/Chart.Range : 1;
@@ -348,6 +354,7 @@ namespace OrbitalApes.Demo
                 ObserveSite(world);
                 SolarUs=(Watch.GetTimestamp()-solar)*1e6/Watch.Frequency;
                 PlaceObserver(world);
+                ReviewCamera();
                 Eye.Origin.Synchronize();
             }
             ProjectVisuals();

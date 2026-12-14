@@ -18,6 +18,8 @@ Shader "Orbital Apes/Aurelis Preview"
             #pragma target 3.5
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "StellarBRDF.hlsl"
+            #include "Resources/Occultation.hlsl"
+            #include "Resources/RingField.hlsl"
             CBUFFER_START(UnityPerMaterial)
                 float4 _Tint, _SunOS, _StarFlux, _EyeOS, _Finish;
                 float _Kind;
@@ -127,7 +129,7 @@ Shader "Orbital Apes/Aurelis Preview"
                 if (_Kind> .5 && _Kind<1.5)
                     albedo*=1-.32*limb;
                 return half4(StellarBRDF(albedo,N,v,_SunOS.xyz,n,_StarFlux.rgb,_SunOS.w,
-                    rough,_Kind<.5?.036:.021,1),1);
+                    rough,_Kind<.5?.036:.021,stellarWindow(n)*ringTransmission(n,_SunOS.xyz,_SunOS.w)),1);
             }
             ENDHLSL
         }

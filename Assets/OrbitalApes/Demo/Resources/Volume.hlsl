@@ -199,11 +199,12 @@ float4 volume(Varyings i):SV_Target
         if(den<.002) continue;
         float z=dot(p,_Sun.xyz)/r;
         float sunHeight=z-horizon(h);
-        float3 transmitted=sunlight(h,z);
+        float visible=stellarWindow(p/R);
+        float3 transmitted=visible*sunlight(h,z);
         float depth=opticalCloud(p,c,blur,taps);
         float direct=exp(-depth*1.14);
         float diffuse=.054+.24*exp(-depth*.38);
-        float3 bounced=float3(.43,.64,1)*smoothstep(-.085,.25,sunHeight)*diffuse;
+        float3 bounced=lerp(.2,1,visible)*float3(.43,.64,1)*smoothstep(-.085,.25,sunHeight)*diffuse;
         float rim=silver*exp(-den*2.6)*.72;
         float3 beam=transmitted*(direct*(.59+rim+.49*phase(mu,.48))+.18*exp(-depth*.18));
         float a=1-exp(-den*ds*.78);
