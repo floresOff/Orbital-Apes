@@ -50,8 +50,21 @@ namespace OrbitalApes.Demo
                 view.OpenCenter();view.Clock.SetRate(0);
                 yield return null;yield return end;
                 start=view.Snapshot.Instant.Total;
-                Debug.Log($"Port load {view.CenterBuildMs} ms at {start}");
-                if(Arg("-bench")) yield return Bench();
+                Debug.Log($"Port load {view.CenterBuildMs} ms at {start} trees {view.Center.Plants}");
+                if(Arg("-fly"))
+                {
+                    Time.captureFramerate=24;
+                    view.PortShot(true);yield return Wait(130);
+                    for(int i=0;i<1152;i++)
+                    {
+                        float t=i/1152f;
+                        view.PortOrbit(t*360,14+23*Mathf.Sin(t*Mathf.PI),391+107*Mathf.Sin(t*6.28f),
+                            new V(8+74*Mathf.Sin(Mathf.PI*t),0,74*Mathf.Sin(Mathf.PI*t)));
+                        yield return null;yield return end;
+                        Shot(i.ToString("D5"));
+                    }
+                }
+                else if(Arg("-bench")) yield return Bench();
                 else yield return Shots();
             }
             Debug.Log("Venets complete");
@@ -71,8 +84,15 @@ namespace OrbitalApes.Demo
         IEnumerator Shots()
         {
             Time.captureFramerate=30;
-            yield return Wait(130);Shot("Center");
+            yield return Wait(305);Shot("Center");
             view.PortShot(true);yield return Wait(6);Shot("Coast");
+            view.Center.ShadowsOn=false;yield return Wait(3);Shot("Unshadowed");
+            view.Center.ShadowsOn=true;view.PortOrbit(34,24,128,new V(55,0,-68));yield return Wait();Shot("Road");
+            view.PortOrbit(-11,13,152,new V(-172,2,102));yield return Wait();Shot("Forest");
+            view.PortOrbit(-22,19,87,new V(0,33,0));yield return Wait();Shot("Metal");
+            view.PortOrbit(21,19,214,new V(221,0,203));yield return Wait();Shot("Viaduct");
+            view.Overview();view.Clock.Seek(SimulationInstant.FromSeconds(start+14050));yield return Wait();Shot("Evening");
+            view.Clock.Seek(SimulationInstant.FromSeconds(start));
             view.PortShot(false);view.PortOrbit(0,89.9f,950,new V(0,0,60));
             yield return Wait();Shot("Plan");
             for(int i=0;i<7;i++)
@@ -103,10 +123,17 @@ namespace OrbitalApes.Demo
             draws.Start();
             var timing=new FrameTiming[1];
             log.WriteLine("phase,frame,ms,cpu_ms,gpu_ms,draws,gc_bytes,allocated_bytes,center_ms,room_ms,ui_us");
-            for(int j=0;j<8;j++)
+            for(int j=0;j<12;j++)
             {
                 if(j>=2 && j<=6){view.SelectFacility(j-2);view.EnterFacility();}
                 if(j==7){view.Overview();view.Clock.Seek(SimulationInstant.FromSeconds(start+21000));}
+                if(j>=8)
+                {
+                    view.Clock.Seek(SimulationInstant.FromSeconds(start));
+                    view.Center.PlantsOn=j!=9;
+                    view.Center.ShadowsOn=j!=10;
+                    view.Center.MapsOn=j!=11;
+                }
                 for(int i=0;i<285;i++)
                 {
                     if(j==1) view.PortOrbit(i*.74f,34,441,new V(0,14,30));
@@ -169,8 +196,13 @@ namespace OrbitalApes.Demo
                 if(!cycle && t>=4 && t<36){
                     view.PortShot(t<32);
                     float u=(t-4)/32;
-                    view.PortOrbit(-46*Mathf.Sin(2*Mathf.PI*u),26+31*Mathf.Sin(Mathf.PI*u),
-                        436+180*Mathf.Sin(Mathf.PI*u),new V(12,21,24));
+                    view.PortOrbit(-46*Mathf.Sin(2*Mathf.PI*u),14+31*Mathf.Sin(Mathf.PI*u),
+                        391+180*Mathf.Sin(Mathf.PI*u),new V(8,0,0));
+                }
+                if(!cycle && t>=14 && t<29)
+                {
+                    float f=Mathf.Sin((t-14)*Mathf.PI/15);
+                    view.PortOrbit(-28+1.6f*(t-14),23,430-315*f,new V(184-137*f,6,170-226*f));
                 }
                 if(i>3*Fps && t<(cycle?23:171)) view.Clock.Seek(SimulationInstant.FromSeconds(start+(i-3*Fps)/(decimal)Fps));
                 if(At(pick-1)){pt=view.Roof(0);Point(pt);}

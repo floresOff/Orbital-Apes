@@ -24,6 +24,16 @@ namespace OrbitalApes.Planets
         public const double ReferenceRadius=1200000;
         [HideInInspector] public byte[] protection;
         [HideInInspector] public string protectionHash;
+        public bool HasVenets { get; internal set; }
+        public bool Ocean(double3 n)
+        {
+            bool ocean=At(n).Water==0;
+            if(!HasVenets || math.distancesq(n,VenetsRelief.Up)>.000011) return ocean;
+            var q=VenetsRelief.Project(n);
+            return Sample(n,ReferenceRadius,out _)<=0 && (ocean ||
+                VenetsRelief.Fade(math.length(q))>.5 && VenetsRelief.Bed(q.x,q.y)<=0);
+        }
+
         public DetailMode Mode { get; private set; }
         public double Intensity { get; private set; }
         public double Ruggedness { get; private set; }
@@ -48,6 +58,7 @@ namespace OrbitalApes.Planets
             view.pixels=pixels;
             view.protection=protection;
             view.protectionHash=protectionHash;
+            view.HasVenets=HasVenets;
             view.Mode=mode;
             view.Intensity=intensity;
             view.Ruggedness=ruggedness;
@@ -212,6 +223,12 @@ namespace OrbitalApes.Planets
                         slope+=ReferenceRadius*(change.D-n*math.dot(n,change.D));
                     }
                 }
+                if(HasVenets)
+                {
+                    if(math.distancesq(n,VenetsRelief.Up)<.000011)
+                        fine*=1-VenetsRelief.Fade(math.length(VenetsRelief.Project(n)));
+                    VenetsRelief.Apply(n,ref h,ref slope);
+                }
                 normal=math.normalize(n-slope/(radius+h));
                 broad=math.normalize(n-(slope-fine)/(radius+h));
             }
@@ -241,6 +258,11 @@ namespace OrbitalApes.Planets
                 double h = H(i,j);
                 low = math.min(low,h);
                 high = math.max(high,h);
+            }
+            if(HasVenets && math.distance(n,VenetsRelief.Up)<=chord+.0032)
+            {
+                low=0;
+                high=math.max(high,900);
             }
             if (high>0 && Extra>0)
             {

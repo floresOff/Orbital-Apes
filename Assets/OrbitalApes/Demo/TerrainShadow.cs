@@ -49,6 +49,7 @@ namespace OrbitalApes.Demo
             nearAtlas.SetVector("_WaveClock",phase);
             farAtlas.SetVector("_WaveClock",phase);
             nearAtlas.SetVector("_PatchInfo",Vector4.zero);
+            Shader.SetGlobalFloat("_PortBounce",0);
         }
 
         // Local orthographic map of incident diffuse colour and relative elevation.
@@ -64,6 +65,11 @@ namespace OrbitalApes.Demo
                 patch.Create();
             }
             float extent=Mathf.Clamp(96+clearance*1.1f,96,768);
+            if(AtCenter && !InRoom)
+            {
+                centre=Center.Root.position;
+                extent=475;
+            }
             var x=Vector3.Cross(up,home.transform.up);
             if(x.sqrMagnitude<.0001f) x=Vector3.Cross(up,home.transform.right);
             x.Normalize();
@@ -93,6 +99,12 @@ namespace OrbitalApes.Demo
             }
             cmd.SetGlobalFloat("_WritePatch",0);
             cmd.SetGlobalTexture("_LitPatch",patch);
+            if(AtCenter && !InRoom)
+            {
+                cmd.SetGlobalVector("_PortEast",Row(x,centre,1)/extent);
+                cmd.SetGlobalVector("_PortNorth",Row(y,centre,1)/extent);
+                cmd.SetGlobalFloat("_PortBounce",1);
+            }
             context.ExecuteCommandBuffer(cmd);
         }
         public int ShadowCasters { get; private set; }

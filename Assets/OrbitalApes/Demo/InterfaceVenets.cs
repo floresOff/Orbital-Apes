@@ -104,7 +104,7 @@ namespace OrbitalApes.Demo
                     var pt=lens.WorldToScreenPoint(Center.Label(i));
                     float w=pins[i].sizeDelta.x;
                     var rect=new Rect(pt.x*W/Screen.width-w/2,H-pt.y*H/Screen.height-74,w,78);
-                    bool show=pt.z>0 && rect.x>10 && rect.xMax<W-10 && rect.y>110 && rect.yMax<H-170;
+                    bool show=pt.z>0 && rect.x>10 && rect.xMax<W-10 && rect.y>102 && rect.yMax<H-170;
                     float top=rect.y;
                     for(int k=0;k<n && show;k++)
                     {

@@ -2,9 +2,7 @@ Shader "Orbital Apes/Venets"
 {
     Properties
     {
-        _Roofs("Campus height field",2D)="black" {}
-        _Offset("Building offset",Vector)=(0,0,0,0)
-        _Grain("Tile normal and grime",2D)="gray" {}
+        _Grain("Finish",2DArray)="" {}
         _Day("Direction to Aurelis and altitude",Vector)=(0,1,0,1)
         _Anim("Time, selection, interior, humidity",Vector)=(0,0,0,0)
     }
@@ -20,10 +18,13 @@ Shader "Orbital Apes/Venets"
             #pragma multi_compile_instancing
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Color.hlsl"
-            TEXTURE2D(_Roofs); SAMPLER(sampler_Roofs);
-            TEXTURE2D(_Grain); SAMPLER(sampler_Grain);
+            #include "../VenetsShadow.hlsl"
+            TEXTURE2D(_LitPatch);
+            float4 _PortEast,_PortNorth;
+            float _PortBounce;
+            TEXTURE2D_ARRAY(_Grain); SAMPLER(sampler_Grain);
             CBUFFER_START(UnityPerMaterial)
-                float4 _Day,_Anim,_Offset;
+                float4 _Day,_Anim;
             CBUFFER_END
             struct Input { float3 pos:POSITION;float3 normal:NORMAL;float4 tint:COLOR;float2 uv:TEXCOORD0;UNITY_VERTEX_INPUT_INSTANCE_ID };
             struct Data {float4 pos:SV_POSITION;float3 n:TEXCOORD0;float4 tint:COLOR;float3 world:TEXCOORD1;float3 local:TEXCOORD2;float2 uv:TEXCOORD3;};
@@ -45,11 +46,25 @@ Shader "Orbital Apes/Venets"
                 float kind=round(i.tint.a*255);
                 float3 colour=SRGBToLinear(i.tint.rgb);
                 float2 uv=i.uv;
-                float3 grain=SAMPLE_TEXTURE2D(_Grain,sampler_Grain,uv*.24).rgb;
-                float stain=SAMPLE_TEXTURE2D(_Grain,sampler_Grain,i.local.xz*.011+i.local.y*.013).b;
-                float rough=kind==1?.18:kind==2?.4:kind==6?.93:.67;
-                rough=clamp(rough+grain.x*.13-.075*_Anim.w,.1,1);
-                float3 n=normalize(i.n+(grain.rg-.5).xyx*rough*.12);
+                float4 tile=1, map=float4(.5,.5,.61,0);
+                if(kind==8)
+                {
+                    float4 leaves=SAMPLE_TEXTURE2D(_PortLeaves,sampler_PortLeaves,uv);
+                    clip(leaves.a-.39);
+                    tile.rgb=leaves.rgb*1.23;
+                }
+                else if(_PortMaps>.5)
+                {
+                    tile=SAMPLE_TEXTURE2D_ARRAY(_Grain,sampler_Grain,uv*.21,2*kind);
+                    map=SAMPLE_TEXTURE2D_ARRAY(_Grain,sampler_Grain,uv*.21,2*kind+1);
+                }
+                float3 grain=tile.rgb;
+                float stain=tile.r;
+                float rough=clamp(map.b-.09*_Anim.w,.1,1);
+                float3 n=normalize(i.n);
+                float3 axis=abs(n.y)<.9?float3(0,1,0):float3(1,0,0);
+                float3 T=normalize(cross(n,axis));
+                n=normalize(n+T*(map.r-.5)+cross(n,T)*(map.g-.5));
                 float3 v=normalize(_WorldSpaceCameraPos-i.world);
                 float3 l=normalize(lerp(_Day.xyz,float3(.32,.68,-.58),_Anim.z));
                 float sun=lerp(smoothstep(-.05,.32,_Day.w),1,_Anim.z);
@@ -61,44 +76,89 @@ Shader "Orbital Apes/Venets"
                 float d=a2/(3.14159*den*den+.0001);
                 float k=(rough+1)*(rough+1)*.125;
                 float g=rcp(4*lerp(ndv,1,k)*lerp(ndl,1,k)+.001);
-                float3 f0=kind==2?colour*.56:.04;
+                float3 f0=lerp(.04,colour,map.a);
                 float3 f=f0+(1-f0)*pow(1-saturate(dot(h,v)),5);
                 float ao=lerp(.59,1,smoothstep(0,4,i.local.y)+.0);
                 if(kind==5 || kind==6 || kind==7) ao=.9;
-                float3 albedo=colour*(.72+.35*grain.b+.23*stain);
+                float3 albedo=colour*grain*tile.a;
                 if(kind==5) albedo*=.64+.65*stain;
                 if(kind==7) albedo*=.84+.16*smoothstep(.002,.012,min(frac(uv.x/6),frac(uv.y/6)));
                 float3 up=TransformObjectToWorldDir(float3(0,1,0));
                 float hemi=saturate(.5+.5*dot(n,up));
-                float3 sky=lerp(float3(.21,.17,.1),float3(.37,.54,.76),hemi);
+                float3 sky=lerp(float3(.26,.22,.16),float3(.62,.76,.98),hemi);
                 float3 indirect=sky*(.19+sun*.67)*ao;
                 if(_Anim.z>.5) indirect=float3(.59,.65,.76)*(.85+.15*grain.b);
-                float shade=0;
-                if(_Anim.z<.5 && kind>=5 && i.local.y<.85)
+                if(_PortBounce>.5 && _Anim.z<.5 && kind<5)
                 {
-                    float3 dir=TransformWorldToObjectDir(l);
-                    float2 at=(i.local.xz+_Offset.xz+float2(384,320))/768;
-                    float2 stepUV=dir.xz/max(.22,dir.y)/768;
-                    [unroll] for(int j=1;j<=12;j++)
-                    {
-                        float elevation=j*j*.52;
-                        float roof=SAMPLE_TEXTURE2D_LOD(_Roofs,sampler_Roofs,at+stepUV*elevation,0).r*85;
-                        shade=max(shade,saturate((roof-elevation)*.58));
-                    }
-                    ndl*=1-shade*.94;
-                    indirect*=1-shade*.36;
-                    float2 lane=abs(frac((i.local.xz+_Offset.xz)/float2(10,12))-.5);
-                    float path=1-smoothstep(.04,.115,min(lane.x,lane.y));
-                    if(kind==5) albedo*=lerp(float3(.64,.85,.67),float3(.84,.91,.72),path);
-                    if(kind==6) indirect+=(1-sun)*float3(1.11,.76,.45)*(.33+.5*path);
+                    float4 probeWS=float4(i.world+n*6,1);
+                    float2 xy=float2(dot(_PortEast,probeWS),dot(_PortNorth,probeWS));
+                    #if UNITY_UV_STARTS_AT_TOP
+                    xy.y=-xy.y;
+                    #endif
+                    float3 ground=SAMPLE_TEXTURE2D_LOD(_LitPatch,sampler_LinearClamp,.5+.5*xy,0).rgb;
+                    indirect+=ground*sun*saturate(1-max(abs(xy.x),abs(xy.y)))*.68*(1-hemi);
                 }
-                float3 lit=(albedo*(1-f)+min(f*d*g,2))*ndl*sun*float3(1.34,1.19,.98)+albedo*indirect;
-                float3 reflection=lerp(float3(.085,.132,.16),float3(.36,.68,1),smoothstep(-.2,.35,dot(reflect(-v,n),up)));
+                float visibility=_Anim.z>.5?1:PortShade(i.world);
+                ndl*=visibility;
+                indirect*=lerp(.68,1,visibility);
+                if(kind==0 && _Anim.z<.5 && colour.g>.51)
+                    indirect*=1.28;
+                float3 lit=(albedo*(1-f)+min(f*d*g,2))*ndl*sun*float3(2.14,1.92,1.53)+albedo*indirect;
+                float3 reflected=reflect(-v,n);
+                float horizon=dot(reflected,up);
+                float3 reflection=lerp(float3(.034,.074,.047),float3(.36,.68,1),smoothstep(-.08,.17,horizon));
+                if(kind==1)
+                {
+                    float pane=frac(uv.x/2.75);
+                    float blind=step(.51,frac(sin(floor(uv.x/2.75)*42.3)*731.6));
+                    float transmittance=.11+.29*blind;
+                    float3 room=lerp(float3(.012,.017,.024),float3(.21,.17,.12),blind*saturate(horizon));
+                    lit=lerp(lit,room,transmittance*sun);
+                    reflection*=lerp(.27,1,smoothstep(.0,.024,min(pane,1-pane)));
+                }
                 if(kind==1) lit+=reflection*(.24+.52*pow(1-ndv,2))*sun+float3(.89,.51,.19)*(1-sun)*(.62+.32*stain);
                 if(kind==2) lit+=reflection*.085*sun;
                 if(kind==3) lit+=float3(2.6,1.93,.89);
                 if(kind==4) lit+=float3(4,.06,.02)*smoothstep(.35,.8,sin(_Anim.x*4+i.local.x));
+                if(kind==8) lit*=.84+.53*saturate(dot(up,n)+.18);
+                float haze=_Anim.z>.5?0:1-exp(-length(_WorldSpaceCameraPos-i.world)*.000125);
+                lit=lerp(lit,float3(.17,.34,.52)*sun,haze);
                 return half4(lit+_Anim.y*float3(.09,.12,.19),1);
+            }
+            ENDHLSL
+        }
+        Pass
+        {
+            Tags { "LightMode"="VenetsOcclusion" }
+            Cull Off ZTest Always ZWrite Off Blend One One BlendOp Max
+            HLSLPROGRAM
+            #pragma vertex VS
+            #pragma fragment PS
+            #pragma multi_compile_instancing
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "../VenetsShadow.hlsl"
+            CBUFFER_START(UnityPerMaterial)
+                float4 _Day,_Anim;
+            CBUFFER_END
+            struct V {float3 p:POSITION;float2 uv:TEXCOORD0;float4 tint:COLOR; UNITY_VERTEX_INPUT_INSTANCE_ID};
+            struct O {float4 p:SV_POSITION;float h:TEXCOORD0;float3 mask:TEXCOORD1;};
+            O VS(V i)
+            {
+                UNITY_SETUP_INSTANCE_ID(i);
+                float3 q=mul(_PortLocal,float4(TransformObjectToWorld(i.p),1)).xyz;
+                O o;
+                o.p=float4(PortUV(q)*2-1,.5,1);
+                #if UNITY_UV_STARTS_AT_TOP
+                o.p.y=-o.p.y;
+                #endif
+                o.mask=float3(i.uv,i.tint.a*255);
+                o.h=dot(q,_PortSun);
+                return o;
+            }
+            float PS(O i):SV_Target
+            {
+                if(i.mask.z>7.5) clip(SAMPLE_TEXTURE2D(_PortLeaves,sampler_PortLeaves,i.mask.xy).a-.39);
+                return i.h;
             }
             ENDHLSL
         }

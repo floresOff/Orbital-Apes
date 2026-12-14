@@ -52,9 +52,9 @@ namespace OrbitalApes.PlayTests
         {
             var c=view.Center;
             Assert.True(view.AtCenter && view.Near);
-            Assert.AreEqual(8,c.Root.GetComponentsInChildren<BoxCollider>().Length);
-            Assert.AreEqual(12,c.Root.GetComponentsInChildren<LODGroup>().Length);
-            Assert.AreEqual(1200001.6,math.length(c.Origin),.001);
+            Assert.AreEqual(7,c.Root.GetComponentsInChildren<BoxCollider>().Length);
+            Assert.AreEqual(8,c.Root.GetComponentsInChildren<LODGroup>().Length);
+            Assert.AreEqual(1200027,math.length(c.Origin),.001);
             Assert.AreEqual(1,math.determinant(Venets.Basis),1e-10);
             Assert.Greater(c.SunHeight,.3);
             var position=c.Root.localPosition;
@@ -75,6 +75,66 @@ namespace OrbitalApes.PlayTests
                 Assert.AreEqual(2,(int)atlas.At(d).Landmass);
                 Assert.Less(atlas.Sample(d,1200000,out _),1.6);
             }
+        }
+
+        static void Roads(Venets center,TerrainColliders terrain)
+        {
+            int bridges=0,points=0;
+            for(int j=0;j<center.RoadCount;j++)
+            {
+                var route=center.Road(j,out bool elevated);
+                if(elevated){bridges++;continue;}
+                for(int i=0;i<route.Length;i++)
+                {
+                    points++;
+                    double distance=terrain.SurfaceDistance(center.Planet(route[i]));
+                    Assert.That(distance,Is.InRange(.29,.48),"Road "+j+" node "+i);
+                    if(i>0) Assert.Less(Vector3.Distance(route[i-1],route[i]),5);
+                }
+            }
+            Assert.AreEqual(1,bridges);
+            Assert.Greater(points,800);
+        }
+
+        [UnityTest] public IEnumerator DistrictAndPhysics()
+        {
+            var c=view.Center;
+            var raw=UnityEditor.AssetDatabase.LoadAssetAtPath<PlanetAtlas>("Assets/OrbitalApes/Demo/Elyria.planetatlas");
+            Assert.False(raw.HasVenets);
+            Assert.Greater(c.Plants,10000);
+            Assert.True(view.elyria.Atlas.HasVenets);
+            Assert.AreEqual(TerrainStyle.R2Balanced,view.elyria.Atlas.Style);
+            var reference=raw.WithDetail(DetailMode.Full);
+            using(var terrain=new TerrainColliders(view.elyria.Atlas))
+            {
+                Roads(c,terrain);
+                double3 Point(double x,double z)=>math.normalize(c.Origin+Venets.Basis.c0*x+Venets.Basis.c2*z);
+                foreach(var site in Venets.Sites)
+                {
+                    var p=c.Planet(site.At);
+                    Assert.AreEqual(0,terrain.SurfaceDistance(p),.012,site.Name);
+                    Assert.Greater(math.dot(Venets.Up,terrain.SurfaceNormal(p)),.9999);
+                    Assert.False(terrain.Ocean(math.normalize(p)),site.Name);
+                }
+                Assert.True(terrain.Ocean(Point(0,452)));
+                Assert.False(terrain.Ocean(Point(-89,652)));
+                for(int i=0;i<32;i++)
+                {
+                    var ray=Point(3900*math.cos(i),3900*math.sin(i));
+                    Assert.AreEqual(reference.Elevation(ray),terrain.SurfaceHeight(ray),1e-8);
+                    var a=Point(3799*math.cos(i),3799*math.sin(i));
+                    Assert.Less(math.abs(reference.Elevation(a)-terrain.SurfaceHeight(a)),.01);
+                }
+                var above=c.Pad+Venets.Up*6;
+                for(int i=0;i<10 && !terrain.Prepare(above,c.Pad-Venets.Up*2,.2,true);i++) yield return null;
+                Assert.True(terrain.Raycast(above,-Venets.Up,10,out _));
+                for(int i=-300;i<300;i+=3){
+                    double x=i,z=63*math.cos(i*.01);
+                    Assert.AreEqual(0,terrain.SurfaceDistance(c.Planet(new Vector3(i,(float)VenetsRelief.Local(x,z),(float)z))),.024);
+                }
+            }
+            Object.Destroy(reference);
+            yield return null;
         }
 
         [UnityTest] public IEnumerator PickingAndOverlays()
@@ -132,7 +192,7 @@ namespace OrbitalApes.PlayTests
             view.PortOrbit(55,150,3000,Vector3.one*900);
             Assert.AreEqual(950,view.PortState.distance);
             Assert.Less(view.PortState.elevation,90);
-            Assert.Less(view.PortState.target.z,330);
+            Assert.AreEqual(470,view.PortState.target.z);
         }
 
         [UnityTest] public IEnumerator LaunchSaveAndUnload()

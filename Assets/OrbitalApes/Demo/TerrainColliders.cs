@@ -52,7 +52,7 @@ namespace OrbitalApes.Demo
             physics=scene.GetPhysicsScene();
         }
 
-        public bool Ocean(double3 direction)=>Atlas.At(direction).Water==0;
+        public bool Ocean(double3 direction)=>Atlas.Ocean(direction);
         public double SurfaceHeight(double3 direction)=>Atlas.Sample(math.normalize(direction),R,out _);
         public double3 SurfaceNormal(double3 direction)
         {

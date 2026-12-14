@@ -17,8 +17,8 @@ namespace OrbitalApes.Demo
             public int version=1,selected=-1,available=63;
             public Place mode,back;
             public V inside;
-            public float heading=0,elevation=26,distance=436;
-            public V target=new(12,21,24);
+            public float heading=0,elevation=14,distance=391;
+            public V target=new(8,0,0);
             public bool tags=true,capsule;
             public string time,mission;
         }
@@ -37,13 +37,14 @@ namespace OrbitalApes.Demo
         bool opening,buildingList;
         public bool Transitioning=>transition>0;
         public bool HasCenterSave=>PlayerPrefs.HasKey(CenterKey);
-        static SolarSite PortSite=>new(Venets.Up,PlanetAtlas.ReferenceRadius+1.6);
+        static SolarSite PortSite=>new(Venets.Up,PlanetAtlas.ReferenceRadius+VenetsRelief.Datum);
 
         void CreatePort()
         {
             if(Center!=null) return;
             var timer=System.Diagnostics.Stopwatch.StartNew();
-            Center=new Venets(layer,elyria.Atlas);
+            elyria.EnableVenets();
+            Center=new Venets(layer,elyria.Atlas,lens);
             CenterBuildMs=timer.Elapsed.TotalMilliseconds;
         }
         void ReleasePort()
@@ -61,7 +62,7 @@ namespace OrbitalApes.Demo
             // Establish the initial local morning once. Round trips never seek a new date.
             if(first && !LabOpen)
             {
-                Clock.Seek(SimulationInstant.FromSeconds(calendar.Day(PortSite,Snapshot.Instant).Noon.Total-3400));
+                Clock.Seek(SimulationInstant.FromSeconds(calendar.Day(PortSite,Snapshot.Instant).Noon.Total-4560));
                 Clock.SetRate(1);
             }
             if(LabOpen){Clock.SetRate(0);Clock.Seek(Snapshot.Instant);}
@@ -96,7 +97,8 @@ namespace OrbitalApes.Demo
                     return false;
                 if(string.IsNullOrEmpty(data.time) || !float.IsFinite(data.inside.sqrMagnitude) ||
                     data.available!=63 || data.elevation<9 || data.elevation>90 ||
-                    math.abs(data.target.x)>295 || data.target.y<0 || data.target.y>66 || math.abs(data.target.z)>326) return false;
+                    math.abs(data.target.x)>410 || data.target.y< -25 || data.target.y>66 || math.abs(data.target.z)>470) return false;
+                if(!string.IsNullOrEmpty(data.mission)) elyria.EnableVenets();
                 if(!string.IsNullOrEmpty(data.mission) && !RestoreFlight(data.mission)) return false;
                 if(!LaunchLab) Clock.Restore(data.time,Catalogue.Revision);
             }
@@ -126,15 +128,15 @@ namespace OrbitalApes.Demo
             PortState.selected=id;
             var site=Venets.Sites[id];
             PortState.target=site.At+V.up*(site.Span.y*.42f);
-            PortState.heading=id==4?-153:id==2?23:-21;PortState.elevation=id==4?29:21;
+            PortState.heading=id==4?-43:id==2?-3:id==1?4:id==3?0:-9;PortState.elevation=id==4?29:21;
             PortState.distance=id==4?83:Mathf.Max(94,site.Span.magnitude*1.14f);
             uiDirty=true;
         }
         public void Overview()
         {
             Center.Exit();
-            PortState.selected=-1;PortState.mode=Place.Exterior;PortState.target=new V(12,21,24);
-            PortState.distance=436;PortState.heading=0;PortState.elevation=26;
+            PortState.selected=-1;PortState.mode=Place.Exterior;PortState.target=new V(8,0,0);
+            PortState.distance=391;PortState.heading=0;PortState.elevation=14;
             transition=0;buildingList=false;Center.Hover=-1;uiDirty=true;
         }
         public void EnterFacility()
@@ -208,7 +210,7 @@ namespace OrbitalApes.Demo
         {
             PortState.heading=turn;PortState.elevation=Mathf.Clamp(elevation,9,89.9f);
             PortState.distance=Mathf.Clamp(range,65,950);
-            PortState.target=new V(Mathf.Clamp(target.x,-295,295),Mathf.Clamp(target.y,0,66),Mathf.Clamp(target.z,-209,326));
+            PortState.target=new V(Mathf.Clamp(target.x,-410,410),Mathf.Clamp(target.y,-25,66),Mathf.Clamp(target.z,-320,470));
         }
         void PortInput(Keyboard k)
         {
@@ -252,7 +254,7 @@ namespace OrbitalApes.Demo
                 aim=Venets.Sites[Center.RoomId].At+V.up*(big?(c1?1.8f:9.55f):3.1f);
                 float zoom=c1?insideRange*.25f:insideRange;
                 eye=aim-Quaternion.Euler(insidePitch,insideYaw,0)*V.forward*zoom;
-                eye.y=Mathf.Max(eye.y,1.3f);
+                eye.y=Mathf.Max(eye.y,Venets.Sites[Center.RoomId].At.y+1.3f);
             }
             else{
                 aim=eyeAim;
@@ -260,10 +262,11 @@ namespace OrbitalApes.Demo
                 eye.y=Mathf.Max(eye.y,Venets.ClearCamera(eye));
             }
             SurveyPose(Center.Planet(eye),math.mul(Venets.Basis,(double3)(float3)(aim-eye)),
-                Venets.Up,InRoom?62:46,InRoom?8:Mathf.Min(eye.y,70));
+                Venets.Up,InRoom?62:Mathf.Lerp(46,34,Mathf.InverseLerp(155,350,rangeCenter)),InRoom?8:Mathf.Min(eye.y,70));
         }
         void DrawPort()
         {
+            Shader.SetGlobalFloat("_PortActive",0);
             if(Center==null) return;
             var world=Snapshot[earth];
             var p=math.mul(world.Rotation.Axes,Center.Origin);

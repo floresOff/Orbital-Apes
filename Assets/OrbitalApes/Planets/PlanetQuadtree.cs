@@ -131,12 +131,14 @@ namespace OrbitalApes.Planets
                 Error += .065*(hi-lo)*math.min(1,ratio*ratio);
                 if (detailed)
                     Error+=atlas.Intensity*TerrainDetail.Estimate(footprint,atlas.Mode);
+                district=atlas.HasVenets && math.distance(direction,VenetsRelief.Up)*r<2200+lateral;
                 outerOffset = hi;
             }
             for (int i=0;i<4;i++) Adjacent[i] = key.Neighbour((ChunkEdge)i);
         }
 
         readonly double outerOffset;
+        readonly bool district;
 
         public double ScreenError(LODView view, double radius,double clearance=0)
         {
@@ -153,7 +155,9 @@ namespace OrbitalApes.Planets
                     // Cube distance stays meaningful on reversed edges and at corners.
                     double ring=math.cmax(math.abs(view.CubeEye-cubeCentre))*(.5*Key.Side);
                     double score=Error*view.Pixels/math.max(math.max(.01,clearance*.65),distance);
-                    return math.min(score,3.8*math.pow(.94/math.max(.05,ring),4));
+                    // The site contains metre-scale roads and rooted vegetation even across the bay.
+                    double span=district && Key.Level<=13 ? 3.25 : .94;
+                    return math.min(score,3.8*math.pow(span/math.max(.05,ring),4));
                 }
             }
             return Error * view.Pixels / math.max(.01, distance);

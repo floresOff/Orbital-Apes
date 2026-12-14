@@ -18,25 +18,7 @@ namespace OrbitalApes.Demo
         readonly bool low;
         readonly System.Random random=new(1747);
         float R(float min,float max)=>min+(float)random.NextDouble()*(max-min);
-        readonly byte[] skyline;
-        readonly V offset;
-        internal VenetsMesh(bool low=false,byte[] skyline=null,V offset=default)
-        {this.low=low;this.skyline=skyline;this.offset=offset;}
-
-        // One sample per metre. Only static volumes contribute to the ground shadow.
-        void Stamp(float x,float z,float w,float d,float height,bool round=false)
-        {
-            if(skyline==null || height<.65f) return;
-            x+=offset.x+384;z+=offset.z+320;
-            byte code=(byte)Mathf.Min(255,Mathf.CeilToInt(height*3));
-            for(int j=Mathf.Max(0,Mathf.RoundToInt(z-d/2));j<Mathf.Min(768,z+d/2);j++)
-            for(int i=Mathf.Max(0,Mathf.RoundToInt(x-w/2));i<Mathf.Min(768,x+w/2);i++)
-            {
-                if(round && (i+.5f-x)*(i+.5f-x)+(j+.5f-z)*(j+.5f-z)>w*w*.25f) continue;
-                int index=j*768+i;
-                if(skyline[index]<code) skyline[index]=code;
-            }
-        }
+        internal VenetsMesh(bool low=false){this.low=low;}
         internal Mesh Finish(string label)
         {
             var m=new Mesh{name=label,indexFormat=points.Count>65534?IndexFormat.UInt32:IndexFormat.UInt16};
@@ -45,22 +27,21 @@ namespace OrbitalApes.Demo
             m.UploadMeshData(true);
             return m;
         }
-        void Quad(V a,V b,V c,V d,uint paint,V outside)
+        void Quad(V a,V b,V c,V d,uint paint,V outside,bool leaf=false)
         {
             var n=V.Cross(b-a,d-a).normalized;
             if(V.Dot(n,outside)<0) n=-n;
             int k=points.Count;
-            byte code=paint switch{Glass=>1,Steel=>2,Lamp=>3,Beacon=>4,Grass=>5,Road=>6,Pavement=>7,_=>0};
+            byte code=leaf?(byte)8:(byte)(paint switch{Glass=>1,Steel=>2,Lamp=>3,Beacon=>4,Grass=>5,Road=>6,Pavement=>7,_=>0});
             var color=new Color32((byte)(paint>>16),(byte)(paint>>8),(byte)paint,code);
             void Point(V p,float u,float v)
             {points.Add(p);normals.Add(n);colour.Add(color);uv.Add(new Vector2(u,v));}
-            float w=(a-b).magnitude,h=(a-d).magnitude;
+            float w=leaf?1:(a-b).magnitude,h=leaf?1:(a-d).magnitude;
             Point(a,0,0);Point(b,w,0);Point(c,w,h);Point(d,0,h);
             tris.Add(k);tris.Add(k+1);tris.Add(k+2);tris.Add(k);tris.Add(k+2);tris.Add(k+3);
         }
         void Box(float x,float y,float z,float w,float h,float depth,uint paint,float yaw=0)
         {
-            Stamp(x,z,w,depth,y+h*.5f);
             var q=Quaternion.Euler(0,yaw,0);
             Block(new V(x,y,z),q*V.right*w*.5f,V.up*h*.5f,q*V.forward*depth*.5f,paint);
         }
@@ -78,7 +59,6 @@ namespace OrbitalApes.Demo
         static V Rad(float angle)=>new(Mathf.Cos(angle),0,Mathf.Sin(angle));
         void Ring(float x,float bottom,float z,float h,float r,float top,uint paint,int sides=24)
         {
-            Stamp(x,z,r*2,r*2,bottom+h,true);
             if(low) sides=Mathf.Max(6,sides/2);
             var p=new V(x,bottom,z);var q=p+V.up*h;
             for(int i=0;i<sides;i++)
@@ -148,6 +128,7 @@ namespace OrbitalApes.Demo
 
         public void Exterior(int id)
         {
+            FinishShell(id);
             switch(id)
             {
                 case 0:
@@ -210,12 +191,12 @@ namespace OrbitalApes.Demo
                     for(int s=-1;s<=1;s+=2){
                         Box(s*33.5f,4.5f,0,2,9,44,White);
                         Box(s*34.4f,6,0,1.2f,1.6f,44,Trim);
-                        Box(0,5,s*21.5f,66,10,1,Steel);
-                        for(int i=-16;i<=16;i++) Box(i*2,9,s*21.5f,2,12*Mathf.Sqrt(1-i*i/280f),1,Navy);
+                        Box(s*24,5,-21.5f,17,10,1,Steel);
+                        for(int i=-16;i<=16;i++) Box(i*2,10+5.68f*Mathf.Sqrt(1-i*i/280f),s*21.5f,2,11.36f*Mathf.Sqrt(1-i*i/280f),1,Navy);
                         Arch(0,9,s*22,34,13,1.6f,1.8f,White);
                     }
-                    Box(0,6,-22.3f,45,11,.8f,Navy);
-                    for(int i=-5;i<=5;i++) Box(i*4,5.5f,-23,3.94f,10.8f,.9f,Steel);
+                    Box(0,12,-22.5f,53,2.4f,1,Glass);
+                    for(int i=-5;i<=5;i++) if(Mathf.Abs(i)>3) Box(i*4,5.5f,-23,3.94f,10.8f,.9f,Steel);
                     break;
                 case 4:
                     Office(0,0,34,19,2);
@@ -249,17 +230,25 @@ namespace OrbitalApes.Demo
         }
         public void Gate()
         {
-            Box(0,0,0,11.3f,56,1,Blue);
-            for(int y=-27;y<28;y+=2) Box(0,y,-.55f,11.3f,.14f,.22f,Steel);
+            Box(0,0,0,11.3f,56,1,Navy);
+            for(int j=-4;j<=4;j++) Box(j*1.16f,0,-.55f,.13f,56,.19f,0x354352);
+            for(int y=-27;y<28;y+=2) Box(0,y,-.55f,11.3f,.086f,.34f,0x172734);
             Box(0,21,-.57f,10,1.9f,.26f,Glass);
             Box(0,-27,-.67f,11,.44f,.24f,Gold);
         }
         public void Dish()
         {
-            Ring(0,0,0,4,1.1f,.76f,Steel);
-            for(int i=0;i<6;i++) Ring(0,4+i*i*.061f,0,(2*i+1)*.061f,i+.01f,i+1,White,32);
-            for(int j=0;j<3;j++) Beam(Rad(j*2.0944f)*5+V.up*5.7f,V.up*10,.12f,Steel);
-            Ring(0,9.5f,0,1,.6f,.45f,Trim);
+            Ring(0,0,0,5,1.67f,1.25f,Steel);
+            V Bowl(int j,int k)=>V.up*(5+.034f*j*j)+Rad(k*Mathf.PI/24)*j;
+            for(int j=0;j<10;j++)
+            for(int k=0;k<48;k++)
+            {
+                Quad(Bowl(j+1,k),Bowl(j+1,k+1),Bowl(j,k+1),Bowl(j,k),White,V.up);
+                if(k%4==0) Beam(Bowl(j,k)-V.up*.11f,Bowl(j+1,k)-V.up*.11f,.22f,Steel);
+                if(j==9) Beam(Bowl(10,k),Bowl(10,k+1),.23f,Steel);
+            }
+            for(int j=0;j<3;j++) Beam(Bowl(9,j*16),V.up*14,.17f,Steel);
+            Ring(0,13,0,1.5f,.89f,.52f,Trim);
         }
     }
 }
