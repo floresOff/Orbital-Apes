@@ -106,6 +106,7 @@ Shader "Orbital Apes/Surface Check"
                 return metres(sampleAtlas(p+int2(1,1)))-metres(sampleAtlas(p-int2(1,1)));
             }
 
+            float4 _ContactWS, _ContactGridU, _ContactGridV;
             half3 geography(float3 ray, float3 normalWS,float3 world)
             {
                 float longitude = dot(ray.xz,ray.xz)<1e-14 ? 0 : atan2(ray.x,-ray.z);
@@ -160,6 +161,25 @@ Shader "Orbital Apes/Surface Check"
                         col=lerp(col,half3(.24,.17,.12),rock*.67);
                         // Oblique diagnostic illumination from the actual mesh normals.
                         col *= clamp(.38+.68*shade+clamp(slope/3300,-.25,.25)+exposure*1.95,.105,1.35);
+                    }
+                }
+                // Contact laboratory only. Project the support sphere along
+                // the stellar ray and mark the physical (not render) grid.
+                if (_ContactWS.w>0 && _Chunk>.5)
+                {
+                    float3 offset=world-_ContactWS.xyz;
+                    float along=dot(-offset,_SunWS.xyz);
+                    float miss=length(offset+along*_SunWS.xyz);
+                    float radius=_ContactWS.w;
+                    float blur=.08+abs(along)*.045;
+                    float occlusion=(1-smoothstep(radius-blur,radius+blur,miss))*step(0,along);
+                    col*=1-.76*occlusion*(1-smoothstep(12,65,along));
+                    col*=lerp(.37,1,smoothstep(radius,radius*1.65,length(offset)));
+                    if (dot(_ContactGridU.xyz,_ContactGridU.xyz)>0)
+                    {
+                        float2 tile=float2(dot(_ContactGridU,float4(offset,1)),dot(_ContactGridV,float4(offset,1)));
+                        float2 edge=abs(frac(tile+.5)-.5)/max(fwidth(tile),1e-6);
+                        col=lerp(col,half3(.1,.84,.83),.8*saturate(1.7-min(edge.x,edge.y))*(1-smoothstep(12,30,length(offset))));
                     }
                 }
                 return categorical ? atlasColour((int2)(xy+.5)) : col;

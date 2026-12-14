@@ -401,6 +401,11 @@ namespace OrbitalApes.Demo
             if (k==null) return;
             if (k.escapeKey.wasPressedThisFrame) { StopRoute(); Chart.Interrupt(); GUIFocusReset=true; ClosePopups(); }
             if (editing) return;
+            if(k.f10Key.wasPressedThisFrame)
+            {
+                RunLanding(GroundTrial?(LandingTest)(((int)Landing+1)%7):LandingTest.Drop);
+                return;
+            }
             if(k.f9Key.wasPressedThisFrame)
             {
                 if(LabOpen) EndTrial(); else RunTrial(Trial.Circle);
@@ -410,13 +415,13 @@ namespace OrbitalApes.Demo
             {
                 if(k.escapeKey.wasPressedThisFrame){EndTrial();return;}
                 if(k.mKey.wasPressedThisFrame){if(CloseProbe) CentreTrial();else WatchProbe();return;}
-                if(k.fKey.wasPressedThisFrame){ChooseProbe(choice,true);return;}
+                if(!GroundTrial && k.fKey.wasPressedThisFrame){ChooseProbe(choice,true);return;}
                 if(k.tKey.wasPressedThisFrame) return;
                 if(k.tabKey.wasPressedThisFrame && ProbeCount>1)
                 {ChooseProbe((choice+1)%ProbeCount,FollowingProbe);return;}
-                if(CloseProbe && Mouse.current!=null)
+                if(CloseProbe && Mouse.current!=null && !ProbeFilm)
                 {
-                    Dolly=math.clamp(Dolly*(float)Math.Exp(-Mouse.current.scroll.y.ReadValue()*.0016),.82f,100f);
+                    Dolly=math.clamp(Dolly*(float)Math.Exp(-Mouse.current.scroll.y.ReadValue()*.0016),.82f,GroundTrial?180000f:100f);
                     if(Mouse.current.rightButton.isPressed)
                         ArcTilt=math.clamp(ArcTilt+.003f*Mouse.current.delta.x.ReadValue(),-1.6f,1.6f);
                 }

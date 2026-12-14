@@ -153,6 +153,7 @@ namespace OrbitalApes.Demo
         void DrawFlightPanel()
         {
             long stamp=Watch.GetTimestamp();
+            if(GroundTrial){LandingPanel();return;}
             if(IsMap) ProbePins();
             var active=probes[choice];
             string title=Titles[(int)Experiment];
@@ -161,7 +162,8 @@ namespace OrbitalApes.Demo
             if(!ProbeFilm)
             {
                 float y=CloseProbe?20:78;
-                Box(new Rect(17,y,282,438),Panel);
+                Box(new Rect(17,y,282,475),Panel);
+                if(Chip(26,y+421,262,"Контакт с рельефом    F10")){RunLanding(LandingTest.Drop);return;}
                 Text(30,y+9,230,"ОРБИТАЛЬНАЯ ЛАБОРАТОРИЯ",15,Ice,true);
                 if(Chip(262,y+5,28,"×")){EndTrial();return;}
                 for(int i=0;i<TrialButtons.Length;i++)

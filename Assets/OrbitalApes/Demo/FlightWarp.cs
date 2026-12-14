@@ -15,6 +15,20 @@ namespace OrbitalApes.Demo
             var before=Snapshot.Instant;
             int rate=Clock.Rate;
             decimal dt=requested.Total-before.Total;
+            if(GroundTrial)
+            {
+                var sim=probes[0].Physics;
+                if(dt<0 || rate<0 || dt>5m || rate>sim.ContactLimit)
+                {
+                    int safe=sim.ContactLimit;
+                    Clock.SetRate(dt<0 || rate<0 || dt>5m || rate>Math.Max(50,safe*10)?0:safe);
+                    Clock.Seek(before);
+                    flightNote="Ограничение контакта  /  "+safe+"×";
+                    return before;
+                }
+                if(rate>0) flightNote=null;
+                return requested;
+            }
             string reason=null;
             int ceiling=1000000;
             double remaining=double.PositiveInfinity;
