@@ -15,6 +15,7 @@ namespace OrbitalApes.Demo
     {
         internal readonly OaKit Kit=OaKit.Shared;
         internal readonly Canvas Root;
+        internal Action Feedback;
         internal readonly RectTransform Frame;
         internal float Width,Height;
         internal bool Motion=true,Tips=true;
@@ -150,7 +151,7 @@ namespace OrbitalApes.Demo
                 b.colors=colors;
             }
             if(action==null) b.interactable=false;
-            else b.onClick.AddListener(()=>{HideTip();action();});
+            else b.onClick.AddListener(()=>{HideTip();Feedback?.Invoke();action();});
             if(help!=null)
             {
                 var hover=skin.gameObject.AddComponent<OaHint>();
@@ -214,6 +215,8 @@ namespace OrbitalApes.Demo
             var slider=track.gameObject.AddComponent<UnityEngine.UI.Slider>();
             slider.minValue=min;slider.maxValue=max;
             slider.handleRect=handle.rectTransform;
+            // Slider stretches the handle vertically across the track.
+            handle.rectTransform.sizeDelta=new Vector2(23,-8);
             slider.targetGraphic=handle;
             slider.SetValueWithoutNotify(current);
             var value=CaptionAt(p,current.ToString("0.00"),594,y,68,16,Lavender,700,TextAnchor.MiddleRight);

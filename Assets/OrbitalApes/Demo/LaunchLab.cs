@@ -40,7 +40,7 @@ namespace OrbitalApes.Demo
             for(int i=0;i<rig.Length;i++){Free(rig[i]);rig[i]=null;}
             recoveryMission=false;
             Free(proposed);proposed=null;
-            Free(deck);Free(jet);
+            Free(deck);Free(jet);Free(wash);wash=null;
             deck=jet=null;
             LaunchCaption=null;
         }
@@ -83,7 +83,7 @@ namespace OrbitalApes.Demo
             hull=new Material(shader);
             satellite=Model("OA-R1",hardware,hull);
             deck=Model("East platform",ProbeHull.Build(launch:2),new Material(shader));
-            jet=Model("Exhaust",WakeMesh(),new Material(Resources.Load<Shader>("Exhaust")));
+            PrepareEffects();
             forecastTime=-1;
             heading=0;tilt=72;routeRange=4300000;
             WatchProbe();
@@ -106,6 +106,7 @@ namespace OrbitalApes.Demo
 
         bool RocketInput(Keyboard k)
         {
+            if(CloseProbe && k.cKey.wasPressedThisFrame){CycleShot();return true;}
             if(k.bKey.wasPressedThisFrame){StartReturn();return true;}
             if(ContactFlight.Recovery.Phase!=ReturnPhase.None) return false;
             if(k.enterKey.wasPressedThisFrame){AutoLaunch();return true;}
@@ -156,6 +157,7 @@ namespace OrbitalApes.Demo
                 range=(7+45*canopy)*Dolly;
             }
             var offset=math.normalize(side+up*CameraPitch)*range;
+            if(!baseline && !IsMap) FollowShot(s,axis,up,ref target,ref range,ref offset);
             offset+=up*math.max(0,1-Ground.SurfaceDistance(target+offset));
             SurveyPose(target+offset,-offset,up,44,range);
         }
@@ -217,6 +219,7 @@ namespace OrbitalApes.Demo
             foreach(var item in rig) if(item && (!CloseProbe || !s.Recovery.Detached)) item.gameObject.SetActive(false);
             deck.gameObject.SetActive(false);
             jet.gameObject.SetActive(false);
+            if(wash) wash.gameObject.SetActive(false);
             if(!CloseProbe) return;
             if(s.Recovery.Detached){RenderC1(s);return;}
             var world=Snapshot[earth];
@@ -242,11 +245,12 @@ namespace OrbitalApes.Demo
                 deck.gameObject.SetActive(true);
                 Place(deck,site,Orient(math.mul(world.Rotation.Axes,s.Rack))*aligned,true);
             }
+            if(!baseline) PadEffects(s,site,basePoint,fire);
             if(fire<=.001f) return;
             jet.gameObject.SetActive(true);
             jet.localPosition=nozzle;
             jet.localRotation=inv*Orient(s.State.Attitude)*Quaternion.Euler(0,180,0);
-            jet.GetComponent<MeshRenderer>().sharedMaterial.SetVector("_Burn",
+            if(baseline) jet.GetComponent<MeshRenderer>().sharedMaterial.SetVector("_Burn",
                 new Vector4(fire,(float)s.Elapsed,(float)(s.Loads.Air.Pressure/101325),(float)math.distance(site,basePoint)));
         }
     }

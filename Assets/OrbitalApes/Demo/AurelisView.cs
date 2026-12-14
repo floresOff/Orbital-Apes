@@ -328,6 +328,7 @@ namespace OrbitalApes.Demo
             if (Snapshot==null || !Snapshot.Instant.Equals(instant))
                 Snapshot=CelestialEphemeris.EvaluateAll(Catalogue,instant);
             if(LabOpen) StepProbes();
+            AdvanceFeel();
             long projection=Watch.GetTimestamp();
             EphemerisMs=(projection-start)*1000d/Watch.Frequency;
             var world=Snapshot[earth];
@@ -538,6 +539,7 @@ namespace OrbitalApes.Demo
 
         void OnDestroy()
         {
+            StopVoice();
             if(ui!=null && ui.Root) Destroy(ui.Root.gameObject);
             if (elyria && nearAtlas)
             {

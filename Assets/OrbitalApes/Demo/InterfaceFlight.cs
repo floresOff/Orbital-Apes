@@ -47,6 +47,7 @@ namespace OrbitalApes.Demo
             ui.Image(mission,"Characters/Pilot",10,9,50,50);
             ui.CaptionAt(mission,vessel,72,23,146,19,null,700);
             var phase=ui.CaptionAt(mission,"",72,47,146,14,Secondary);
+            ui.Button(page,"Камера    /    "+shot+"     C",32,482,332,47,CycleShot);
             ui.Tool(mission,"ChevronDown",228,34,MainMenu,"Меню   F1");
             var right=ui.Panel(page,W-334,28,302,56,"Panels/Panel-302x56-r18-747481-1");
             ui.Tool(right,"Save",32,28,SaveFlight,"Записать полёт");

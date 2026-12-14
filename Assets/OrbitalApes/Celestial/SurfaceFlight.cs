@@ -226,8 +226,10 @@ namespace OrbitalApes.Celestial
             double3 outgoing=ContactLaw.Resolve(incoming,n,Material,true);
             if(math.dot(incoming,n)<-.45)
             {
+                // Report impulse at the sweep hit, including propellant already spent.
+                double mass=Powered?math.lerp(motorKnot.Mass.Mass,trialMotor.Mass.Mass,fraction):Launch.Kilograms;
                 impact=new GroundImpact(SimulationInstant.FromSeconds(time.Total+(decimal)(fraction*h)),
-                    support-n*FootRadius,n,incoming,(outgoing-incoming)*Launch.Kilograms);
+                    support-n*FootRadius,n,incoming,(outgoing-incoming)*mass);
                 phase=ContactPhase.Impacted;
             }
             else phase=ContactPhase.Contact;
