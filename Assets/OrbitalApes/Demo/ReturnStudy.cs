@@ -15,7 +15,7 @@ namespace OrbitalApes.Demo
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot()
         {
-            if(!Arg("-oaReturn")) return;
+            if(!Arg("-oaReturn") && !Arg("-oaFeel")) return;
             Application.logMessageReceived+=(msg,trace,type)=>{if(type==LogType.Exception) Application.Quit(2);};
             new GameObject("Return study").AddComponent<ReturnStudy>();
         }
@@ -32,6 +32,7 @@ namespace OrbitalApes.Demo
             view.Clock.SetRate(0);
             view.Clock.Seek(default);
             yield return null;
+            if(Arg("-oaFeel")){yield return FeelReview();Application.Quit();yield break;}
             view.RunLaunch();
             view.AutoLaunch();
             view.Clock.SetRate(0);

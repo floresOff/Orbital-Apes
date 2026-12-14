@@ -55,14 +55,14 @@ namespace OrbitalApes.Demo
         }
 
         bool resolutions;
-        static readonly string[] tabs={"Графика","Управление","Интерфейс"};
+        static readonly string[] tabs={"Графика","Управление","Интерфейс","Полёт","Звук"};
         static readonly int[] widths={1280,1600,1920,2560,3840};
         void BuildSettings(RectTransform p)
         {
             for(int i=0;i<tabs.Length;i++)
             {
                 int index=i;
-                ui.Button(p,tabs[i],26+i*216,106,206,47,()=>{
+                ui.Button(p,tabs[i],25+i*129,106,124,47,()=>{
                     settingsTab=index;resolutions=false;uiDirty=true;
                 },selected:settingsTab==i);
             }
@@ -114,6 +114,32 @@ namespace OrbitalApes.Demo
                 ToggleSetting("Увеличенный текст",406,bigText,()=>PlayerPrefs.SetInt("OA.UI.large",(bigText=!bigText)?1:0));
                 ui.Check(p,"Анимации",22,449,ui.Motion,()=>{PlayerPrefs.SetInt("OA.UI.motion",(ui.Motion=!ui.Motion)?1:0);uiDirty=true;});
                 ui.CaptionAt(p,"Масштаб обновится при закрытии окна или смене вкладки.",26,547,631,16,Secondary);
+            }
+            if(settingsTab==3)
+            {
+                ToggleSetting("Вибрации камеры",194,options.Shake,()=>{options.Shake=!options.Shake;options.Save();});
+                ToggleSetting("Меньше движения",244,options.Reduced,()=>{options.Reduced=!options.Reduced;options.Save();});
+                ui.Slider(p,"Амплитуда",297,0,1.4f,options.Strength,v=>{options.Strength=v;options.Save();});
+                ui.Slider(p,"Плавность",347,0,1,options.Smoothness,v=>{options.Smoothness=v;options.Save();});
+                ui.Slider(p,"Инерция",397,0,1,options.Inertia,v=>{options.Inertia=v;options.Save();});
+                ui.Slider(p,"Отклик на удар",447,0,1,options.Impact,v=>{options.Impact=v;options.Save();});
+                void Detail(int row,string title,EffectDetail quality,Action<EffectDetail> change)
+                    =>ui.Button(p,title+"     /     "+quality,25,477+row*47,640,42,()=>{
+                        change((EffectDetail)(((int)quality+1)%3));options.Save();uiDirty=true;});
+                Detail(0,"Факел",options.Flame,q=>options.Flame=q);
+                Detail(1,"Дым",options.Dust,q=>options.Dust=q);
+                Detail(2,"Турбулентность",options.Air,q=>options.Air=q);
+            }
+            if(settingsTab==4)
+            {
+                ui.Slider(p,"Общая громкость",211,0,1,options.Master,v=>{options.Master=v;options.Save();});
+                ui.Slider(p,"Двигатель",274,0,1,options.Engine,v=>{options.Engine=v;options.Save();});
+                ui.Slider(p,"Окружение",337,0,1,options.Environment,v=>{options.Environment=v;options.Save();});
+                ui.Slider(p,"Интерфейс",400,0,1,options.Interface,v=>{options.Interface=v;options.Save();});
+                ui.Button(p,options.Cinematic?"Кинематографический   /   Cinematic":"Симуляция   /   Simulation",
+                    25,465,640,49,()=>{options.Cinematic=!options.Cinematic;options.Save();uiDirty=true;});
+                ui.CaptionAt(p,options.Cinematic?"В вакууме слышны художественные звуки полёта.":
+                    "В вакууме внешняя камера передаёт только звуки интерфейса.",26,556,638,15,Secondary);
             }
             ui.Button(p,"Готово",25,630,640,55,()=>{PlayerPrefs.Save();Back();},true);
         }

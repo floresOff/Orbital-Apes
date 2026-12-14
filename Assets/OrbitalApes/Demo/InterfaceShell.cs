@@ -47,7 +47,9 @@ namespace OrbitalApes.Demo
 
         void InstallInterface()
         {
-            ui=new OaControls();
+            options.Read();
+            StartVoice();
+            ui=new OaControls{Feedback=ClickFeedback};
             uiScale=PlayerPrefs.GetFloat("OA.UI.size",1);
             compact=PlayerPrefs.GetInt("OA.UI.dense",0)!=0;
             bigText=PlayerPrefs.GetInt("OA.UI.large",0)!=0;
