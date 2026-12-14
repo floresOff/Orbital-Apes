@@ -127,9 +127,9 @@ namespace OrbitalApes.Demo
             }
         }
 
-        public Vector4 Irradiance(StellarLight light)
+        public Vector4 Irradiance(StellarLight light,bool spatial=false)
         {
-            float energy=(float)(light.DirectFlux/reference)*gain;
+            float energy=(float)((spatial?light.Flux:light.DirectFlux)/reference)*gain;
             Color color=Color.Lerp(Color.white,tint,.62f);
             return new Vector4(color.r*energy,color.g*energy,color.b*energy,
                 Mathf.Clamp(SeaRoughness+(1-(int)Quality)*.032f,.09f,.48f));

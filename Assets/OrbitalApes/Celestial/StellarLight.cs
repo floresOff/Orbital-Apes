@@ -20,23 +20,7 @@ namespace OrbitalApes.Celestial
             Temperature=frame.System.StarTemperature;
             double d=math.max(Distance,star.Body.Radius);
             Flux=frame.System.LuminosityWatts/(4*Math.PI*d*d);
-            Visibility=1;
-            // Keep the dominant foreground occultation. Multiple simultaneous
-            // silhouettes require a union, not the product of transit fractions.
-            for(int i=1;i<frame.System.Count;i++)
-            {
-                if (i==exclude) continue;
-                var blocker=frame[i];
-                var v=blocker.Position-eye;
-                double z=math.dot(Direction,v);
-                if (z<=0 || z>=Distance) continue;
-                double radius=blocker.Body.Radius;
-                double miss=math.length(math.cross(Direction,v));
-                if (miss>radius+(math.length(v)*star.Body.Radius/d)) continue;
-                double sep=math.atan2(miss,z);
-                Visibility=math.min(Visibility,Uncovered(AngularRadius,DiskRadius(radius,math.length(v)),sep));
-                if (Visibility==0) break;
-            }
+            Visibility=Occultation.Visible(frame,eye,exclude,Direction,Distance,AngularRadius);
         }
 
         public static double DiskRadius(double radius,double distance) =>

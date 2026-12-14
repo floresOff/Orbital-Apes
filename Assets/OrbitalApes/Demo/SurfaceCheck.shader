@@ -30,6 +30,7 @@ Shader "Orbital Apes/Surface Check"
             #include "PlanetVertex.hlsl"
 
             #include "StellarBRDF.hlsl"
+            #include "Resources/Occultation.hlsl"
             TEXTURE2D(_Atlas);
             TEXTURE2D(_TerrainDepth);
             float localShadow(float3 world,float3 n,float3 plane)
@@ -142,7 +143,7 @@ Shader "Orbital Apes/Surface Check"
                     float3 plane=SafeNormalize(cross(ddx(world),ddy(world)));
                     if (!sea && _Chunk>.5) shadeFactor=localShadow(world,N,plane);
                     col=StellarBRDF(col,N,V,_SunWS.xyz,radial,_StarFlux.rgb,_SunWS.w,
-                        roughness,sea?.0204:.038,shadeFactor);
+                        roughness,sea?.0204:.038,shadeFactor*stellarWindow(radial));
                 }
                 else
                 {

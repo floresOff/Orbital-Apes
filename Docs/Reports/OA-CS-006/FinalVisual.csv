@@ -1,0 +1,11 @@
+comparison,value,min,max,pass
+Central transit,118.74536,45,255,True
+Exit,118.64502,45,255,True
+Penumbra,0.66685,0.08,14,True
+Clouds,1.72323,0.08,24,True
+Ring shadows,3.41881,0.3,36,True
+Shadow moves,52.48718,1,120,True
+Lunar,34.71148,10,145,True
+Recovery,34.30494,10,145,True
+Selena,43.8713,12,150,True
+Phobris,20.29276,4,130,True

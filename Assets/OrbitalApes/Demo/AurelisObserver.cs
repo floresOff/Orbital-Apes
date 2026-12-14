@@ -85,6 +85,11 @@ namespace OrbitalApes.Demo
             transform.rotation=Quaternion.LookRotation(Float(tangent*Math.Cos(alt)+up*Math.Sin(alt)),Float(up));
             // Narrow field for small physical disks. No enlargement of the body.
             lens.fieldOfView=Tracking>=2 ? 15 : Tracking==1 ? 34 : 56;
+            if(Tracking==1 && SolarZoom)
+            {
+                lens.fieldOfView=3.6f;
+                transform.rotation=Quaternion.LookRotation(Float(math.normalize(Snapshot[0].Position-Eye.Global)),Float(north));
+            }
         }
 
         public void GoToEvent(int which)

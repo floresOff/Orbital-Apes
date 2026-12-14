@@ -152,7 +152,8 @@ namespace OrbitalApes.Demo
             mat.SetVector("_World",new Vector4((float)profile.Top*.001f,(float)(.001/scale),
                 (float)profile.Asymmetry,(float)profile.Coverage));
             mat.SetVector("_Sun",V(star,(float)Math.Sin(sun.AngularRadius)));
-            mat.SetVector("_Light",view.Star.Irradiance(sun));
+            mat.SetVector("_Light",view.Star.Irradiance(sun,true));
+            view.BindShadow(mat,target,inverse,1+profile.Top/body.Body.Radius);
             mat.SetVector("_Grid",new Vector4(w,h,1f/w,1f/h));
             Climate((Texture2D)atlas);
             layers=view.Weather;
