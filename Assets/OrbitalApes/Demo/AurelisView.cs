@@ -76,6 +76,7 @@ namespace OrbitalApes.Demo
             Map(ObservatoryMode.Satellites);
             Chart.Fly(Snapshot,earth,Catalogue[earth].Radius*4.65,false);
             Tick();
+            InstallInterface();
         }
 
         public void Map(ObservatoryMode mode)
@@ -405,6 +406,7 @@ namespace OrbitalApes.Demo
         {
             var k=Keyboard.current;
             if (k==null) return;
+            if (WindowInput(k)) return;
             if (k.escapeKey.wasPressedThisFrame) { StopRoute(); Chart.Interrupt(); GUIFocusReset=true; ClosePopups(); }
             if(k.escapeKey.wasPressedThisFrame) { Navigator?.Stop(); inputSurvey=false; }
             if (editing || inputSurvey) return;
@@ -536,6 +538,7 @@ namespace OrbitalApes.Demo
 
         void OnDestroy()
         {
+            if(ui!=null && ui.Root) Destroy(ui.Root.gameObject);
             if (elyria && nearAtlas)
             {
                 elyria.enabled=false;

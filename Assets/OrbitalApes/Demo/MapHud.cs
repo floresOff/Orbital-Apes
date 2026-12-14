@@ -191,6 +191,7 @@ namespace OrbitalApes.Demo
 
         bool ChartArea(Vector2 p)
         {
+            if(ui!=null && (!LabOpen || LaunchLab)) return !PanelCovers(p);
             if(LabOpen && p.x<315 && p.y>74 && p.y<527) return false;
             if (p.y<63 && (p.x<597 || p.x>Screen.width/UiScale-185)) return false;
             return popup switch
@@ -296,6 +297,12 @@ namespace OrbitalApes.Demo
         {
             var e=Event.current;
             if (e.type!=EventType.Repaint && !e.isMouse && popup!=Popup.Clock) return;
+            if(ui!=null && (!LabOpen || LaunchLab))
+            {
+                if(LaunchLab && probes[0].Prediction!=null && probes[0].Prediction.Ready) ProbePins();
+                DrawPins();
+                return;
+            }
             if(LabOpen) DrawFlightPanel();
             if(ProbeFilm) return;
             DrawPins();

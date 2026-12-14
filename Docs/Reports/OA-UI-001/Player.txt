@@ -1,0 +1,11 @@
+    Renderer:        NVIDIA GeForce RTX 4050 Laptop GPU (ID=0x28a1)
+Canvas (x:0.00, y:0.00, width:2560.00, height:1440.00) at 1.333333
+Canvas (x:0.00, y:0.00, width:3840.00, height:2160.00) at 2
+OA-UI complete 120
+PlayerConnection::Cleanup##utp:{"type":"MemoryLeaks","version":2,"phase":"Immediate","time":1797259410358,"processId":38544,"allocatedMemory":591535,"memoryLabels":[{"Default":22144},{"Thread":9664},{"Manager":539799},{"Shader":8},{"GfxDevice":4168},{"GfxThread":6144},{"Audio":752},{"Serialization":728},{"Input":2440},{"String":504},{"PoolAlloc":240},{"CodeReload":440},{"CloudService":144},{"WebRequest":3916},{"VR":1928},{"Video":144},{"NativeArray":372},{"Subsystems":96},{"CoreBusinessMetrics":128}]}
+OA-UI complete 4800
+PlayerConnection::Cleanup##utp:{"type":"MemoryLeaks","version":2,"phase":"Immediate","time":1797259801627,"processId":26748,"allocatedMemory":588783,"memoryLabels":[{"Default":19072},{"Thread":10176},{"Manager":539799},{"Shader":8},{"GfxDevice":2488},{"GfxThread":7680},{"Audio":752},{"Serialization":728},{"Input":2440},{"String":504},{"PoolAlloc":240},{"CodeReload":440},{"CloudService":144},{"WebRequest":3868},{"VR":1928},{"Video":144},{"NativeArray":372},{"Subsystems":96},{"CoreBusinessMetrics":128}]}
+Canvas (x:0.00, y:0.00, width:2560.00, height:1440.00) at 1.333333
+Canvas (x:0.00, y:0.00, width:3840.00, height:2160.00) at 2
+OA-UI complete 120
+PlayerConnection::Cleanup##utp:{"type":"MemoryLeaks","version":2,"phase":"Immediate","time":1797259943751,"processId":45412,"allocatedMemory":591534,"memoryLabels":[{"Default":22144},{"Thread":9664},{"Manager":539799},{"Shader":8},{"GfxDevice":4168},{"GfxThread":6144},{"Audio":752},{"Serialization":728},{"Input":2440},{"String":504},{"PoolAlloc":240},{"CodeReload":440},{"CloudService":144},{"WebRequest":3915},{"VR":1928},{"Video":144},{"NativeArray":372},{"Subsystems":96},{"CoreBusinessMetrics":128}]}

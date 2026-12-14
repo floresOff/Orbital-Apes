@@ -9,8 +9,8 @@ namespace OrbitalApes.Demo
 {
     public sealed partial class AurelisView
     {
-        static readonly Color Mint=new(.36f,.93f,.83f), Dim=new(.64f,.75f,.85f),
-            Panel=new(.043f,.088f,.148f,.95f), Edge=new(.15f,.23f,.31f), White=new(.94f,.97f,1);
+        static readonly Color Mint=OaTheme.Lavender, Dim=OaTheme.Secondary,
+            Panel=OaTheme.Surface, Edge=OaTheme.Line, White=OaTheme.Text;
         GUIStyle label, entry;
         bool hide, editing, GUIFocusReset;
         string input="0", message="";
@@ -41,7 +41,7 @@ namespace OrbitalApes.Demo
         {
             if (Event.current.type!=EventType.Repaint) return;
             label.fontSize=size;
-            label.fontStyle=bold ? FontStyle.Bold : FontStyle.Normal;
+            label.font=OaKit.Shared.Face(bold?700:500);
             label.normal.textColor=color;
             label.alignment=align;
             GUI.Label(new Rect(x,y,w,size+10),value,label);
@@ -51,7 +51,12 @@ namespace OrbitalApes.Demo
         {
             var r=new Rect(x,y,w,height);
             bool hover=r.Contains(Event.current.mousePosition);
-            Fill(r,selected ? Mint : hover ? new Color(.16f,.29f,.38f) : new Color(.088f,.153f,.224f));
+            if(Event.current.type==EventType.Repaint)
+            {
+                var tint=selected?Mint:hover?OaTheme.Selected:Edge;
+                GUI.DrawTexture(r,Texture2D.whiteTexture,ScaleMode.StretchToFill,true,0,tint,0,9);
+                GUI.color=Color.white;
+            }
             Text(x,y+(height-25)/2,w,value,15,selected ? Panel : White,selected,TextAnchor.MiddleCenter);
             bool click=GUI.Button(r,GUIContent.none,GUIStyle.none);
             if (click) { sequence=-1; GUI.FocusControl(null); tourStart=-1; message=""; }
@@ -101,8 +106,8 @@ namespace OrbitalApes.Demo
 
         void OnGUI()
         {
-            if (hide || Snapshot==null || Screen.height==0 || Event.current.type==EventType.Layout) return;
             if (uiFrame!=Time.frameCount) { UiUs=0; uiFrame=Time.frameCount; }
+            if (overlay || hide || (LaunchLab && !legacyFlight && CloseProbe) || Snapshot==null || Screen.height==0 || Event.current.type==EventType.Layout) return;
             long start=Watch.GetTimestamp();
             DrawInterface();
             UiUs+=(Watch.GetTimestamp()-start)*1e6/Watch.Frequency;
@@ -113,7 +118,7 @@ namespace OrbitalApes.Demo
             if (label==null)
             {
                 label=new GUIStyle(GUIStyle.none) {clipping=TextClipping.Clip};
-                entry=new GUIStyle(GUI.skin.textField) {fontSize=16,alignment=TextAnchor.MiddleCenter};
+                entry=new GUIStyle(GUI.skin.textField) {font=OaKit.Shared.regular,fontSize=16,alignment=TextAnchor.MiddleCenter};
             }
             if (GUIFocusReset) { GUI.FocusControl(null); GUIFocusReset=false; }
             float unit=UiScale;

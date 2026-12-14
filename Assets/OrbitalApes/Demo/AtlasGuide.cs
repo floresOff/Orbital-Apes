@@ -134,18 +134,28 @@ namespace OrbitalApes.Demo
             DrawMarker(Atlas.sites[selected]);
         }
 
+        GUIStyle siteLabel,siteButton;
         void DrawList()
         {
             float w=Screen.width-303;
-            GUILayout.BeginArea(new Rect(w,15,288,Screen.height-30),GUI.skin.box);
-            GUILayout.Label("ЭЛИРИЯ    /    M   Закрыть");
+            if(siteLabel==null)
+            {
+                siteLabel=new GUIStyle(GUI.skin.label){font=OaKit.Shared.medium,normal={textColor=OaTheme.Text}};
+                siteButton=new GUIStyle(GUI.skin.button){font=OaKit.Shared.regular,alignment=TextAnchor.MiddleLeft};
+                siteButton.normal.textColor=OaTheme.Secondary;
+                siteButton.hover.textColor=OaTheme.Focus;
+            }
+            var panel=new Rect(w,15,288,Screen.height-30);
+            GUI.DrawTexture(panel,Texture2D.whiteTexture,ScaleMode.StretchToFill,true,0,OaTheme.Surface,0,15);
+            GUILayout.BeginArea(new Rect(w+9,24,270,Screen.height-48));
+            GUILayout.Label("ЭЛИРИЯ    /    M   Закрыть",siteLabel);
             var point=Atlas.sites[selected];
-            GUILayout.Label($"{point.name}    {point.latitude:F3}°    {point.longitude:F3}°");
+            GUILayout.Label($"{point.name}    {point.latitude:F3}°    {point.longitude:F3}°",siteLabel);
             scroll=GUILayout.BeginScrollView(scroll);
             for (int i=0;i<Atlas.sites.Length;i++)
             {
                 var place=Atlas.sites[i];
-                if (GUILayout.Button(place.name+"   ·   "+place.kind)) Go(i);
+                if (GUILayout.Button(place.name+"   ·   "+place.kind,siteButton)) Go(i);
             }
             GUILayout.EndScrollView();
             GUILayout.EndArea();
