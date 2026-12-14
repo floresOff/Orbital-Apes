@@ -32,7 +32,7 @@ namespace OrbitalApes.Planets
         public LODSettings Settings { get; }
         public int Pending { get; private set; }
         public int Staged => ready;
-#if UNITY_EDITOR || OA_R1_STRESS || OA_DETAIL_BENCH
+#if UNITY_EDITOR || DEVELOPMENT_BUILD || OA_R1_STRESS || OA_DETAIL_BENCH
         public PlanetChunk Prepared(int index) => staged[index];
         public ChunkMeshData InProgress => builder?.Data;
 #endif
@@ -80,6 +80,9 @@ namespace OrbitalApes.Planets
         }
 
         public ChunkScheduler(ChunkManager manager, double radius, LODSettings settings)
+            : this(manager,radius,settings,null) {}
+
+        internal ChunkScheduler(ChunkManager manager,double radius,LODSettings settings,ChunkGenerator.RayCache reusable)
         {
             settings.Validate();
             this.manager = manager;
@@ -97,7 +100,12 @@ namespace OrbitalApes.Planets
                 while (count>=4096 && count*64+128>spare) count/=2;
                 if (count>=4096)
                 {
-                    samples=new ChunkGenerator.RayCache(count);
+                    if(reusable?.Capacity==count)
+                    {
+                        reusable.Reset();
+                        samples=reusable;
+                    }
+                    else samples=new ChunkGenerator.RayCache(count);
                     CacheBytes=count*64+128;
                 }
             }
@@ -350,6 +358,14 @@ namespace OrbitalApes.Planets
             current = default;
             Cancelled++;
             CancelMs = Ms(start);
+        }
+
+        internal ChunkGenerator.RayCache DetachCache()
+        {
+            var storage=samples;
+            samples=null;
+            CacheBytes=0;
+            return storage;
         }
 
         public void Dispose()

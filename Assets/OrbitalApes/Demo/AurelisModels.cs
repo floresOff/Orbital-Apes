@@ -18,6 +18,21 @@ namespace OrbitalApes.Demo
             Star?.Configure(q);
         }
 
+        CelestialSnapshot litFrame;
+        StellarLight[] lightSamples;
+        internal StellarLight IncidentLight(int body)
+        {
+            lightSamples??=new StellarLight[Catalogue.Count];
+            if(litFrame!=Snapshot)
+            {
+                Array.Clear(lightSamples,0,lightSamples.Length);
+                litFrame=Snapshot;
+            }
+            ref var light=ref lightSamples[body];
+            if(light.Distance==0) light=new StellarLight(Snapshot,Snapshot[body].Position,body,false);
+            return light;
+        }
+
         Transform[] models;
         MeshRenderer[] tracks;
         readonly Mesh[] ribbons=new Mesh[6];
@@ -233,7 +248,7 @@ namespace OrbitalApes.Demo
             Visible=0;
             PathUs=HighlightUs=0;
             var sun=Snapshot[0].Position;
-            var illumination=new StellarLight(Snapshot,home.Global,earth);
+            var illumination=IncidentLight(earth);
             var light=Float(illumination.Direction);
             // Cosine of the zenith angle at limb contact = ±sin(angular radius).
             var key=new Vector4(light.x,light.y,light.z,(float)(Catalogue[0].Radius/math.distance(sun,home.Global)));
@@ -254,6 +269,9 @@ namespace OrbitalApes.Demo
                 if (visible) Visible++;
                 // Local map culling only hides the star's navigation marker.
                 bool proxy=(visible || i==0 && Chart.Shows(ChartLayers.Bodies)) && (i!=earth || !Near);
+#if DEVELOPMENT_BUILD && !UNITY_EDITOR
+                if(i==0 && EclipseReview.Control=="noStar") proxy=false;
+#endif
                 if (model.gameObject.activeSelf!=proxy) model.gameObject.SetActive(proxy);
                 if (!proxy && i!=0) continue;
                 if (i==earth)
@@ -268,7 +286,7 @@ namespace OrbitalApes.Demo
                 model.localRotation=inverse*Orient(state.Rotation.Axes);
                 if (i==0)
                 {
-                    Star.Update(Snapshot,Eye.Global,model,Clock.Rate,proxy);
+                    Star.Update(Snapshot,Eye.Global,model,FrameRateMultiplier,proxy);
                     var flux=Star.Irradiance(illumination,true);
                     BindShadow(nearAtlas,earth,double3x3.identity);
                     BindShadow(farAtlas,earth,double3x3.identity);
@@ -277,7 +295,7 @@ namespace OrbitalApes.Demo
                 }
                 else if (i!=earth)
                 {
-                    var solar=new StellarLight(Snapshot,state.Position,i);
+                    var solar=IncidentLight(i);
                     var dir=Float(math.mul(math.transpose(state.Rotation.Axes),solar.Direction));
                     var eye=Float(math.mul(math.transpose(state.Rotation.Axes),-delta/state.Body.Radius));
                     paints[i].SetVector(SunOS,new Vector4(dir.x,dir.y,dir.z,(float)Math.Sin(solar.AngularRadius)));

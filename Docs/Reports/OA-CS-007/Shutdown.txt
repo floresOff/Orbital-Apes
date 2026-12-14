@@ -1,0 +1,225 @@
+d3d11-atlas-only
+Version:  Direct3D 11.0 [level 11.1]
+Empty control
+PlayerConnection::Cleanup##utp:{"type":"MemoryLeaks","version":2,"phase":"Immediate","time":1797238659060,"processId":35832,"allocatedMemory":552265,"memoryLabels":[{"Default":3712},{"Manager":539732},{"Shader":8},{"GfxDevice":72},{"Audio":752},{"Serialization":520},{"Input":2440},{"String":501},{"PoolAlloc":240},{"CodeReload":440},{"CloudService":144},{"WebRequest":3916},{"VR":1928},{"Video":144},{"NativeArray":372},{"Subsystems":96},{"CoreBusinessMetrics":128}]}
+
+d3d11-empty-1
+Version:  Direct3D 11.0 [level 11.1]
+Empty control
+PlayerConnection::Cleanup##utp:{"type":"MemoryLeaks","version":2,"phase":"Immediate","time":1797237202754,"processId":30480,"allocatedMemory":548250,"memoryLabels":[{"Default":3712},{"Manager":539700},{"Shader":8},{"GfxDevice":72},{"Audio":752},{"Serialization":520},{"Input":2440},{"String":434},{"PoolAlloc":240},{"CodeReload":440},{"CloudService":144},{"VR":1928},{"Video":144},{"NativeArray":372},{"Subsystems":96},{"CoreBusinessMetrics":128}]}
+
+d3d11-empty-2
+Version:  Direct3D 11.0 [level 11.1]
+Empty control
+PlayerConnection::Cleanup##utp:{"type":"MemoryLeaks","version":2,"phase":"Immediate","time":1797237219953,"processId":29772,"allocatedMemory":548251,"memoryLabels":[{"Default":3712},{"Manager":539700},{"Shader":8},{"GfxDevice":72},{"Audio":752},{"Serialization":520},{"Input":2440},{"String":435},{"PoolAlloc":240},{"CodeReload":440},{"CloudService":144},{"VR":1928},{"Video":144},{"NativeArray":372},{"Subsystems":96},{"CoreBusinessMetrics":128}]}
+
+d3d11-normal
+Version:  Direct3D 11.0 [level 11.1]
+Control normal elyria All High near=True tables=1
+Control normal kronos All High near=False tables=1
+Control normal elyria All High near=True tables=1
+PlayerConnection::Cleanup##utp:{"type":"MemoryLeaks","version":2,"phase":"Immediate","time":1797238192551,"processId":33460,"allocatedMemory":554521,"memoryLabels":[{"Default":3712},{"Thread":512},{"Manager":539732},{"Shader":8},{"GfxDevice":72},{"GfxThread":1536},{"Audio":752},{"Serialization":728},{"Input":2440},{"String":502},{"PoolAlloc":240},{"CodeReload":440},{"CloudService":144},{"WebRequest":3915},{"VR":1928},{"Video":144},{"NativeArray":372},{"Subsystems":96},{"CoreBusinessMetrics":128}]}
+
+d3d11-normal-final
+Version:  Direct3D 11.0 [level 11.1]
+Control normal elyria All High near=True tables=1
+Control normal kronos All High near=False tables=1
+Control normal elyria All High near=True tables=1
+PlayerConnection::Cleanup##utp:{"type":"MemoryLeaks","version":2,"phase":"Immediate","time":1797238470024,"processId":31712,"allocatedMemory":554522,"memoryLabels":[{"Default":3712},{"Thread":512},{"Manager":539732},{"Shader":8},{"GfxDevice":72},{"GfxThread":1536},{"Audio":752},{"Serialization":728},{"Input":2440},{"String":502},{"PoolAlloc":240},{"CodeReload":440},{"CloudService":144},{"WebRequest":3916},{"VR":1928},{"Video":144},{"NativeArray":372},{"Subsystems":96},{"CoreBusinessMetrics":128}]}
+
+d3d11-perf
+Version:  Direct3D 11.0 [level 11.1]
+Control perf elyria All Performance near=True tables=1
+Control perf kronos All Performance near=False tables=1
+Control perf elyria All Performance near=True tables=1
+PlayerConnection::Cleanup##utp:{"type":"MemoryLeaks","version":2,"phase":"Immediate","time":1797238287750,"processId":42736,"allocatedMemory":556444,"memoryLabels":[{"Default":3712},{"Thread":592},{"Manager":539732},{"Shader":8},{"GfxDevice":72},{"GfxThread":1536},{"Audio":752},{"Serialization":728},{"Input":2440},{"String":1483},{"PoolAlloc":240},{"CodeReload":440},{"CloudService":288},{"WebRequest":4633},{"VR":1928},{"Video":144},{"NativeArray":372},{"Subsystems":96},{"CoreBusinessMetrics":128}]}
+
+d3d11-perf-final
+Version:  Direct3D 11.0 [level 11.1]
+Control perf elyria All Performance near=True tables=1
+Control perf kronos All Performance near=False tables=1
+Control perf elyria All Performance near=True tables=1
+PlayerConnection::Cleanup##utp:{"type":"MemoryLeaks","version":2,"phase":"Immediate","time":1797238579527,"processId":11556,"allocatedMemory":555499,"memoryLabels":[{"Default":3712},{"Thread":768},{"Manager":539732},{"Shader":8},{"GfxDevice":72},{"GfxThread":2304},{"Audio":752},{"Serialization":728},{"Input":2440},{"String":502},{"PoolAlloc":240},{"CodeReload":440},{"CloudService":144},{"WebRequest":3869},{"VR":1928},{"Video":144},{"NativeArray":372},{"Subsystems":96},{"CoreBusinessMetrics":128}]}
+
+d3d11-ultra
+Version:  Direct3D 11.0 [level 11.1]
+Control ultra elyria All Ultra near=True tables=1
+Control ultra kronos All Ultra near=False tables=1
+Control ultra elyria All Ultra near=True tables=1
+PlayerConnection::Cleanup##utp:{"type":"MemoryLeaks","version":2,"phase":"Immediate","time":1797238302001,"processId":41320,"allocatedMemory":554522,"memoryLabels":[{"Default":3712},{"Thread":512},{"Manager":539732},{"Shader":8},{"GfxDevice":72},{"GfxThread":1536},{"Audio":752},{"Serialization":728},{"Input":2440},{"String":502},{"PoolAlloc":240},{"CodeReload":440},{"CloudService":144},{"WebRequest":3916},{"VR":1928},{"Video":144},{"NativeArray":372},{"Subsystems":96},{"CoreBusinessMetrics":128}]}
+
+d3d11-ultra-final
+Version:  Direct3D 11.0 [level 11.1]
+Control ultra elyria All Ultra near=True tables=1
+Control ultra kronos All Ultra near=False tables=1
+Control ultra elyria All Ultra near=True tables=1
+PlayerConnection::Cleanup##utp:{"type":"MemoryLeaks","version":2,"phase":"Immediate","time":1797238597867,"processId":45620,"allocatedMemory":555498,"memoryLabels":[{"Default":3712},{"Thread":768},{"Manager":539732},{"Shader":8},{"GfxDevice":72},{"GfxThread":2304},{"Audio":752},{"Serialization":728},{"Input":2440},{"String":502},{"PoolAlloc":240},{"CodeReload":440},{"CloudService":144},{"WebRequest":3868},{"VR":1928},{"Video":144},{"NativeArray":372},{"Subsystems":96},{"CoreBusinessMetrics":128}]}
+
+d3d12-atlas-only
+d3d12: failed to query info queue interface (0x80004002).
+Version:         Direct3D 12 [level 12.2]
+d3d12: upload buffer was too small for the requested resource! Size: 16777216. Requested: 33554432.
+Empty control
+PlayerConnection::Cleanup##utp:{"type":"MemoryLeaks","version":2,"phase":"Immediate","time":1797238650538,"processId":8580,"allocatedMemory":564437,"memoryLabels":[{"Default":5248},{"Thread":7616},{"Manager":539799},{"Shader":8},{"GfxDevice":2448},{"Audio":752},{"Serialization":520},{"Input":2440},{"String":501},{"PoolAlloc":240},{"CodeReload":440},{"CloudService":144},{"WebRequest":3869},{"VR":1928},{"Video":144},{"NativeArray":372},{"Subsystems":96},{"CoreBusinessMetrics":128}]}
+
+d3d12-empty-1
+d3d12: failed to query info queue interface (0x80004002).
+Version:         Direct3D 12 [level 12.2]
+Empty control
+PlayerConnection::Cleanup##utp:{"type":"MemoryLeaks","version":2,"phase":"Immediate","time":1797237194384,"processId":50840,"allocatedMemory":560470,"memoryLabels":[{"Default":5248},{"Thread":7616},{"Manager":539767},{"Shader":8},{"GfxDevice":2448},{"Audio":752},{"Serialization":520},{"Input":2440},{"String":435},{"PoolAlloc":240},{"CodeReload":440},{"CloudService":144},{"VR":1928},{"Video":144},{"NativeArray":372},{"Subsystems":96},{"CoreBusinessMetrics":128}]}
+
+d3d12-empty-2
+d3d12: failed to query info queue interface (0x80004002).
+Version:         Direct3D 12 [level 12.2]
+Empty control
+PlayerConnection::Cleanup##utp:{"type":"MemoryLeaks","version":2,"phase":"Immediate","time":1797237211279,"processId":45664,"allocatedMemory":560469,"memoryLabels":[{"Default":5248},{"Thread":7616},{"Manager":539767},{"Shader":8},{"GfxDevice":2448},{"Audio":752},{"Serialization":520},{"Input":2440},{"String":434},{"PoolAlloc":240},{"CodeReload":440},{"CloudService":144},{"VR":1928},{"Video":144},{"NativeArray":372},{"Subsystems":96},{"CoreBusinessMetrics":128}]}
+
+d3d12-noAir
+d3d12: failed to query info queue interface (0x80004002).
+Version:         Direct3D 12 [level 12.2]
+d3d12: upload buffer was too small for the requested resource! Size: 16777216. Requested: 33554432.
+Control noAir elyria 0 High near=True tables=
+Control noAir kronos 0 High near=False tables=
+Control noAir elyria 0 High near=True tables=
+PlayerConnection::Cleanup##utp:{"type":"MemoryLeaks","version":2,"phase":"Immediate","time":1797238199518,"processId":7700,"allocatedMemory":572373,"memoryLabels":[{"Default":9856},{"Thread":8384},{"Manager":539799},{"Shader":8},{"GfxDevice":2448},{"GfxThread":2304},{"Audio":752},{"Serialization":728},{"Input":2440},{"String":502},{"PoolAlloc":240},{"CodeReload":440},{"CloudService":144},{"WebRequest":3916},{"VR":1928},{"Video":144},{"NativeArray":372},{"Subsystems":96},{"CoreBusinessMetrics":128}]}
+
+d3d12-noAir-final
+d3d12: failed to query info queue interface (0x80004002).
+Version:         Direct3D 12 [level 12.2]
+d3d12: upload buffer was too small for the requested resource! Size: 16777216. Requested: 33554432.
+Control noAir elyria 0 High near=True tables=
+Control noAir kronos 0 High near=False tables=
+Control noAir elyria 0 High near=True tables=
+PlayerConnection::Cleanup##utp:{"type":"MemoryLeaks","version":2,"phase":"Immediate","time":1797238476810,"processId":51356,"allocatedMemory":572326,"memoryLabels":[{"Default":9856},{"Thread":8384},{"Manager":539799},{"Shader":8},{"GfxDevice":2448},{"GfxThread":2304},{"Audio":752},{"Serialization":728},{"Input":2440},{"String":502},{"PoolAlloc":240},{"CodeReload":440},{"CloudService":144},{"WebRequest":3869},{"VR":1928},{"Video":144},{"NativeArray":372},{"Subsystems":96},{"CoreBusinessMetrics":128}]}
+
+d3d12-noCloud
+d3d12: failed to query info queue interface (0x80004002).
+Version:         Direct3D 12 [level 12.2]
+d3d12: upload buffer was too small for the requested resource! Size: 16777216. Requested: 33554432.
+Control noCloud elyria Air High near=True tables=1
+Control noCloud kronos Air High near=False tables=1
+Control noCloud elyria Air High near=True tables=1
+PlayerConnection::Cleanup##utp:{"type":"MemoryLeaks","version":2,"phase":"Immediate","time":1797238206726,"processId":47052,"allocatedMemory":574421,"memoryLabels":[{"Default":9856},{"Thread":8896},{"Manager":539799},{"Shader":8},{"GfxDevice":2448},{"GfxThread":3840},{"Audio":752},{"Serialization":728},{"Input":2440},{"String":502},{"PoolAlloc":240},{"CodeReload":440},{"CloudService":144},{"WebRequest":3916},{"VR":1928},{"Video":144},{"NativeArray":372},{"Subsystems":96},{"CoreBusinessMetrics":128}]}
+
+d3d12-noCloud-final
+d3d12: failed to query info queue interface (0x80004002).
+Version:         Direct3D 12 [level 12.2]
+d3d12: upload buffer was too small for the requested resource! Size: 16777216. Requested: 33554432.
+Control noCloud elyria Air High near=True tables=1
+Control noCloud kronos Air High near=False tables=1
+Control noCloud elyria Air High near=True tables=1
+PlayerConnection::Cleanup##utp:{"type":"MemoryLeaks","version":2,"phase":"Immediate","time":1797238483929,"processId":7060,"allocatedMemory":572373,"memoryLabels":[{"Default":9856},{"Thread":8384},{"Manager":539799},{"Shader":8},{"GfxDevice":2448},{"GfxThread":2304},{"Audio":752},{"Serialization":728},{"Input":2440},{"String":502},{"PoolAlloc":240},{"CodeReload":440},{"CloudService":144},{"WebRequest":3916},{"VR":1928},{"Video":144},{"NativeArray":372},{"Subsystems":96},{"CoreBusinessMetrics":128}]}
+
+d3d12-noRings
+d3d12: failed to query info queue interface (0x80004002).
+Version:         Direct3D 12 [level 12.2]
+d3d12: upload buffer was too small for the requested resource! Size: 16777216. Requested: 33554432.
+Control noRings elyria All High near=True tables=1
+Control noRings kronos All High near=False tables=1
+Control noRings elyria All High near=True tables=1
+PlayerConnection::Cleanup##utp:{"type":"MemoryLeaks","version":2,"phase":"Immediate","time":1797238214200,"processId":13360,"allocatedMemory":578557,"memoryLabels":[{"Default":16000},{"Thread":8384},{"Manager":539799},{"Shader":8},{"GfxDevice":2488},{"GfxThread":2304},{"Audio":752},{"Serialization":728},{"Input":2440},{"String":502},{"PoolAlloc":240},{"CodeReload":440},{"CloudService":144},{"WebRequest":3916},{"VR":1928},{"Video":144},{"NativeArray":372},{"Subsystems":96},{"CoreBusinessMetrics":128}]}
+
+d3d12-noRings-final
+d3d12: failed to query info queue interface (0x80004002).
+Version:         Direct3D 12 [level 12.2]
+d3d12: upload buffer was too small for the requested resource! Size: 16777216. Requested: 33554432.
+Control noRings elyria All High near=True tables=1
+Control noRings kronos All High near=False tables=1
+Control noRings elyria All High near=True tables=1
+PlayerConnection::Cleanup##utp:{"type":"MemoryLeaks","version":2,"phase":"Immediate","time":1797238492544,"processId":40096,"allocatedMemory":572326,"memoryLabels":[{"Default":9856},{"Thread":8384},{"Manager":539799},{"Shader":8},{"GfxDevice":2448},{"GfxThread":2304},{"Audio":752},{"Serialization":728},{"Input":2440},{"String":502},{"PoolAlloc":240},{"CodeReload":440},{"CloudService":144},{"WebRequest":3869},{"VR":1928},{"Video":144},{"NativeArray":372},{"Subsystems":96},{"CoreBusinessMetrics":128}]}
+
+d3d12-normal
+d3d12: failed to query info queue interface (0x80004002).
+Version:         Direct3D 12 [level 12.2]
+d3d12: upload buffer was too small for the requested resource! Size: 16777216. Requested: 33554432.
+Control normal elyria All High near=True tables=1
+Control normal kronos All High near=False tables=1
+Control normal elyria All High near=True tables=1
+PlayerConnection::Cleanup##utp:{"type":"MemoryLeaks","version":2,"phase":"Immediate","time":1797238185492,"processId":15056,"allocatedMemory":573396,"memoryLabels":[{"Default":9856},{"Thread":8640},{"Manager":539799},{"Shader":8},{"GfxDevice":2448},{"GfxThread":3072},{"Audio":752},{"Serialization":728},{"Input":2440},{"String":502},{"PoolAlloc":240},{"CodeReload":440},{"CloudService":144},{"WebRequest":3915},{"VR":1928},{"Video":144},{"NativeArray":372},{"Subsystems":96},{"CoreBusinessMetrics":128}]}
+
+d3d12-normal-final
+d3d12: failed to query info queue interface (0x80004002).
+Version:         Direct3D 12 [level 12.2]
+d3d12: upload buffer was too small for the requested resource! Size: 16777216. Requested: 33554432.
+Control normal elyria All High near=True tables=1
+Control normal kronos All High near=False tables=1
+Control normal elyria All High near=True tables=1
+PlayerConnection::Cleanup##utp:{"type":"MemoryLeaks","version":2,"phase":"Immediate","time":1797238463108,"processId":17348,"allocatedMemory":573397,"memoryLabels":[{"Default":9856},{"Thread":8640},{"Manager":539799},{"Shader":8},{"GfxDevice":2448},{"GfxThread":3072},{"Audio":752},{"Serialization":728},{"Input":2440},{"String":502},{"PoolAlloc":240},{"CodeReload":440},{"CloudService":144},{"WebRequest":3916},{"VR":1928},{"Video":144},{"NativeArray":372},{"Subsystems":96},{"CoreBusinessMetrics":128}]}
+
+d3d12-noStar
+d3d12: failed to query info queue interface (0x80004002).
+Version:         Direct3D 12 [level 12.2]
+d3d12: upload buffer was too small for the requested resource! Size: 16777216. Requested: 33554432.
+Control noStar elyria All High near=True tables=1
+Control noStar kronos All High near=False tables=1
+Control noStar elyria All High near=True tables=1
+PlayerConnection::Cleanup##utp:{"type":"MemoryLeaks","version":2,"phase":"Immediate","time":1797238273712,"processId":10840,"allocatedMemory":572292,"memoryLabels":[{"Default":9856},{"Thread":8384},{"Manager":539799},{"Shader":8},{"GfxDevice":2448},{"GfxThread":2304},{"Audio":752},{"Serialization":728},{"Input":2440},{"String":503},{"PoolAlloc":240},{"CodeReload":440},{"CloudService":144},{"WebRequest":3834},{"VR":1928},{"Video":144},{"NativeArray":372},{"Subsystems":96},{"CoreBusinessMetrics":128}]}
+
+d3d12-noStar-final
+d3d12: failed to query info queue interface (0x80004002).
+Version:         Direct3D 12 [level 12.2]
+d3d12: upload buffer was too small for the requested resource! Size: 16777216. Requested: 33554432.
+Control noStar elyria All High near=True tables=1
+Control noStar kronos All High near=False tables=1
+Control noStar elyria All High near=True tables=1
+PlayerConnection::Cleanup##utp:{"type":"MemoryLeaks","version":2,"phase":"Immediate","time":1797238562533,"processId":29336,"allocatedMemory":572372,"memoryLabels":[{"Default":9856},{"Thread":8384},{"Manager":539799},{"Shader":8},{"GfxDevice":2448},{"GfxThread":2304},{"Audio":752},{"Serialization":728},{"Input":2440},{"String":502},{"PoolAlloc":240},{"CodeReload":440},{"CloudService":144},{"WebRequest":3915},{"VR":1928},{"Video":144},{"NativeArray":372},{"Subsystems":96},{"CoreBusinessMetrics":128}]}
+
+d3d12-noTree
+d3d12: failed to query info queue interface (0x80004002).
+Version:         Direct3D 12 [level 12.2]
+d3d12: upload buffer was too small for the requested resource! Size: 16777216. Requested: 33554432.
+Control noTree elyria All High near=False tables=1
+Control noTree kronos All High near=False tables=1
+Control noTree elyria All High near=False tables=1
+PlayerConnection::Cleanup##utp:{"type":"MemoryLeaks","version":2,"phase":"Immediate","time":1797238221680,"processId":6932,"allocatedMemory":568741,"memoryLabels":[{"Default":5248},{"Thread":8640},{"Manager":539799},{"Shader":8},{"GfxDevice":2448},{"GfxThread":3072},{"Audio":752},{"Serialization":728},{"Input":2440},{"String":502},{"PoolAlloc":240},{"CodeReload":440},{"CloudService":144},{"WebRequest":3868},{"VR":1928},{"Video":144},{"NativeArray":372},{"Subsystems":96},{"CoreBusinessMetrics":128}]}
+
+d3d12-noTree-final
+d3d12: failed to query info queue interface (0x80004002).
+Version:         Direct3D 12 [level 12.2]
+d3d12: upload buffer was too small for the requested resource! Size: 16777216. Requested: 33554432.
+Control noTree elyria All High near=False tables=1
+Control noTree kronos All High near=False tables=1
+Control noTree elyria All High near=False tables=1
+PlayerConnection::Cleanup##utp:{"type":"MemoryLeaks","version":2,"phase":"Immediate","time":1797238555190,"processId":22148,"allocatedMemory":568660,"memoryLabels":[{"Default":5248},{"Thread":8640},{"Manager":539799},{"Shader":8},{"GfxDevice":2448},{"GfxThread":3072},{"Audio":752},{"Serialization":728},{"Input":2440},{"String":503},{"PoolAlloc":240},{"CodeReload":440},{"CloudService":144},{"WebRequest":3786},{"VR":1928},{"Video":144},{"NativeArray":372},{"Subsystems":96},{"CoreBusinessMetrics":128}]}
+
+d3d12-perf
+d3d12: failed to query info queue interface (0x80004002).
+Version:         Direct3D 12 [level 12.2]
+d3d12: upload buffer was too small for the requested resource! Size: 16777216. Requested: 33554432.
+Control perf elyria All Performance near=True tables=1
+Control perf kronos All Performance near=False tables=1
+Control perf elyria All Performance near=True tables=1
+PlayerConnection::Cleanup##utp:{"type":"MemoryLeaks","version":2,"phase":"Immediate","time":1797238281157,"processId":28928,"allocatedMemory":573350,"memoryLabels":[{"Default":9856},{"Thread":8640},{"Manager":539799},{"Shader":8},{"GfxDevice":2448},{"GfxThread":3072},{"Audio":752},{"Serialization":728},{"Input":2440},{"String":502},{"PoolAlloc":240},{"CodeReload":440},{"CloudService":144},{"WebRequest":3869},{"VR":1928},{"Video":144},{"NativeArray":372},{"Subsystems":96},{"CoreBusinessMetrics":128}]}
+
+d3d12-perf-final
+d3d12: failed to query info queue interface (0x80004002).
+Version:         Direct3D 12 [level 12.2]
+d3d12: upload buffer was too small for the requested resource! Size: 16777216. Requested: 33554432.
+Control perf elyria All Performance near=True tables=1
+Control perf kronos All Performance near=False tables=1
+Control perf elyria All Performance near=True tables=1
+PlayerConnection::Cleanup##utp:{"type":"MemoryLeaks","version":2,"phase":"Immediate","time":1797238571817,"processId":47772,"allocatedMemory":573350,"memoryLabels":[{"Default":9856},{"Thread":8640},{"Manager":539799},{"Shader":8},{"GfxDevice":2448},{"GfxThread":3072},{"Audio":752},{"Serialization":728},{"Input":2440},{"String":502},{"PoolAlloc":240},{"CodeReload":440},{"CloudService":144},{"WebRequest":3869},{"VR":1928},{"Video":144},{"NativeArray":372},{"Subsystems":96},{"CoreBusinessMetrics":128}]}
+
+d3d12-ultra
+d3d12: failed to query info queue interface (0x80004002).
+Version:         Direct3D 12 [level 12.2]
+d3d12: upload buffer was too small for the requested resource! Size: 16777216. Requested: 33554432.
+Control ultra elyria All Ultra near=True tables=1
+Control ultra kronos All Ultra near=False tables=1
+Control ultra elyria All Ultra near=True tables=1
+PlayerConnection::Cleanup##utp:{"type":"MemoryLeaks","version":2,"phase":"Immediate","time":1797238295111,"processId":17684,"allocatedMemory":573397,"memoryLabels":[{"Default":9856},{"Thread":8640},{"Manager":539799},{"Shader":8},{"GfxDevice":2448},{"GfxThread":3072},{"Audio":752},{"Serialization":728},{"Input":2440},{"String":502},{"PoolAlloc":240},{"CodeReload":440},{"CloudService":144},{"WebRequest":3916},{"VR":1928},{"Video":144},{"NativeArray":372},{"Subsystems":96},{"CoreBusinessMetrics":128}]}
+
+d3d12-ultra-final
+d3d12: failed to query info queue interface (0x80004002).
+Version:         Direct3D 12 [level 12.2]
+d3d12: upload buffer was too small for the requested resource! Size: 16777216. Requested: 33554432.
+Control ultra elyria All Ultra near=True tables=1
+Control ultra kronos All Ultra near=False tables=1
+Control ultra elyria All Ultra near=True tables=1
+PlayerConnection::Cleanup##utp:{"type":"MemoryLeaks","version":2,"phase":"Immediate","time":1797238590094,"processId":3132,"allocatedMemory":573398,"memoryLabels":[{"Default":9856},{"Thread":8640},{"Manager":539799},{"Shader":8},{"GfxDevice":2448},{"GfxThread":3072},{"Audio":752},{"Serialization":728},{"Input":2440},{"String":503},{"PoolAlloc":240},{"CodeReload":440},{"CloudService":144},{"WebRequest":3916},{"VR":1928},{"Video":144},{"NativeArray":372},{"Subsystems":96},{"CoreBusinessMetrics":128}]}
+
+Release07
+d3d12: failed to query info queue interface (0x80004002).
+Version:         Direct3D 12 [level 12.2]
+d3d12: upload buffer was too small for the requested resource! Size: 16777216. Requested: 33554432.
+PlayerConnection::Cleanup##utp:{"type":"MemoryLeaks","version":2,"phase":"Immediate","time":1797238446978,"processId":44404,"allocatedMemory":577896,"memoryLabels":[{"Default":9856},{"Thread":9152},{"Manager":539799},{"Shader":8},{"GfxDevice":2448},{"GfxThread":4608},{"Audio":752},{"Serialization":3224},{"Input":2440},{"String":504},{"PoolAlloc":240},{"CodeReload":440},{"CloudService":144},{"WebRequest":3869},{"VR":1928},{"Video":144},{"NativeArray":372},{"Subsystems":96},{"CoreBusinessMetrics":128}]}

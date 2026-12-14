@@ -69,6 +69,7 @@ namespace OrbitalApes.Demo
             mat.SetTexture("_Noise",noise);
         }
 
+        ulong previousSeek;
         void PrepareWeather(AurelisView view,Vector3 eye,Vector3 right,Vector3 up,Vector3 forward,Vector3 star,int q)
         {
             if(!noise && (layers&WeatherLayers.Clouds)!=0) CreateNoise();
@@ -76,8 +77,8 @@ namespace OrbitalApes.Demo
             var state=new WeatherState(time,view.WeatherSeed);
             Vector3 wind=Vec(state.Low);
             double dt=(double)(time.Total-previousTime.Total);
-            bool cut=previousSeed!=view.WeatherSeed || previousQuality!=q || view.Selected!=previousFocus ||
-                previousNear!=view.Near || dt<0 || dt>4 || view.Clock.Rate<0 || view.Clock.Rate>100 ||
+            bool cut=previousSeek!=view.FrameSeekVersion || previousSeed!=view.WeatherSeed || previousQuality!=q || view.Selected!=previousFocus ||
+                previousNear!=view.Near || dt<0 || dt>4 || view.FrameRateMultiplier<0 || view.FrameRateMultiplier>100 ||
                 Vector3.Dot(lastForward,forward)<.99f || Vector3.Dot(lastSun,star)<.99995f ||
                 (lastEye-eye).sqrMagnitude>36 || Mathf.Abs(up.magnitude-lastUp.magnitude)>.01f;
             if(cut || (layers&WeatherLayers.History)==0) Invalidate();
@@ -91,7 +92,8 @@ namespace OrbitalApes.Demo
             mat.SetVector("_Storm",V(Vec(state.Storm),(float)state.Strength));
             mat.SetVector("_Seed",V(Vec(state.SeedOffset),profileId=="elyria"?1:0));
             mat.SetVector("_Blend",new Vector4(Accumulating?(q==2?.85f:.76f):0,
-                (frameNumber++&15)*.618034f,view.Clock.Rate>=10000 || view.Clock.Rate<=-10000?1:0,0));
+                (frameNumber++&15)*.618034f,view.FrameRateMultiplier>=10000 || view.FrameRateMultiplier<=-10000?1:0,0));
+            previousSeek=view.FrameSeekVersion;
             previousTime=time; previousNear=view.Near; previousFocus=view.Selected;
             previousQuality=q; previousSeed=view.WeatherSeed;
             lastEye=eye; lastWind=wind; lastSun=star;

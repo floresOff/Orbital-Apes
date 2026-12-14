@@ -1,0 +1,4 @@
+mode,n,ms_mean,ms_p95,gc_bytes_per_frame,collections
+Switch,180,6.6472,7.7811,1177881.58,84
+Stress,1200,7.1000,10.0428,1203945.04,562
+Terrain,3600,4.9496,7.4775,5152.75,8

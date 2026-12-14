@@ -10,7 +10,7 @@ namespace OrbitalApes.Celestial
         public readonly double Distance, AngularRadius, Flux, Temperature, Visibility;
         public double DirectFlux => Flux*Visibility;
 
-        public StellarLight(CelestialSnapshot frame,double3 eye,int exclude=-1)
+        public StellarLight(CelestialSnapshot frame,double3 eye,int exclude=-1,bool resolveVisibility=true)
         {
             var star=frame[0];
             var vector=star.Position-eye;
@@ -20,7 +20,8 @@ namespace OrbitalApes.Celestial
             Temperature=frame.System.StarTemperature;
             double d=math.max(Distance,star.Body.Radius);
             Flux=frame.System.LuminosityWatts/(4*Math.PI*d*d);
-            Visibility=Occultation.Visible(frame,eye,exclude,Direction,Distance,AngularRadius);
+            // Spatial receivers integrate occluders per fragment. Do not eclipse them twice.
+            Visibility=resolveVisibility?Occultation.Visible(frame,eye,exclude,Direction,Distance,AngularRadius):1;
         }
 
         public static double DiskRadius(double radius,double distance) =>

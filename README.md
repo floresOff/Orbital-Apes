@@ -1,5 +1,7 @@
 # Orbital Apes
 
+> **[OA-CS-007 · Проверка системы Аурелис](Docs/Reports/OA-CS-007/README.md)** · [Маршрут в Windows Player](Docs/Reports/OA-CS-007/Flight.mp4) · [Профиль кадров](Docs/Reports/OA-CS-007/Timing.md)
+
 > **[OA-CS-006 · Спутники, затмения и кольца](Docs/Reports/OA-CS-006/README.md)** · В меню Селены выбери «На диске Аурелиса». [Полёт в Windows Player](Docs/Reports/OA-CS-006/Flight.mp4).
 
 > **[OA-CS-005 · Атмосфера и объёмные облака](Docs/Reports/OA-CS-005/README.md)** · В Aurelis приблизься к Элирии. F8 переключает качество. [Полёт через облака и закат](Docs/Reports/OA-CS-005/Flight.mp4).

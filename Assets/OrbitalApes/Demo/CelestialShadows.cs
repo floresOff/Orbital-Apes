@@ -88,6 +88,9 @@ namespace OrbitalApes.Demo
         void CreateRings()
         {
             kronos=Catalogue.Index("kronos");
+#if DEVELOPMENT_BUILD && !UNITY_EDITOR
+            if(EclipseReview.Control=="noRings"){ShowRings=false;return;}
+#endif
             ringIce=new Material(Resources.Load<Shader>("KronosRings"));
             const int segments=768;
             var vertices=new Vector3[segments*4];
@@ -115,7 +118,7 @@ namespace OrbitalApes.Demo
 
         void ProjectRings(Vector4 sun,Vector3 eye,Vector4 flux,double3x3 basis)
         {
-            ring.gameObject.SetActive(ShowRings);
+            if(ring) ring.gameObject.SetActive(ShowRings);
             if(!ShowRings){paints[kronos].SetVector(Belt,Vector4.zero);return;}
             var band=new Vector4(InnerRing,OuterRing,HalfDepth,0);
             paints[kronos].SetVector(Belt,SpatialShadows?band:Vector4.zero);

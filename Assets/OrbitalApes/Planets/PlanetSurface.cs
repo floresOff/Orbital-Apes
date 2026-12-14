@@ -14,6 +14,9 @@ namespace OrbitalApes.Planets
 
         [SerializeField] PlanetAtlas atlas;
         PlanetAtlas detail;
+        // Hold one managed array across distance cuts. No reference to atlas, meshes or renderer.
+        ChunkGenerator.RayCache spareRays;
+        void OnDestroy() => spareRays=null;
         public PlanetAtlas Atlas => detail ? detail : atlas;
         public DetailMode Mode { get; private set; } = DetailMode.Full;
         public double Intensity { get; private set; } = 1;
@@ -161,7 +164,8 @@ namespace OrbitalApes.Planets
                             effective.maxLevel=16;
                         }
                     }
-                    Scheduler = new ChunkScheduler(Chunks,radiusMetres,effective);
+                    Scheduler = new ChunkScheduler(Chunks,radiusMetres,effective,spareRays);
+                    spareRays=null;
                 }
                 else Chunks.Configure(Mathf.Clamp(chunkLevel, 0, 3), Mathf.Clamp(chunkCells, 1, 64), radiusMetres);
                 return;
@@ -183,6 +187,7 @@ namespace OrbitalApes.Planets
         {
             if (origin) origin.Shifted -= OnShift;
             origin = null;
+            spareRays=Scheduler?.DetachCache();
             Scheduler?.Dispose();
             Scheduler = null;
             Chunks?.Dispose();

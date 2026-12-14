@@ -62,7 +62,9 @@ namespace OrbitalApes.Celestial
         SimulationInstant At(long tick) => Paused ? epoch :
             SimulationInstant.FromSeconds(epoch.Total + ((decimal)tick - anchor) * Rate / frequency);
         public SimulationInstant Now => At(ticks());
-        public void Seek(SimulationInstant value) { epoch = value; anchor = ticks(); }
+        // Not persisted. Temporal consumers must discard history even for short forward seeks.
+        public ulong SeekVersion { get; private set; }
+        public void Seek(SimulationInstant value) { epoch = value; anchor = ticks(); SeekVersion++; }
         public void Jump(double seconds) => Seek(SimulationInstant.FromSeconds(Now.Total + (decimal)seconds));
 
         public void SetRate(int rate)
