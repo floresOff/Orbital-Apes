@@ -191,7 +191,7 @@ namespace OrbitalApes.Demo
 
         bool ChartArea(Vector2 p)
         {
-            if(LabOpen && p.x<315 && p.y>74 && p.y<490) return false;
+            if(LabOpen && p.x<315 && p.y>74 && p.y<527) return false;
             if (p.y<63 && (p.x<597 || p.x>Screen.width/UiScale-185)) return false;
             return popup switch
             {

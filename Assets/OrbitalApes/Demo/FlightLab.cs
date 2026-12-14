@@ -7,10 +7,20 @@ using Watch=System.Diagnostics.Stopwatch;
 
 namespace OrbitalApes.Demo
 {
-    public enum Trial { Circle, Race, Ellipse, Field, Selena, Check, Impact, Escape, Parabola, Custom, Rotation }
+    public enum Trial { Circle, Race, Ellipse, Field, Selena, Check, Impact, Escape, Parabola, Custom, Rotation, Fleet, Pair, Flyby }
 
     public sealed partial class AurelisView
     {
+        public static int FleetSize(Trial trial)=>trial==Trial.Pair?2:trial==Trial.Fleet || trial==Trial.Race?3:1;
+        public PhysicsMode ProbeMode=>probes[choice].Physics.Mode;
+        public int ProbeReference=>reference;
+        public double ForecastSliceUs {get;private set;}
+        public double HazardUs {get;private set;}
+        public double TransitionUs {get;private set;}
+        public double3 FollowOffset {get;private set;}
+        bool blending,autoReference;
+        public bool ReadyPath=>LabOpen && probes[choice].Prediction.Ready;
+        public string ReviewNote;
         sealed class Track
         {
             public ProbeFlight Physics;
@@ -70,10 +80,11 @@ namespace OrbitalApes.Demo
             Clock.Seek(Snapshot.Instant);
             Experiment=trial;
             flightNote=null;
-            bool luna=trial==Trial.Selena || trial==Trial.Check && perturbed;
+            bool luna=trial==Trial.Flyby || trial==Trial.Selena || trial==Trial.Check && perturbed;
             MultiCheck=trial==Trial.Check && perturbed;
             int id=luna?Catalogue.Index("selena"):earth;
-            reference=id;
+            autoReference=trial==Trial.Flyby;
+            reference=autoReference?earth:id;
             var centre=Snapshot[id];
             radius=luna?(trial==Trial.Selena?950000:2200000):centre.Body.Radius+200000;
             circular=Math.Sqrt(centre.Body.Mu/radius);
@@ -102,12 +113,18 @@ namespace OrbitalApes.Demo
             flightAxes=new double3x3(axisX,axisY,math.cross(axisX,axisY));
             var front=math.normalize(axisX+.64*axisY);
             var attitude=new double3x3(flightAxes.c2,math.cross(-front,flightAxes.c2),-front);
-            probes=new Track[trial==Trial.Race?3:1];
+            probes=new Track[FleetSize(trial)];
             long stamp=Watch.GetTimestamp();
             for(int i=0;i<probes.Length;i++)
             {
                 double speed=trial==Trial.Race?(i==0?.70:i==1?1:1.15)*circular:customSpeed;
+                if(trial==Trial.Fleet || trial==Trial.Pair) speed=circular*(1+.075*i);
                 var start=new Cartesian(radius*axisX,speed*axisY).ToUniverse(centre.Inertial);
+                if(trial==Trial.Flyby)
+                {
+                    // Inbound from outside Selena's Laplace sphere with nonzero impact parameter.
+                    start=new Cartesian(-2800000*axisX+630000*axisY,360*axisX).ToUniverse(centre.Inertial);
+                }
                 if(trial==Trial.Rotation)
                 {
                     var inv=math.transpose(centre.FixedFrame.Axes);
@@ -119,13 +136,12 @@ namespace OrbitalApes.Demo
                 var flight=new ProbeFlight(state,Snapshot,luna,luna?8:.5);
                 var color=speed<circular*.94?new Color(1,.38f,.26f):
                     speed>circular*1.01?new Color(1,.77f,.29f):new Color(.31f,.88f,1);
-                var path=new ProbePrediction(flight,Snapshot,color,luna?(MultiCheck?54000:27000):0);
+                if(i==2 && trial==Trial.Fleet) color=new Color(.94f,.47f,.84f);
+                var path=new ProbePrediction(flight,Snapshot,color,ForecastLimit,true);
                 var track=new Track{Physics=flight,Prediction=path,Tint=color,Position=start.Position,
                     Caption=trial==Trial.Race ? (i==0?"Падение":i==1?"Круг":"Эллипс") : state.Id};
                 probes[i]=track;
-                track.Ribbon=path.Ribbon();
                 track.Ink=TrackPaint(color,1.52f);
-                track.Arc=Model("Forecast "+state.Id,track.Ribbon,track.Ink);
             }
             ForecastMs=(Watch.GetTimestamp()-stamp)*1000d/Watch.Frequency;
             if(trial==Trial.Check)
@@ -148,11 +164,42 @@ namespace OrbitalApes.Demo
             choice=trial==Trial.Race?1:0;
             routeRange=trial switch
             {
-                Trial.Race or Trial.Ellipse=>7900000,Trial.Field=>11000000,Trial.Escape or Trial.Parabola=>20100000,
+                Trial.Race or Trial.Ellipse or Trial.Fleet or Trial.Pair=>7900000,Trial.Flyby=>9750000,Trial.Field=>11000000,Trial.Escape or Trial.Parabola=>20100000,
                 Trial.Selena=>4700000,Trial.Check when luna=>8000000,Trial.Rotation=>6200000,Trial.Custom=>9200000,_=>4850000
             };
             CentreTrial();
-            Clock.SetRate(luna?1000:100);
+            Clock.SetRate(100);
+        }
+
+        double ForecastLimit=>Experiment==Trial.Flyby?16200:MultiCheck?54000:Experiment==Trial.Selena?27000:0;
+
+        void PreparePaths()
+        {
+            long start=Watch.GetTimestamp();
+            foreach(var p in probes)
+            {
+                var sim=p.Physics;
+                if(sim.State.Status==FlightStatus.Flying && (!p.Prediction.Matches(sim) ||
+                   p.Prediction.Ready && p.Prediction.Segment.Kind!=PathKind.Closed &&
+                   Snapshot.Instant.Total>p.Prediction.Segment.End.Value.Total))
+                {
+                    p.Prediction.Cancel();
+                    p.Prediction=new ProbePrediction(sim,Snapshot,p.Tint,ForecastLimit,true);
+                    if(p.Arc) p.Arc.gameObject.SetActive(false);
+                    if(p.Ribbon) Destroy(p.Ribbon);
+                    p.Ribbon=null;
+                }
+                var path=p.Prediction;
+                while(path.Status==ForecastStatus.Pending && (Watch.GetTimestamp()-start)*1000 < Watch.Frequency)
+                    path.Work();
+                if(path.Ready && !p.Ribbon)
+                {
+                    p.Ribbon=path.Ribbon();
+                    if(!p.Arc) p.Arc=Model("Forecast "+sim.State.Id,p.Ribbon,p.Ink);
+                    else p.Arc.GetComponent<MeshFilter>().sharedMesh=p.Ribbon;
+                }
+            }
+            ForecastSliceUs=(Watch.GetTimestamp()-start)*1e6/Watch.Frequency;
         }
 
         static Material TrackPaint(Color color,float width)
@@ -175,10 +222,12 @@ namespace OrbitalApes.Demo
         {
             if(!LabOpen || (uint)index>=probes.Length) throw new ArgumentOutOfRangeException();
             probeSelected=true;
+            blending=FollowingProbe && follow && index!=choice;
             choice=index;
             FollowingProbe=follow;
             if(follow)
             {
+                if(blending) return;
                 CloseProbe=false;
                 Approach(ActiveProbe.Primary,false,false);
                 Chart.Fly(Snapshot,ActiveProbe.Primary,routeRange*.66,false);
@@ -193,7 +242,7 @@ namespace OrbitalApes.Demo
             Dolly=1;
             ArcTilt=0;
         }
-        public void DisplayRelativeTo(string id)=>reference=Catalogue.Index(id);
+        public void DisplayRelativeTo(string id){autoReference=false;reference=Catalogue.Index(id);}
 
         public void EndTrial()
         {
@@ -208,6 +257,7 @@ namespace OrbitalApes.Demo
         {
             if(probes!=null) foreach(var p in probes)
             {
+                p.Prediction.Cancel();
                 if(p.Arc) Destroy(p.Arc.gameObject);
                 if(p.Ink) Destroy(p.Ink);
                 if(p.Ribbon) Destroy(p.Ribbon);
@@ -230,22 +280,6 @@ namespace OrbitalApes.Demo
             if(hull) Destroy(hull);
         }
 
-        SimulationInstant FlightTime(SimulationInstant requested)
-        {
-            if(!LabOpen) return requested;
-            var previous=Snapshot.Instant;
-            if(Clock.Rate<0 || Clock.Rate>1000 || requested.Total<previous.Total ||
-                requested.Total-previous.Total>128)
-            {
-                Clock.SetRate(0);
-                Clock.Seek(previous);
-                flightNote="Пауза  ·  0…1 000×. Для возврата начни опыт заново.";
-                return previous;
-            }
-            if(Clock.Rate>0) flightNote=null;
-            return requested;
-        }
-
         void StepProbes()
         {
             long t=Watch.GetTimestamp();
@@ -263,7 +297,8 @@ namespace OrbitalApes.Demo
                 {
                     var last=p.Impact??=CelestialEphemeris.EvaluateAll(Catalogue,state.Instant);
                     p.Relative=state.RelativeTo(last,state.Primary);
-                    p.Position=Snapshot[state.Primary].Position+p.Relative.Position;
+                    int hit=sim.ContactBody>=0?sim.ContactBody:state.Primary;
+                    p.Position=Snapshot[hit].Position+(state.Barycentric.Position-last[hit].Position);
                     if(probes.Length==1 && (!Clock.Paused || !Snapshot.Instant.Equals(state.Instant)))
                     {
                         Clock.SetRate(0);
@@ -273,6 +308,7 @@ namespace OrbitalApes.Demo
                         FrameRateMultiplier=0;
                     }
                 }
+                if(autoReference) reference=WarpSafety.Context(Snapshot,state.Barycentric,earth,state.Primary,reference);
                 var centre=Snapshot[reference];
                 p.Speed=math.length(Snapshot[state.Primary].Velocity+p.Relative.Velocity-centre.Velocity);
                 p.Height=math.distance(p.Position,centre.Position)-centre.Body.Radius;
@@ -303,20 +339,25 @@ namespace OrbitalApes.Demo
         {
             if(!LabOpen) return;
             long t=Watch.GetTimestamp();
+            PreparePaths();
             bool draw=IsMap && Chart.Shows(ChartLayers.Orbits) && !Chart.Moving &&
                 math.distance(Eye.Global,Snapshot[ActiveProbe.Primary].Position)<2e9;
             foreach(var p in probes)
             {
+                if(!p.Arc || !p.Ribbon || !p.Prediction.Ready) continue;
                 if(p.Arc.gameObject.activeSelf!=draw) p.Arc.gameObject.SetActive(draw);
                 if(!draw) continue;
                 var centre=Snapshot[p.Physics.Launch.Primary].Position;
                 p.Arc.localPosition=Quaternion.Inverse(transform.rotation)*Float((centre-Eye.Global)*RenderScale);
                 p.Arc.localRotation=Quaternion.Inverse(transform.rotation);
                 p.Arc.localScale=Vector3.one*(float)RenderScale;
-                p.Ink.SetFloat("_Progress",(float)(p.Physics.Elapsed/p.Prediction.Duration));
+                double age=(double)(Snapshot.Instant.Total-p.Prediction.Epoch.Total);
+                if(p.Prediction.Segment.Kind==PathKind.Closed) age%=p.Prediction.Duration;
+                p.Ink.SetFloat("_Progress",(float)(age/p.Prediction.Duration));
             }
             if(ideal)
             {
+                draw=draw && probes[0].Ribbon && probes[0].Arc;
                 ideal.gameObject.SetActive(draw);
                 if(draw)
                 {

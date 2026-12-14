@@ -14,12 +14,12 @@ using Watch=System.Diagnostics.Stopwatch;
 namespace OrbitalApes.Demo
 {
     // Development capture only. A fixed wall tick drives the same clock, including time warp.
-    public sealed class ProbeReview:MonoBehaviour
+    public sealed partial class ProbeReview:MonoBehaviour
     {
         const int Fps=30;
         static long frame;
         static bool Arg(string s)=>Array.IndexOf(Environment.GetCommandLineArgs(),s)>=0;
-        public static SimulationClock MakeClock()=>Arg("-oaProbeFilm")?
+        public static SimulationClock MakeClock()=>Arg("-oaProbeFilm") || Arg("-oaRailsFilm") || Arg("-oaRailsShots")?
             new SimulationClock(()=>frame,Fps):new SimulationClock();
 
         AurelisView v;
@@ -27,7 +27,7 @@ namespace OrbitalApes.Demo
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot()
         {
-            if(!Arg("-oaProbeShots")&&!Arg("-oaProbeFilm")&&!Arg("-oaProbeBench")) return;
+            if(!Arg("-oaRailsFilm")&&!Arg("-oaRailsShots")&&!Arg("-oaRailsBench")&&!Arg("-oaProbeShots")&&!Arg("-oaProbeFilm")&&!Arg("-oaProbeBench")) return;
             Application.logMessageReceived+=(msg,trace,type)=>{if(type==LogType.Exception) Application.Quit(2);};
             new GameObject("Flight review").AddComponent<ProbeReview>();
         }
@@ -42,7 +42,9 @@ namespace OrbitalApes.Demo
             v.Clock.Seek(default);
             v.ProbeFilm=true;
             for(int i=0;i<30;i++) yield return null;
-            if(Arg("-oaProbeBench")) yield return Bench();
+            if(Arg("-oaRailsFilm") || Arg("-oaRailsShots")) yield return RailMovie();
+            else if(Arg("-oaRailsBench")) yield return RailBench();
+            else if(Arg("-oaProbeBench")) yield return Bench();
             else if(Arg("-oaProbeFilm")) yield return Film();
             else
             {

@@ -175,7 +175,14 @@ namespace OrbitalApes.Demo
         {
             long start=Watch.GetTimestamp();
             if(FollowingProbe && (!Chart.Following || Chart.Target!=ActiveProbe.Primary)) FollowingProbe=false;
-            Chart.TrackedOffset=FollowingProbe ? probes[choice].Relative.Position : default;
+            if(FollowingProbe)
+            {
+                var trackPoint=probes[choice].Relative.Position;
+                FollowOffset=blending?math.lerp(FollowOffset,trackPoint,1-Math.Exp(-Time.unscaledDeltaTime*7)):trackPoint;
+                if(math.distance(FollowOffset,trackPoint)<10) blending=false;
+            }
+            else {FollowOffset=default;blending=false;}
+            Chart.TrackedOffset=FollowOffset;
             Chart.Advance(Snapshot,Time.unscaledDeltaTime);
             Eye.Global=Chart.Eye;
             var delta=Eye.Global-home.Global;
@@ -405,6 +412,8 @@ namespace OrbitalApes.Demo
                 if(k.mKey.wasPressedThisFrame){if(CloseProbe) CentreTrial();else WatchProbe();return;}
                 if(k.fKey.wasPressedThisFrame){ChooseProbe(choice,true);return;}
                 if(k.tKey.wasPressedThisFrame) return;
+                if(k.tabKey.wasPressedThisFrame && ProbeCount>1)
+                {ChooseProbe((choice+1)%ProbeCount,FollowingProbe);return;}
                 if(CloseProbe && Mouse.current!=null)
                 {
                     Dolly=math.clamp(Dolly*(float)Math.Exp(-Mouse.current.scroll.y.ReadValue()*.0016),.82f,100f);

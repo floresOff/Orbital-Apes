@@ -8,58 +8,142 @@ namespace OrbitalApes.Demo
     public sealed partial class AurelisView
     {
         const string FlightSlot="Aurelis.probe.1";
+
+        // JsonUtility decimal conversion need not round-trip the last bit of
+        // a double. Store raw binary64 words, including the orientation basis.
+        [Serializable] struct VectorBits
+        {
+            public long x,y,z;
+            public static implicit operator VectorBits(double3 v)=>new(){x=math.aslong(v.x),y=math.aslong(v.y),z=math.aslong(v.z)};
+            public static implicit operator double3(VectorBits v)=>new(math.asdouble(v.x),math.asdouble(v.y),math.asdouble(v.z));
+        }
+        [Serializable] struct BasisBits
+        {
+            public VectorBits x,y,z;
+            public static implicit operator BasisBits(double3x3 a)=>new(){x=a.c0,y=a.c1,z=a.c2};
+            public static implicit operator double3x3(BasisBits a)=>new(a.x,a.y,a.z);
+        }
+        [Serializable] sealed class ShipRecord
+        {
+            public string id,centre;
+            public double mass,step;
+            public VectorBits position,velocity,spin;
+            public BasisBits axes;
+            public PhysicsMode mode;
+            public FlightStatus status;
+            public bool multiple;
+            public long segment,seconds;
+            public int nanos,segmentNanos,revision,steps;
+            public VectorBits origin,drift,node,rate;
+        }
         [Serializable] sealed class Record
         {
             public string revision;
+            public int model;
             public Trial trial;
-            public bool multi;
+            public bool multi,automatic;
             public int index,reference;
             public long epoch,instant;
             public int nanos,fraction;
             public double speed;
-            public int[] steps;
-            public double3[] positions,velocities;
+            public ShipRecord[] ships;
+        }
+
+        public string CaptureFlight()
+        {
+            var record=new Record{revision=Snapshot.Revision,model=ProbeFlight.ModelVersion,trial=Experiment,
+                multi=MultiCheck,automatic=autoReference,index=choice,reference=reference,
+                epoch=ActiveProbeOrigin.Seconds,nanos=ActiveProbeOrigin.Nanos,
+                instant=Snapshot.Instant.Seconds,fraction=Snapshot.Instant.Nanos,speed=customSpeed,
+                ships=new ShipRecord[probes.Length]};
+            for(int i=0;i<probes.Length;i++)
+            {
+                var sim=probes[i].Physics;
+                var s=sim.State;
+                var begin=sim.Field.Multiple?sim.Initial:sim.Arc.Initial;
+                record.ships[i]=new ShipRecord{id=s.Id,centre=Catalogue[s.Primary].Id,mass=s.Kilograms,
+                    spin=s.AngularVelocity,axes=s.Attitude,position=s.Barycentric.Position,velocity=s.Barycentric.Velocity,
+                    seconds=s.Instant.Seconds,nanos=s.Instant.Nanos,step=sim.Step,mode=sim.Mode,status=s.Status,
+                    multiple=sim.Field.Multiple,revision=sim.Revision,segment=sim.SegmentStart.Seconds,
+                    segmentNanos=sim.SegmentStart.Nanos,origin=begin.Position,drift=begin.Velocity,
+                    steps=sim.Steps,node=sim.Committed.Position,rate=sim.Committed.Velocity};
+            }
+            return JsonUtility.ToJson(record);
         }
 
         public void SaveFlight()
         {
-            int n=probes.Length;
-            var record=new Record{revision=Snapshot.Revision,trial=Experiment,multi=MultiCheck,index=choice,
-                reference=reference,epoch=ActiveProbeOrigin.Seconds,nanos=ActiveProbeOrigin.Nanos,
-                instant=Snapshot.Instant.Seconds,fraction=Snapshot.Instant.Nanos,speed=customSpeed,
-                steps=new int[n],positions=new double3[n],velocities=new double3[n]};
-            for(int i=0;i<n;i++)
-            {
-                var sim=probes[i].Physics;
-                record.steps[i]=sim.Steps;
-                record.positions[i]=sim.Committed.Position;
-                record.velocities[i]=sim.Committed.Velocity;
-            }
-            PlayerPrefs.SetString(FlightSlot,JsonUtility.ToJson(record));
+            PlayerPrefs.SetString(FlightSlot,CaptureFlight());
             PlayerPrefs.Save();
         }
 
         public bool LoadFlight()
         {
-            if(!PlayerPrefs.HasKey(FlightSlot)){flightNote="Нет сохранённого опыта";return false;}
-            var r=JsonUtility.FromJson<Record>(PlayerPrefs.GetString(FlightSlot));
-            if(r==null || r.revision!=Catalogue.Revision || (uint)r.trial>(int)Trial.Rotation ||
-                (uint)r.reference>=Catalogue.Count || r.steps==null || r.steps.Length!=(r.trial==Trial.Race?3:1) ||
-                (uint)r.index>=r.steps.Length || r.positions?.Length!=r.steps.Length || r.velocities?.Length!=r.steps.Length)
-                return false;
-            var start=new SimulationInstant(r.epoch,r.nanos);
-            var instant=new SimulationInstant(r.instant,r.fraction);
-            if(instant.Total<start.Total) return false;
+            bool ok=PlayerPrefs.HasKey(FlightSlot) && RestoreFlight(PlayerPrefs.GetString(FlightSlot));
+            if(!ok) flightNote="Нет совместимого сохранения";
+            return ok;
+        }
+
+        public bool RestoreFlight(string json)
+        {
+            Record r;
+            SimulationInstant start,instant;
+            ProbeFlight[] pending;
+            try
+            {
+                r=JsonUtility.FromJson<Record>(json);
+                if(r==null || r.revision!=Catalogue.Revision || r.model!=ProbeFlight.ModelVersion ||
+                    (uint)r.trial>(int)Trial.Flyby || (uint)r.reference>=Catalogue.Count ||
+                    r.ships?.Length!=FleetSize(r.trial) || (uint)r.index>=r.ships.Length ||
+                    !double.IsFinite(r.speed) || r.speed<0 || r.speed>8000) return false;
+                start=new SimulationInstant(r.epoch,r.nanos);
+                instant=new SimulationInstant(r.instant,r.fraction);
+                if(instant.Total<start.Total) return false;
+                var launch=CelestialEphemeris.EvaluateAll(Catalogue,start);
+                pending=new ProbeFlight[r.ships.Length];
+                bool lunar=r.trial==Trial.Selena || r.trial==Trial.Flyby || r.trial==Trial.Check && r.multi;
+                for(int i=0;i<pending.Length;i++)
+                {
+                    var q=r.ships[i];
+                    if(q==null || q.id!="OA-"+(i+1).ToString("00") || q.centre!=(lunar?"selena":"elyria") ||
+                       q.multiple!=lunar || q.step!=(lunar?8:.5) || (uint)q.mode>1 || q.steps<0 ||
+                       q.mode==PhysicsMode.Rails && q.steps!=0) return false;
+                    int primary=Catalogue.Index(q.centre);
+                    var segment=new SimulationInstant(q.segment,q.segmentNanos);
+                    var date=new SimulationInstant(q.seconds,q.nanos);
+                    decimal fraction=date.Total-segment.Total-q.steps*(decimal)q.step;
+                    if(date.Total>instant.Total || q.status==FlightStatus.Flying && !date.Equals(instant) ||
+                        fraction<0 || q.mode==PhysicsMode.Active && fraction>(decimal)q.step) return false;
+                    var origin=new Cartesian(q.origin,q.drift);
+                    var initial=new ProbeState(q.id,q.mass,start,lunar?origin:origin.ToUniverse(launch[primary].Inertial),
+                        q.axes,primary,FlightStatus.Flying,q.spin);
+                    var copy=new ProbeFlight(initial,launch,lunar,q.step);
+                    copy.Resume(q.mode,q.revision,segment,origin,q.steps,new Cartesian(q.node,q.rate));
+                    copy.RestoreSample(new ProbeState(q.id,q.mass,date,new Cartesian(q.position,q.velocity),
+                        q.axes,primary,q.status,q.spin));
+                    pending[i]=copy;
+                }
+            }
+            catch(Exception e) when(e is ArgumentException || e is OverflowException || e is FormatException)
+            {return false;}
             Clock.SetRate(0);
             Clock.Seek(start);
             Snapshot=CelestialEphemeris.EvaluateAll(Catalogue,start);
             RunTrial(r.trial,r.speed,r.multi);
-            choice=r.index;reference=r.reference;
+            choice=r.index;reference=r.reference;autoReference=r.automatic;
             Clock.SetRate(0);
             Clock.Seek(instant);
             Snapshot=CelestialEphemeris.EvaluateAll(Catalogue,instant);
-            for(int i=0;i<probes.Length;i++)
-                probes[i].Physics.Restore(r.steps[i],new Cartesian(r.positions[i],r.velocities[i]));
+            for(int i=0;i<pending.Length;i++)
+            {
+                var p=probes[i];
+                p.Physics=pending[i];
+                if(p.Physics.State.Status==FlightStatus.Flying)
+                {
+                    p.Prediction.Cancel();
+                    p.Prediction=new ProbePrediction(p.Physics,Snapshot,p.Tint,ForecastLimit,true);
+                }
+            }
             StepProbes();
             return true;
         }
