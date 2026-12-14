@@ -47,7 +47,13 @@ namespace OrbitalApes.Demo
             public int model;
             public Trial trial;
             public LandingTest landing;
-            public int contactVersion,airVersion;
+            public int contactVersion,airVersion,rocketVersion;
+            public string vehicle;
+            public bool lit,clamp,released,spent;
+            public Sas assist;
+            public LaunchPhase program;
+            public VectorBits stand,motor,shape,stick,engine;
+            public BasisBits hold;
             public AirTrial scenario;
             public ContactPhase phase;
             public long strike;
@@ -79,6 +85,25 @@ namespace OrbitalApes.Demo
                     multiple=sim.Field.Multiple,revision=sim.Revision,segment=sim.SegmentStart.Seconds,
                     segmentNanos=sim.SegmentStart.Nanos,origin=begin.Position,drift=begin.Velocity,
                     steps=sim.Steps,node=sim.Committed.Position,rate=sim.Committed.Velocity};
+                if(LaunchLab)
+                {
+                    var m=sim.MotorKnot;
+                    var cmd=sim.Orders;
+                    record.rocketVersion=1;record.vehicle="OA-R1.1";
+                    record.stand=sim.Stand;
+                    record.lit=cmd.Ignition;record.clamp=cmd.Clamp;record.assist=cmd.Assist;
+                    record.hold=cmd.Hold;record.stick=cmd.Stick;
+                    record.released=m.Released;record.spent=m.Spent;record.program=m.Phase;
+                    record.motor=new double3(m.Fuel,m.Spool,cmd.Throttle);
+                    var mass=sim.Motor.Mass;
+                    record.shape=new double3(mass.Centre,mass.Side,mass.Roll);
+                    record.engine=new double3(sim.Engine.SeaIsp,sim.Engine.VacuumIsp,sim.Engine.Flow);
+                    var x=sim.AirKnot;
+                    var q=record.ships[i];
+                    q.orientation=x.Axes;
+                    q.angular=x.Spin;
+                    q.temperatures=new double3(x.Heat.Surface,x.Heat.Core,x.Heat.Absorbed);
+                }
                 if(AirLab)
                 {
                     record.airVersion=1;
@@ -123,6 +148,48 @@ namespace OrbitalApes.Demo
             bool ok=PlayerPrefs.HasKey(FlightSlot) && RestoreFlight(PlayerPrefs.GetString(FlightSlot));
             if(!ok) flightNote="Нет совместимого сохранения";
             return ok;
+        }
+
+        bool RestoreRocket(Record r)
+        {
+            if(r.rocketVersion!=1 || r.vehicle!="OA-R1.1" || r.revision!=Catalogue.Revision ||
+                r.model!=ProbeFlight.ModelVersion || r.ships?.Length!=1 || r.trial!=Trial.Landing ||
+                r.contactVersion!=1 || r.index!=0 || r.airVersion!=0 || r.multi) return false;
+            var q=r.ships[0];
+            if(q==null || q.id!="OA-R1" || q.centre!="elyria" || q.multiple || q.step!=.02 ||
+                q.seconds!=r.instant || q.nanos!=r.fraction) return false;
+            var epoch=new SimulationInstant(r.epoch,r.nanos);
+            var instant=new SimulationInstant(r.instant,r.fraction);
+            var date=CelestialEphemeris.EvaluateAll(Catalogue,instant);
+            var origin=CelestialEphemeris.EvaluateAll(Catalogue,epoch);
+            var ground=new TerrainColliders(elyria.Atlas);
+            try
+            {
+                var sim=ProbeFlight.OnPad(origin,earth,ground,r.stand);
+                if(!new double3(sim.Engine.SeaIsp,sim.Engine.VacuumIsp,sim.Engine.Flow).Equals((double3)r.engine))
+                    return false;
+                double3 h=q.temperatures,m=r.motor;
+                var node=new AirNode(q.node,q.rate,q.orientation,q.angular,new ThermalState(h.x,h.y,h.z));
+                var motor=new MotorState{Fuel=m.x,Spool=m.y,Phase=r.program,Spent=r.spent,Released=r.released};
+                var orders=new FlightOrders{Throttle=m.z,Ignition=r.lit,Clamp=r.clamp,Stick=r.stick,Hold=r.hold,Assist=r.assist};
+                var hit=new GroundImpact(new SimulationInstant(r.strike,r.subsecond),r.point,r.normal,r.incoming,r.impulse);
+                sim.ResumePowered(date,new SimulationInstant(q.segment,q.segmentNanos),q.steps,q.revision,
+                    q.mode,node,motor,orders,r.phase,hit);
+                var a=sim.Motor.Mass;
+                if(!new double3(a.Centre,a.Side,a.Roll).Equals((double3)r.shape) || math.abs(a.Mass-q.mass)>.0001 ||
+                    !sim.State.Barycentric.Position.Equals((double3)q.position) ||
+                    !sim.State.Barycentric.Velocity.Equals((double3)q.velocity)) return false;
+                ReleaseProbes();
+                Ground=ground;
+                ground=null;
+                Clock.SetRate(0);
+                Clock.Seek(instant);
+                Snapshot=date;
+                StartRocket(sim);
+                StepProbes();
+                return true;
+            }
+            finally {ground?.Dispose();}
         }
 
         bool RestoreAir(Record r)
@@ -174,6 +241,8 @@ namespace OrbitalApes.Demo
             try
             {
                 r=JsonUtility.FromJson<Record>(json);
+                if(r!=null && (r.rocketVersion!=0 || r.vehicle=="OA-R1.1" ||
+                    r.ships?.Length==1 && r.ships[0]?.id=="OA-R1")) return RestoreRocket(r);
                 if(r!=null && r.airVersion!=0) return RestoreAir(r);
                 if(r==null || r.revision!=Catalogue.Revision || r.model!=ProbeFlight.ModelVersion ||
                     (uint)r.trial>(int)Trial.Landing || (uint)r.reference>=Catalogue.Count ||

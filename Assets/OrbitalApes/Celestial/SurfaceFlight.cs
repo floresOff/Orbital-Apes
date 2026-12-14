@@ -140,6 +140,12 @@ namespace OrbitalApes.Celestial
             var end=Rotating(SimulationInstant.FromSeconds(time.Total+(decimal)h));
             var start=cursor.In(at);
             var free=Aircraft==null?OrbitStep.RK4(cursor,h,Field,primary):AirStep(time,h);
+            if(Powered && !trialMotor.Released)
+            {
+                phase=ContactPhase.Resting;
+                result=free;
+                return true;
+            }
             var target=free.In(end);
             double3 p=start.Position,v=start.Velocity,up=math.normalize(p);
             double gap=Terrain.SurfaceDistance(p)-FootRadius;
@@ -271,6 +277,7 @@ namespace OrbitalApes.Celestial
                         var saved=Sample(TimeAt(t));
                         Working=cursor;
                         if(Aircraft!=null) AirState=airKnot;
+                        if(Powered) Motor=motorKnot;
                         State=Publish(saved,cursor);
                         ObserveSurface();
                     }
@@ -280,6 +287,7 @@ namespace OrbitalApes.Celestial
                 if(dt==stepSeconds)
                 {
                     if(Aircraft!=null) airKnot=trialNode.WithMotion(node);
+                    if(Powered) motorKnot=trialMotor;
                     cursor=node;
                     Steps++;
                     if(impact.NormalSpeed>0){LastImpact=impact;Impact?.Invoke(impact);}
@@ -289,6 +297,7 @@ namespace OrbitalApes.Celestial
                 Working=node;
                 Phase=phase;
                 if(Aircraft!=null) AirState=trialNode.WithMotion(node);
+                if(Powered) Motor=trialMotor;
                 State=Publish(target,node);
                 ObserveSurface();
                 return t+dt==total;

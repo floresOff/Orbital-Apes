@@ -1,6 +1,6 @@
 Shader "Orbital Apes/Probe hull"
 {
-    Properties { _Heat("Skin incandescence",Float)=0 _LightDir("Star in body axes",Vector)=(0,1,0,1) }
+    Properties { _Motor("Power, deck, range, time",Vector)=(0,0,0,0) _Heat("Skin incandescence",Float)=0 _LightDir("Star in body axes",Vector)=(0,1,0,1) }
     SubShader
     {
         Tags { "RenderPipeline"="UniversalPipeline" }
@@ -14,6 +14,7 @@ Shader "Orbital Apes/Probe hull"
             CBUFFER_START(UnityPerMaterial)
                 float4 _LightDir;
                 float _Heat;
+                float4 _Motor;
             CBUFFER_END
             struct V {float4 p:SV_POSITION;float3 n:TEXCOORD0;float3 v:TEXCOORD1;float4 tint:COLOR;float3 local:TEXCOORD2;};
             V Vert(float3 v:POSITION,float3 n:NORMAL,float4 tint:COLOR)
@@ -44,6 +45,9 @@ Shader "Orbital Apes/Probe hull"
                 float3 bounce=float3(.16,.27,.39)*saturate(n.z+.3);
                 float3 key=float3(1,.92,.78)*saturate(dot(n,l))*_LightDir.w;
                 float3 glow=float3(1,.17*_Heat,.02)*_Heat*(.25+.95*saturate(-n.y)+rim*.5);
+                float range=(_Motor.y>0)?length(i.local)+_Motor.z:abs(i.local.y);
+                glow+=float3(1,.32,.055)*_Motor.x*5/(1+range*range*.32);
+                if (_Motor.y>0 && paint.g>.8 && paint.r<.2) glow+=float3(.26,1.15,.84);
                 return half4(glow+paint*(.18+bounce+1.6*key)+key*spec*2+rim*float3(.24,.38,.54),1);
             }
             ENDHLSL

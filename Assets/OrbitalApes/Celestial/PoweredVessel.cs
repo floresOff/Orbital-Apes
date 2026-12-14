@@ -1,0 +1,141 @@
+using System;
+using Unity.Mathematics;
+
+namespace OrbitalApes.Celestial
+{
+    // One fictional single-stage vehicle. Distances along +Z from the nozzle exit.
+    public readonly struct MassProperties
+    {
+        public const double TankDry=850,Dry=3000,Capacity=21000;
+        public readonly double Mass,Centre,Side,Roll;
+        public MassProperties(double fuel)
+        {
+            if(!(fuel>=0 && fuel<=Capacity)) throw new ArgumentOutOfRangeException(nameof(fuel));
+            Mass=Dry+fuel;
+            double fill=12*fuel/Capacity;
+            double liquid=3+fill*.5;
+            Centre=(900*1.5+TankDry*9+1250*16+fuel*liquid)/Mass;
+            // Each component is an axial solid cylinder, plus parallel-axis shift.
+            double Part(double kg,double z,double height,double r,double c)=>
+                kg*((3*r*r+height*height)/12+(z-c)*(z-c));
+            Side=Part(900,1.5,3,1,Centre)+Part(TankDry,9,12,1,Centre)+
+                Part(1250,16,2,.8,Centre)+Part(fuel,liquid,fill,.88,Centre);
+            Roll=.5*(900+TankDry+1250*.64+fuel*.88*.88);
+        }
+        public double3 Acceleration(double3 axis,double3 torque,double3 spin)
+        {
+            var momentum=Side*spin+(Roll-Side)*math.dot(spin,axis)*axis;
+            var t=torque-math.cross(spin,momentum);
+            return t/Side+axis*(math.dot(t,axis)*(1/Roll-1/Side));
+        }
+    }
+
+    public enum Sas { Manual, Hold, Prograde, Retrograde, Radial, Normal, Vertical }
+    public enum LaunchPhase { Hand, Climb, Coast, Insert, Orbit, Abort }
+
+    public struct FlightOrders
+    {
+        public bool Ignition,Clamp;
+        public double Throttle;
+        public double3 Stick;
+        public double3x3 Hold;
+        public Sas Assist;
+    }
+
+    public readonly struct RocketEngine
+    {
+        public const double Standard=9.80665;
+        public readonly double VacuumIsp,SeaIsp,Flow,Minimum,Rise,Fall,Gimbal;
+        public readonly bool Restart;
+        public RocketEngine(double vacuum,double sea,double flow,double minimum,double rise,double fall,double gimbal,bool restart)
+        {
+            if(!(vacuum>0 && sea>0 && flow>0 && minimum>=0 && minimum<=1 && rise>0 && fall>0 &&
+                gimbal>=0 && gimbal<1 && double.IsFinite(vacuum+sea+flow+rise+fall))) throw new ArgumentException();
+            VacuumIsp=vacuum;SeaIsp=sea;Flow=flow;Minimum=minimum;
+            Rise=rise;Fall=fall;Gimbal=gimbal;Restart=restart;
+        }
+        public static RocketEngine R1=>new(370,337,140,.12,1.1,.24,math.radians(7d),true);
+        public double Isp(double pressure)=>math.lerp(VacuumIsp,SeaIsp,math.saturate(pressure/101325));
+        public double Thrust(double pressure,double spool)=>Flow*math.saturate(spool)*Standard*Isp(pressure);
+        public double DeltaV(double fuel,double pressure)=>Standard*Isp(pressure)*math.log(1+fuel/MassProperties.Dry);
+    }
+
+    public struct MotorState
+    {
+        public double Fuel,Spool;
+        public LaunchPhase Phase;
+        public bool Released,Spent;
+        public MassProperties Mass=>new(Fuel);
+    }
+
+    // One interval of linear spool travel, truncated exactly at valve target or depletion.
+    public readonly struct Burn
+    {
+        public readonly RocketEngine Engine;
+        public readonly MotorState Start;
+        public readonly double Duration,Slope;
+        public readonly FlightOrders Orders;
+        public readonly double3 Target;
+        public readonly bool Empty;
+        public Burn(RocketEngine engine,MotorState start,FlightOrders orders,double3 target,double demand,double dt)
+        {
+            Start=start;Engine=engine;Orders=orders;Target=target;
+            double command=start.Fuel<=0 || demand<=0 || (!engine.Restart && start.Spent)?0:
+                math.clamp(demand,engine.Minimum,1);
+            double diff=command-start.Spool;
+            Slope=diff>0?1/engine.Rise:diff<0?-1/engine.Fall:0;
+            Duration=Slope==0?dt:math.min(dt,math.abs(diff/Slope));
+            Empty=false;
+            if(start.Fuel>0 && engine.Flow*Duration*(start.Spool+Slope*Duration*.5)>=start.Fuel)
+            {
+                double integral=start.Fuel/engine.Flow;
+                Duration=math.min(Duration,2*integral/(start.Spool+
+                    math.sqrt(math.max(0,start.Spool*start.Spool+2*Slope*integral))));
+                Empty=true;
+            }
+        }
+        public MotorState At(double dt,bool commit=false)
+        {
+            var m=Start;
+            m.Fuel=math.max(0,m.Fuel-Engine.Flow*dt*(m.Spool+.5*Slope*dt));
+            m.Spool=math.saturate(m.Spool+Slope*dt);
+            if(commit && Empty){m.Fuel=0;m.Spool=0;}
+            if(commit && m.Spool<1e-12 && Slope<=0)
+            {
+                m.Spent|=Start.Spool>0;m.Spool=0;
+            }
+            return m;
+        }
+    }
+
+    public readonly struct Steering
+    {
+        public readonly double3 Force,Torque;
+        public Steering(AirNode x,MassProperties mass,Burn burn,double thrust)
+        {
+            var z=x.Axes.c2;
+            var wish=math.normalizesafe(burn.Target,z);
+            var axis=math.cross(z,wish);
+            var angle=math.atan2(math.length(axis),math.dot(z,wish));
+            var request=math.normalizesafe(axis,x.Axes.c0)*math.min(.34,angle*1.55);
+            var o=burn.Orders;
+            if(burn.Start.Phase==LaunchPhase.Hand)
+            {
+                if(o.Assist==Sas.Manual) request=math.mul(x.Axes,o.Stick)*.33;
+                if(o.Assist==Sas.Hold)
+                    request+=z*math.clamp(math.dot(math.cross(x.Axes.c0,o.Hold.c0),z),-.35,.35);
+            }
+            var error=request-x.Spin;
+            var roll=z*math.dot(error,z);
+            var steer=(error-roll)*(mass.Side*4.5);
+            // Nozzle pivot is 0.9 m above the base. Reaction torque fills only the residual.
+            var arm=.9-mass.Centre;
+            var lateral=math.cross(steer,z)/arm;
+            lateral*=math.min(1,thrust*math.sin(burn.Engine.Gimbal)/math.max(1e-9,math.length(lateral)));
+            Force=lateral+z*math.sqrt(math.max(0,thrust*thrust-math.lengthsq(lateral)));
+            var tvc=math.cross(z*arm,Force);
+            var reaction=steer-tvc+roll*(mass.Roll*4);
+            Torque=tvc+reaction*math.min(1,21000/math.max(1e-9,math.length(reaction)));
+        }
+    }
+}

@@ -256,6 +256,7 @@ namespace OrbitalApes.Demo
 
         void ClearProbes()
         {
+            ReleaseLaunch();
             ReleaseAir();
             ReleaseContact();
             if(probes!=null) foreach(var p in probes)
@@ -337,6 +338,7 @@ namespace OrbitalApes.Demo
 
         void ClosePose()
         {
+            if(LaunchLab){RocketPose();return;}
             if(AirLab){AirPose();return;}
             if(GroundTrial){LandingPose();return;}
             var p=probes[choice];
@@ -352,6 +354,7 @@ namespace OrbitalApes.Demo
         {
             if(!LabOpen) return;
             long t=Watch.GetTimestamp();
+            if(LaunchLab){RenderRocket();return;}
             if(AirLab){RenderAir();return;}
             if(GroundTrial){RenderLanding();return;}
             PreparePaths();

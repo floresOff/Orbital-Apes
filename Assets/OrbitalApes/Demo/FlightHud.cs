@@ -104,12 +104,12 @@ namespace OrbitalApes.Demo
                         Dot(hit,Coral,6);
                         Tag(hit,"Сфера",Coral);
                     }
-                    if(Experiment==Trial.Ellipse || Experiment==Trial.Rotation ||
+                    if(LaunchLab || Experiment==Trial.Ellipse || Experiment==Trial.Rotation ||
                        Experiment==Trial.Custom && path.Segment.Kind==PathKind.Closed && path.Eccentricity>1e-6)
                     {
                         bool slow=customSpeed<circular;
                         int peri=path.Peri,apo=path.Apo;
-                        if(ProjectProbe(centre+path.Points[peri].Position,out var lo))
+                        if((!LaunchLab || path.Segment.Kind==PathKind.Closed) && ProjectProbe(centre+path.Points[peri].Position,out var lo))
                         { Dot(lo,Mint,4);Tag(lo,$"ПЦ  {(path.Points[peri].Radius-Catalogue[earth].Radius)/1000:F0} км",Mint,slow); }
                         if(ProjectProbe(centre+path.Points[apo].Position,out var hi))
                         { Dot(hi,Amber,4);Tag(hi,$"АЦ  {(path.Points[apo].Radius-Catalogue[earth].Radius)/1000:F0} км",Amber,!slow); }
@@ -136,7 +136,7 @@ namespace OrbitalApes.Demo
                 if(!repaint) continue;
                 if(p.Physics.State.Status==FlightStatus.Flying)
                 {
-                    if(probes.Length>1 && i==choice) Tag(pin+Vector2.up*17,p.Physics.State.Id,p.Tint);
+                    if((LaunchLab || probes.Length>1) && i==choice) Tag(pin+Vector2.up*17,p.Physics.State.Id,p.Tint);
                     if(ProjectProbe(p.Position+math.normalizesafe(p.Relative.Velocity)*Chart.Range*.035,out var end,false))
                         Arrow(pin,end,p.Tint);
                     Dot(pin,p.Tint,i==choice?6:4);
@@ -153,6 +153,7 @@ namespace OrbitalApes.Demo
         void DrawFlightPanel()
         {
             long stamp=Watch.GetTimestamp();
+            if(LaunchLab){RocketPanel();return;}
             if(AirLab){AirPanel();return;}
             if(GroundTrial){LandingPanel();return;}
             if(IsMap) ProbePins();

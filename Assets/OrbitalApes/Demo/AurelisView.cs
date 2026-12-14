@@ -408,6 +408,8 @@ namespace OrbitalApes.Demo
             if (k.escapeKey.wasPressedThisFrame) { StopRoute(); Chart.Interrupt(); GUIFocusReset=true; ClosePopups(); }
             if(k.escapeKey.wasPressedThisFrame) { Navigator?.Stop(); inputSurvey=false; }
             if (editing || inputSurvey) return;
+            if(k.f12Key.wasPressedThisFrame){RunLaunch();return;}
+            if(LaunchLab && RocketInput(k)) return;
             if(k.f11Key.wasPressedThisFrame)
             {
                 RunAir(AirLab?(AirTrial)(((int)AirCase+1)%7):AirTrial.Fall);
@@ -433,7 +435,7 @@ namespace OrbitalApes.Demo
             {
                 if(k.escapeKey.wasPressedThisFrame){EndTrial();return;}
                 if(k.mKey.wasPressedThisFrame){if(CloseProbe) CentreTrial();else WatchProbe();return;}
-                if(!GroundTrial && k.fKey.wasPressedThisFrame){ChooseProbe(choice,true);return;}
+                if((LaunchLab || !GroundTrial) && k.fKey.wasPressedThisFrame){ChooseProbe(choice,true);return;}
                 if(k.tKey.wasPressedThisFrame) return;
                 if(k.tabKey.wasPressedThisFrame && ProbeCount>1)
                 {ChooseProbe((choice+1)%ProbeCount,FollowingProbe);return;}

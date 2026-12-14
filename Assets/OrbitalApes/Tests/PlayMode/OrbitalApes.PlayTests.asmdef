@@ -1,5 +1,5 @@
 {
     "name": "OrbitalApes.PlayTests",
-    "references": ["OrbitalApes.Coordinates", "OrbitalApes.Planets", "OrbitalApes.Demo", "Unity.Mathematics", "OrbitalApes.Celestial"],
+    "references": ["OrbitalApes.Coordinates", "OrbitalApes.Planets", "OrbitalApes.Demo", "Unity.InputSystem", "Unity.Mathematics", "OrbitalApes.Celestial"],
     "optionalUnityReferences": ["TestAssemblies"]
 }
