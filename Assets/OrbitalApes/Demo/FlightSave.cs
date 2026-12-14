@@ -34,7 +34,12 @@ namespace OrbitalApes.Demo
             public bool multiple;
             public long segment,seconds;
             public int nanos,segmentNanos,revision,steps;
-            public VectorBits origin,drift,node,rate;
+            public VectorBits origin,drift,node,rate,angular,temperatures;
+            public BasisBits orientation;
+            public ContactPhase support;
+            public VectorBits hitPoint,hitNormal,hitVelocity,hitImpulse;
+            public long hitTime;
+            public int hitFraction;
         }
         [Serializable] sealed class Record
         {
@@ -42,7 +47,8 @@ namespace OrbitalApes.Demo
             public int model;
             public Trial trial;
             public LandingTest landing;
-            public int contactVersion;
+            public int contactVersion,airVersion;
+            public AirTrial scenario;
             public ContactPhase phase;
             public long strike;
             public int subsecond;
@@ -73,6 +79,22 @@ namespace OrbitalApes.Demo
                     multiple=sim.Field.Multiple,revision=sim.Revision,segment=sim.SegmentStart.Seconds,
                     segmentNanos=sim.SegmentStart.Nanos,origin=begin.Position,drift=begin.Velocity,
                     steps=sim.Steps,node=sim.Committed.Position,rate=sim.Committed.Velocity};
+                if(AirLab)
+                {
+                    record.airVersion=1;
+                    record.scenario=AirCase;
+                    var q=record.ships[i];
+                    var x=sim.AirKnot;
+                    q.orientation=x.Axes;
+                    q.angular=x.Spin;
+                    q.temperatures=new double3(x.Heat.Surface,x.Heat.Core,x.Heat.Absorbed);
+                    q.support=sim.Phase;
+                    var impact=sim.LastImpact;
+                    q.hitTime=impact.Instant.Seconds;
+                    q.hitFraction=impact.Instant.Nanos;
+                    q.hitPoint=impact.Point;q.hitNormal=impact.Normal;
+                    q.hitVelocity=impact.RelativeVelocity;q.hitImpulse=impact.Impulse;
+                }
             }
             if(GroundTrial)
             {
@@ -103,6 +125,47 @@ namespace OrbitalApes.Demo
             return ok;
         }
 
+        bool RestoreAir(Record r)
+        {
+            if(r.airVersion!=1 || (uint)r.scenario>=7 || r.revision!=Catalogue.Revision ||
+                r.model!=ProbeFlight.ModelVersion || r.trial!=Trial.Landing || r.contactVersion!=1 ||
+                r.ships?.Length!=AirCount(r.scenario) || (uint)r.index>=r.ships.Length) return false;
+            var epoch=new SimulationInstant(r.epoch,r.nanos);
+            var date=new SimulationInstant(r.instant,r.fraction);
+            var origin=CelestialEphemeris.EvaluateAll(Catalogue,epoch);
+            var end=CelestialEphemeris.EvaluateAll(Catalogue,date);
+            var nodes=new AirNode[r.ships.Length];
+            for(int i=0;i<nodes.Length;i++)
+            {
+                var q=r.ships[i];
+                if(q==null || q.id!="AIR-"+i || q.centre!="elyria" || q.step!=.02 || q.steps<0 ||
+                    q.mode!=PhysicsMode.Active || (uint)q.support>4 || q.multiple) return false;
+                decimal gap=date.Total-epoch.Total-q.steps*.02m;
+                if(gap<0 || gap>=.02m) return false;
+                double3 h=q.temperatures;
+                if(!(h.x>0 && h.y>0 && h.z>=0 && double.IsFinite(math.csum(h)))) return false;
+                nodes[i]=new AirNode(q.node,q.rate,q.orientation,q.angular,new ThermalState(h.x,h.y,h.z));
+                _=new ProbeState(q.id,q.mass,date,nodes[i].Motion,q.orientation,earth,angularVelocity:q.angular);
+            }
+            Clock.SetRate(0);
+            Clock.Seek(epoch);
+            Snapshot=origin;
+            RunAir(r.scenario);
+            Clock.SetRate(0);
+            for(int i=0;i<nodes.Length;i++)
+            {
+                var q=r.ships[i];
+                var hit=new GroundImpact(new SimulationInstant(q.hitTime,q.hitFraction),q.hitPoint,q.hitNormal,q.hitVelocity,q.hitImpulse);
+                AirProbe(i).RestoreAirKnot(nodes[i]);
+                AirProbe(i).ResumeSurface(q.steps,nodes[i].Motion,end,q.support,hit);
+            }
+            choice=r.index;
+            Clock.Seek(date);
+            Snapshot=end;
+            StepProbes();
+            return true;
+        }
+
         public bool RestoreFlight(string json)
         {
             Record r;
@@ -111,6 +174,7 @@ namespace OrbitalApes.Demo
             try
             {
                 r=JsonUtility.FromJson<Record>(json);
+                if(r!=null && r.airVersion!=0) return RestoreAir(r);
                 if(r==null || r.revision!=Catalogue.Revision || r.model!=ProbeFlight.ModelVersion ||
                     (uint)r.trial>(int)Trial.Landing || (uint)r.reference>=Catalogue.Count ||
                     r.ships?.Length!=FleetSize(r.trial) || (uint)r.index>=r.ships.Length ||

@@ -153,6 +153,7 @@ namespace OrbitalApes.Demo
         void DrawFlightPanel()
         {
             long stamp=Watch.GetTimestamp();
+            if(AirLab){AirPanel();return;}
             if(GroundTrial){LandingPanel();return;}
             if(IsMap) ProbePins();
             var active=probes[choice];

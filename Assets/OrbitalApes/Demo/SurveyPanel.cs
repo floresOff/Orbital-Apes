@@ -80,14 +80,16 @@ namespace OrbitalApes.Demo
             ReadPoint();
         }
 
-        void SurveyPose()
+        void SurveyPose()=>SurveyPose(Navigator.Position,Navigator.Forward,Navigator.Top,Navigator.Fov,Navigator.Clearance);
+
+        void SurveyPose(double3 point,double3 look,double3 top,double fov,double clearance)
         {
             var axes=Snapshot[earth].Rotation.Axes;
-            Eye.Global=home.Global+math.mul(axes,Navigator.Position);
-            transform.rotation=Quaternion.LookRotation(Float(math.mul(axes,Navigator.Forward)),
-                Float(math.mul(axes,Navigator.Top)));
-            lens.fieldOfView=(float)Navigator.Fov;
-            lens.nearClipPlane=(float)math.clamp(Navigator.Clearance*.009,.06,40000);
+            Eye.Global=home.Global+math.mul(axes,point);
+            transform.rotation=Quaternion.LookRotation(Float(math.mul(axes,look)),
+                Float(math.mul(axes,top)));
+            lens.fieldOfView=(float)fov;
+            lens.nearClipPlane=(float)math.clamp(clearance*.009,.06,40000);
         }
 
         internal bool DrivingSurvey;

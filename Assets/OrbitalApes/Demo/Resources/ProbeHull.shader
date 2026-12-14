@@ -1,6 +1,6 @@
 Shader "Orbital Apes/Probe hull"
 {
-    Properties { _LightDir("Star in body axes",Vector)=(0,1,0,1) }
+    Properties { _Heat("Skin incandescence",Float)=0 _LightDir("Star in body axes",Vector)=(0,1,0,1) }
     SubShader
     {
         Tags { "RenderPipeline"="UniversalPipeline" }
@@ -13,6 +13,7 @@ Shader "Orbital Apes/Probe hull"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             CBUFFER_START(UnityPerMaterial)
                 float4 _LightDir;
+                float _Heat;
             CBUFFER_END
             struct V {float4 p:SV_POSITION;float3 n:TEXCOORD0;float3 v:TEXCOORD1;float4 tint:COLOR;float3 local:TEXCOORD2;};
             V Vert(float3 v:POSITION,float3 n:NORMAL,float4 tint:COLOR)
@@ -42,7 +43,8 @@ Shader "Orbital Apes/Probe hull"
                 float rim=pow(1-saturate(dot(n,view)),3);
                 float3 bounce=float3(.16,.27,.39)*saturate(n.z+.3);
                 float3 key=float3(1,.92,.78)*saturate(dot(n,l))*_LightDir.w;
-                return half4(paint*(.18+bounce+1.6*key)+key*spec*2+rim*float3(.24,.38,.54),1);
+                float3 glow=float3(1,.17*_Heat,.02)*_Heat*(.25+.95*saturate(-n.y)+rim*.5);
+                return half4(glow+paint*(.18+bounce+1.6*key)+key*spec*2+rim*float3(.24,.38,.54),1);
             }
             ENDHLSL
         }

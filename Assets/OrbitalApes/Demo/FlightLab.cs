@@ -256,6 +256,7 @@ namespace OrbitalApes.Demo
 
         void ClearProbes()
         {
+            ReleaseAir();
             ReleaseContact();
             if(probes!=null) foreach(var p in probes)
             {
@@ -322,6 +323,7 @@ namespace OrbitalApes.Demo
                 p.Speed=math.length(Snapshot[state.Primary].Velocity+p.Relative.Velocity-centre.Velocity);
                 p.Height=math.distance(p.Position,centre.Position)-centre.Body.Radius;
             }
+            if(AirLab) SampleCharts();
             if(analytic!=null)
             {
                 idealPoint=analytic.Evaluate(SimulationInstant.FromSeconds(
@@ -335,6 +337,7 @@ namespace OrbitalApes.Demo
 
         void ClosePose()
         {
+            if(AirLab){AirPose();return;}
             if(GroundTrial){LandingPose();return;}
             var p=probes[choice];
             var radial=math.normalize(p.Relative.Position);
@@ -349,6 +352,7 @@ namespace OrbitalApes.Demo
         {
             if(!LabOpen) return;
             long t=Watch.GetTimestamp();
+            if(AirLab){RenderAir();return;}
             if(GroundTrial){RenderLanding();return;}
             PreparePaths();
             bool draw=IsMap && Chart.Shows(ChartLayers.Orbits) && !Chart.Moving &&

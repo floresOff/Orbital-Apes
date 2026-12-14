@@ -4,7 +4,7 @@ using Unity.Mathematics;
 namespace OrbitalApes.Celestial
 {
     public enum PhysicsMode { Active, Rails }
-    public enum Hazard { None, Surface, MoonCorridor, ModelBoundary, Encounter, ForecastEnd }
+    public enum Hazard { None, Surface, MoonCorridor, ModelBoundary, Encounter, ForecastEnd, Atmosphere }
 
     public readonly struct WarpEvent
     {
@@ -76,6 +76,13 @@ namespace OrbitalApes.Celestial
             if(Field.Multiple) return;
             Arc=new UniversalArc(Working,primary.Mu,State.Instant);
             Boundary=WarpSafety.Next(System,Launch.Primary,Arc);
+            if(Aircraft!=null)
+            {
+                double outer=primary.Radius+AtmosphereProfile.For(primary.Id).Top;
+                double hit=Arc.Crossing(outer,false);
+                if(double.IsFinite(hit) && (!Boundary.Pending || hit<Boundary.Seconds))
+                    Boundary=new WarpEvent(Hazard.Atmosphere,hit,outer);
+            }
         }
 
         public bool Switch(PhysicsMode next,CelestialSnapshot snapshot)
@@ -83,6 +90,12 @@ namespace OrbitalApes.Celestial
             if(snapshot.System!=System || !snapshot.Instant.Equals(State.Instant)) throw new ArgumentException();
             if(Mode==next) return true;
             if(Terrain!=null || Field.Multiple || State.Status!=FlightStatus.Flying) return false;
+            if(Aircraft!=null)
+            {
+                if(next==PhysicsMode.Rails && (!Loads.Air.Vacuum || math.lengthsq(State.AngularVelocity)>0 ||
+                    AirState.Heat.Surface>300 || AirState.Heat.Core>300)) return false;
+                airKnot=AirState;
+            }
             var before=State.Barycentric;
             SegmentStart=State.Instant;
             Steps=0;
@@ -106,9 +119,9 @@ namespace OrbitalApes.Celestial
             if(!Arc.TryAt(target.Instant,out var value)) return false;
             if(stop && Boundary.Kind==Hazard.Surface) ContactBody=Launch.Primary;
             Working=value;
-            var world=value.ToUniverse(target[Launch.Primary].Inertial);
-            State=new ProbeState(Launch.Id,Launch.Kilograms,target.Instant,world,Launch.Attitude,
-                Launch.Primary,stop && Boundary.Kind==Hazard.Surface?FlightStatus.SphereContact:FlightStatus.Flying,Launch.AngularVelocity);
+            if(Aircraft!=null) AirState=airKnot.WithMotion(value);
+            State=Publish(target,value,stop && Boundary.Kind==Hazard.Surface?FlightStatus.SphereContact:FlightStatus.Flying);
+            if(stop && Boundary.Kind==Hazard.Atmosphere) Switch(PhysicsMode.Active,target);
             return !stop || State.Status==FlightStatus.SphereContact;
         }
 
