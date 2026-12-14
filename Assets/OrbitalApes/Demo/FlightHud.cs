@@ -12,7 +12,7 @@ namespace OrbitalApes.Demo
         static readonly Color Amber=new(1,.76f,.33f), Coral=new(1,.41f,.31f), Ice=new(.39f,.9f,1);
         static readonly string[] Titles={"Круговая орбита","Три начальные скорости","Эллиптическая орбита",
             "Поле Элирии","Элирия и Селена","Кеплер и численный расчёт","Пересечение сферы","Уход от Элирии",
-            "Параболическая граница","Своя скорость","С учётом вращения"};
+            "Параболическая граница","Своя скорость","С учётом вращения","Три орбиты","Две орбиты","Пролёт у Селены"};
         static readonly string[] TrialButtons={"Круг","Три зонда","Эллипс","Поле","Селена","Кеплер","Падение","Уход","Парабола"};
         bool ProjectProbe(double3 point,out Vector2 pixel,bool hideBehind=true)
         {
@@ -76,7 +76,7 @@ namespace OrbitalApes.Demo
             var e=Event.current;
             bool repaint=e.type==EventType.Repaint;
             if(Experiment==Trial.Field && repaint) FieldArrows();
-            if(Experiment==Trial.Selena && repaint && Chart.Range>30e6)
+            if((Experiment==Trial.Selena || Experiment==Trial.Flyby) && repaint && Chart.Range>30e6)
             {
                 foreach(int id in new[]{earth,ActiveProbe.Primary})
                     if(ProjectProbe(Snapshot[id].Position,out var pt,false))
@@ -86,19 +86,29 @@ namespace OrbitalApes.Demo
             {
                 var p=probes[i];
                 var path=p.Prediction;
-                var centre=Snapshot[path.Segment.Centre].Position;
-                if(repaint && Chart.Shows(ChartLayers.Orbits))
+                var centre=Snapshot[path.Centre].Position;
+                if(repaint && path.Ready && Chart.Shows(ChartLayers.Orbits))
                 {
+                    if(Experiment==Trial.Flyby && Chart.Range<30e6)
+                    {
+                        if(path.Entry>=0 && ProjectProbe(centre+path.Points[path.Entry].Position,out var enter))
+                        { Dot(enter,Mint);Tag(enter+Vector2.up*22,"Вход SOI",Mint,true); }
+                        if(path.Exit>=0 && ProjectProbe(centre+path.Points[path.Exit].Position,out var leave))
+                        { Dot(leave,Amber);Tag(leave+Vector2.up*22,"Выход SOI",Amber); }
+                    }
+                    if(p.Physics.Boundary.Kind==Hazard.MoonCorridor && p.Physics.Remaining<=path.Duration &&
+                       ProjectProbe(centre+path.Points[path.Count-1].Position,out var guard))
+                    {Dot(guard,Amber);Tag(guard,"Предел",Amber);}
                     if(path.Contact && ProjectProbe(centre+path.Points[path.Count-1].Position,out var hit,false))
                     {
                         Dot(hit,Coral,6);
-                        Tag(hit,$"R сферы  +{path.Duration:F1} с",Coral);
+                        Tag(hit,"Сфера",Coral);
                     }
                     if(Experiment==Trial.Ellipse || Experiment==Trial.Rotation ||
                        Experiment==Trial.Custom && path.Segment.Kind==PathKind.Closed && path.Eccentricity>1e-6)
                     {
                         bool slow=customSpeed<circular;
-                        int peri=slow?(path.Count-1)/2:0,apo=slow?0:(path.Count-1)/2;
+                        int peri=path.Peri,apo=path.Apo;
                         if(ProjectProbe(centre+path.Points[peri].Position,out var lo))
                         { Dot(lo,Mint,4);Tag(lo,$"ПЦ  {(path.Points[peri].Radius-Catalogue[earth].Radius)/1000:F0} км",Mint,slow); }
                         if(ProjectProbe(centre+path.Points[apo].Position,out var hi))
@@ -126,6 +136,7 @@ namespace OrbitalApes.Demo
                 if(!repaint) continue;
                 if(p.Physics.State.Status==FlightStatus.Flying)
                 {
+                    if(probes.Length>1 && i==choice) Tag(pin+Vector2.up*17,p.Physics.State.Id,p.Tint);
                     if(ProjectProbe(p.Position+math.normalizesafe(p.Relative.Velocity)*Chart.Range*.035,out var end,false))
                         Arrow(pin,end,p.Tint);
                     Dot(pin,p.Tint,i==choice?6:4);
@@ -150,7 +161,7 @@ namespace OrbitalApes.Demo
             if(!ProbeFilm)
             {
                 float y=CloseProbe?20:78;
-                Box(new Rect(17,y,282,396),Panel);
+                Box(new Rect(17,y,282,438),Panel);
                 Text(30,y+9,230,"ОРБИТАЛЬНАЯ ЛАБОРАТОРИЯ",15,Ice,true);
                 if(Chip(262,y+5,28,"×")){EndTrial();return;}
                 for(int i=0;i<TrialButtons.Length;i++)
@@ -167,14 +178,17 @@ namespace OrbitalApes.Demo
                 if(Chip(115,y+222,85,"Фокус",FollowingProbe)) ChooseProbe(choice,true);
                 if(Chip(204,y+222,85,"Зонд",CloseProbe)) WatchProbe();
                 if(Chip(26,y+260,129,"Репер · "+body))
-                    reference=reference==earth?Catalogue.Index("selena"):reference==0?earth:0;
+                    DisplayRelativeTo(reference==earth?"selena":reference==0?"elyria":"aurelis");
                 if(Chip(160,y+260,129,"Кеплер · 15 тел",MultiCheck))
                 {RunTrial(Trial.Check,0,!MultiCheck);return;}
                 if(Chip(26,y+299,128,"Сохранить")) SaveFlight();
                 if(Chip(160,y+299,129,"Загрузить")) {LoadFlight();return;}
                 if(Chip(26,y+342,84,Clock.Paused?"Пуск":"Пауза")) Clock.Toggle();
                 if(Chip(115,y+342,82,"Заново")){RunTrial(Experiment,customSpeed,MultiCheck);return;}
-                Text(209,y+343,85,$"{Clock.Rate}×",15,Mint,true);
+                Text(207,y+343,90,$"{Clock.Rate}×",14,Mint,true);
+                if(Chip(26,y+384,84,"Флот",Experiment==Trial.Fleet)){RunTrial(Trial.Fleet);return;}
+                if(Chip(115,y+384,84,"Пара",Experiment==Trial.Pair)){RunTrial(Trial.Pair);return;}
+                if(Chip(204,y+384,84,"Пролёт",Experiment==Trial.Flyby)){RunTrial(Trial.Flyby);return;}
             }
             if(paint)
             {
@@ -184,6 +198,20 @@ namespace OrbitalApes.Demo
                     Text(41,28,396,"ORBITAL APES     /     "+(MultiCheck?"15 ТЕЛ":body.ToUpperInvariant())+"     /     "+Clock.Rate+"×",14,Ice,true);
                     Text(40,49,400,title,23,White,true);
                 }
+                var physics=active.Physics;
+                float at=ProbeFilm || CloseProbe?22:76;
+                var rails=physics.Mode==PhysicsMode.Rails;
+                var rel=active.Relative;
+                double energy=.5*math.lengthsq(rel.Velocity)-Catalogue[ActiveProbe.Primary].Mu/math.length(rel.Position);
+                float right=width-344;
+                Box(new Rect(right,at,320,85),Panel);
+                Text(right+14,at+5,300,rails?"ON-RAILS   /   КЕПЛЕР":physics.Field.Multiple?"ACTIVE   /   15 ТЕЛ":"ACTIVE   /   RK4",16,rails?Mint:Ice,true);
+                string status=physics.Field.Multiple?"a Селены   "+math.length(GravityField.Relative(Catalogue[ActiveProbe.Primary],rel.Position)).ToString("F5")+" м/с²":
+                    $"Энергия   {energy/1e6:F5} МДж/кг";
+                Text(right+14,at+29,300,status,15,White);
+                string precision=physics.Revision>0?$"Переход   Δr {physics.PositionJump:G2} м   Δv {physics.VelocityJump:G2} м/с":
+                    active.Prediction.Ready?"Прогноз   /   "+(physics.Field.Multiple?"численный":"коника"):"Подготовка прогноза";
+                Text(right+14,at+52,300,precision,14,Dim);
                 float x=(width-336*probes.Length)*.5f;
                 for(int i=0;i<probes.Length;i++)
                 {
@@ -195,7 +223,17 @@ namespace OrbitalApes.Demo
                     Text(x+23,top+25,299,Telemetry(p),19,White,true);
                     x+=336;
                 }
-                string note=flightNote;
+                string note=flightNote??ReviewNote;
+                if(physics.State.Status==FlightStatus.SphereContact) note="Пересечение сферы  ·  остановка";
+                else if(physics.Boundary.Pending)
+                    note=(flightNote==null?"":flightNote+"   ·   ")+EventTitle(physics.Boundary.Kind)+$" через {Math.Max(0,physics.Remaining):F1} с";
+                if(note==null && Experiment==Trial.Flyby)
+                {
+                    var path=active.Prediction;
+                    double age=(double)(Snapshot.Instant.Total-path.Epoch.Total);
+                    int gate=age<path.Entry*path.Spacing?path.Entry:path.Exit;
+                    note=gate>=0 && age<gate*path.Spacing?$"Пролёт   ·   граница SOI через ≈ {gate*path.Spacing-age:F0} с":"Свободный пролёт   ·   15 тел";
+                }
                 if(note==null && Experiment==Trial.Rotation)
                 {
                     var home=Snapshot[earth];

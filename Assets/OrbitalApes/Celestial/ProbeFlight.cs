@@ -76,13 +76,16 @@ namespace OrbitalApes.Celestial
         public readonly double3x3 Attitude;
         public readonly int Primary;
         public readonly FlightStatus Status;
+        public readonly double3 AngularVelocity;
         public FlightFrame Frame=>FlightFrame.Barycentric;
         public ProbeState(string id,double kilograms,SimulationInstant instant,Cartesian barycentric,
-            double3x3 attitude,int primary,FlightStatus status=FlightStatus.Flying)
+            double3x3 attitude,int primary,FlightStatus status=FlightStatus.Flying,double3 angularVelocity=default)
         {
             if(string.IsNullOrWhiteSpace(id) || !(kilograms>0 && double.IsFinite(kilograms)) || primary<0)
                 throw new ArgumentException("Invalid probe");
             _=new ReferenceFrame(default,attitude);
+            ReferenceFrame.Validate(angularVelocity);
+            AngularVelocity=angularVelocity;
             Id=id; Kilograms=kilograms; Instant=instant; Barycentric=barycentric;
             Attitude=attitude; Primary=primary; Status=status;
         }
@@ -124,7 +127,7 @@ namespace OrbitalApes.Celestial
 
     // Only whole steps are committed. A display sample never changes the next
     // integration interval. A missed budget is reported to the clock owner.
-    public sealed class ProbeFlight
+    public sealed partial class ProbeFlight
     {
         public readonly ProbeState Launch;
         public readonly GravityField Field;
@@ -155,6 +158,7 @@ namespace OrbitalApes.Celestial
             Rewind();
         }
 
+        public Cartesian Working {get;private set;}
         public Cartesian Committed=>cursor;
 
         // Persist the last complete integration knot, not the last rendered fraction.
@@ -163,20 +167,24 @@ namespace OrbitalApes.Celestial
             if(steps<0) throw new ArgumentOutOfRangeException(nameof(steps));
             anchor=Sample(TimeAt(steps*stepSeconds));
             Steps=steps;
-            cursor=position;
+            Working=cursor=position;
             var global=Field.Multiple?cursor:cursor.ToUniverse(anchor[Launch.Primary].Inertial);
             State=new ProbeState(Launch.Id,Launch.Kilograms,anchor.Instant,global,Launch.Attitude,Launch.Primary);
         }
 
         public void Rewind()
         {
-            cursor=Initial;
+            ContactBody=-1;
+            SegmentStart=epoch.Instant;
+            Mode=PhysicsMode.Active;
+            Working=cursor=Initial;
             State=Launch;
             Steps=0;
             anchor=epoch;
+            SetArc();
         }
 
-        SimulationInstant TimeAt(decimal seconds)=>SimulationInstant.FromSeconds(Launch.Instant.Total+seconds);
+        SimulationInstant TimeAt(decimal seconds)=>SimulationInstant.FromSeconds(SegmentStart.Total+seconds);
         CelestialSnapshot Sample(SimulationInstant t)=>CelestialEphemeris.EvaluateAll(System,t);
 
         Cartesian Integrate(double h,CelestialSnapshot end)
@@ -185,26 +193,46 @@ namespace OrbitalApes.Celestial
             return OrbitStep.RK4(cursor,h,Field,primary,anchor,mid,end);
         }
 
-        // The first inbound intersection with the launch body's reference sphere.
+        public int ContactBody {get;private set;}=-1;
+
+        // Check the swept interval against each moving sphere, even when both
+        // endpoints are outside. Only a near miss requires extra ephemerides.
+        bool FirstContact(double h,Cartesian next,CelestialSnapshot end,out double hit)
+        {
+            hit=double.PositiveInfinity;
+            int first=Field.Multiple?0:Launch.Primary;
+            int last=Field.Multiple?System.Count:first+1;
+            for(int id=first;id<last;id++)
+            {
+                if(Contact(id,h,next,end,out double t) && t<hit)
+                {
+                    hit=t;
+                    ContactBody=id;
+                }
+            }
+            return double.IsFinite(hit);
+        }
+
+        // The first inbound intersection with this body's reference sphere.
         // Check the interior minimum too, so a grazing step cannot tunnel through.
-        bool Contact(double h,Cartesian next,CelestialSnapshot end,out double hit)
+        bool Contact(int body,double h,Cartesian next,CelestialSnapshot end,out double hit)
         {
             hit=0;
-            double3 r0=Field.Multiple ? cursor.Position-anchor[Launch.Primary].Position : cursor.Position;
-            double3 r1=Field.Multiple ? next.Position-end[Launch.Primary].Position : next.Position;
-            double radius=primary.Radius;
-            if(math.length(r0)-radius>math.distance(r0,r1)+h*h*primary.Mu/(radius*radius)) return false;
+            double3 r0=Field.Multiple ? cursor.Position-anchor[body].Position : cursor.Position;
+            double3 r1=Field.Multiple ? next.Position-end[body].Position : next.Position;
+            double radius=System[body].Radius;
+            if(math.length(r0)-radius>math.distance(r0,r1)+h*h*System[body].Mu/(radius*radius)) return false;
             double Gap(double t)
             {
                 var snap=Field.Multiple?Sample(TimeAt(Steps*stepSeconds+(decimal)t)):null;
                 var point=Integrate(t,snap).Position;
-                return math.length(Field.Multiple?point-snap[Launch.Primary].Position:point)-radius;
+                return math.length(Field.Multiple?point-snap[body].Position:point)-radius;
             }
             double left=0,right=h;
             if(math.length(r1)>radius)
             {
-                double3 v0=Field.Multiple?cursor.Velocity-anchor[Launch.Primary].Velocity:cursor.Velocity;
-                double3 v1=Field.Multiple?next.Velocity-end[Launch.Primary].Velocity:next.Velocity;
+                double3 v0=Field.Multiple?cursor.Velocity-anchor[body].Velocity:cursor.Velocity;
+                double3 v1=Field.Multiple?next.Velocity-end[body].Velocity:next.Velocity;
                 if(math.dot(r0,v0)>=0 || math.dot(r1,v1)<=0) return false;
                 for(int k=0;k<36;k++)
                 {
@@ -228,9 +256,11 @@ namespace OrbitalApes.Celestial
             if(target.System!=System || budget<1) throw new ArgumentException();
             decimal total=target.Instant.Total-Launch.Instant.Total;
             if(total<0) throw new ArgumentOutOfRangeException(nameof(target));
+            if(target.Instant.Equals(State.Instant)) return true;
+            if(Mode==PhysicsMode.Rails) return Coast(target);
             if(total<ElapsedDecimal) Rewind();
+            total=target.Instant.Total-SegmentStart.Total;
             if(State.Status==FlightStatus.SphereContact) return true;
-            if(total==ElapsedDecimal) return true;
             for(int i=0;i<budget;i++)
             {
                 decimal t=Steps*stepSeconds;
@@ -239,7 +269,7 @@ namespace OrbitalApes.Celestial
                 double h=(double)dt;
                 var end=final ? target : Field.Multiple ? Sample(TimeAt(t+dt)) : null;
                 var next=Integrate(h,end);
-                bool contact=Contact(h,next,end,out double hit);
+                bool contact=FirstContact(h,next,end,out double hit);
                 if(contact)
                 {
                     end=Sample(TimeAt(t+(decimal)hit));
@@ -254,9 +284,10 @@ namespace OrbitalApes.Celestial
                 if(contact || final || i==budget-1)
                 {
                     end??=Sample(TimeAt(t+dt));
+                    Working=next;
                     var global=Field.Multiple?next:next.ToUniverse(end[Launch.Primary].Inertial);
                     State=new ProbeState(Launch.Id,Launch.Kilograms,end.Instant,global,Launch.Attitude,
-                        Launch.Primary,contact?FlightStatus.SphereContact:FlightStatus.Flying);
+                        Launch.Primary,contact?FlightStatus.SphereContact:FlightStatus.Flying,Launch.AngularVelocity);
                     return contact || final;
                 }
             }
