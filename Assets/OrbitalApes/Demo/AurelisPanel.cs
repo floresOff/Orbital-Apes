@@ -72,6 +72,7 @@ namespace OrbitalApes.Demo
 
         public void SelectBody(int index)
         {
+            probeSelected=false;
             long start=Watch.GetTimestamp();
             StopRoute();
             if (!IsMap) Focus(Catalogue[index].Id);
@@ -120,6 +121,12 @@ namespace OrbitalApes.Demo
             float bottom=Screen.height/unit-80;
             var old=GUI.matrix;
             GUI.matrix=Matrix4x4.Scale(new Vector3(unit,unit,1));
+            if(CloseProbe)
+            {
+                DrawFlightPanel();
+                GUI.matrix=old;
+                return;
+            }
             if (IsMap)
             {
                 DrawMap();

@@ -1,0 +1,50 @@
+Shader "Orbital Apes/Probe hull"
+{
+    Properties { _LightDir("Star in body axes",Vector)=(0,1,0,1) }
+    SubShader
+    {
+        Tags { "RenderPipeline"="UniversalPipeline" }
+        Pass
+        {
+            Cull Off
+            HLSLPROGRAM
+            #pragma vertex Vert
+            #pragma fragment Frag
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            CBUFFER_START(UnityPerMaterial)
+                float4 _LightDir;
+            CBUFFER_END
+            struct V {float4 p:SV_POSITION;float3 n:TEXCOORD0;float3 v:TEXCOORD1;float4 tint:COLOR;float3 local:TEXCOORD2;};
+            V Vert(float3 v:POSITION,float3 n:NORMAL,float4 tint:COLOR)
+            {
+                V o;
+                o.p=TransformObjectToHClip(v);
+                o.n=n;
+                o.v=TransformWorldToObject(_WorldSpaceCameraPos)-v;
+                o.tint=tint;
+                o.local=v;
+                return o;
+            }
+            half4 Frag(V i):SV_Target
+            {
+                float3 n=normalize(i.n), view=normalize(i.v);
+                if(dot(n,view)<0)n=-n;
+                float3 l=normalize(_LightDir.xyz);
+                float3 h=normalize(l+view);
+                float3 paint=i.tint.rgb;
+                if(paint.r>paint.g*1.25)
+                {
+                    float3 p=i.local*64;
+                    float foil=sin(p.x+sin(p.y*2))*cos(1.7*p.y+p.z);
+                    paint*=.86+foil*.22;
+                }
+                float spec=pow(saturate(dot(h,n)),42)*i.tint.a;
+                float rim=pow(1-saturate(dot(n,view)),3);
+                float3 bounce=float3(.16,.27,.39)*saturate(n.z+.3);
+                float3 key=float3(1,.92,.78)*saturate(dot(n,l))*_LightDir.w;
+                return half4(paint*(.18+bounce+1.6*key)+key*spec*2+rim*float3(.24,.38,.54),1);
+            }
+            ENDHLSL
+        }
+    }
+}

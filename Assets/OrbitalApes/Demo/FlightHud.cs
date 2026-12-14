@@ -1,0 +1,220 @@
+using System;
+using Unity.Mathematics;
+using UnityEngine;
+using OrbitalApes.Celestial;
+using Watch=System.Diagnostics.Stopwatch;
+
+namespace OrbitalApes.Demo
+{
+    public sealed partial class AurelisView
+    {
+        bool probeSelected;
+        static readonly Color Amber=new(1,.76f,.33f), Coral=new(1,.41f,.31f), Ice=new(.39f,.9f,1);
+        static readonly string[] Titles={"Круговая орбита","Три начальные скорости","Эллиптическая орбита",
+            "Поле Элирии","Элирия и Селена","Кеплер и численный расчёт","Пересечение сферы","Уход от Элирии",
+            "Параболическая граница","Своя скорость","С учётом вращения"};
+        static readonly string[] TrialButtons={"Круг","Три зонда","Эллипс","Поле","Селена","Кеплер","Падение","Уход","Парабола"};
+        bool ProjectProbe(double3 point,out Vector2 pixel,bool hideBehind=true)
+        {
+            var d=point-Eye.Global;
+            var q=Quaternion.Inverse(transform.rotation)*Float(d*RenderScale);
+            pixel=default;
+            if(q.z<=lens.nearClipPlane || q.z>=lens.farClipPlane) return false;
+            pixel=new Vector2(width,uiHeight)*.5f+new Vector2(q.x,-q.y)*(uiHeight*.5f/Mathf.Tan(lens.fieldOfView*Mathf.Deg2Rad*.5f)/q.z);
+            if(pixel.x<0 || pixel.x>width || pixel.y<0 || pixel.y>uiHeight) return false;
+            return !hideBehind || !Hidden(-1,math.normalize(d),math.length(d));
+        }
+
+        void Dash(Vector2 a,Vector2 b,Color color,float thickness=2)
+        {
+            var d=b-a;
+            var old=GUI.matrix;
+            GUI.matrix=old*Matrix4x4.TRS(a,Quaternion.Euler(0,0,Mathf.Atan2(d.y,d.x)*Mathf.Rad2Deg),Vector3.one);
+            Fill(new Rect(0,-thickness/2,d.magnitude,thickness),color);
+            GUI.matrix=old;
+        }
+        void Arrow(Vector2 a,Vector2 b,Color color)
+        {
+            var d=(b-a).normalized;
+            var tip=b-6*d;
+            var s=new Vector2(-d.y,d.x)*3.2f;
+            Dash(a,b,color);
+            Dash(b,tip+s,color);Dash(b,tip-s,color);
+        }
+        void Dot(Vector2 p,Color color,float r=5)
+        {
+            Box(new Rect(p.x-r-2,p.y-r-2,r*2+4,r*2+4),Panel,r+2);
+            Box(new Rect(p.x-r,p.y-r,r*2,r*2),color,r);
+        }
+        void Tag(Vector2 p,string title,Color color,bool left=false)
+        {
+            float w=title.Length*8+23;
+            float x=math.clamp(p.x+(left?-w-14:14),6,width-w-6);
+            Box(new Rect(x,p.y-14,w,28),Panel,5);
+            Text(x,p.y-12,w,title,14,color,true,TextAnchor.MiddleCenter);
+        }
+
+        void FieldArrows()
+        {
+            var world=Snapshot[earth];
+            for(int j=0;j<3;j++)
+            for(int i=0;i<12;i++)
+            {
+                double theta=i*Math.PI/6;
+                var dir=axisX*Math.Cos(theta)+axisY*Math.Sin(theta);
+                double r=world.Body.Radius*(1.64+j*.92);
+                var a=GravityField.Relative(world.Body,r*dir);
+                var from=world.Position+dir*r;
+                if(!ProjectProbe(from,out var pixel,false) || !ProjectProbe(from+a*175000,out var to,false)) continue;
+                Arrow(pixel,to,j==0?Amber:j==1?Ice:Mint);
+                if(i==0) Tag(pixel,$"{math.length(a):F2} м/с²",White);
+            }
+        }
+
+        void ProbePins()
+        {
+            var e=Event.current;
+            bool repaint=e.type==EventType.Repaint;
+            if(Experiment==Trial.Field && repaint) FieldArrows();
+            if(Experiment==Trial.Selena && repaint && Chart.Range>30e6)
+            {
+                foreach(int id in new[]{earth,ActiveProbe.Primary})
+                    if(ProjectProbe(Snapshot[id].Position,out var pt,false))
+                        Tag(pt+Vector2.right*12,Catalogue[id].Name,White);
+            }
+            for(int i=0;i<probes.Length;i++)
+            {
+                var p=probes[i];
+                var path=p.Prediction;
+                var centre=Snapshot[path.Segment.Centre].Position;
+                if(repaint && Chart.Shows(ChartLayers.Orbits))
+                {
+                    if(path.Contact && ProjectProbe(centre+path.Points[path.Count-1].Position,out var hit,false))
+                    {
+                        Dot(hit,Coral,6);
+                        Tag(hit,$"R сферы  +{path.Duration:F1} с",Coral);
+                    }
+                    if(Experiment==Trial.Ellipse || Experiment==Trial.Rotation ||
+                       Experiment==Trial.Custom && path.Segment.Kind==PathKind.Closed && path.Eccentricity>1e-6)
+                    {
+                        bool slow=customSpeed<circular;
+                        int peri=slow?(path.Count-1)/2:0,apo=slow?0:(path.Count-1)/2;
+                        if(ProjectProbe(centre+path.Points[peri].Position,out var lo))
+                        { Dot(lo,Mint,4);Tag(lo,$"ПЦ  {(path.Points[peri].Radius-Catalogue[earth].Radius)/1000:F0} км",Mint,slow); }
+                        if(ProjectProbe(centre+path.Points[apo].Position,out var hi))
+                        { Dot(hi,Amber,4);Tag(hi,$"АЦ  {(path.Points[apo].Radius-Catalogue[earth].Radius)/1000:F0} км",Amber,!slow); }
+                    }
+                    if(analytic!=null && ProjectProbe(centre+idealPoint,out var k))
+                        {
+                            Dot(k,Amber,8);
+                            if(MultiCheck && ProjectProbe(p.Position,out var actual) && Vector2.Distance(k,actual)>7)
+                            {
+                                Dash(k,actual,White);
+                                Tag(k+Vector2.down*24,"Кеплер",Amber);
+                                Tag(actual+Vector2.up*24,"15 тел",Ice,true);
+                            }
+                        }
+                }
+                if(!ProjectProbe(p.Position,out var pin,p.Physics.State.Status==FlightStatus.Flying)) continue;
+                if(e.type==EventType.MouseDown && e.button==0 && Vector2.Distance(pin,e.mousePosition)<16 && ChartArea(pin))
+                {
+                    ChooseProbe(i,e.clickCount>=2);
+                    probeSelected=true;
+                    e.Use();
+                    return;
+                }
+                if(!repaint) continue;
+                if(p.Physics.State.Status==FlightStatus.Flying)
+                {
+                    if(ProjectProbe(p.Position+math.normalizesafe(p.Relative.Velocity)*Chart.Range*.035,out var end,false))
+                        Arrow(pin,end,p.Tint);
+                    Dot(pin,p.Tint,i==choice?6:4);
+                }
+            }
+        }
+
+        string Telemetry(Track p)
+        {
+            if(p.Physics.State.Status==FlightStatus.SphereContact) return $"Сфера  ·  +{p.Physics.Elapsed:F2} с";
+            return $"{p.Speed:N1} м/с   ·   {p.Height/1000:N1} км";
+        }
+
+        void DrawFlightPanel()
+        {
+            long stamp=Watch.GetTimestamp();
+            if(IsMap) ProbePins();
+            var active=probes[choice];
+            string title=Titles[(int)Experiment];
+            string body=Catalogue[reference].Name;
+            bool paint=Event.current.type==EventType.Repaint;
+            if(!ProbeFilm)
+            {
+                float y=CloseProbe?20:78;
+                Box(new Rect(17,y,282,396),Panel);
+                Text(30,y+9,230,"ОРБИТАЛЬНАЯ ЛАБОРАТОРИЯ",15,Ice,true);
+                if(Chip(262,y+5,28,"×")){EndTrial();return;}
+                for(int i=0;i<TrialButtons.Length;i++)
+                    if(Chip(26+89*(i%3),y+44+34*(i/3),85,TrialButtons[i],i==(int)Experiment))
+                    {RunTrial((Trial)i);return;}
+                Text(31,y+150,250,$"Старт   {customSpeed:F2} м/с",16,White,true);
+                if(Chip(205,y+146,84,"Вращение",Experiment==Trial.Rotation))
+                {RunTrial(Trial.Rotation);return;}
+                if(Chip(26,y+182,62,"−100")) {RunTrial(Trial.Custom,Math.Max(0,customSpeed-100));return;}
+                if(Chip(92,y+182,62,"−10")) {RunTrial(Trial.Custom,Math.Max(0,customSpeed-10));return;}
+                if(Chip(158,y+182,62,"+10")) {RunTrial(Trial.Custom,customSpeed+10);return;}
+                if(Chip(224,y+182,62,"+100")) {RunTrial(Trial.Custom,customSpeed+100);return;}
+                if(Chip(26,y+222,85,"Карта")) CentreTrial();
+                if(Chip(115,y+222,85,"Фокус",FollowingProbe)) ChooseProbe(choice,true);
+                if(Chip(204,y+222,85,"Зонд",CloseProbe)) WatchProbe();
+                if(Chip(26,y+260,129,"Репер · "+body))
+                    reference=reference==earth?Catalogue.Index("selena"):reference==0?earth:0;
+                if(Chip(160,y+260,129,"Кеплер · 15 тел",MultiCheck))
+                {RunTrial(Trial.Check,0,!MultiCheck);return;}
+                if(Chip(26,y+299,128,"Сохранить")) SaveFlight();
+                if(Chip(160,y+299,129,"Загрузить")) {LoadFlight();return;}
+                if(Chip(26,y+342,84,Clock.Paused?"Пуск":"Пауза")) Clock.Toggle();
+                if(Chip(115,y+342,82,"Заново")){RunTrial(Experiment,customSpeed,MultiCheck);return;}
+                Text(209,y+343,85,$"{Clock.Rate}×",15,Mint,true);
+            }
+            if(paint)
+            {
+                if(ProbeFilm)
+                {
+                    Box(new Rect(24,22,430,72),Panel);
+                    Text(41,28,396,"ORBITAL APES     /     "+(MultiCheck?"15 ТЕЛ":body.ToUpperInvariant())+"     /     "+Clock.Rate+"×",14,Ice,true);
+                    Text(40,49,400,title,23,White,true);
+                }
+                float x=(width-336*probes.Length)*.5f;
+                for(int i=0;i<probes.Length;i++)
+                {
+                    var p=probes[i];
+                    float top=uiHeight-87;
+                    Box(new Rect(x,top,326,65),Panel);
+                    Fill(new Rect(x+10,top+11,3,42),p.Tint);
+                    Text(x+23,top+3,298,$"{p.Caption}    /    {body}    /    +{p.Physics.Elapsed:F0} с",14,p.Tint,true);
+                    Text(x+23,top+25,299,Telemetry(p),19,White,true);
+                    x+=336;
+                }
+                string note=flightNote;
+                if(note==null && Experiment==Trial.Rotation)
+                {
+                    var home=Snapshot[earth];
+                    double spin=math.length(home.FixedFrame.Spin)*radius;
+                    note=$"Старт  +{spin:F1} м/с вращения   ·   центр {math.length(home.Velocity)/1000:F2} км/с";
+                }
+                if(note==null && Experiment==Trial.Check)
+                    note=$"Кеплер  /  RK4     T = {ProbePeriod:F1} с      Δr = "+(ProbeError>1000?$"{ProbeError/1000:F2} км":$"{ProbeError:G4} м");
+                if(note==null && Experiment==Trial.Selena)
+                    note=$"15 тел   ·   Элирия {math.length(GravityField.Relative(Catalogue[earth],active.Position-Snapshot[earth].Position)):F5}   /   Селена {math.length(GravityField.Relative(Catalogue[active.Physics.Launch.Primary],active.Relative.Position)):F5} м/с²";
+                if(note==null && (Experiment==Trial.Escape || Experiment==Trial.Parabola))
+                    note=$"v старт {customSpeed:F2} м/с     v ухода {Math.Sqrt(2)*circular:F2} м/с   ·   два тела";
+                if(note!=null)
+                {
+                    Box(new Rect(width/2-250,uiHeight-130,500,35),Panel);
+                    Text(width/2-244,uiHeight-126,488,note,15,Amber,true,TextAnchor.MiddleCenter);
+                }
+                ProbeHudUs=(Watch.GetTimestamp()-stamp)*1e6/Watch.Frequency;
+            }
+        }
+    }
+}
