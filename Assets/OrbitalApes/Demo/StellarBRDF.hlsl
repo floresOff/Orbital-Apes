@@ -1,6 +1,9 @@
 #ifndef OA_STELLAR_BRDF
 #define OA_STELLAR_BRDF
 
+float _SurveyCuts; // Development Player ablations, zero in regular views.
+bool Cut(int bit){return ((int)_SurveyCuts & bit)!=0;}
+
 // Irradiance includes chromaticity and exposure. Angular radius is a sine.
 float3 StellarBRDF(float3 base,float3 N,float3 V,float3 L,float3 radial,
     float3 irradiance,float radius,float rough,float f0,float shadow)
@@ -20,6 +23,6 @@ float3 StellarBRDF(float3 base,float3 N,float3 V,float3 L,float3 radial,
     float D=a2/(PI*den*den);
     float F=f0+(1-f0)*pow(1-vh,5);
     float ggx=.5/max(.0001,diffuse*sqrt(nv*nv*(1-a2)+a2)+nv*sqrt(diffuse*diffuse*(1-a2)+a2));
-    return irradiance*diffuse*gate*shadow*(base*(1-F)+PI*D*ggx*F);
+    return irradiance*diffuse*gate*shadow*(base*(1-F)+(Cut(2)?0:PI*D*ggx*F));
 }
 #endif

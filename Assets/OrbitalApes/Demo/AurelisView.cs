@@ -9,7 +9,7 @@ using Watch = System.Diagnostics.Stopwatch;
 
 namespace OrbitalApes.Demo
 {
-    public enum ObservatoryMode { System, Inner, Satellites, Focus, Free, Surface }
+    public enum ObservatoryMode { System, Inner, Satellites, Focus, Free, Surface, Exploration }
 
     [DefaultExecutionOrder(200)]
     public sealed partial class AurelisView : MonoBehaviour
@@ -354,6 +354,12 @@ namespace OrbitalApes.Demo
             }
             if (Mode!=ObservatoryMode.Surface)
             {
+                if(Mode==ObservatoryMode.Exploration && !LabOpen)
+                {
+                    long stamp=Watch.GetTimestamp();
+                    SurveyPose();
+                    CameraUs=(Watch.GetTimestamp()-stamp)*1e6/Watch.Frequency;
+                }
                 if(CloseProbe) ClosePose();
                 ReviewCamera();
                 Eye.Origin.Synchronize();
@@ -400,7 +406,13 @@ namespace OrbitalApes.Demo
             var k=Keyboard.current;
             if (k==null) return;
             if (k.escapeKey.wasPressedThisFrame) { StopRoute(); Chart.Interrupt(); GUIFocusReset=true; ClosePopups(); }
-            if (editing) return;
+            if(k.escapeKey.wasPressedThisFrame) { Navigator?.Stop(); inputSurvey=false; }
+            if (editing || inputSurvey) return;
+            if(k.f6Key.wasPressedThisFrame && !LabOpen)
+            {
+                if(Exploring) Focus("elyria"); else Explore();
+                return;
+            }
             if(k.f10Key.wasPressedThisFrame)
             {
                 RunLanding(GroundTrial?(LandingTest)(((int)Landing+1)%7):LandingTest.Drop);
@@ -430,13 +442,13 @@ namespace OrbitalApes.Demo
             if (k.f8Key.wasPressedThisFrame) SetSpaceQuality((SpaceQuality)(((int)spaceQuality+1)%3));
             if (k.bKey.wasPressedThisFrame && Mode==ObservatoryMode.Focus) Mounted=!Mounted;
             if (k.lKey.wasPressedThisFrame && Mode==ObservatoryMode.Surface) Tracking=(Tracking+1)%4;
-            if (k.spaceKey.wasPressedThisFrame) Clock.Toggle();
+            if ((!Exploring && k.spaceKey.wasPressedThisFrame) || (Exploring && k.pKey.wasPressedThisFrame)) Clock.Toggle();
             if (k.commaKey.wasPressedThisFrame) Clock.Step(-1);
             if (k.periodKey.wasPressedThisFrame) Clock.Step(1);
             if (k.rKey.wasPressedThisFrame) Clock.Reverse();
             if (k.digit1Key.wasPressedThisFrame) Clock.SetRate(1);
             if (k.tKey.wasPressedThisFrame) { if (IsMap) MapDemo(); else StartTour(); }
-            if (k.mKey.wasPressedThisFrame) ToggleMap();
+            if (k.mKey.wasPressedThisFrame) {ToggleMap();return;}
             if (IsMap && k.tabKey.wasPressedThisFrame)
                 Approach((Selected+(k.shiftKey.isPressed?Catalogue.Count-1:1))%Catalogue.Count);
             if (IsMap && k.homeKey.wasPressedThisFrame) Approach(0,true);
@@ -449,6 +461,7 @@ namespace OrbitalApes.Demo
             }
             if (k.fKey.wasPressedThisFrame) { if (IsMap) Approach(Selected); else Focus(SelectedId); }
             if (k.hKey.wasPressedThisFrame) hide=!hide;
+            if(Exploring) {SurveyInput(k,Mouse.current);return;}
             if (Near && k.pKey.wasPressedThisFrame)
                 elyria.SetDetail(elyria.Mode,1,1,(TerrainStyle)(((int)elyria.Style+1)%5));
             if (Mode==ObservatoryMode.Surface)
@@ -520,6 +533,7 @@ namespace OrbitalApes.Demo
                 elyria.enabled=false;
                 elyria.BodyAxes=null;
             }
+            if(surveyAtlas) Destroy(surveyAtlas);
             ReleaseProbes();
             ReleaseVisuals();
         }

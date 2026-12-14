@@ -9,7 +9,15 @@ CBUFFER_START(UnityPerMaterial)
     float4 _GroundPhase;
     float _SurfaceTier;
     float4 _StarFlux, _ShadowX, _ShadowY, _ShadowZ, _ShadowInfo;
+    float4 _GroundEast,_GroundNorth,_GroundUp,_PatchInfo;
 CBUFFER_END
+
+float _WritePatch;
+float3 PatchPoint(float3 world)
+{
+    float4 p=float4(world,1);
+    return float3(dot(_GroundEast,p)*_PatchInfo.y,dot(_GroundNorth,p)*_PatchInfo.y,dot(_GroundUp,p));
+}
 
 // The input is the welded Mesh itself. All passes must use this world position
 // before applying their view/projection or a light-specific shadow bias.
@@ -50,6 +58,15 @@ PlanetVaryings PlanetVert(float3 position : POSITION, float3 normal : NORMAL, fl
     float3 world = PlanetPositionWS(position, packed.rgb);
     o.world = world;
     o.position = TransformWorldToHClip(world);
+    if(_WritePatch>.5)
+    {
+        float3 v=PatchPoint(world);
+        float z=.5+v.z/8192;
+        #if !UNITY_REVERSED_Z
+        z=1-z;
+        #endif
+        o.position=float4(v.xy,z,1);
+    }
     // View-space antialiasing only. Identical endpoints share world, broad and normal.
     if ((_View==3 || _View==4) && _Anchor.w > .5)
         normal=lerp(normal,broad,smoothstep(70,1900,distance(world,_WorldSpaceCameraPos))*.86);

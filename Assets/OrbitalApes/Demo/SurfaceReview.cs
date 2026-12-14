@@ -27,7 +27,7 @@ namespace OrbitalApes.Demo
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot()
         {
-            if(!Arg("-oaStrata") && !Arg("-oaStrataFilm") && !Arg("-oaStrataBench")) return;
+            if(!Arg("-oaOceanAudit") && !Arg("-oaOceanFilm") && !Arg("-oaOceanBench") && !Arg("-oaStrata") && !Arg("-oaStrataFilm") && !Arg("-oaStrataBench")) return;
             Application.logMessageReceived+=(msg,trace,type)=>{if(type==LogType.Exception) Application.Quit(2);};
             new GameObject("Surface review").AddComponent<SurfaceReview>();
         }
@@ -185,7 +185,10 @@ namespace OrbitalApes.Demo
             atlas=planet.Atlas.WithDetail(DetailMode.Full);
             Survey();
             view.ShotPose=Pose;
-            if(Arg("-oaStrataFilm")) yield return Movie();
+            if(Arg("-oaOceanFilm")) yield return OceanMovie();
+            else if(Arg("-oaOceanBench")) yield return OceanStudy();
+            else if(Arg("-oaOceanAudit")) yield return OceanAudit();
+            else if(Arg("-oaStrataFilm")) yield return Movie();
             else if(Arg("-oaStrataBench")) yield return Bench();
             else yield return Gallery();
             view.ShotPose=null;
