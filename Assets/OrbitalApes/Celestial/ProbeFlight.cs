@@ -183,6 +183,7 @@ namespace OrbitalApes.Celestial
             Working=cursor=Initial;
             State=Launch;
             if(Aircraft!=null) ResetAir();
+            if(Powered) ResetMotor();
             Steps=0;
             anchor=epoch;
             SetArc();
@@ -263,8 +264,8 @@ namespace OrbitalApes.Celestial
             decimal total=target.Instant.Total-Launch.Instant.Total;
             if(total<0) throw new ArgumentOutOfRangeException(nameof(target));
             if(target.Instant.Equals(State.Instant)) return true;
-            if(Terrain!=null) return AdvanceGround(target,budget);
             if(Mode==PhysicsMode.Rails) return Coast(target);
+            if(Terrain!=null) return AdvanceGround(target,budget);
             if(total<ElapsedDecimal) Rewind();
             total=target.Instant.Total-SegmentStart.Total;
             if(State.Status==FlightStatus.SphereContact) return true;

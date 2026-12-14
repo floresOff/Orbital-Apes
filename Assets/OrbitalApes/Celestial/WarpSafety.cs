@@ -89,12 +89,14 @@ namespace OrbitalApes.Celestial
         {
             if(snapshot.System!=System || !snapshot.Instant.Equals(State.Instant)) throw new ArgumentException();
             if(Mode==next) return true;
-            if(Terrain!=null || Field.Multiple || State.Status!=FlightStatus.Flying) return false;
+            if((Terrain!=null && !Powered) || Field.Multiple || State.Status!=FlightStatus.Flying) return false;
             if(Aircraft!=null)
             {
-                if(next==PhysicsMode.Rails && (!Loads.Air.Vacuum || math.lengthsq(State.AngularVelocity)>0 ||
+                if(Powered && next==PhysicsMode.Rails && !CanDrift) return false;
+                if(!Powered && next==PhysicsMode.Rails && (!Loads.Air.Vacuum || math.lengthsq(State.AngularVelocity)>0 ||
                     AirState.Heat.Surface>300 || AirState.Heat.Core>300)) return false;
                 airKnot=AirState;
+                if(Powered) motorKnot=Motor;
             }
             var before=State.Barycentric;
             SegmentStart=State.Instant;
@@ -121,6 +123,7 @@ namespace OrbitalApes.Celestial
             Working=value;
             if(Aircraft!=null) AirState=airKnot.WithMotion(value);
             State=Publish(target,value,stop && Boundary.Kind==Hazard.Surface?FlightStatus.SphereContact:FlightStatus.Flying);
+            if(Powered) ObserveSurface();
             if(stop && Boundary.Kind==Hazard.Atmosphere) Switch(PhysicsMode.Active,target);
             return !stop || State.Status==FlightStatus.SphereContact;
         }

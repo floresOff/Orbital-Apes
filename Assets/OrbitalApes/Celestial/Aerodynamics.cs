@@ -77,7 +77,7 @@ namespace OrbitalApes.Celestial
         public readonly double3 Relative,Drag,Lift,Torque;
         public readonly double Speed,Mach,Angle,Cd,Cl,Dynamic,Flux;
         public double3 Force=>Drag+Lift;
-        public AirLoads(AtmosphericSample air,Airframe model,double3 velocity,double3x3 axes,double3 omega,SimulationInstant date=default)
+        public AirLoads(AtmosphericSample air,Airframe model,double3 velocity,double3x3 axes,double3 omega,SimulationInstant date=default,double centreShift=0)
         {
             this=default;
             Air=air;
@@ -98,7 +98,7 @@ namespace OrbitalApes.Celestial
             Cd=model.DragScale*DragCoefficient(model.Shape,local,side,Mach,Cl);
             Drag=-dir*(areaLoad*Cd);
             Lift=math.normalizesafe(math.cross(dir,axes.c0))*(areaLoad*Cl);
-            Torque=Moment(axes,model,Drag+Lift,omega,areaLoad,Speed);
+            Torque=Moment(axes,model,Drag+Lift,omega,areaLoad,Speed,centreShift);
             if(wing)
             {
                 // Tail weathercock stability about trim (including post-stall flow).
@@ -107,9 +107,9 @@ namespace OrbitalApes.Celestial
             Flux=HeatFlux(air.Density,Speed,Mach,model.Nose,model.Shape,forward);
         }
 
-        public static double3 Moment(double3x3 axes,Airframe m,double3 force,double3 omega,double qA,double speed)
+        public static double3 Moment(double3x3 axes,Airframe m,double3 force,double3 omega,double qA,double speed,double centreShift=0)
         {
-            double3 arm=math.mul(axes,m.PressureCentre-m.MassCentre);
+            double3 arm=math.mul(axes,m.PressureCentre-m.MassCentre-new double3(0,0,centreShift));
             double damping=qA*(m.Shape==AirShape.Wing?6:1.6)/math.max(1,speed);
             return math.cross(arm,force)-damping*omega;
         }

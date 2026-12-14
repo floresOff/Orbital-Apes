@@ -18,6 +18,21 @@ namespace OrbitalApes.Demo
             if(GroundTrial)
             {
                 var sim=probes[0].Physics;
+                if(LaunchLab)
+                {
+                    bool coast=sim.CanDrift && (rate>=100 || (rate==0 && sim.Mode==PhysicsMode.Rails));
+                    if(dt>=0) sim.Switch(coast?PhysicsMode.Rails:PhysicsMode.Active,Snapshot);
+                    int max=sim.LaunchLimit;
+                    if(rate<0 || dt<0 || rate>max || (sim.Mode==PhysicsMode.Active && dt>Math.Min(4m,max*.32m)))
+                    {
+                        Clock.SetRate(rate>max && rate<=max*10?max:0);
+                        Clock.Seek(before);
+                        flightNote="Предел "+max+"×   /   "+sim.Mode;
+                        return before;
+                    }
+                    if(rate>0) flightNote=null;
+                    return requested;
+                }
                 int limit=sim.ContactLimit;
                 if(AirLab)
                 {

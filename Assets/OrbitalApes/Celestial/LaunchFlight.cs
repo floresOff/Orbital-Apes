@@ -1,0 +1,215 @@
+using System;
+using Unity.Mathematics;
+
+namespace OrbitalApes.Celestial
+{
+    public sealed partial class ProbeFlight
+    {
+        public RocketEngine Engine {get;private set;}
+        public bool Powered=>Engine.Flow>0;
+        public MotorState Motor {get;private set;}
+        public MotorState MotorKnot=>motorKnot;
+        public FlightOrders Orders;
+        public double3 Stand {get;private set;}
+        public double3x3 Rack {get;private set;}
+        MotorState motorKnot,trialMotor;
+        double loaded;
+        public UniversalArc CurrentOrbit=>new(Working,primary.Mu,State.Instant);
+        public double Thrust=>Engine.Thrust(Loads.Air.Pressure,Motor.Spool);
+        public double Weight=>Motor.Mass.Mass*primary.Mu/math.lengthsq(Working.Position);
+        public bool CanDrift=>Powered && Motor.Released && Motor.Spool==0 && !Orders.Ignition &&
+            (Motor.Phase==LaunchPhase.Orbit || Motor.Phase==LaunchPhase.Hand) &&
+            Loads.Air.Vacuum && CurrentOrbit.Alpha>0 &&
+            CurrentOrbit.Periapsis>primary.Radius+AtmosphereProfile.For(primary.Id).Top &&
+            AirState.Heat.Surface<HeatLayer.For(Aircraft.Material).Limit;
+        public int LaunchLimit=>SurfaceBlocked?0:Mode==PhysicsMode.Rails?10000:
+            !Motor.Released?1:Loads.Air.Vacuum?50:Math.Min(AirLimit,10);
+
+        public static ProbeFlight OnPad(CelestialSnapshot date,int body,IContactSurface ground,double3 deck,
+            double fuel=MassProperties.Capacity)
+        {
+            var mass=new MassProperties(fuel);
+            var centre=date[body];
+            var up=math.normalize(deck);
+            var east=math.normalizesafe(math.cross(new double3(0,1,0),up),new double3(1,0,0));
+            var rack=new double3x3(east,math.cross(up,east),up);
+            double clearance=ground.SurfaceDistance(deck);
+            if(!(clearance>.1 && clearance<30) || !ground.Prepare(deck,deck,1,true))
+                throw new ArgumentException("Launch foundation unavailable");
+            var point=new Cartesian(deck+up*mass.Centre,default).ToUniverse(centre.FixedFrame);
+            var state=new ProbeState("OA-R1",mass.Mass,date.Instant,point,math.mul(centre.Rotation.Axes,rack),body,
+                angularVelocity:centre.Rotation.Spin);
+            var sim=new ProbeFlight(state,date,false,.02);
+            sim.AttachAir(new Airframe(AirShape.Cylinder,Math.PI,.55,mass.Side,Skin.Ceramic,
+                dragScale:.42,pressureCentre:new double3(0,0,4)));
+            sim.AttachSurface(ground,1,new ContactMaterial(.9,0));
+            sim.Stand=deck;sim.Rack=rack;
+            sim.Engine=RocketEngine.R1;
+            sim.loaded=fuel;
+            sim.ResetMotor();
+            return sim;
+        }
+
+        void ResetMotor()
+        {
+            Orders=new FlightOrders{Assist=Sas.Vertical,Hold=Launch.Attitude,Throttle=1};
+            Motor=motorKnot=new MotorState{Fuel=loaded};
+        }
+
+        // Rebase at the displayed instant before accepting an input discontinuity.
+        public void Command(CelestialSnapshot date,FlightOrders orders,LaunchPhase phase=LaunchPhase.Hand)
+        {
+            if(!Powered || !date.Instant.Equals(State.Instant) || date.System!=System ||
+                (uint)orders.Assist>6 || (uint)phase>5 || !(orders.Throttle>=0 && orders.Throttle<=1) ||
+                !math.all(math.abs(orders.Stick)<=1) || orders.Clamp && Motor.Released)
+                throw new ArgumentException();
+            if(Mode==PhysicsMode.Rails && !Switch(PhysicsMode.Active,date)) throw new InvalidOperationException();
+            if(phase==LaunchPhase.Climb && (Motor.Fuel<=0 || Motor.Released || orders.Clamp ||
+                math.dot(AirState.Axes.c2,math.normalize(Working.Position))<.995 ||
+                Engine.Thrust(Loads.Air.Pressure,1)<=Weight)) throw new InvalidOperationException("Not ready");
+            SegmentStart=date.Instant;
+            Steps=0;
+            anchor=date;
+            cursor=Working;
+            airKnot=AirState;
+            motorKnot=Motor;
+            motorKnot.Phase=phase;
+            Motor=motorKnot;
+            Orders=orders;
+            Revision++;
+            SetArc();
+        }
+
+        public void ResumePowered(CelestialSnapshot date,SimulationInstant segment,int steps,int revision,
+            PhysicsMode mode,AirNode node,MotorState motor,FlightOrders orders,ContactPhase phase,GroundImpact impact)
+        {
+            if(!Powered || (uint)mode>1 || (uint)motor.Phase>5 || (uint)orders.Assist>6 ||
+                steps<0 || revision<0 || segment.Total<Launch.Instant.Total || date.System!=System ||
+                !(motor.Fuel>=0 && motor.Fuel<=loaded && motor.Spool>=0 && motor.Spool<=1 &&
+                orders.Throttle>=0 && orders.Throttle<=1 && math.all(math.abs(orders.Stick)<=1)) ||
+                (motor.Fuel==0 && motor.Spool>0) || (orders.Clamp && motor.Released)) throw new ArgumentException();
+            _=new OrbitalApes.Coordinates.ReferenceFrame(default,orders.Hold);
+            SegmentStart=segment;
+            Orders=orders;
+            Revision=revision;
+            Motor=motorKnot=motor;
+            RestoreAirKnot(node);
+            if(mode==PhysicsMode.Active)
+            {
+                ResumeSurface(steps,node.Motion,date,phase,impact);
+                return;
+            }
+            if(steps!=0 || date.Instant.Total<segment.Total) throw new ArgumentException();
+            Restore(0,node.Motion);
+            State=Publish(anchor,node.Motion);
+            SetArc();
+            if(!CanDrift) throw new ArgumentException();
+            Mode=mode;
+            if(!Coast(date)) throw new ArgumentException();
+        }
+
+        public static double TimeToApo(UniversalArc orbit)
+        {
+            if(orbit.Alpha<=0) return double.PositiveInfinity;
+            var x=orbit.Initial;
+            double c=1-math.length(x.Position)*orbit.Alpha;
+            double s=math.dot(x.Position,x.Velocity)*math.sqrt(orbit.Alpha/orbit.Mu);
+            double mean=math.atan2(s,c)-s;
+            return (Math.PI-mean)*orbit.Period/(2*Math.PI);
+        }
+
+        double Demand(AirNode x,SimulationInstant time,ref MotorState motor,out double3 target)
+        {
+            double r=math.length(x.Position),h=r-primary.Radius;
+            var up=x.Position/r;
+            var rot=BodyRotation.At(primary,time);
+            var east=math.normalizesafe(math.cross(rot.Axes.c1,up),rot.Axes.c0);
+            var velocity=math.normalizesafe(x.Velocity,east);
+            double climb=math.dot(x.Velocity,up);
+            var tangent=x.Velocity-up*climb;
+            double horizontal=math.length(tangent);
+            var along=math.normalizesafe(tangent,east);
+            target=along;
+            if(motor.Phase==LaunchPhase.Hand)
+            {
+                target=Orders.Assist switch
+                {
+                    Sas.Prograde=>velocity,Sas.Retrograde=>-velocity,
+                    Sas.Normal=>math.normalizesafe(math.cross(up,velocity),east),
+                    Sas.Hold=>Orders.Hold.c2,Sas.Manual=>x.Axes.c2,
+                    Sas.Radial=>math.normalizesafe(up-velocity*math.dot(velocity,up),up),_=>up
+                };
+                return Orders.Ignition?Orders.Throttle:0;
+            }
+            if(x.Heat.Surface>=HeatLayer.For(Aircraft.Material).Limit || motor.Fuel==0)
+                motor.Phase=LaunchPhase.Abort;
+            if(motor.Phase==LaunchPhase.Orbit || motor.Phase==LaunchPhase.Abort) return 0;
+            var orbit=new UniversalArc(x.Motion,primary.Mu,time);
+            if(motor.Phase==LaunchPhase.Climb && orbit.Apoapsis>=primary.Radius+190000)
+                motor.Phase=LaunchPhase.Coast;
+            if(motor.Phase==LaunchPhase.Climb)
+            {
+                var gas=PhysicalAir.Relative(primary,x.Position,time);
+                var rel=x.Velocity-gas.Velocity;
+                double q=.5*gas.Density*math.lengthsq(rel);
+                double height=r-math.length(Stand);
+                double pitch=90-57*math.smoothstep(350,31000,height);
+                double track=math.degrees(math.atan2(climb,math.max(1,math.dot(rel,east))));
+                if(q>10000 && climb>90) pitch=math.max(pitch,track-8);
+                double a=math.radians(pitch);
+                target=up*math.sin(a)+east*math.cos(a);
+                return math.clamp(1-(q-34500)/22000,.28,1);
+            }
+            double dv=math.sqrt(primary.Mu/r)-horizontal;
+            double acc=Engine.Thrust(0,1)/motor.Mass.Mass;
+            double seconds=motor.Mass.Mass*(1-math.exp(-math.max(0,dv)/(Engine.VacuumIsp*RocketEngine.Standard)))/Engine.Flow;
+            if(motor.Phase==LaunchPhase.Coast)
+            {
+                if(climb>0 && TimeToApo(orbit)>seconds*.57+1) return 0;
+                motor.Phase=LaunchPhase.Insert;
+            }
+            // Cancel residual radial velocity while approaching circular speed.
+            double elevation=math.clamp(-climb/math.max(45,dv)+.42*(primary.Mu/(r*r)-horizontal*horizontal/r)/acc,-.22,.22);
+            target=math.normalize(along+up*elevation);
+            if(dv<=math.max(.6,.5*Engine.Fall*acc*motor.Spool*motor.Spool))
+            {
+                motor.Phase=orbit.Alpha>0 && orbit.Periapsis>primary.Radius+150000 &&
+                    orbit.Apoapsis<primary.Radius+250000?LaunchPhase.Orbit:LaunchPhase.Abort;
+                return 0;
+            }
+            return math.clamp(dv/(acc*1.4),Engine.Minimum,1);
+        }
+
+        Cartesian PoweredStep(SimulationInstant time,double h)
+        {
+            var x=airKnot.WithMotion(cursor);
+            trialMotor=motorKnot;
+            double demand=Demand(x,time,ref trialMotor,out var target);
+            double elapsed=0;
+            // At most a ramp, a hold and a fuel-free tail. No averaging across cutoff.
+            for(int i=0;i<4 && elapsed<h;i++)
+            {
+                var burn=new Burn(Engine,trialMotor,Orders,target,demand,h-elapsed);
+                var t=SimulationInstant.FromSeconds(time.Total+(decimal)elapsed);
+                x=x.Integrate(primary,t,burn.Duration,Aircraft,trialMotor.Mass.Mass,burn);
+                trialMotor=burn.At(burn.Duration,true);
+                elapsed+=burn.Duration;
+                if(h-elapsed<1e-12) break;
+            }
+            if(!trialMotor.Released)
+            {
+                var end=SimulationInstant.FromSeconds(time.Total+(decimal)h);
+                var pad=Rotating(end);
+                var point=Stand+Rack.c2*trialMotor.Mass.Centre;
+                var support=new Cartesian(point,default).ToUniverse(pad);
+                var axis=math.normalize(support.Position);
+                double normal=math.dot(x.Velocity-support.Velocity,axis);
+                if(Orders.Clamp || normal<=0 || math.dot(axis,x.Axes.c2)<.995)
+                    x=new AirNode(support.Position,support.Velocity,math.mul(pad.Axes,Rack),pad.Spin,x.Heat);
+                else trialMotor.Released=true;
+            }
+            trialNode=x;
+            return x.Motion;
+        }
+    }
+}

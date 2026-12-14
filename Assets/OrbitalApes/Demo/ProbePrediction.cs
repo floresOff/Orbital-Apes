@@ -47,11 +47,16 @@ namespace OrbitalApes.Demo
             system=start.System;
             paint=color;
             soi=WarpSafety.Influence(system,Centre);
-            conic=Multiple?new UniversalArc(launch.RelativeTo(start,Centre),system[Centre].Mu,Epoch):live.Arc;
+            conic=live.Powered?live.CurrentOrbit:Multiple?new UniversalArc(launch.RelativeTo(start,Centre),system[Centre].Mu,Epoch):live.Arc;
             Eccentricity=conic.Eccentricity;
             Period=conic.Alpha*math.length(conic.Initial.Position)>1e-8?conic.Period:0;
             span=limit>0?limit:Period>0?Math.Min(12000,Period):3800;
             if(Multiple) copy=new ProbeFlight(launch,start,true,live.Step);
+            else if(live.Powered)
+            {
+                double hit=conic.Crossing(system[Centre].Radius,false);
+                if(hit<=span){Contact=true;span=hit;}
+            }
             else if(live.Boundary.Pending && live.Remaining<=span)
             {
                 Contact=live.Boundary.Kind==Hazard.Surface;

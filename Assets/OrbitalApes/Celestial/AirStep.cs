@@ -17,24 +17,36 @@ namespace OrbitalApes.Celestial
             a.Axes+b.Axes,a.Spin+b.Spin,a.Heat+b.Heat);
         public static AirNode operator *(AirNode a,double h)=>new(a.Position*h,a.Velocity*h,a.Axes*h,a.Spin*h,a.Heat*h);
 
-        AirNode Rate(BodyDefinition b,SimulationInstant time,Airframe model,double kg)
+        AirNode Rate(BodyDefinition b,SimulationInstant time,Airframe model,double kg,Burn burn,double offset)
         {
             var air=PhysicalAir.Relative(b,Position,time,model.Wind);
-            var f=new AirLoads(air,model,Velocity,Axes,Spin,time);
+            var drive=double3.zero;
+            bool powered=burn.Engine.Flow>0;
+            var motor=powered?burn.At(offset):default;
+            var mass=powered?motor.Mass:default;
+            var f=new AirLoads(air,model,Velocity,Axes,Spin,time,powered?mass.Centre:0);
+            var angular=f.Torque/model.Inertia;
+            if(powered)
+            {
+                kg=mass.Mass;
+                var control=new Steering(this,mass,burn,burn.Engine.Thrust(air.Pressure,motor.Spool));
+                drive=control.Force;
+                angular=mass.Acceleration(Axes.c2,control.Torque+f.Torque,Spin);
+            }
             var da=new double3x3(math.cross(Spin,Axes.c0),math.cross(Spin,Axes.c1),math.cross(Spin,Axes.c2));
-            return new AirNode(Velocity,GravityField.Relative(b,Position)+f.Force/kg,da,
-                f.Torque/model.Inertia,Heat.Rates(HeatLayer.For(model.Material),model.Area,
+            return new AirNode(Velocity,GravityField.Relative(b,Position)+(f.Force+drive)/kg,da,
+                angular,Heat.Rates(HeatLayer.For(model.Material),model.Area,
                     math.max(3,air.Temperature),f.Flux,kg));
         }
 
-        public AirNode Integrate(BodyDefinition b,SimulationInstant time,double h,Airframe model,double kg)
+        public AirNode Integrate(BodyDefinition b,SimulationInstant time,double h,Airframe model,double kg,Burn burn=default)
         {
             var mid=SimulationInstant.FromSeconds(time.Total+(decimal)h/2);
             var end=SimulationInstant.FromSeconds(time.Total+(decimal)h);
-            var k1=Rate(b,time,model,kg);
-            var k2=(this+k1*(h*.5)).Rate(b,mid,model,kg);
-            var k3=(this+k2*(h*.5)).Rate(b,mid,model,kg);
-            var k4=(this+k3*h).Rate(b,end,model,kg);
+            var k1=Rate(b,time,model,kg,burn,0);
+            var k2=(this+k1*(h*.5)).Rate(b,mid,model,kg,burn,h*.5);
+            var k3=(this+k2*(h*.5)).Rate(b,mid,model,kg,burn,h*.5);
+            var k4=(this+k3*h).Rate(b,end,model,kg,burn,h);
             var x=this+(k1+k2*2+k3*2+k4)*(h/6);
             var z=math.normalize(x.Axes.c2);
             var y=math.normalize(math.cross(z,x.Axes.c0));
@@ -50,11 +62,11 @@ namespace OrbitalApes.Celestial
         AirNode airKnot,trialNode;
         public AirLoads Loads=>Aircraft==null?default:new AirLoads(
             PhysicalAir.Relative(primary,Working.Position,State.Instant,Aircraft.Wind),Aircraft,
-            Working.Velocity,State.Attitude,State.AngularVelocity,State.Instant);
+            Working.Velocity,State.Attitude,State.AngularVelocity,State.Instant,Powered?Motor.Mass.Centre:0);
 
         public void AttachAir(Airframe model)
         {
-            if(Field.Multiple || Mode!=PhysicsMode.Active || Step>.020001 || Elapsed!=0)
+            if(Powered || Field.Multiple || Mode!=PhysicsMode.Active || Step>.020001 || Elapsed!=0)
                 throw new InvalidOperationException("Air requires a fresh central active flight, step <=20 ms");
             Aircraft=model??throw new ArgumentNullException(nameof(model));
             ResetAir();
@@ -75,6 +87,7 @@ namespace OrbitalApes.Celestial
         }
         Cartesian AirStep(SimulationInstant time,double dt)
         {
+            if(Powered) return PoweredStep(time,dt);
             trialNode=airKnot.WithMotion(cursor).Integrate(primary,time,dt,Aircraft,Launch.Kilograms);
             return trialNode.Motion;
         }
@@ -82,7 +95,7 @@ namespace OrbitalApes.Celestial
         ProbeState Publish(CelestialSnapshot snapshot,Cartesian x,FlightStatus status=FlightStatus.Flying)
         {
             var global=Field.Multiple?x:x.ToUniverse(snapshot[Launch.Primary].Inertial);
-            return new ProbeState(Launch.Id,Launch.Kilograms,snapshot.Instant,global,
+            return new ProbeState(Launch.Id,Powered?Motor.Mass.Mass:Launch.Kilograms,snapshot.Instant,global,
                 Aircraft==null?Launch.Attitude:AirState.Axes,Launch.Primary,status,
                 Aircraft==null?Launch.AngularVelocity:AirState.Spin);
         }
