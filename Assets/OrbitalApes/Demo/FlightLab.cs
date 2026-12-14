@@ -293,12 +293,14 @@ namespace OrbitalApes.Demo
                 if(!sim.Advance(Snapshot,258))
                 {
                     if(sim.Terrain==null) throw new InvalidOperationException("Physical step budget");
-                    Clock.SetRate(0);
+                    bool entry=sim.Recovery.Detached && !sim.SurfaceBlocked && sim.Mode==PhysicsMode.Active && sim.Boundary.Kind==Hazard.Atmosphere;
+                    Clock.SetRate(entry && Clock.Rate>0?1:0);
                     Clock.Seek(sim.State.Instant);
                     Snapshot=CelestialEphemeris.EvaluateAll(Catalogue,sim.State.Instant);
-                    flightNote="Пауза  /  нет покрытия или исчерпан бюджет";
+                    flightNote=entry?"Вход   /   Active": "Пауза  /  нет покрытия или исчерпан бюджет";
                 }
                 var state=sim.State;
+                if(sim.Recovery.Detached) p.Caption="OA-C1";
                 if(state.Status==FlightStatus.Flying)
                 {
                     p.Relative=state.RelativeTo(Snapshot,state.Primary);

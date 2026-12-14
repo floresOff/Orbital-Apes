@@ -20,10 +20,11 @@ namespace OrbitalApes.Celestial
         public bool CanDrift=>Powered && Motor.Released && Motor.Spool==0 && !Orders.Ignition &&
             (Motor.Phase==LaunchPhase.Orbit || Motor.Phase==LaunchPhase.Hand) &&
             Loads.Air.Vacuum && CurrentOrbit.Alpha>0 &&
-            CurrentOrbit.Periapsis>primary.Radius+AtmosphereProfile.For(primary.Id).Top &&
+            (Recovery.Phase==ReturnPhase.None && CurrentOrbit.Periapsis>primary.Radius+AtmosphereProfile.For(primary.Id).Top ||
+             Recovery.Phase==ReturnPhase.Coast && math.length(Working.Position)>primary.Radius+AtmosphereProfile.For(primary.Id).Top+.1 && math.isfinite(CurrentOrbit.Crossing(primary.Radius+AtmosphereProfile.For(primary.Id).Top,false))) &&
             AirState.Heat.Surface<HeatLayer.For(Aircraft.Material).Limit;
         public int LaunchLimit=>SurfaceBlocked?0:Mode==PhysicsMode.Rails?10000:
-            !Motor.Released?1:Loads.Air.Vacuum?50:Math.Min(AirLimit,10);
+            Recovery.Phase!=ReturnPhase.None?RecoveryLimit:!Motor.Released?1:Loads.Air.Vacuum?50:Math.Min(AirLimit,10);
 
         public static ProbeFlight OnPad(CelestialSnapshot date,int body,IContactSurface ground,double3 deck,
             double fuel=MassProperties.Capacity)
@@ -43,6 +44,7 @@ namespace OrbitalApes.Celestial
             sim.AttachAir(new Airframe(AirShape.Cylinder,Math.PI,.55,mass.Side,Skin.Ceramic,
                 dragScale:.42,pressureCentre:new double3(0,0,4)));
             sim.AttachSurface(ground,1,new ContactMaterial(.9,0));
+            sim.launcher=sim.Aircraft;
             sim.Stand=deck;sim.Rack=rack;
             sim.Engine=RocketEngine.R1;
             sim.loaded=fuel;
@@ -52,6 +54,8 @@ namespace OrbitalApes.Celestial
 
         void ResetMotor()
         {
+            Recovery=recoveryKnot=default;
+            Aircraft=launcher;
             Orders=new FlightOrders{Assist=Sas.Vertical,Hold=Launch.Attitude,Throttle=1};
             Motor=motorKnot=new MotorState{Fuel=loaded};
         }
@@ -59,7 +63,7 @@ namespace OrbitalApes.Celestial
         // Rebase at the displayed instant before accepting an input discontinuity.
         public void Command(CelestialSnapshot date,FlightOrders orders,LaunchPhase phase=LaunchPhase.Hand)
         {
-            if(!Powered || !date.Instant.Equals(State.Instant) || date.System!=System ||
+            if(Recovery.Phase!=ReturnPhase.None || !Powered || !date.Instant.Equals(State.Instant) || date.System!=System ||
                 (uint)orders.Assist>6 || (uint)phase>5 || !(orders.Throttle>=0 && orders.Throttle<=1) ||
                 !math.all(math.abs(orders.Stick)<=1) || orders.Clamp && Motor.Released)
                 throw new ArgumentException();
@@ -81,7 +85,7 @@ namespace OrbitalApes.Celestial
         }
 
         public void ResumePowered(CelestialSnapshot date,SimulationInstant segment,int steps,int revision,
-            PhysicsMode mode,AirNode node,MotorState motor,FlightOrders orders,ContactPhase phase,GroundImpact impact)
+            PhysicsMode mode,AirNode node,MotorState motor,FlightOrders orders,ContactPhase phase,GroundImpact impact,RecoveryState recovery=default)
         {
             if(!Powered || (uint)mode>1 || (uint)motor.Phase>5 || (uint)orders.Assist>6 ||
                 steps<0 || revision<0 || segment.Total<Launch.Instant.Total || date.System!=System ||
@@ -93,6 +97,8 @@ namespace OrbitalApes.Celestial
             Orders=orders;
             Revision=revision;
             Motor=motorKnot=motor;
+            Recovery=recoveryKnot=recovery;
+            Aircraft=recovery.Detached?C1():launcher;
             RestoreAirKnot(node);
             if(mode==PhysicsMode.Active)
             {
@@ -130,6 +136,11 @@ namespace OrbitalApes.Celestial
             double horizontal=math.length(tangent);
             var along=math.normalizesafe(tangent,east);
             target=along;
+            if(trialRecovery.Phase!=ReturnPhase.None)
+            {
+                target=-velocity;
+                return BrakeDemand(x,target,time);
+            }
             if(motor.Phase==LaunchPhase.Hand)
             {
                 target=Orders.Assist switch
@@ -184,6 +195,8 @@ namespace OrbitalApes.Celestial
         {
             var x=airKnot.WithMotion(cursor);
             trialMotor=motorKnot;
+            trialRecovery=recoveryKnot;
+            if(trialRecovery.Phase!=ReturnPhase.None) trialRecovery.Timer+=h;
             double demand=Demand(x,time,ref trialMotor,out var target);
             double elapsed=0;
             // At most a ramp, a hold and a fuel-free tail. No averaging across cutoff.
@@ -208,6 +221,7 @@ namespace OrbitalApes.Celestial
                     x=new AirNode(support.Position,support.Velocity,math.mul(pad.Axes,Rack),pad.Spin,x.Heat);
                 else trialMotor.Released=true;
             }
+            if(h==Step && trialRecovery.Phase==ReturnPhase.Cutoff && trialMotor.Spool==0) Separate(ref x);
             trialNode=x;
             return x.Motion;
         }

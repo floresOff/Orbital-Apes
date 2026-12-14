@@ -62,7 +62,7 @@ namespace OrbitalApes.Celestial
         AirNode airKnot,trialNode;
         public AirLoads Loads=>Aircraft==null?default:new AirLoads(
             PhysicalAir.Relative(primary,Working.Position,State.Instant,Aircraft.Wind),Aircraft,
-            Working.Velocity,State.Attitude,State.AngularVelocity,State.Instant,Powered?Motor.Mass.Centre:0);
+            Working.Velocity,State.Attitude,State.AngularVelocity,State.Instant,Powered&&!Recovery.Detached?Motor.Mass.Centre:0);
 
         public void AttachAir(Airframe model)
         {
@@ -95,7 +95,7 @@ namespace OrbitalApes.Celestial
         ProbeState Publish(CelestialSnapshot snapshot,Cartesian x,FlightStatus status=FlightStatus.Flying)
         {
             var global=Field.Multiple?x:x.ToUniverse(snapshot[Launch.Primary].Inertial);
-            return new ProbeState(Launch.Id,Powered?Motor.Mass.Mass:Launch.Kilograms,snapshot.Instant,global,
+            return new ProbeState(Recovery.Detached?"OA-C1":Launch.Id,Recovery.Detached?Recovery.Mass:Powered?Motor.Mass.Mass:Launch.Kilograms,snapshot.Instant,global,
                 Aircraft==null?Launch.Attitude:AirState.Axes,Launch.Primary,status,
                 Aircraft==null?Launch.AngularVelocity:AirState.Spin);
         }

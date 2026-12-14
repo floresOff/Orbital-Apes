@@ -1,0 +1,9 @@
+component,count,us_per_call
+air,85165,2.87689
+heat_ablation,85165,0.26652
+canopies,85165,0.22328
+water,4155,1.70907
+damage,85165,0.08117
+batch_1,2000,2.7417
+batch_10,2000,25.0798
+batch_100,2000,298.4783
