@@ -55,7 +55,62 @@ namespace OrbitalApes.Demo
                 var red=new Color(.9f,.082f,.025f,1);
                 var mint=new Color(.12f,.84f,.72f,1);
                 void Ring(float lo,float hi,float r,float s,Color paint)=>Barrel(y*lo,y*hi,r,s,paint,48);
-                if(launch==1)
+                if(launch==3)
+                {
+                    Ring(-.96f,-.89f,.002f,.76f,dark);
+                    Ring(-.89f,-.73f,.76f,1,dark);
+                    Ring(-.73f,-.62f,1,1,silver);
+                    Ring(-.62f,-.57f,1,1.015f,red);
+                    Ring(-.57f,-.3f,1,.98f,ceramic);
+                    Ring(-.3f,-.22f,.98f,.95f,dark);
+                    Ring(-.22f,.46f,.95f,.71f,ceramic);
+                    Ring(.46f,.7f,.71f,.55f,silver);
+                    Ring(.7f,.76f,.55f,.52f,red);
+                    Ring(.76f,.9f,.52f,.42f,dark);
+                    Ring(.9f,.96f,.42f,.005f,ceramic);
+                    for(int i=0;i<12;i++)
+                    {
+                        var arm=Quaternion.Euler(0,i*30,0)*Vector3.forward;
+                        Barrel(arm*.97f-y*.48f,arm*1.013f-y*.48f,.042f,.04f,silver,10);
+                        if(i%3!=0) continue;
+                        Barrel(arm*.78f+y*.19f,arm*.91f+y*.19f,.204f,.17f,dark);
+                        Barrel(arm*.91f+y*.19f,arm*.926f+y*.19f,.151f,.002f,glass);
+                    }
+                    string[] label={"111101101101111","010101111101101","111100100100111","010110010010111"};
+                    for(int sign=-1;sign<=1;sign+=2)
+                    for(int letter=0;letter<4;letter++)
+                    for(int j=0;j<15;j++) if(label[letter][j]=='1')
+                    {
+                        float a=(letter*4+j%3-7)*.039f;
+                        Box(new Vector3(-sign*Mathf.Sin(a),-.355f-j/3*.038f,sign*Mathf.Cos(a)*.997f),
+                            .038f,.04f,.04f,letter<2?dark:red);
+                    }
+                }
+                else if(launch==4)
+                {
+                    Barrel(Vector3.zero,y*.8f,.065f,.051f,silver,12);
+                    Barrel(y*.8f,y,.045f,.055f,red,12);
+                    Barrel(y*.95f,y,.128f,.15f,dark,16);
+                    Barrel(y,y*1.002f,.15f,.001f,silver,16);
+                }
+                else if(launch==5)
+                {
+                    // Unit skirt, suspension fan and vent. Physical scale follows sqrt(inflated area).
+                    Vector3 Gore(int j,int k)
+                    {
+                        float a=j*Mathf.PI/48, b=k*1.48f/12;
+                        float r=Mathf.Cos(b)*(1+.036f*Mathf.Sin(Mathf.PI*(j%4)/4));
+                        return new Vector3(r*Mathf.Cos(a),1+.47f*Mathf.Sin(b),r*Mathf.Sin(a));
+                    }
+                    for(int j=0;j<96;j++)
+                    {
+                        for(int k=0;k<12;k++)
+                            Quad(Gore(j,k),Gore(j+1,k),Gore(j+1,k+1),Gore(j,k+1),
+                                k==0 || k==11?dark:(j/4)%3==0?ceramic:red);
+                        if(j%4==0) Barrel(Vector3.zero,Gore(j,0),.0014f,.001f,silver,5);
+                    }
+                }
+                else if(launch==1)
                 {
                     Ring(0,1.08f,.75f,.31f,dark);
                     for(int i=0;i<9;i++)

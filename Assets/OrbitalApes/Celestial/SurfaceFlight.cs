@@ -107,6 +107,9 @@ namespace OrbitalApes.Celestial
             Local=Working.In(Rotating(State.Instant));
             var up=math.normalize(Local.Position);
             Clearance=Terrain.SurfaceDistance(Local.Position)-FootRadius;
+            if(Recovery.Detached && Terrain is ISeaLevel sea && sea.Ocean(up))
+                Clearance=math.length(Local.Position)-primary.Radius-.7906;
+            else if(Recovery.Detached) Clearance-=.34;
             TimeToContact=ContactLaw.TimeToGround(Clearance,-math.dot(Local.Velocity,up),
                 primary.Mu/math.lengthsq(Local.Position));
             if(Phase<ContactPhase.Contact) Phase=Clearance<12000 || TimeToContact<15?ContactPhase.Approach:ContactPhase.Free;
@@ -133,6 +136,7 @@ namespace OrbitalApes.Celestial
 
         bool GroundStep(SimulationInstant time,double h,out Cartesian result,out ContactPhase phase,out GroundImpact impact)
         {
+            if(recoveryKnot.Detached) return CapsuleStep(time,h,out result,out phase,out impact);
             result=cursor;
             phase=ContactPhase.Free;
             impact=default;
@@ -255,7 +259,7 @@ namespace OrbitalApes.Celestial
             Phase=phase;
             LastImpact=impact;
             ObserveSurface();
-            if(Clearance< -FootRadius*4 || ((Aircraft==null || Clearance<12) && !Terrain.Prepare(Local.Position,Local.Position,FootRadius,true)) ||
+            if(!Recovery.Water && (Clearance< -FootRadius*4 || ((Aircraft==null || Clearance<12) && !Terrain.Prepare(Local.Position,Local.Position,FootRadius,true))) ||
                 !Advance(target,1)) throw new ArgumentException();
         }
 
@@ -277,7 +281,7 @@ namespace OrbitalApes.Celestial
                         var saved=Sample(TimeAt(t));
                         Working=cursor;
                         if(Aircraft!=null) AirState=airKnot;
-                        if(Powered) Motor=motorKnot;
+                        if(Powered){Motor=motorKnot;Recovery=recoveryKnot;}
                         State=Publish(saved,cursor);
                         ObserveSurface();
                     }
@@ -287,7 +291,26 @@ namespace OrbitalApes.Celestial
                 if(dt==stepSeconds)
                 {
                     if(Aircraft!=null) airKnot=trialNode.WithMotion(node);
-                    if(Powered) motorKnot=trialMotor;
+                    if(Powered)
+                    {
+                        motorKnot=trialMotor;
+                        var raised=trialRecovery.Cues & ~recoveryKnot.Cues;
+                        recoveryKnot=trialRecovery;
+                        if(raised!=0) Cue?.Invoke(raised);
+                        if((raised & RecoveryCue.Separation)!=0)
+                        {
+                            // Enter rails on the exact separation knot, regardless of render cadence.
+                            var split=Sample(TimeAt(t+dt));
+                            Working=cursor=node;
+                            Recovery=recoveryKnot;
+                            Motor=motorKnot;
+                            AirState=airKnot;
+                            State=Publish(split,node);
+                            ObserveSurface();
+                            if(!Switch(PhysicsMode.Rails,split)) throw new InvalidOperationException("No entry arc");
+                            return t+dt==total || Coast(target);
+                        }
+                    }
                     cursor=node;
                     Steps++;
                     if(impact.NormalSpeed>0){LastImpact=impact;Impact?.Invoke(impact);}
@@ -297,7 +320,7 @@ namespace OrbitalApes.Celestial
                 Working=node;
                 Phase=phase;
                 if(Aircraft!=null) AirState=trialNode.WithMotion(node);
-                if(Powered) Motor=trialMotor;
+                if(Powered){Motor=trialMotor;Recovery=trialRecovery;}
                 State=Publish(target,node);
                 ObserveSurface();
                 return t+dt==total;

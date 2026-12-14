@@ -96,7 +96,7 @@ namespace OrbitalApes.Celestial
                 if(!Powered && next==PhysicsMode.Rails && (!Loads.Air.Vacuum || math.lengthsq(State.AngularVelocity)>0 ||
                     AirState.Heat.Surface>300 || AirState.Heat.Core>300)) return false;
                 airKnot=AirState;
-                if(Powered) motorKnot=Motor;
+                if(Powered){motorKnot=Motor;recoveryKnot=Recovery;}
             }
             var before=State.Barycentric;
             SegmentStart=State.Instant;
@@ -121,7 +121,7 @@ namespace OrbitalApes.Celestial
             if(!Arc.TryAt(target.Instant,out var value)) return false;
             if(stop && Boundary.Kind==Hazard.Surface) ContactBody=Launch.Primary;
             Working=value;
-            if(Aircraft!=null) AirState=airKnot.WithMotion(value);
+            if(Aircraft!=null) AirState=Powered?Drift(value,(double)(target.Instant.Total-SegmentStart.Total)):airKnot.WithMotion(value);
             State=Publish(target,value,stop && Boundary.Kind==Hazard.Surface?FlightStatus.SphereContact:FlightStatus.Flying);
             if(Powered) ObserveSurface();
             if(stop && Boundary.Kind==Hazard.Atmosphere) Switch(PhysicsMode.Active,target);

@@ -128,6 +128,7 @@ namespace OrbitalApes.Demo
             if(!ui.Root || Screen.height==0) return;
             int state=HashCode.Combine(Screen.width,Screen.height,window,hide,IsMap,LaunchLab,LabOpen,
                 IsMap?HashCode.Combine(popup,Selected,Chart.Layers,MapParent,Units.Kilograms,Chart.Following,probeSelected):0);
+            if(LaunchLab) state=HashCode.Combine(state,ContactFlight.Recovery.Detached,ContactFlight.Recovery.Phase!=ReturnPhase.None,ContactFlight.CanDrift,ContactFlight.Motor.Released);
             if(uiDirty || previousState!=state)
             {
                 previousState=state;

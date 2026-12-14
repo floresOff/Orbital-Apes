@@ -10,7 +10,19 @@ namespace OrbitalApes.Demo
     public sealed partial class AurelisView
     {
         public bool LaunchLab=>GroundTrial && ContactFlight.Powered;
-        Transform deck,jet;
+        Transform deck,jet,proposed;
+        double proposalTime,proposalHeight;
+        bool recoveryMission;
+        public void RunRecoveryMission()
+        {
+            Clock.SetRate(0);
+            Clock.Seek(default);
+            Snapshot=CelestialEphemeris.EvaluateAll(Catalogue,default);
+            RunLaunch();
+            AutoLaunch();
+            returnPeri=20000;
+            recoveryMission=true;
+        }
         internal bool NoJet;
         internal string LaunchCaption;
         public double DeckSetupMs {get;private set;}
@@ -25,6 +37,9 @@ namespace OrbitalApes.Demo
                 Destroy(item.GetComponent<MeshFilter>().sharedMesh);
                 Destroy(item.gameObject);
             }
+            for(int i=0;i<rig.Length;i++){Free(rig[i]);rig[i]=null;}
+            recoveryMission=false;
+            Free(proposed);proposed=null;
             Free(deck);Free(jet);
             deck=jet=null;
             LaunchCaption=null;
@@ -91,6 +106,8 @@ namespace OrbitalApes.Demo
 
         bool RocketInput(Keyboard k)
         {
+            if(k.bKey.wasPressedThisFrame){StartReturn();return true;}
+            if(ContactFlight.Recovery.Phase!=ReturnPhase.None) return false;
             if(k.enterKey.wasPressedThisFrame){AutoLaunch();return true;}
             var s=ContactFlight;
             var o=s.Orders;
@@ -114,6 +131,13 @@ namespace OrbitalApes.Demo
             return true;
         }
 
+        double returnPeri=20000;
+        public void StartReturn()
+        {
+            if(ContactFlight.BeginReturn(Snapshot,returnPeri)){recoveryMission=false;Clock.SetRate(1);}
+            else flightNote="Нужна замкнутая орбита и запас топлива";
+        }
+
         void RocketPose()
         {
             var s=ContactFlight;
@@ -123,6 +147,14 @@ namespace OrbitalApes.Demo
             var axis=math.mul(math.transpose(Snapshot[earth].Rotation.Axes),s.State.Attitude.c2);
             var target=s.Local.Position+axis*(8.4-s.Motor.Mass.Centre);
             double range=36*Dolly;
+            var state=s.Recovery;
+            if(state.Detached)
+            {
+                double canopy=math.max(state.Main.Fill,state.Drogue.Fill*.21);
+                if(state.ImpactImpulse>0) canopy*=1-math.smoothstep(0,1.2,state.Timer-state.ImpactTime);
+                target=s.Local.Position+up*canopy*11*math.saturate((Dolly-.2)/.8);
+                range=(7+45*canopy)*Dolly;
+            }
             var offset=math.normalize(side+up*CameraPitch)*range;
             offset+=up*math.max(0,1-Ground.SurfaceDistance(target+offset));
             SurveyPose(target+offset,-offset,up,44,range);
@@ -134,6 +166,8 @@ namespace OrbitalApes.Demo
             var s=p.Physics;
             bool visible=IsMap && Chart.Shows(ChartLayers.Orbits);
             if(p.Arc) p.Arc.gameObject.SetActive(visible);
+            bool preview=visible && s.CanDrift && s.Recovery.Phase==ReturnPhase.None;
+            if(proposed) proposed.gameObject.SetActive(preview);
             if(!visible) return;
             if(p.Prediction==null || !p.Prediction.Matches(s) ||
                 math.abs(s.Elapsed-forecastTime)>(s.CanDrift?120:.4))
@@ -152,16 +186,39 @@ namespace OrbitalApes.Demo
             p.Arc.localRotation=inv;
             p.Arc.localScale=Vector3.one*(float)RenderScale;
             p.Ink.SetFloat("_Progress",s.CanDrift?1:0);
+            if(!preview) return;
+            if(!proposed || math.abs(s.Elapsed-proposalTime)>2 || proposalHeight!=returnPeri)
+            {
+                var f=new ReturnForecast(s,Snapshot[earth].Body,returnPeri,ForecastLevel.Ballistic);
+                if(!(f.EntryTime>0 && double.IsFinite(f.EntryTime))) return;
+                var amber=new Color(1,.63f,.25f);
+                var path=new ProbePrediction(s,Snapshot,amber,f.EntryTime,proposal:f.Arc);
+                if(!path.Ready) return;
+                if(!proposed) proposed=Model("Planned to gas boundary",path.Ribbon(),TrackPaint(amber,1.8f));
+                else
+                {
+                    var filter=proposed.GetComponent<MeshFilter>();
+                    Destroy(filter.sharedMesh);
+                    filter.sharedMesh=path.Ribbon();
+                }
+                proposalTime=s.Elapsed;
+                proposalHeight=returnPeri;
+            }
+            proposed.localPosition=p.Arc.localPosition;
+            proposed.localRotation=p.Arc.localRotation;
+            proposed.localScale=p.Arc.localScale;
         }
 
         void RenderRocket()
         {
             RocketTrack();
             var s=ContactFlight;
-            satellite.gameObject.SetActive(CloseProbe);
+            satellite.gameObject.SetActive(CloseProbe && !s.Recovery.Detached);
+            foreach(var item in rig) if(item && (!CloseProbe || !s.Recovery.Detached)) item.gameObject.SetActive(false);
             deck.gameObject.SetActive(false);
             jet.gameObject.SetActive(false);
             if(!CloseProbe) return;
+            if(s.Recovery.Detached){RenderC1(s);return;}
             var world=Snapshot[earth];
             var inv=Quaternion.Inverse(transform.rotation);
             var sun=new StellarLight(Snapshot,s.State.Barycentric.Position);

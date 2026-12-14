@@ -20,7 +20,32 @@ namespace OrbitalApes.Demo
                 var sim=probes[0].Physics;
                 if(LaunchLab)
                 {
-                    bool coast=sim.CanDrift && (rate>=100 || (rate==0 && sim.Mode==PhysicsMode.Rails));
+                    if(recoveryMission && rate>0 && dt>=0)
+                    {
+                        // Only schedule commands and clock boundaries. Nothing here sets a vehicle state.
+                        decimal stop=sim.Elapsed<330?330:2010;
+                        if(sim.Elapsed>=2010)
+                        {
+                            recoveryMission=false;
+                            if(!sim.BeginReturn(Snapshot,returnPeri)) flightNote="Отмена • нет орбиты";
+                            Clock.SetRate(1);Clock.Seek(before);
+                            return before;
+                        }
+                        if(sim.Elapsed>=330 && !sim.CanDrift)
+                        {
+                            recoveryMission=false;Clock.SetRate(0);Clock.Seek(before);
+                            flightNote="Проверь орбиту";
+                            return before;
+                        }
+                        int nextRate=sim.Elapsed>=330?100:Math.Min(10,sim.LaunchLimit);
+                        if(rate!=nextRate || requested.Total>stop)
+                        {
+                            Clock.SetRate(nextRate);
+                            Clock.Seek(requested.Total>stop?SimulationInstant.FromSeconds(stop):before);
+                            return requested.Total>stop?SimulationInstant.FromSeconds(stop):before;
+                        }
+                    }
+                    bool coast=sim.CanDrift && (sim.Recovery.Detached || rate>=100 || (rate==0 && sim.Mode==PhysicsMode.Rails));
                     if(dt>=0) sim.Switch(coast?PhysicsMode.Rails:PhysicsMode.Active,Snapshot);
                     int max=sim.LaunchLimit;
                     if(rate<0 || dt<0 || rate>max || (sim.Mode==PhysicsMode.Active && dt>Math.Min(4m,max*.32m)))

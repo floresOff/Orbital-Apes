@@ -35,7 +35,7 @@ namespace OrbitalApes.Demo
         readonly double soi;
         readonly double span;
 
-        public ProbePrediction(ProbeFlight live,CelestialSnapshot start,Color color,double limit=0,bool deferred=false)
+        public ProbePrediction(ProbeFlight live,CelestialSnapshot start,Color color,double limit=0,bool deferred=false,UniversalArc? proposal=null)
         {
             var launch=live.State;
             if(!launch.Instant.Equals(start.Instant)) throw new ArgumentException();
@@ -47,7 +47,7 @@ namespace OrbitalApes.Demo
             system=start.System;
             paint=color;
             soi=WarpSafety.Influence(system,Centre);
-            conic=live.Powered?live.CurrentOrbit:Multiple?new UniversalArc(launch.RelativeTo(start,Centre),system[Centre].Mu,Epoch):live.Arc;
+            conic=proposal??(live.Powered?live.CurrentOrbit:Multiple?new UniversalArc(launch.RelativeTo(start,Centre),system[Centre].Mu,Epoch):live.Arc);
             Eccentricity=conic.Eccentricity;
             Period=conic.Alpha*math.length(conic.Initial.Position)>1e-8?conic.Period:0;
             span=limit>0?limit:Period>0?Math.Min(12000,Period):3800;

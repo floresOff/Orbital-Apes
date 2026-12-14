@@ -52,6 +52,7 @@ namespace OrbitalApes.Demo
             public bool lit,clamp,released,spent;
             public Sas assist;
             public LaunchPhase program;
+            public RecoveryState recovery;
             public VectorBits stand,motor,shape,stick,engine;
             public BasisBits hold;
             public AirTrial scenario;
@@ -90,6 +91,7 @@ namespace OrbitalApes.Demo
                     var m=sim.MotorKnot;
                     var cmd=sim.Orders;
                     record.rocketVersion=1;record.vehicle="OA-R1.1";
+                    record.recovery=sim.RecoveryKnot;
                     record.stand=sim.Stand;
                     record.lit=cmd.Ignition;record.clamp=cmd.Clamp;record.assist=cmd.Assist;
                     record.hold=cmd.Hold;record.stick=cmd.Stick;
@@ -156,7 +158,7 @@ namespace OrbitalApes.Demo
                 r.model!=ProbeFlight.ModelVersion || r.ships?.Length!=1 || r.trial!=Trial.Landing ||
                 r.contactVersion!=1 || r.index!=0 || r.airVersion!=0 || r.multi) return false;
             var q=r.ships[0];
-            if(q==null || q.id!="OA-R1" || q.centre!="elyria" || q.multiple || q.step!=.02 ||
+            if(q==null || q.id!=(r.recovery.Detached?"OA-C1":"OA-R1") || q.centre!="elyria" || q.multiple || q.step!=.02 ||
                 q.seconds!=r.instant || q.nanos!=r.fraction) return false;
             var epoch=new SimulationInstant(r.epoch,r.nanos);
             var instant=new SimulationInstant(r.instant,r.fraction);
@@ -174,11 +176,13 @@ namespace OrbitalApes.Demo
                 var orders=new FlightOrders{Throttle=m.z,Ignition=r.lit,Clamp=r.clamp,Stick=r.stick,Hold=r.hold,Assist=r.assist};
                 var hit=new GroundImpact(new SimulationInstant(r.strike,r.subsecond),r.point,r.normal,r.incoming,r.impulse);
                 sim.ResumePowered(date,new SimulationInstant(q.segment,q.segmentNanos),q.steps,q.revision,
-                    q.mode,node,motor,orders,r.phase,hit);
+                    q.mode,node,motor,orders,r.phase,hit,r.recovery);
                 var a=sim.Motor.Mass;
-                if(!new double3(a.Centre,a.Side,a.Roll).Equals((double3)r.shape) || math.abs(a.Mass-q.mass)>.0001 ||
-                    !sim.State.Barycentric.Position.Equals((double3)q.position) ||
-                    !sim.State.Barycentric.Velocity.Equals((double3)q.velocity)) return false;
+                // A freshly cooked PhysX island may occupy a different float slot.
+                double tolerance=r.recovery.Feet>0?.001:0;
+                if(!new double3(a.Centre,a.Side,a.Roll).Equals((double3)r.shape) || math.abs(sim.State.Kilograms-q.mass)>.0001 ||
+                    !(math.distance(sim.State.Barycentric.Position,(double3)q.position)<=tolerance) ||
+                    !(math.distance(sim.State.Barycentric.Velocity,(double3)q.velocity)<=tolerance)) return false;
                 ReleaseProbes();
                 Ground=ground;
                 ground=null;
