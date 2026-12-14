@@ -121,6 +121,7 @@ namespace OrbitalApes.Demo
             float bottom=Screen.height/unit-80;
             var old=GUI.matrix;
             GUI.matrix=Matrix4x4.Scale(new Vector3(unit,unit,1));
+            if(Exploring){SurveyPanel();GUI.matrix=old;return;}
             if(CloseProbe)
             {
                 DrawFlightPanel();
@@ -145,7 +146,7 @@ namespace OrbitalApes.Demo
             if (Button(834,16,113,"Свободно",Mode==ObservatoryMode.Free)) Free();
             bool wasTour=Touring;
             if (Button(width-158,16,134,wasTour?"Стоп":"Демо   T",wasTour) && !wasTour) StartTour();
-            Text(965,20,width-1128,"Угловой масштаб",14,Dim);
+            if(Button(953,16,146,"Облёт   F6")) Explore();
 
             Fill(new Rect(20,86,201,598),Panel);
             Fill(new Rect(20,86,201,2),Edge);

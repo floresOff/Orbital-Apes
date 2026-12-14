@@ -29,6 +29,8 @@ float Field3(float3 p,int cells)
     return lerp(y.x,y.y,t.z)-.5;
 }
 
+#include "Littoral.hlsl"
+
 struct Zone
 {
     float4 cover; // sand, permanent snow, woodland, grassland
@@ -251,22 +253,52 @@ float3 GroundRadiance(float3 ray,float3 normalWS,float3 world,float3 p,float2 xy
         }
         float3 tangent=g-local*dot(local,g);
         float3 perturbed=normalize(local+tangent*1.22);
-        N=normalize(lerp(N,TransformObjectToWorldDir(perturbed),fine));
+        if(!Cut(1)) N=normalize(lerp(N,TransformObjectToWorldDir(perturbed),fine));
         base=lerp(base,pigment.rgb*(1+.76*variation+.23*band)*lerp(1,.54,damp*beach),fine);
         rough=lerp(rough,clamp(pigment.a-damp*(beach*.42+.17*rock),.16,.96),fine);
         ao=lerp(1,ao,fine);
     }
-    float3 seaColour=lerp(float3(.015,.23,.33),float3(.004,.033,.104),sqrt(saturate(-z.elevation/4300)));
-    base=lerp(base*ao,seaColour,sea);
-    N=normalize(lerp(N,radial,sea));
-    rough=lerp(rough,_StarFlux.w,sea);
+    float3 water=float3(.012,.06,.142),waveN=radial;
+    float waterRough=_StarFlux.w;
+    if(sea>0)
+    {
+        if(Cut(16)) water=lerp(float3(.015,.23,.33),float3(.004,.033,.104),sqrt(saturate(-z.elevation/4300)));
+        else Water(ray,p,radial,V,xy,z.ground.y,footprint,large+outcrop*.24,mesa+warp*fine,water,waveN,waterRough);
+    }
+    N=normalize(lerp(N,waveN,sea));
+    rough=lerp(rough,waterRough,sea);
     f0=lerp(f0,.0204,sea);
+    base=lerp(base,water,sea);
     if(_SunWS.w<=0)
-        return base*(.28+1.03*saturate(dot(N,normalize(mul((float3x3)UNITY_MATRIX_I_V,float3(-.48,.65,.79))))));
+        return base*ao*(.28+1.03*saturate(dot(N,normalize(mul((float3x3)UNITY_MATRIX_I_V,float3(-.48,.65,.79))))));
     float shade=1;
-    if(_Chunk>.5 && sea<1) shade=lerp(localShadow(world,normalWS,normalWS),1,sea);
-    // Ground layers are nonconductors (metallic=0). F0 is the dielectric term.
-    return StellarBRDF(base,N,V,_SunWS.xyz,radial,_StarFlux.rgb,_SunWS.w,
-        rough,f0,shade*stellarWindow(radial));
+    if(_Chunk>.5) shade=localShadow(world,normalWS,normalWS);
+    float3 L=_SunWS.xyz;
+    float incidence=dot(radial,L);
+    float window=stellarWindow(radial);
+    float3 flux=_StarFlux.rgb;
+    float3 dusk=exp(-_Column.xyz*_Column.w*max(0,rcp(max(.13,incidence)) - 1.6));
+    if(_WritePatch>.5)
+    {
+        // Review controls isolate the albedo of emitters only. Receivers,
+        // roughness, direct illumination and exposure are unchanged.
+        float3 emitter=Cut(256)?float3(.045,.044,.040):Cut(512)?float3(.89,.93,.97):base;
+        return emitter*ao*shade*saturate(dot(N,L))*smoothstep(-.01,.04,incidence);
+    }
+    float3 direct=StellarBRDF(base,N,V,L,radial,flux*dusk,_SunWS.w,rough,f0,shade*window);
+    float openness=1;
+    float3 bounce=0;
+    if(_Chunk>.5 && _SurfaceTier>1.5 && _PatchInfo.w>0 && !Cut(8))
+        bounce=Gather(world,normalWS,openness)*dusk;
+    float3 sky=Cut(64)?0:SkyTerm(N,radial,L,1)*(.35+.58*saturate(dot(N,radial)));
+    if(Cut(128)) {openness=1;ao=1;}
+    float3 spec=0;
+    if(!Cut(2))
+    {
+        float3 mirror=reflect(-V,N);
+        float fresnel=f0+(1-f0)*pow(1-saturate(dot(N,V)),5);
+        spec=SkyTerm(mirror,radial,L,rough)*fresnel*(1-rough*.88)*smoothstep(-.12,.14,dot(mirror,radial));
+    }
+    return direct*lerp(1,ao,.37)+flux*window*openness*(base*ao*(sky+bounce)+spec);
 }
 #endif

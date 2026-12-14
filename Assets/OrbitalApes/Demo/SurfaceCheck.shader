@@ -7,6 +7,7 @@ Shader "Orbital Apes/Surface Check"
         [HideInInspector] _Atlas("Surface atlas", 2D) = "black" {}
         [HideInInspector] _Anchor("Anchor", Vector) = (0,0,0,0)
         [HideInInspector] _SunWS("To star", Vector) = (0,0,0,0)
+        [HideInInspector] _Shelf("Filtered ocean", 2D) = "black" {}
         [HideInInspector] _GroundPigment("Colour and roughness", 2DArray) = "" {}
         [HideInInspector] _GroundShape("Normal, relief and occlusion", 2DArray) = "" {}
         [HideInInspector] _SurfaceTier("Ground detail", Float) = 2
@@ -23,13 +24,7 @@ Shader "Orbital Apes/Surface Check"
     SubShader
     {
         Tags { "RenderPipeline"="UniversalPipeline" "RenderType"="Opaque" }
-        Pass
-        {
-            Cull Back
-            HLSLPROGRAM
-            #pragma target 3.5
-            #pragma vertex PlanetVert
-            #pragma fragment Frag
+        HLSLINCLUDE
             #include "PlanetVertex.hlsl"
 
             #include "StellarBRDF.hlsl"
@@ -51,23 +46,30 @@ Shader "Orbital Apes/Surface Check"
                 float depth=dot(_ShadowZ,p);
                 float bias=(.7+1.6*(1-saturate(dot(n,_SunWS.xyz))))/_ShadowInfo.x;
                 int width=(_ShadowInfo.y>1.5)?2:1;
+                // Approximate penumbra from the central blocker distance.
+                float centre=LOAD_TEXTURE2D(_TerrainDepth,min((int2)(uv*_ShadowInfo.x),(int)_ShadowInfo.x-1)).r;
+                float penumbra=saturate((centre-depth)*_SunWS.w*_ShadowInfo.x*.5);
+                if(_SurfaceTier>1.5 && !Cut(32))
+                    bias*=lerp(.83,1.24,penumbra);
                 // Continuous box footprint. Integrate partially covered border
                 // texels instead of moving a whole row at each shadow texel.
                 if(_SurfaceTier>0)
                 {
                     float2 at=uv*_ShadowInfo.x-.5;
                     float2 t=frac(at);
-                    float sum=0;
+                    float sum=0,area=0;
                     for(int y=-width;y<=width+1;y++)
                     for(int x=-width;x<=width+1;x++)
                     {
-                        float2 w=saturate(width+1-abs(float2(x,y)-t));
+                        float softness=Cut(32)?1:lerp(.7,1,penumbra);
+                        float2 w=saturate(width*softness+1-abs(float2(x,y)-t));
                         int2 q=clamp(int2(floor(at))+int2(x,y),0,(int)_ShadowInfo.x-1);
                         float d=LOAD_TEXTURE2D(_TerrainDepth,q).r;
                         float2 offset=2*(q-at)/_ShadowInfo.x;
+                        area+=w.x*w.y;
                         sum+=w.x*w.y*smoothstep(bias,2*bias,d-depth-dot(slope,offset));
                     }
-                    return 1-(1-smoothstep(.35,.5,edge))*sum/((2*width+1)*(2*width+1));
+                    return 1-(1-smoothstep(.35,.5,edge))*sum/max(.001,area);
                 }
                 float hit=0.0;
                 for (int j=-width;j<=width;j++)
@@ -213,15 +215,19 @@ Shader "Orbital Apes/Surface Check"
             half4 Frag(PlanetVaryings i) : SV_Target
             {
                 float3 n = normalize(i.normal);
-                // Reduced distant globe shares the exact atlas colours with the near mesh.
-                if (_View == 12) return half4(geography(normalize(i.planet),n,i.world,i.strata),1);
+                bool mapped=_View >= 3 && _View < 8 && _Chunk > .5 && _Colour < .5;
+                half3 mappedColour=0;
+                if(mapped || _View==12 || _WritePatch>.5)
+                {
+                    mappedColour=geography(normalize(i.planet),n,i.world,i.strata);
+                    if(_WritePatch>.5) return half4(mappedColour,PatchPoint(i.world).z);
+                    if(_View==12 || _Boundaries<.5) return half4(mappedColour,1);
+                }
                 if (_View == 9)
                     return half4(lerp(half3(.09,.1,.13),i.detail.x<0 ? half3(.06,.57,.97) : half3(1,.48,.08),
                         saturate(abs(i.detail.x)/12)),1);
                 if (_View == 11) return half4(lerp(half3(.025,.16,.32),half3(1,.38,.06),saturate(i.detail.x)),1);
                 if (_View == 10) return half4(.035 + i.detail.yzw * .85,1);
-                if (_View >= 3 && _View < 8 && _Chunk > .5 && _Colour < .5 && _Boundaries < .5)
-                    return half4(geography(normalize(i.planet),n,i.world,i.strata),1);
                 if (_View == 2) return half4(n * 0.5 + 0.5, 1);
                 float light = saturate(dot(n, normalize(float3(-0.45, 0.86, -0.65))) * 0.86 + 0.14);
                 half3 col = lerp(half3(0.009, 0.029, 0.078), half3(0.19, 0.65, 0.79), light);
@@ -231,8 +237,7 @@ Shader "Orbital Apes/Surface Check"
                         half3(.28,.16,.60), half3(.57,.39,.95), half3(.02,.51,.43), half3(.17,.82,.66)};
                     col = palette[(int)_Colour - 1] * (.28 + light * .72);
                 }
-                if (_View >= 3 && _View < 8 && _Chunk > .5 && _Colour < .5)
-                    col = geography(normalize(i.planet),n,i.world,i.strata);
+                if(mapped) col=mappedColour;
                 if (_Selected > .5) col = lerp(col, half3(1,.46,.075), .8);
                 if (_View < 0.5 || _Boundaries > .5)
                 {
@@ -250,6 +255,26 @@ Shader "Orbital Apes/Surface Check"
                 }
                 return half4(col, 1);
             }
+        ENDHLSL
+        Pass
+        {
+            Cull Back
+            HLSLPROGRAM
+            #pragma target 3.5
+            #pragma vertex PlanetVert
+            #pragma fragment Frag
+            ENDHLSL
+        }
+        Pass
+        {
+            Name "LightPatch"
+            Tags { "LightMode"="OrbitalLightPatch" }
+            // Independent orthographic projection. Camera winding may be inverted.
+            Cull Off ZTest LEqual ZWrite On
+            HLSLPROGRAM
+            #pragma target 3.5
+            #pragma vertex PlanetVert
+            #pragma fragment Frag
             ENDHLSL
         }
         Pass
@@ -261,7 +286,6 @@ Shader "Orbital Apes/Surface Check"
             #pragma target 3.5
             #pragma vertex Cast
             #pragma fragment Depth
-            #include "PlanetVertex.hlsl"
             struct ShadowVertex { float4 pos:SV_POSITION; float height:TEXCOORD0; };
             ShadowVertex Cast(float3 p:POSITION,float4 packed:COLOR,float3 delta:TEXCOORD2)
             {
