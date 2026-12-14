@@ -7,6 +7,9 @@ Shader "Orbital Apes/Surface Check"
         [HideInInspector] _Atlas("Surface atlas", 2D) = "black" {}
         [HideInInspector] _Anchor("Anchor", Vector) = (0,0,0,0)
         [HideInInspector] _SunWS("To star", Vector) = (0,0,0,0)
+        [HideInInspector] _GroundPigment("Colour and roughness", 2DArray) = "" {}
+        [HideInInspector] _GroundShape("Normal, relief and occlusion", 2DArray) = "" {}
+        [HideInInspector] _SurfaceTier("Ground detail", Float) = 2
         _Cells ("Cells", Float) = 64
         _View ("View", Float) = 0
         [HideInInspector] _Chunk("Chunk", Float) = 0
@@ -40,7 +43,7 @@ Shader "Orbital Apes/Surface Check"
                 // bias alone paints rows of false shadows at grazing incidence.
                 if (dot(plane,n)<0) plane=-plane;
                 float2 slope=-float2(dot(plane,normalize(_ShadowX.xyz)),dot(plane,normalize(_ShadowY.xyz)))
-                    /max(.04,dot(plane,_SunWS.xyz));
+                    /max(_SurfaceTier>0?.19:.04,dot(plane,_SunWS.xyz));
                 float4 p=float4(world,1);
                 float2 uv=float2(dot(_ShadowX,p),dot(_ShadowY,p))*.5+.5;
                 float edge=max(abs(uv.x-.5),abs(uv.y-.5));
@@ -48,6 +51,24 @@ Shader "Orbital Apes/Surface Check"
                 float depth=dot(_ShadowZ,p);
                 float bias=(.7+1.6*(1-saturate(dot(n,_SunWS.xyz))))/_ShadowInfo.x;
                 int width=(_ShadowInfo.y>1.5)?2:1;
+                // Continuous box footprint. Integrate partially covered border
+                // texels instead of moving a whole row at each shadow texel.
+                if(_SurfaceTier>0)
+                {
+                    float2 at=uv*_ShadowInfo.x-.5;
+                    float2 t=frac(at);
+                    float sum=0;
+                    for(int y=-width;y<=width+1;y++)
+                    for(int x=-width;x<=width+1;x++)
+                    {
+                        float2 w=saturate(width+1-abs(float2(x,y)-t));
+                        int2 q=clamp(int2(floor(at))+int2(x,y),0,(int)_ShadowInfo.x-1);
+                        float d=LOAD_TEXTURE2D(_TerrainDepth,q).r;
+                        float2 offset=2*(q-at)/_ShadowInfo.x;
+                        sum+=w.x*w.y*smoothstep(bias,2*bias,d-depth-dot(slope,offset));
+                    }
+                    return 1-(1-smoothstep(.35,.5,edge))*sum/((2*width+1)*(2*width+1));
+                }
                 float hit=0.0;
                 for (int j=-width;j<=width;j++)
                 for (int k=-width;k<=width;k++)
@@ -107,10 +128,12 @@ Shader "Orbital Apes/Surface Check"
             }
 
             float4 _ContactWS, _ContactGridU, _ContactGridV;
-            half3 geography(float3 ray, float3 normalWS,float3 world)
+            #include "Ground.hlsl"
+
+            half3 geography(float3 ray, float3 normalWS,float3 world,float3 strata)
             {
                 float longitude = dot(ray.xz,ray.xz)<1e-14 ? 0 : atan2(ray.x,-ray.z);
-                float2 uv = float2(0.5 + longitude/(2*PI),0.5 - asin(clamp(ray.y,-1,1))/PI);
+                float2 uv = float2(0.5 + longitude/(2*PI),0.5 - atan2(ray.y,max(1e-12,length(ray.xz)))/PI);
                 float2 xy = uv*float2(4096,2048);
                 // Keep categorical modes exact. Interpolate decoded colours, never class IDs.
                 bool categorical = _View == 7 || _View == 5;
@@ -120,7 +143,9 @@ Shader "Orbital Apes/Surface Check"
                 half3 col = lerp(lerp(atlasColour(p),atlasColour(p+int2(1,0)),f.x),
                                  lerp(atlasColour(p+int2(0,1)),atlasColour(p+int2(1,1)),f.x),f.y);
 
-                if (_SunWS.w>0 && !categorical && _View!=6)
+                if ((_View==3 || _View==12) && _SurfaceTier>0)
+                    col=GroundRadiance(ray,normalWS,world,strata,xy,col);
+                else if (_SunWS.w>0 && !categorical && _View!=6)
                 {
                     float3 radial=TransformObjectToWorldDir(ray);
                     float3 V=SafeNormalize(_WorldSpaceCameraPos-world);
@@ -189,14 +214,14 @@ Shader "Orbital Apes/Surface Check"
             {
                 float3 n = normalize(i.normal);
                 // Reduced distant globe shares the exact atlas colours with the near mesh.
-                if (_View == 12) return half4(geography(normalize(i.planet),n,i.world),1);
+                if (_View == 12) return half4(geography(normalize(i.planet),n,i.world,i.strata),1);
                 if (_View == 9)
                     return half4(lerp(half3(.09,.1,.13),i.detail.x<0 ? half3(.06,.57,.97) : half3(1,.48,.08),
                         saturate(abs(i.detail.x)/12)),1);
                 if (_View == 11) return half4(lerp(half3(.025,.16,.32),half3(1,.38,.06),saturate(i.detail.x)),1);
                 if (_View == 10) return half4(.035 + i.detail.yzw * .85,1);
                 if (_View >= 3 && _View < 8 && _Chunk > .5 && _Colour < .5 && _Boundaries < .5)
-                    return half4(geography(normalize(i.planet),n,i.world),1);
+                    return half4(geography(normalize(i.planet),n,i.world,i.strata),1);
                 if (_View == 2) return half4(n * 0.5 + 0.5, 1);
                 float light = saturate(dot(n, normalize(float3(-0.45, 0.86, -0.65))) * 0.86 + 0.14);
                 half3 col = lerp(half3(0.009, 0.029, 0.078), half3(0.19, 0.65, 0.79), light);
@@ -207,7 +232,7 @@ Shader "Orbital Apes/Surface Check"
                     col = palette[(int)_Colour - 1] * (.28 + light * .72);
                 }
                 if (_View >= 3 && _View < 8 && _Chunk > .5 && _Colour < .5)
-                    col = geography(normalize(i.planet),n,i.world);
+                    col = geography(normalize(i.planet),n,i.world,i.strata);
                 if (_Selected > .5) col = lerp(col, half3(1,.46,.075), .8);
                 if (_View < 0.5 || _Boundaries > .5)
                 {
