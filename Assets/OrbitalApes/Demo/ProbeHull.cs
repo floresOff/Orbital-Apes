@@ -6,7 +6,7 @@ namespace OrbitalApes.Demo
     // One static mesh in metres. The aperture faces local -Z.
     internal static class ProbeHull
     {
-        public static Mesh Build()
+        public static Mesh Build(LandingTest? land=null)
         {
             var points=new List<Vector3>();
             var colors=new List<Color>();
@@ -49,6 +49,50 @@ namespace OrbitalApes.Demo
                 }
             }
 
+            if(land.HasValue)
+            {
+                if(land==LandingTest.Bounce)
+                {
+                    for(int i=-16;i<16;i++)
+                    {
+                        float a=i*Mathf.PI/32,b=(i+1)*Mathf.PI/32;
+                        Barrel(Vector3.up*Mathf.Sin(a),Vector3.up*Mathf.Sin(b),Mathf.Cos(a),Mathf.Cos(b),
+                            i==-1 || i==0?gold:silver,48);
+                    }
+                }
+                else if(land==LandingTest.Drop || land==LandingTest.Entry)
+                {
+                    void Ring(float lo,float hi,float a,float b,Color c)=>Barrel(Vector3.up*lo,Vector3.up*hi,a,b,c,48);
+                    Ring(-1,-.82f,.01f,1,dark);
+                    Ring(-.82f,-.68f,1,1,silver);
+                    Ring(-.68f,-.48f,1,.97f,gold);
+                    Ring(-.48f,.5f,.97f,.61f,ceramic);
+                    Ring(.5f,.66f,.61f,.54f,glass);
+                    Ring(.66f,.94f,.54f,.43f,ceramic);
+                    Ring(.94f,.99f,.43f,0,gold);
+                    for(int i=0;i<8;i++)
+                    {
+                        var dir=Quaternion.Euler(0,i*45,0)*Vector3.forward;
+                        Barrel(dir*.94f-Vector3.up*.48f,dir*.61f+Vector3.up*.49f,.055f,.029f,silver,8);
+                    }
+                    if(land==LandingTest.Entry) Ring(.98f,1.95f,.25f,.01f,gold);
+                }
+                else
+                {
+                    Box(default,1.94f,1.94f,1.94f,ceramic);
+                    for(int sign=-1;sign<=1;sign+=2)
+                    {
+                        Box(Vector3.up*(sign*.88f),2,.24f,2,dark);
+                        Box(Vector3.up*(sign*.68f),1.98f,.15f,1.98f,gold);
+                        Box(Vector3.forward*(sign*.98f),1.42f,1.04f,.04f,cell);
+                        Box(Vector3.right*(sign*.98f),.04f,1.04f,1.42f,glass);
+                        for(int i=-2;i<=2;i++)
+                            Box(new Vector3(i*.25f,0,sign*1.005f),.018f,1.04f,.01f,silver);
+                    }
+                }
+            }
+            else
+            {
             Box(default,1.56f,1.32f,1.48f,gold);
             for(int sign=-1;sign<=1;sign+=2)
             {
@@ -91,7 +135,8 @@ namespace OrbitalApes.Demo
             Barrel(basePoint+axis*.15f,basePoint+axis*.33f,.51f,.83f,ceramic);
             Barrel(basePoint,basePoint+axis*.78f,.026f,.018f,silver);
             Barrel(basePoint+axis*.70f,basePoint+axis*.81f,.08f,.055f,dark);
-            var mesh=new Mesh{name="OA • Scout"};
+            }
+            var mesh=new Mesh{name=land.HasValue?"Contact test":"OA • Scout"};
             mesh.SetVertices(points);mesh.SetColors(colors);mesh.SetTriangles(tris,0);
             mesh.RecalculateNormals();
             mesh.UploadMeshData(true);

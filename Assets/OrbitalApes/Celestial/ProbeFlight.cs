@@ -175,6 +175,9 @@ namespace OrbitalApes.Celestial
         public void Rewind()
         {
             ContactBody=-1;
+            Phase=ContactPhase.Free;
+            LastImpact=default;
+            SurfaceBlocked=false;
             SegmentStart=epoch.Instant;
             Mode=PhysicsMode.Active;
             Working=cursor=Initial;
@@ -182,6 +185,7 @@ namespace OrbitalApes.Celestial
             Steps=0;
             anchor=epoch;
             SetArc();
+            if(Terrain!=null) ObserveSurface();
         }
 
         SimulationInstant TimeAt(decimal seconds)=>SimulationInstant.FromSeconds(SegmentStart.Total+seconds);
@@ -257,6 +261,7 @@ namespace OrbitalApes.Celestial
             decimal total=target.Instant.Total-Launch.Instant.Total;
             if(total<0) throw new ArgumentOutOfRangeException(nameof(target));
             if(target.Instant.Equals(State.Instant)) return true;
+            if(Terrain!=null) return AdvanceGround(target,budget);
             if(Mode==PhysicsMode.Rails) return Coast(target);
             if(total<ElapsedDecimal) Rewind();
             total=target.Instant.Total-SegmentStart.Total;

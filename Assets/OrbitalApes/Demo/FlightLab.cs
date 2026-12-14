@@ -7,7 +7,7 @@ using Watch=System.Diagnostics.Stopwatch;
 
 namespace OrbitalApes.Demo
 {
-    public enum Trial { Circle, Race, Ellipse, Field, Selena, Check, Impact, Escape, Parabola, Custom, Rotation, Fleet, Pair, Flyby }
+    public enum Trial { Circle, Race, Ellipse, Field, Selena, Check, Impact, Escape, Parabola, Custom, Rotation, Fleet, Pair, Flyby, Landing }
 
     public sealed partial class AurelisView
     {
@@ -19,7 +19,7 @@ namespace OrbitalApes.Demo
         public double TransitionUs {get;private set;}
         public double3 FollowOffset {get;private set;}
         bool blending,autoReference;
-        public bool ReadyPath=>LabOpen && probes[choice].Prediction.Ready;
+        public bool ReadyPath=>LabOpen && !GroundTrial && probes[choice].Prediction.Ready;
         public string ReviewNote;
         sealed class Track
         {
@@ -72,6 +72,7 @@ namespace OrbitalApes.Demo
 
         public void RunTrial(Trial trial,double metresPerSecond=0,bool perturbed=false)
         {
+            if(trial==Trial.Landing){RunLanding(LandingTest.Drop);return;}
             if(!double.IsFinite(metresPerSecond)||metresPerSecond<0) throw new ArgumentOutOfRangeException();
             StopRoute();
             ClosePopups();
@@ -255,9 +256,10 @@ namespace OrbitalApes.Demo
 
         void ClearProbes()
         {
+            ReleaseContact();
             if(probes!=null) foreach(var p in probes)
             {
-                p.Prediction.Cancel();
+                p.Prediction?.Cancel();
                 if(p.Arc) Destroy(p.Arc.gameObject);
                 if(p.Ink) Destroy(p.Ink);
                 if(p.Ribbon) Destroy(p.Ribbon);
@@ -286,7 +288,14 @@ namespace OrbitalApes.Demo
             foreach(var p in probes)
             {
                 var sim=p.Physics;
-                if(!sim.Advance(Snapshot,258)) throw new InvalidOperationException("Physical step budget");
+                if(!sim.Advance(Snapshot,258))
+                {
+                    if(sim.Terrain==null) throw new InvalidOperationException("Physical step budget");
+                    Clock.SetRate(0);
+                    Clock.Seek(sim.State.Instant);
+                    Snapshot=CelestialEphemeris.EvaluateAll(Catalogue,sim.State.Instant);
+                    flightNote="Пауза  /  нет покрытия или исчерпан бюджет";
+                }
                 var state=sim.State;
                 if(state.Status==FlightStatus.Flying)
                 {
@@ -326,6 +335,7 @@ namespace OrbitalApes.Demo
 
         void ClosePose()
         {
+            if(GroundTrial){LandingPose();return;}
             var p=probes[choice];
             var radial=math.normalize(p.Relative.Position);
             var tangent=math.normalize(math.cross(flightAxes.c2,radial));
@@ -339,6 +349,7 @@ namespace OrbitalApes.Demo
         {
             if(!LabOpen) return;
             long t=Watch.GetTimestamp();
+            if(GroundTrial){RenderLanding();return;}
             PreparePaths();
             bool draw=IsMap && Chart.Shows(ChartLayers.Orbits) && !Chart.Moving &&
                 math.distance(Eye.Global,Snapshot[ActiveProbe.Primary].Position)<2e9;

@@ -82,7 +82,7 @@ namespace OrbitalApes.Celestial
         {
             if(snapshot.System!=System || !snapshot.Instant.Equals(State.Instant)) throw new ArgumentException();
             if(Mode==next) return true;
-            if(Field.Multiple || State.Status!=FlightStatus.Flying) return false;
+            if(Terrain!=null || Field.Multiple || State.Status!=FlightStatus.Flying) return false;
             var before=State.Barycentric;
             SegmentStart=State.Instant;
             Steps=0;
@@ -127,7 +127,7 @@ namespace OrbitalApes.Celestial
         // Restore the segment origin and last complete node, never a float Transform.
         public void Resume(PhysicsMode mode,int revision,SimulationInstant segment,Cartesian origin,int steps,Cartesian node)
         {
-            if(segment.Total<Launch.Instant.Total || revision<0 || (mode==PhysicsMode.Rails && Field.Multiple))
+            if(Terrain!=null || segment.Total<Launch.Instant.Total || revision<0 || (mode==PhysicsMode.Rails && Field.Multiple))
                 throw new ArgumentException();
             SegmentStart=segment;
             Mode=mode;

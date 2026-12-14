@@ -41,6 +41,12 @@ namespace OrbitalApes.Demo
             public string revision;
             public int model;
             public Trial trial;
+            public LandingTest landing;
+            public int contactVersion;
+            public ContactPhase phase;
+            public long strike;
+            public int subsecond;
+            public VectorBits point,normal,incoming,impulse;
             public bool multi,automatic;
             public int index,reference;
             public long epoch,instant;
@@ -68,6 +74,19 @@ namespace OrbitalApes.Demo
                     segmentNanos=sim.SegmentStart.Nanos,origin=begin.Position,drift=begin.Velocity,
                     steps=sim.Steps,node=sim.Committed.Position,rate=sim.Committed.Velocity};
             }
+            if(GroundTrial)
+            {
+                record.contactVersion=1;
+                record.landing=Landing;
+                record.phase=ContactFlight.Phase;
+                var hit=ContactFlight.LastImpact;
+                record.strike=hit.Instant.Seconds;
+                record.subsecond=hit.Instant.Nanos;
+                record.point=hit.Point;
+                record.normal=hit.Normal;
+                record.incoming=hit.RelativeVelocity;
+                record.impulse=hit.Impulse;
+            }
             return JsonUtility.ToJson(record);
         }
 
@@ -93,13 +112,36 @@ namespace OrbitalApes.Demo
             {
                 r=JsonUtility.FromJson<Record>(json);
                 if(r==null || r.revision!=Catalogue.Revision || r.model!=ProbeFlight.ModelVersion ||
-                    (uint)r.trial>(int)Trial.Flyby || (uint)r.reference>=Catalogue.Count ||
+                    (uint)r.trial>(int)Trial.Landing || (uint)r.reference>=Catalogue.Count ||
                     r.ships?.Length!=FleetSize(r.trial) || (uint)r.index>=r.ships.Length ||
                     !double.IsFinite(r.speed) || r.speed<0 || r.speed>8000) return false;
                 start=new SimulationInstant(r.epoch,r.nanos);
                 instant=new SimulationInstant(r.instant,r.fraction);
                 if(instant.Total<start.Total) return false;
                 var launch=CelestialEphemeris.EvaluateAll(Catalogue,start);
+                if(r.trial==Trial.Landing)
+                {
+                    if(r.contactVersion!=1 || (uint)r.landing>6 || r.reference!=earth || r.multi) return false;
+                    var ship=r.ships[0];
+                    if(ship==null || ship.mode!=PhysicsMode.Active || ship.centre!="elyria" || ship.step!=.02 ||
+                        ship.multiple || ship.status!=FlightStatus.Flying || ship.seconds!=instant.Seconds ||
+                        ship.nanos!=instant.Nanos || (uint)r.phase>4 || ship.steps<0) return false;
+                    var gap=instant.Total-start.Total-ship.steps*.02m;
+                    if(gap<0 || gap>=.02m) return false;
+                    var hit=new GroundImpact(new SimulationInstant(r.strike,r.subsecond),r.point,r.normal,r.incoming,r.impulse);
+                    var node=new Cartesian(ship.node,ship.rate);
+                    var date=CelestialEphemeris.EvaluateAll(Catalogue,instant);
+                    Clock.SetRate(0);
+                    Clock.Seek(start);
+                    Snapshot=launch;
+                    RunLanding(r.landing);
+                    Clock.SetRate(0);
+                    ContactFlight.ResumeSurface(ship.steps,node,date,r.phase,hit);
+                    Clock.Seek(instant);
+                    Snapshot=date;
+                    StepProbes();
+                    return true;
+                }
                 pending=new ProbeFlight[r.ships.Length];
                 bool lunar=r.trial==Trial.Selena || r.trial==Trial.Flyby || r.trial==Trial.Check && r.multi;
                 for(int i=0;i<pending.Length;i++)
