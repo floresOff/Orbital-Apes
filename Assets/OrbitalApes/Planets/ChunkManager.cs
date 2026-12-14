@@ -98,6 +98,15 @@ namespace OrbitalApes.Planets
             if (atlas)
             {
                 atlas.Prepare();
+                boundaries=false;
+                view=3;
+                if(Application.isPlaying)
+                {
+                    var library=Resources.Load<SurfaceLibrary>("ElyriaGround");
+                    if(!library) throw new InvalidOperationException("Missing ElyriaGround import");
+                    block.SetTexture("_GroundPigment",library.pigment);
+                    block.SetTexture("_GroundShape",library.structure);
+                }
                 block.SetTexture("_Atlas",atlas.map);
             }
             this.material = material;
@@ -255,6 +264,7 @@ namespace OrbitalApes.Planets
                 Vector4 anchor=ChunkGenerator.Float(chunk.Centre);
                 anchor.w=Atlas.Mode==DetailMode.Canonical ? 0 : 1;
                 block.SetVector("_Anchor",anchor);
+                block.SetVector("_GroundPhase",ChunkGenerator.Float(SurfaceLibrary.Phase(chunk.Centre)));
             }
             block.SetFloat("_Boundaries", boundaries ? 1 : 0);
             block.SetFloat("_Selected", !Automatic && key.Equals(Selected) && (colours || boundaries) ? 1 : 0);

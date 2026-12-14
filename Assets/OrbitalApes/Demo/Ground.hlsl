@@ -1,0 +1,272 @@
+#ifndef OA_GROUND_INCLUDED
+#define OA_GROUND_INCLUDED
+TEXTURE2D_ARRAY(_GroundPigment); SAMPLER(sampler_GroundPigment);
+TEXTURE2D_ARRAY(_GroundShape);
+float _GroundControl; // Development measurements only: 1 single projection, 2 single stratum.
+
+float StrataHash(int3 lattice,int mask)
+{
+    uint3 p=(uint3)(lattice & mask);
+    uint k=p.x*1597334677u ^ p.y*3812015801u ^ p.z*2798796415u;
+    k=(k^(k>>16))*2246822519u;
+    return (k^(k>>13))*(1.0/4294967296.0);
+}
+
+// Tileable in Cartesian body axes. The period is the same on every face.
+float Field3(float3 p,int cells)
+{
+    int m=cells-1;
+    float3 q=p*(cells/4096.0);
+    int3 i=(int3)floor(q);
+    float3 t=frac(q); t=t*t*(3-2*t);
+    float4 a=float4(StrataHash(i,m),StrataHash(i+int3(0,1,0),m),
+        StrataHash(i+int3(0,0,1),m),StrataHash(i+int3(0,1,1),m));
+    i.x++;
+    float4 b=float4(StrataHash(i,m),StrataHash(i+int3(0,1,0),m),
+        StrataHash(i+int3(0,0,1),m),StrataHash(i+int3(0,1,1),m));
+    float4 x=lerp(a,b,t.x);
+    float2 y=lerp(x.xz,x.yw,t.y);
+    return lerp(y.x,y.y,t.z)-.5;
+}
+
+struct Zone
+{
+    float4 cover; // sand, permanent snow, woodland, grassland
+    float4 ground; // volcanic, water, wet climate, mountain
+    float elevation;
+};
+
+Zone Climate(int2 p)
+{
+    float4 d=sampleAtlas(p);
+    int b=(int)d.g & 15,land=(int)d.g>>4,c=(int)d.r>>4;
+    Zone z;
+    z.cover=float4(b==5,b==9,b==1||b==2||b==6||b==7,b==3||b==4||b==8);
+    z.ground=float4(land==5,land==0||land==7,c==1||c==2||c==6||c==8,b==10);
+    z.elevation=metres(d);
+    return z;
+}
+
+Zone Habitat(float2 xy)
+{
+    int2 cell=(int2)floor(xy);
+    float2 t=frac(xy);
+    float4 w=float4(1-t.x,t.x,1-t.x,t.x)*float4(1-t.y,1-t.y,t.y,t.y);
+    Zone a=Climate(cell),b=Climate(cell+int2(1,0)),c=Climate(cell+int2(0,1)),d=Climate(cell+1);
+    Zone z;
+    z.cover=a.cover*w.x+b.cover*w.y+c.cover*w.z+d.cover*w.w;
+    z.ground=a.ground*w.x+b.ground*w.y+c.ground*w.z+d.ground*w.w;
+    z.elevation=dot(float4(a.elevation,b.elevation,c.elevation,d.elevation),w);
+    return z;
+}
+
+struct SurfaceMix
+{
+    float4 pigment;
+    float3 gradient;
+    float ao, f0, total;
+};
+
+void Stratum(inout SurfaceMix m,float amount,float index,float3 p,float3 dx,float3 dy,
+    float3 axes,float strength)
+{
+    float4 colour=0,shape=0;
+    float3 g=0;
+    // The sample gives the gradient along the two projected axes. Their
+    // sum is projected onto the actual R2 tangent plane after layer mixing.
+    [branch] if(axes.x>.001)
+    {
+        float4 a=SAMPLE_TEXTURE2D_ARRAY_GRAD(_GroundShape,sampler_GroundPigment,p.zy,index,dx.zy,dy.zy);
+        colour+=axes.x*SAMPLE_TEXTURE2D_ARRAY_GRAD(_GroundPigment,sampler_GroundPigment,p.zy,index,dx.zy,dy.zy);
+        shape+=axes.x*a;
+        g.zy+=axes.x*(a.xy*2-1);
+    }
+    [branch] if(axes.y>.001)
+    {
+        float4 a=SAMPLE_TEXTURE2D_ARRAY_GRAD(_GroundShape,sampler_GroundPigment,p.xz,index,dx.xz,dy.xz);
+        colour+=axes.y*SAMPLE_TEXTURE2D_ARRAY_GRAD(_GroundPigment,sampler_GroundPigment,p.xz,index,dx.xz,dy.xz);
+        shape+=axes.y*a;
+        g.xz+=axes.y*(a.xy*2-1);
+    }
+    [branch] if(axes.z>.001)
+    {
+        float4 a=SAMPLE_TEXTURE2D_ARRAY_GRAD(_GroundShape,sampler_GroundPigment,p.xy,index,dx.xy,dy.xy);
+        colour+=axes.z*SAMPLE_TEXTURE2D_ARRAY_GRAD(_GroundPigment,sampler_GroundPigment,p.xy,index,dx.xy,dy.xy);
+        shape+=axes.z*a;
+        g.xy+=axes.z*(a.xy*2-1);
+    }
+    // Height changes coverage in the blend only. No displacement or UV parallax.
+    float weight=amount*max(.3,1+1.85*(shape.z-.5));
+    m.pigment+=colour*weight;
+    m.gradient+=g*(strength*weight);
+    m.ao+=shape.w*weight;
+    m.f0+=weight*(index==11?.019:index==5?.025:.039);
+    m.total+=weight;
+}
+
+float3 GroundRadiance(float3 ray,float3 normalWS,float3 world,float3 p,float2 xy,float3 macroColour)
+{
+    float3 radial=TransformObjectToWorldDir(ray);
+    float3 V=SafeNormalize(_WorldSpaceCameraPos-world);
+    float range=distance(world,_WorldSpaceCameraPos);
+    // Far meshes can be rendered at a compressed scale. Their object-space
+    // radius is one, so only body direction is meaningful.
+    float footprint=max(length(ddx(ray)),length(ddy(ray)))*1200000;
+    if(_Chunk>.5) footprint=max(length(ddx(world)),length(ddy(world)));
+    float film=1-smoothstep(800,8500,footprint);
+    float fine=_Chunk>.5 ? 1-smoothstep(.22,2.7,footprint) : 0;
+    float mid=_Chunk>.5 ? 1-smoothstep(30,430,footprint) : 0;
+    float3 N=normalize(lerp(radial,normalWS,_Chunk>.5 ? 1-smoothstep(10000,300000,range):0));
+    float3 local=TransformWorldToObjectDir(N);
+    Zone z=Habitat(xy);
+    float edge=max(.001,min(.44,max(.65*fwidth(z.ground.y),footprint*.00032)));
+    float sea=smoothstep(.5-edge,.5+edge,z.ground.y);
+    float shore=1-smoothstep(.001,.008,abs(.5-z.ground.y));
+    float slope=length(N-radial);
+    float band=Field3(ray*75000,32)+.54*Field3(ray*75000+172,128);
+    float large=Field3(ray*1200000,4)*film;
+    float mesa=Field3(p,32)*mid;
+    float outcrop=Field3(p.zxy+413,256)*mid*(1-smoothstep(2,32,footprint));
+    float scatter=Field3(p,1024)*fine;
+    float variation=.4*large+.46*mesa+.54*outcrop+.62*scatter;
+    float deposit=saturate(.5+variation+.3*band);
+    // The divergence of the smooth surface normals per metre estimates
+    // local convexity. Avoid triangle face normals in the material selector.
+    float curvature=clamp((dot(ddx(N),ddx(world))+dot(ddy(N),ddy(world)))/
+        max(.0001,dot(ddx(world),ddx(world))+dot(ddy(world),ddy(world))),-.4,.4);
+    // Atlas elevation zero also occurs inland. It is not a beach mask.
+    float beach=1-smoothstep(.014,.075,abs(.5-z.ground.y));
+    beach=max(beach,.18*(1-smoothstep(0,42,abs(z.elevation))));
+    float moisture=saturate(.12+z.ground.z*.46+beach*.06+shore*.81+.41*variation-curvature);
+    float cold=max(z.cover.y,smoothstep(3150,4200,z.elevation+band*330));
+    float exposure=smoothstep(.095,.46,slope+.17*variation+.19*z.ground.w+curvature*.27);
+    float ice=cold*smoothstep(.095,.46,slope+.53*variation);
+    float snow=cold*(1-smoothstep(.35,.68,slope+.19*variation));
+    float rock=saturate(exposure+.13*z.ground.w+.12*deposit+
+        .56*beach*smoothstep(.15,.43,outcrop+.5*scatter));
+    float desert=z.cover.x;
+    float garden=saturate(z.cover.w+z.cover.z*.8);
+    float3 base=macroColour*(1+film*(.25*band+.22*large));
+    base=lerp(base,float3(.26,.205,.157),rock*.75*(1-cold));
+    base=lerp(base,float3(.66,.515,.29),beach*mid*(1-cold)*(1-rock));
+    base*=1+mid*(mesa*.23+outcrop*.18);
+    float rough=.82,f0=.038,ao=1;
+    float3 rockTint=lerp(float3(.29,.245,.201),float3(.125,.098,.067),z.ground.x);
+    float3 geo=lerp(float3(.246,.149,.078),float3(.667,.358,.138),desert);
+    geo=lerp(geo,lerp(float3(.219,.232,.075),float3(.071,.163,.056),z.cover.z),garden);
+    geo=lerp(geo,float3(.68,.509,.265),beach);
+    geo=lerp(geo,rockTint,rock);
+    geo=lerp(geo,lerp(float3(.83,.895,.953),float3(.222,.52,.65),ice),snow);
+    base=lerp(base,geo*(1+.58*variation+.19*band),mid*.77);
+
+    // Explicit derivatives outside divergent projection/layer selection.
+    float warp=Field3(p,2048);
+    float3 uv=(p+float3(mesa+outcrop,scatter-mesa,scatter-outcrop)*1.27+
+        float3(warp,-warp,warp)*.23)*.125;
+    float3 dx=ddx(uv),dy=ddy(uv);
+    float3 weights=local*local;
+    weights*=weights;
+    weights/=max(.001,dot(weights,1));
+    float micro=1-smoothstep(.007,.05,footprint);
+
+    [branch] if(fine>0 && sea<.999)
+    {
+        float volcanic=z.ground.x;
+        float fall=saturate(.32+.66*variation+.22*curvature);
+        float loose=smoothstep(.10,.30,slope)*(1-smoothstep(.32,.54,slope))*fall;
+        float dust=saturate(desert*(.28+deposit*.55)+garden*.25);
+        float exposed=rock*(1-snow);
+        float soil=(1-rock)*(1-snow);
+        float sand=soil*max(beach,desert*(.72+.28*deposit));
+        soil-=sand;
+        float green=soil*garden;
+        soil-=green;
+        float damp=smoothstep(.38,.85,moisture);
+        float stone=exposed*(1-loose);
+        float basalt=volcanic*stone;
+        stone-=basalt;
+        float layers=stone*desert;
+        stone-=layers;
+        float grit=soil*saturate(fall*.65+.12);
+        soil-=grit;
+        float ash=soil*volcanic;
+        soil-=ash;
+        float clay=soil*dust;
+        soil-=clay;
+        float meadow=green*smoothstep(-.31,.26,variation+.09-.15*z.cover.z);
+        float share[16]={
+            stone*(1-fall),basalt,layers,stone*fall,
+            soil*(1-damp),soil*damp,green-meadow,meadow,
+            sand*(1-beach),sand*beach,snow*(1-ice),snow*ice,
+            grit,clay,ash,exposed*loose
+        };
+        if(_SurfaceTier<1.5)
+        {
+            share[0]+=share[3]+share[15]; share[3]=0;share[15]=0;
+            share[4]+=share[12]+share[13];share[12]=0;share[13]=0;
+            share[7]+=share[6];share[6]=0;
+        }
+        if(_GroundControl==1) weights=float3(0,0,1);
+        SurfaceMix m=(SurfaceMix)0;
+        float strength=_SurfaceTier<1.5?.6:1;
+        float best=0,runner=0;
+        int primary=0;
+        [loop] for(int i=0;i<16;i++)
+        {
+            float amount=share[i];
+            if(amount>best){runner=best;best=amount;primary=i;}
+            else runner=max(runner,amount);
+            [branch] if(amount>.003 && _GroundControl!=2)
+                Stratum(m,amount,i,uv,dx,dy,weights,strength);
+        }
+        if(_GroundControl==2) Stratum(m,1,primary,uv,dx,dy,weights,strength);
+        micro*=smoothstep(0,.14,best-runner);
+        float inv=1/max(.001,m.total);
+        float4 pigment=m.pigment*inv;
+        float3 g=m.gradient*inv;
+        ao=m.ao*inv;
+        f0=m.f0*inv;
+        // A rotated projection at 0.9 m and an Ultra grit band at 23 cm.
+        [branch] if(_SurfaceTier>1.5 && micro>0)
+        {
+            // Do not replicate wind ripples at the scale of sand grains.
+            int grainId=primary==8 ? 9 : primary;
+            float3 small=uv.yzx*8+uv.zxy*3;
+            float3 blend=weights.yzx;
+            SurfaceMix detail=(SurfaceMix)0;
+            Stratum(detail,1,grainId,small,dx.yzx*8+dx.zxy*3,dy.yzx*8+dy.zxy*3,blend,1);
+            float3 grad=detail.gradient/detail.total;
+            g+=micro*(grad.zxy+.375*grad.yzx)*.51;
+            float grain=detail.pigment.a/detail.total-pigment.a;
+            pigment.rgb*=1+.54*micro*grain;
+            pigment.a+=micro*.42*grain;
+            if(_SurfaceTier>2.5)
+            {
+                SurfaceMix finest=(SurfaceMix)0;
+                Stratum(finest,1,grainId,small.zxy*4,dx.xyz*32+dx.yzx*12,dy.xyz*32+dy.yzx*12,blend.zxy,1);
+                float3 fg=finest.gradient/finest.total;
+                g+=.27*micro*(fg+.375*fg.zxy);
+                ao*=lerp(1,finest.ao/finest.total,.38*micro);
+            }
+        }
+        float3 tangent=g-local*dot(local,g);
+        float3 perturbed=normalize(local+tangent*1.22);
+        N=normalize(lerp(N,TransformObjectToWorldDir(perturbed),fine));
+        base=lerp(base,pigment.rgb*(1+.76*variation+.23*band)*lerp(1,.54,damp*beach),fine);
+        rough=lerp(rough,clamp(pigment.a-damp*(beach*.42+.17*rock),.16,.96),fine);
+        ao=lerp(1,ao,fine);
+    }
+    float3 seaColour=lerp(float3(.015,.23,.33),float3(.004,.033,.104),sqrt(saturate(-z.elevation/4300)));
+    base=lerp(base*ao,seaColour,sea);
+    N=normalize(lerp(N,radial,sea));
+    rough=lerp(rough,_StarFlux.w,sea);
+    f0=lerp(f0,.0204,sea);
+    if(_SunWS.w<=0)
+        return base*(.28+1.03*saturate(dot(N,normalize(mul((float3x3)UNITY_MATRIX_I_V,float3(-.48,.65,.79))))));
+    float shade=1;
+    if(_Chunk>.5 && sea<1) shade=lerp(localShadow(world,normalWS,normalWS),1,sea);
+    // Ground layers are nonconductors (metallic=0). F0 is the dielectric term.
+    return StellarBRDF(base,N,V,_SunWS.xyz,radial,_StarFlux.rgb,_SunWS.w,
+        rough,f0,shade*stellarWindow(radial));
+}
+#endif

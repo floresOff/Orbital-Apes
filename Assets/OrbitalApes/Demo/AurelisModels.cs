@@ -18,6 +18,16 @@ namespace OrbitalApes.Demo
             Star?.Configure(q);
         }
 
+        // Surface quality is deliberately independent of weather and astronomy.
+        public SpaceQuality GroundQuality {get;private set;}=SpaceQuality.High;
+        public void SetGroundQuality(SpaceQuality q)
+        {
+            if((uint)q>2) throw new ArgumentOutOfRangeException(nameof(q));
+            GroundQuality=q;
+            if(nearAtlas) nearAtlas.SetFloat("_SurfaceTier",1+(int)q);
+            if(farAtlas) farAtlas.SetFloat("_SurfaceTier",1+(int)q);
+        }
+
         CelestialSnapshot litFrame;
         StellarLight[] lightSamples;
         internal StellarLight IncidentLight(int body)
@@ -97,6 +107,7 @@ namespace OrbitalApes.Demo
             sourceGlobe.sharedMaterial=nearAtlas=new Material(sourceAtlas);
             farAtlas=new Material(sourceAtlas);
             farAtlas.SetFloat("_View",12);
+            SetGroundQuality(GroundQuality);
             farAtlas.SetTexture("_Atlas",elyria.Atlas.map);
             for (int i=0;i<n;i++)
             {

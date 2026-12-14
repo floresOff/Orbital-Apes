@@ -6,6 +6,8 @@ CBUFFER_START(UnityPerMaterial)
     float _Cells, _View, _Chunk, _Boundaries;
     float _Selected, _Colour, _MorphStart, _MergeWeight;
     float4 _OffsetHigh, _OffsetLow, _Pivot, _Anchor, _SunWS;
+    float4 _GroundPhase;
+    float _SurfaceTier;
     float4 _StarFlux, _ShadowX, _ShadowY, _ShadowZ, _ShadowInfo;
 CBUFFER_END
 
@@ -34,6 +36,7 @@ struct PlanetVaryings
     float3 planet : TEXCOORD3;
     float4 detail : TEXCOORD4;
     float3 world : TEXCOORD5;
+    float3 strata : TEXCOORD6;
 };
 
 PlanetVaryings PlanetVert(float3 position : POSITION, float3 normal : NORMAL, float2 uv : TEXCOORD0, float4 packed : COLOR,
@@ -50,6 +53,9 @@ PlanetVaryings PlanetVert(float3 position : POSITION, float3 normal : NORMAL, fl
     // View-space antialiasing only. Identical endpoints share world, broad and normal.
     if ((_View==3 || _View==4) && _Anchor.w > .5)
         normal=lerp(normal,broad,smoothstep(70,1900,distance(world,_WorldSpaceCameraPos))*.86);
+    // Do not form a sub-metre UV from a million-metre float. Each patch
+    // receives the same global lattice reduced modulo 4096 on the CPU.
+    o.strata = _GroundPhase.xyz + (position + (round(packed.rgb*255)-128)*_OffsetHigh.w);
     o.planet = _Anchor.xyz + position;
     o.normal = TransformObjectToWorldNormal(normal);
     if (_View==3 || _View==4)

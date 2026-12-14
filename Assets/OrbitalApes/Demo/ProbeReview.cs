@@ -19,7 +19,8 @@ namespace OrbitalApes.Demo
         const int Fps=30;
         static long frame;
         static bool Arg(string s)=>Array.IndexOf(Environment.GetCommandLineArgs(),s)>=0;
-        public static SimulationClock MakeClock()=>Arg("-oaContactFilm") || Arg("-oaContactShots") || Arg("-oaProbeFilm") || Arg("-oaRailsFilm") || Arg("-oaRailsShots")?
+        public static void NextSurfaceFrame()=>frame++;
+        public static SimulationClock MakeClock()=>Arg("-oaStrataFilm") || Arg("-oaContactFilm") || Arg("-oaContactShots") || Arg("-oaProbeFilm") || Arg("-oaRailsFilm") || Arg("-oaRailsShots")?
             new SimulationClock(()=>frame,Fps):new SimulationClock();
 
         AurelisView v;

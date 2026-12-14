@@ -426,6 +426,7 @@ namespace OrbitalApes.Demo
                         ArcTilt=math.clamp(ArcTilt+.003f*Mouse.current.delta.x.ReadValue(),-1.6f,1.6f);
                 }
             }
+            if (k.f7Key.wasPressedThisFrame) SetGroundQuality((SpaceQuality)(((int)GroundQuality+1)%3));
             if (k.f8Key.wasPressedThisFrame) SetSpaceQuality((SpaceQuality)(((int)spaceQuality+1)%3));
             if (k.bKey.wasPressedThisFrame && Mode==ObservatoryMode.Focus) Mounted=!Mounted;
             if (k.lKey.wasPressedThisFrame && Mode==ObservatoryMode.Surface) Tracking=(Tracking+1)%4;
