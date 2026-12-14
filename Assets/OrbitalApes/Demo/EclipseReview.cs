@@ -15,13 +15,13 @@ namespace OrbitalApes.Demo
         partial void ReviewCamera()=>ShotPose?.Invoke(this,lens);
     }
 
-    public sealed class EclipseReview : MonoBehaviour
+    public sealed partial class EclipseReview : MonoBehaviour
     {
         static bool Arg(string flag)=>Array.IndexOf(Environment.GetCommandLineArgs(),flag)>=0;
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot()
         {
-            if(Arg("-oaEclipses")||Arg("-oaEclipseFilm")||Arg("-oaEclipseBench"))
+            if(IntegrationRequested||Arg("-oaEclipses")||Arg("-oaEclipseFilm")||Arg("-oaEclipseBench"))
                 new GameObject("Eclipse review").AddComponent<EclipseReview>();
         }
         AurelisView view;
@@ -152,7 +152,8 @@ namespace OrbitalApes.Demo
             view.Clean(true);
             view.ShotPose=Position;
             QualitySettings.vSyncCount=0;
-            if(Arg("-oaEclipseBench")) yield return Benchmark();
+            if(IntegrationRequested) yield return Integration();
+            else if(Arg("-oaEclipseBench")) yield return Benchmark();
             else if(Arg("-oaEclipseFilm")) yield return Film();
             else yield return Pictures();
             Application.Quit();

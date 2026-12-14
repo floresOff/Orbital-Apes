@@ -1,0 +1,32 @@
+    Version:         Direct3D 12 [level 12.2]
+    Renderer:        NVIDIA GeForce RTX 4050 Laptop GPU (ID=0x28a1)
+    Driver:          32.0.16.1742
+Integration Map 180
+Integration Focus 180
+Integration Moons 180
+Integration Ground 180
+Integration Cloud 180
+Integration Sunset 180
+Integration Transit 180
+Integration Ring 180
+Integration Planets 180
+Integration Zoom 180
+Integration Rotate 180
+Integration Fast 180
+Integration Reverse 180
+Integration Switch 180
+Integration Stress 1200
+Integration Terrain 3600
+ReloadMs 0 96,135
+ReloadMs 1 107,868
+ReloadMs 2 124,591
+ReloadMs 3 111,489
+ReloadMs 4 91,428
+ReloadMs 5 100,075
+ReloadMs 6 115,129
+ReloadMs 7 93,920
+ReloadMs 8 90,982
+ReloadMs 9 87,936
+ReloadMs 10 84,504
+ReloadMs 11 92,074
+Integration Reload 12

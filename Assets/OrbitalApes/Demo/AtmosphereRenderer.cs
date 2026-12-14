@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Threading.Tasks;
 using OrbitalApes.Celestial;
 using Unity.Mathematics;
 using UnityEngine;
@@ -55,6 +57,40 @@ namespace OrbitalApes.Demo
         }
         Texture2D optical;
         string profileId;
+        double profileRadius;
+        readonly Dictionary<(string,double),Texture2D> tables=new(3);
+        // Three immutable SI profiles. Share only raw CPU data across scene reloads.
+        // Entries are managed on the main thread. Workers never touch the dictionary
+        // or Unity objects. One radius per profile bounds the cache at 1.125 MiB.
+        static readonly Dictionary<string,(double radius,Task<Color[]> job)> grids=new(3);
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetGrids()=>grids.Clear();
+
+        static Task<Color[]> Grid(AtmosphereProfile profile,double radius,bool background)
+        {
+            if(grids.TryGetValue(profile.Id,out var grid) && grid.radius==radius && !grid.job.IsFaulted)
+                return grid.job;
+            var job=background ? Task.Run(()=>Columns(profile,radius)) : Task.FromResult(Columns(profile,radius));
+            grids[profile.Id]=(radius,job);
+            return job;
+        }
+
+        bool primed;
+        void Prime(CelestialSystem system,int current)
+        {
+            if(primed) return;
+            primed=true;
+            for(int i=1;i<system.Count;i++)
+            {
+                if(i==current) continue;
+                var profile=AtmosphereProfile.For(system[i].Id);
+                if(profile.Id!=null) Grid(profile,system[i].Radius,true);
+            }
+        }
+        public int TableCount => tables.Count;
+        public double LastBuildMs { get; private set; }
+        public SimulationInstant PreparedAt { get; private set; }
         readonly RTHandle[] buffers=new RTHandle[6];
         int w,h,back;
         WeatherLayers layers;
@@ -79,11 +115,29 @@ namespace OrbitalApes.Demo
         static Vector4 V(Vector3 v,float w)=>new(v.x,v.y,v.z,w);
         void Lookup(AtmosphereProfile profile,double radius)
         {
-            if(profileId==profile.Id) return;
+            LastBuildMs=0;
+            if(profileId==profile.Id && profileRadius==radius) return;
             Invalidate();
             profileId=profile.Id;
-            if(!optical) optical=new Texture2D(LutWidth,LutHeight,TextureFormat.RGBAHalf,false,true)
-                {name="Atmospheric columns",wrapMode=TextureWrapMode.Clamp};
+            profileRadius=radius;
+            if(!tables.TryGetValue((profile.Id,radius),out optical))
+            {
+                long start=System.Diagnostics.Stopwatch.GetTimestamp();
+                var pixels=Grid(profile,radius,false).GetAwaiter().GetResult();
+                optical=new Texture2D(LutWidth,LutHeight,TextureFormat.RGBAHalf,false,true)
+                    {name="Atmospheric columns",wrapMode=TextureWrapMode.Clamp};
+                optical.SetPixels(pixels);
+                optical.Apply(false);
+                tables.Add((profile.Id,radius),optical);
+                LastBuildMs=(System.Diagnostics.Stopwatch.GetTimestamp()-start)*1000d/System.Diagnostics.Stopwatch.Frequency;
+            }
+            mat.SetTexture("_Optical",optical);
+            mat.SetVector("_Ray",V(Vec(profile.Rayleigh*1000),(float)(1000/profile.RayHeight)));
+            mat.SetVector("_Haze",V(Vec(profile.Aerosol*1000),(float)(1000/profile.AerosolHeight)));
+        }
+
+        static Color[] Columns(AtmosphereProfile profile,double radius)
+        {
             var pixels=new Color[LutWidth*LutHeight];
             for(int y=0;y<LutHeight;y++)
             {
@@ -101,11 +155,7 @@ namespace OrbitalApes.Demo
                         (float)(.006+.026*albedo/(1-albedo)));
                 }
             }
-            optical.SetPixels(pixels);
-            optical.Apply(false);
-            mat.SetTexture("_Optical",optical);
-            mat.SetVector("_Ray",V(Vec(profile.Rayleigh*1000),(float)(1000/profile.RayHeight)));
-            mat.SetVector("_Haze",V(Vec(profile.Aerosol*1000),(float)(1000/profile.AerosolHeight)));
+            return pixels;
         }
 
         void Resize(Camera c,int quality)
@@ -133,12 +183,14 @@ namespace OrbitalApes.Demo
             var frame=view.Snapshot;
             var body=frame[target];
             var profile=AtmosphereProfile.For(body.Body.Id);
-            var sun=new StellarLight(frame,body.Position,target);
+            PreparedAt=frame.Instant;
+            var sun=view.IncidentLight(target);
             var inverse=math.transpose(body.Rotation.Axes);
             var star=Vec(math.mul(inverse,sun.Direction));
             var eye=Vec(math.mul(inverse,view.Eye.Global-body.Position)*.001);
             int quality=(int)view.Star.Quality;
             Lookup(profile,body.Body.Radius);
+            Prime(frame.System,target);
             Resize(camera,quality);
             float f=Mathf.Tan(camera.fieldOfView*Mathf.Deg2Rad*.5f);
             Vector3 Axis(Vector3 v)=>Vec(math.mul(inverse,(double3)(float3)v));
@@ -238,7 +290,9 @@ namespace OrbitalApes.Demo
         public void Dispose()
         {
             foreach(var buffer in buffers) buffer?.Release();
-            if(optical) Object.Destroy(optical);
+            foreach(var texture in tables.Values) Object.Destroy(texture);
+            tables.Clear();
+            optical=null;
             if(climate) Object.Destroy(climate);
             if(noise) {noise.Release();Object.Destroy(noise);}
             Object.Destroy(mat);

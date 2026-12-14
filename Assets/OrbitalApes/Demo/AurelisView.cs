@@ -18,6 +18,9 @@ namespace OrbitalApes.Demo
         public Shader preview;
         public CelestialSnapshot Snapshot { get; private set; }
         public CelestialSystem Catalogue { get; private set; }
+        // A seek after Update belongs to the next snapshot, even if rendering is still pending.
+        internal ulong FrameSeekVersion { get; private set; }
+        internal int FrameRateMultiplier { get; private set; }
         public SimulationClock Clock { get; } = new();
         public ObservatoryMode Mode { get; private set; }
         public UniversePosition Eye { get; private set; }
@@ -58,6 +61,11 @@ namespace OrbitalApes.Demo
             earth=Catalogue.Index("elyria");
             Selected=earth;
             calendar=new SolarCalendar(Catalogue);
+            if(elyria.RadiusMetres!=Catalogue[earth].Radius)
+                throw new InvalidOperationException("Elyria mesh and ephemeris radii disagree");
+#if DEVELOPMENT_BUILD && !UNITY_EDITOR
+            EclipseReview.Configure(this);
+#endif
             CreateVisuals();
             Snapshot=CelestialEphemeris.EvaluateAll(Catalogue,Clock.Now);
             Map(ObservatoryMode.Satellites);
@@ -297,6 +305,8 @@ namespace OrbitalApes.Demo
         {
             long start=Watch.GetTimestamp();
             var instant=Clock.Now;
+            FrameSeekVersion=Clock.SeekVersion;
+            FrameRateMultiplier=Clock.Rate;
             if (Snapshot==null || !Snapshot.Instant.Equals(instant))
                 Snapshot=CelestialEphemeris.EvaluateAll(Catalogue,instant);
             long projection=Watch.GetTimestamp();
@@ -331,6 +341,9 @@ namespace OrbitalApes.Demo
             }
             double d=math.distance(Eye.Global,home.Global)/elyria.RadiusMetres;
             bool detail=Mode==ObservatoryMode.Surface || (IsMap ? d<(Near?12:9) && Chart.Shows(ChartLayers.Bodies) : d<(Near?135:110));
+#if DEVELOPMENT_BUILD && !UNITY_EDITOR
+            if(EclipseReview.Control=="noTree") detail=false;
+#endif
             RenderScale=IsMap && !detail ? 1000/Chart.Range : 1;
             if (IsMap)
             {

@@ -97,6 +97,12 @@ namespace OrbitalApes.Planets
             public long Hits { get; private set; }
             public long Misses { get; private set; }
             public RayCache(int count) { entries=new Entry[count]; }
+            public int Capacity => entries.Length;
+            public void Reset()
+            {
+                Array.Clear(entries,0,entries.Length);
+                Hits=Misses=0;
+            }
 
             public double Sample(int3 ray,double3 n,double radius,PlanetAtlas atlas,
                 out Vector3 normal,out Vector3 broad,out Vector4 diagnostics,out byte rough)
