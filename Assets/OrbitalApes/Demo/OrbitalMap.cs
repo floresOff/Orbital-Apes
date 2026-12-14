@@ -91,6 +91,7 @@ namespace OrbitalApes.Demo
     public sealed class OrbitalMap
     {
         public int Selected { get; internal set; }
+        internal double3 TrackedOffset;
         public int Target { get; private set; }
         public bool Following { get; private set; }
         public ChartLayers Layers=ChartLayers.Orbits|ChartLayers.Bodies|ChartLayers.Labels|ChartLayers.Motion;
@@ -136,6 +137,7 @@ namespace OrbitalApes.Demo
         public void Fly(CelestialSnapshot snapshot,int target,double distance,bool animate=true,bool follow=true)
         {
             var next=snapshot[target].Position;
+            TrackedOffset=default;
             previous=Target;
             detached=!Following || Moving;
             departure=detached ? Centre : Centre-snapshot[previous].Position;
@@ -160,7 +162,7 @@ namespace OrbitalApes.Demo
         double3 Anchor(CelestialSnapshot s)
         {
             if (!Following) return fixedPoint;
-            double3 centre=s[Target].Position;
+            double3 centre=s[Target].Position+TrackedOffset;
             if (!autoFrame) return centre;
             int id=Target;
             while (id>0)

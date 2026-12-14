@@ -191,7 +191,8 @@ namespace OrbitalApes.Demo
 
         bool ChartArea(Vector2 p)
         {
-            if (p.y<63 && (p.x<445 || p.x>Screen.width/UiScale-185)) return false;
+            if(LabOpen && p.x<315 && p.y>74 && p.y<490) return false;
+            if (p.y<63 && (p.x<597 || p.x>Screen.width/UiScale-185)) return false;
             return popup switch
             {
                 Popup.Clock=>p.y<uiHeight-82,
@@ -274,6 +275,7 @@ namespace OrbitalApes.Demo
 
         public void ClickMap(int hover,int clicks)
         {
+            probeSelected=false;
             if (hover<0) { Chart.Interrupt(); ClosePopups(); }
             else if (clicks>=2) Approach(hover,hover==0 && Chart.Target!=0);
             else SelectBody(hover);
@@ -294,6 +296,8 @@ namespace OrbitalApes.Demo
         {
             var e=Event.current;
             if (e.type!=EventType.Repaint && !e.isMouse && popup!=Popup.Clock) return;
+            if(LabOpen) DrawFlightPanel();
+            if(ProbeFilm) return;
             DrawPins();
             long seconds=Snapshot.Instant.Seconds;
             if (timeLabel==null || seconds!=lastSecond)
@@ -310,6 +314,7 @@ namespace OrbitalApes.Demo
             }
             tip=null;
             Box(new Rect(16,16,423,46),Panel);
+            if(!LabOpen && Chip(451,20,143,"Зонд    F9",false,38)) RunTrial(Trial.Circle);
             if (Chip(20,20,211,timeLabel,popup==Popup.Clock,38)) Toggle(Popup.Clock);
             if (Icon(234,20,Clock.Paused?Glyph.Play:Glyph.Pause,Clock.Paused?"Продолжить":"Пауза",Clock.Paused)) Clock.Toggle();
             if (Icon(274,20,Glyph.Slower,"Медленнее")) Clock.Step(-1);
@@ -317,7 +322,7 @@ namespace OrbitalApes.Demo
             if (Icon(396,20,Glyph.Faster,"Быстрее")) Clock.Step(1);
             Box(new Rect(width-181,16,165,46),Panel);
             if (Icon(width-177,20,Glyph.System,"Обзор системы")) Approach(0,true);
-            if (Icon(width-137,20,Glyph.Focus,"Фокус на выборе")) Approach(Selected);
+            if (Icon(width-137,20,Glyph.Focus,"Фокус на выборе")) {if(LabOpen && probeSelected) ChooseProbe(choice,true); else Approach(Selected);}
             if (Icon(width-97,20,Glyph.Tree,"Небесные тела",popup==Popup.Objects)) Toggle(Popup.Objects);
             if (Icon(width-57,20,Glyph.Settings,"Настройки",popup==Popup.Options)) Toggle(Popup.Options);
             float x=width-236;

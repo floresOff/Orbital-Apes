@@ -21,7 +21,12 @@ namespace OrbitalApes.Demo
         // A seek after Update belongs to the next snapshot, even if rendering is still pending.
         internal ulong FrameSeekVersion { get; private set; }
         internal int FrameRateMultiplier { get; private set; }
-        public SimulationClock Clock { get; } = new();
+        public SimulationClock Clock { get; } =
+#if DEVELOPMENT_BUILD && !UNITY_EDITOR
+            ProbeReview.MakeClock();
+#else
+            new();
+#endif
         public ObservatoryMode Mode { get; private set; }
         public UniversePosition Eye { get; private set; }
         public OrbitalMap Chart { get; } = new();
@@ -136,6 +141,7 @@ namespace OrbitalApes.Demo
 
         public void Approach(int target,bool system=false,bool animate=true)
         {
+            CloseProbe=FollowingProbe=false;
             long start=Watch.GetTimestamp();
             StopRoute();
             ClosePopups();
@@ -168,6 +174,8 @@ namespace OrbitalApes.Demo
         void PoseMap()
         {
             long start=Watch.GetTimestamp();
+            if(FollowingProbe && (!Chart.Following || Chart.Target!=ActiveProbe.Primary)) FollowingProbe=false;
+            Chart.TrackedOffset=FollowingProbe ? probes[choice].Relative.Position : default;
             Chart.Advance(Snapshot,Time.unscaledDeltaTime);
             Eye.Global=Chart.Eye;
             var delta=Eye.Global-home.Global;
@@ -195,6 +203,7 @@ namespace OrbitalApes.Demo
 
         public void Focus(string id,double radii=3.65)
         {
+            CloseProbe=FollowingProbe=false;
             Selected=Catalogue.Index(id);
             Mode=ObservatoryMode.Focus;
             Mounted=false;
@@ -205,6 +214,7 @@ namespace OrbitalApes.Demo
 
         public void Surface(int site=0,int height=1)
         {
+            if(LabOpen) EndTrial();
             Selected=earth; region=site; tier=height;
             custom=false; SolarZoom=false; Mounted=false; Tracking=0; yaw=0; pitch=-12;
             Mode=ObservatoryMode.Surface;
@@ -304,11 +314,12 @@ namespace OrbitalApes.Demo
         void Tick()
         {
             long start=Watch.GetTimestamp();
-            var instant=Clock.Now;
+            var instant=FlightTime(Clock.Now);
             FrameSeekVersion=Clock.SeekVersion;
             FrameRateMultiplier=Clock.Rate;
             if (Snapshot==null || !Snapshot.Instant.Equals(instant))
                 Snapshot=CelestialEphemeris.EvaluateAll(Catalogue,instant);
+            if(LabOpen) StepProbes();
             long projection=Watch.GetTimestamp();
             EphemerisMs=(projection-start)*1000d/Watch.Frequency;
             var world=Snapshot[earth];
@@ -336,6 +347,7 @@ namespace OrbitalApes.Demo
             }
             if (Mode!=ObservatoryMode.Surface)
             {
+                if(CloseProbe) ClosePose();
                 ReviewCamera();
                 Eye.Origin.Synchronize();
             }
@@ -371,6 +383,7 @@ namespace OrbitalApes.Demo
                 Eye.Origin.Synchronize();
             }
             ProjectVisuals();
+            RenderProbes();
             if (IsMap) ProjectPins(); else MarkerUs=0;
             ProjectionMs=(Watch.GetTimestamp()-projection)*1000d/Watch.Frequency;
         }
@@ -381,6 +394,24 @@ namespace OrbitalApes.Demo
             if (k==null) return;
             if (k.escapeKey.wasPressedThisFrame) { StopRoute(); Chart.Interrupt(); GUIFocusReset=true; ClosePopups(); }
             if (editing) return;
+            if(k.f9Key.wasPressedThisFrame)
+            {
+                if(LabOpen) EndTrial(); else RunTrial(Trial.Circle);
+                return;
+            }
+            if(LabOpen)
+            {
+                if(k.escapeKey.wasPressedThisFrame){EndTrial();return;}
+                if(k.mKey.wasPressedThisFrame){if(CloseProbe) CentreTrial();else WatchProbe();return;}
+                if(k.fKey.wasPressedThisFrame){ChooseProbe(choice,true);return;}
+                if(k.tKey.wasPressedThisFrame) return;
+                if(CloseProbe && Mouse.current!=null)
+                {
+                    Dolly=math.clamp(Dolly*(float)Math.Exp(-Mouse.current.scroll.y.ReadValue()*.0016),.82f,100f);
+                    if(Mouse.current.rightButton.isPressed)
+                        ArcTilt=math.clamp(ArcTilt+.003f*Mouse.current.delta.x.ReadValue(),-1.6f,1.6f);
+                }
+            }
             if (k.f8Key.wasPressedThisFrame) SetSpaceQuality((SpaceQuality)(((int)spaceQuality+1)%3));
             if (k.bKey.wasPressedThisFrame && Mode==ObservatoryMode.Focus) Mounted=!Mounted;
             if (k.lKey.wasPressedThisFrame && Mode==ObservatoryMode.Surface) Tracking=(Tracking+1)%4;
@@ -451,6 +482,7 @@ namespace OrbitalApes.Demo
                 return;
             }
             double scale=Math.Exp(-.0016*math.clamp(wheel,-500,500));
+            if(CloseProbe) return;
             if (Mode==ObservatoryMode.Focus)
             {
                 DistanceRadii=math.clamp(DistanceRadii*scale,1.015,10000000);
@@ -473,6 +505,7 @@ namespace OrbitalApes.Demo
                 elyria.enabled=false;
                 elyria.BodyAxes=null;
             }
+            ReleaseProbes();
             ReleaseVisuals();
         }
     }
