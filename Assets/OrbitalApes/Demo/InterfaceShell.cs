@@ -1,0 +1,276 @@
+using System;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+using OrbitalApes.Celestial;
+using static OrbitalApes.Demo.OaTheme;
+using Label=UnityEngine.UI.Text;
+using Watch=System.Diagnostics.Stopwatch;
+
+namespace OrbitalApes.Demo
+{
+    public sealed partial class AurelisView
+    {
+        enum Window { Play, Menu, Settings, Programs, Exit, Load, Time, Launcher, Replace, Notices }
+        OaControls ui;
+        Window window,backWindow;
+        RectTransform page;
+        CanvasGroup pageFade;
+        float uiScale=1,fadeAge;
+        bool legacyFlight;
+        bool compact,bigText,uiDirty=true,resumeSession,exitPending;
+        bool overlay=>window!=Window.Play;
+        int previousState,settingsTab,savedRate;
+        float W=>ui.Width;
+        float H=>ui.Height;
+        Action onTelemetry;
+        Action onInstrument;
+        double refreshAt;
+        public double RetainedUs {get;private set;}
+        public double LayoutUs {get;private set;}
+        public int PageBuilds {get;private set;}
+        public bool AtMenu=>window==Window.Menu;
+        public void MainMenu()=>OpenWindow(Window.Menu);
+        public void SettingsMenu()=>OpenWindow(Window.Settings);
+        public void PlayWorld()=>OpenWindow(Window.Play);
+        public void StartProgram()
+        {
+            if(LabOpen) EndTrial();
+            StopRoute();
+            resumeSession=true;
+            OpenWindow(Window.Play);
+            Clock.SetRate(1);
+            Approach(earth,false,false);
+            ShowInfo();
+        }
+
+        void InstallInterface()
+        {
+            ui=new OaControls();
+            uiScale=PlayerPrefs.GetFloat("OA.UI.size",1);
+            compact=PlayerPrefs.GetInt("OA.UI.dense",0)!=0;
+            bigText=PlayerPrefs.GetInt("OA.UI.large",0)!=0;
+            ui.Motion=PlayerPrefs.GetInt("OA.UI.motion",1)!=0;
+            ui.Tips=PlayerPrefs.GetInt("OA.UI.tips",1)!=0;
+            // Programmatic review routes and test fixtures use the existing scene API.
+            bool route=Array.Exists(Environment.GetCommandLineArgs(),a=>a.StartsWith("-oa",StringComparison.Ordinal));
+            savedRate=Clock.Rate;
+            if(!route && !Application.isBatchMode){window=Window.Menu;Clock.SetRate(0);}
+            RefreshInterface();
+        }
+
+        void OpenWindow(Window next)
+        {
+            if(next==Window.Settings || next==Window.Load || next==Window.Programs || next==Window.Exit || next==Window.Notices)
+                backWindow=window;
+            if(next!=Window.Play && !overlay)
+            {
+                savedRate=Clock.Rate;
+                Clock.SetRate(0);
+                Clock.Seek(Snapshot.Instant);
+                resumeSession=true;
+                StopRoute();
+            }
+            if(next==Window.Play && overlay)
+            {
+                Clock.SetRate(savedRate);
+                resumeSession=true;
+            }
+            window=next;
+            uiDirty=true;
+            hide=false;
+            ClosePopups();
+        }
+
+        void Back()
+        {
+            if(window==Window.Menu)
+            {
+                if(resumeSession) PlayWorld();
+                else OpenWindow(Window.Exit);
+            }
+            else if(window==Window.Replace) OpenWindow(Window.Menu);
+            else if(window==Window.Launcher || window==Window.Time) PlayWorld();
+            else
+            {
+                var old=backWindow;
+                OpenWindow(old);
+                backWindow=Window.Menu;
+            }
+        }
+
+        bool WindowInput(Keyboard k)
+        {
+            if(ui==null) return false;
+            if(k.f1Key.wasPressedThisFrame && !overlay){MainMenu();return true;}
+            if(!overlay) return false;
+            if(k.escapeKey.wasPressedThisFrame){Back();return true;}
+            if(window==Window.Menu && EventSystem.current && !EventSystem.current.currentSelectedGameObject &&
+                (k.tabKey.wasPressedThisFrame || k.downArrowKey.wasPressedThisFrame))
+                EventSystem.current.SetSelectedGameObject(page.GetComponentInChildren<UnityEngine.UI.Button>().gameObject);
+            if(k.f12Key.wasPressedThisFrame || k.f6Key.wasPressedThisFrame ||
+                k.f9Key.wasPressedThisFrame || k.f10Key.wasPressedThisFrame || k.f11Key.wasPressedThisFrame)
+            {PlayWorld();return false;}
+            return true;
+        }
+
+        void LateUpdate()
+        {
+            if(ui==null || Snapshot==null) return;
+            if(overlay && window==Window.Menu && !resumeSession && (LabOpen || !IsMap)){window=Window.Play;resumeSession=true;}
+            RefreshInterface();
+        }
+
+        void RefreshInterface()
+        {
+            long t=Watch.GetTimestamp();
+            if(!ui.Root || Screen.height==0) return;
+            int state=HashCode.Combine(Screen.width,Screen.height,window,hide,IsMap,LaunchLab,LabOpen,
+                IsMap?HashCode.Combine(popup,Selected,Chart.Layers,MapParent,Units.Kilograms,Chart.Following,probeSelected):0);
+            if(uiDirty || previousState!=state)
+            {
+                previousState=state;
+                uiDirty=false;
+                PageBuilds++;
+                ui.HideTip();
+                if(page){page.gameObject.SetActive(false);Destroy(page.gameObject);}
+                onTelemetry=onInstrument=null;
+                refreshAt=0;
+                ui.Resize(uiScale*(compact && !overlay?.91f:1));
+                ui.TextBoost=bigText?3:0;
+                page=ui.Layer(window.ToString());
+                pageFade=page.GetComponent<CanvasGroup>();
+                fadeAge=0;
+                if(ui.Events) ui.Events.GetComponent<EventSystem>().sendNavigationEvents=overlay;
+                if(overlay) DrawWindow();
+                else if(!hide)
+                {
+                    if(IsMap && (!LabOpen || LaunchLab)) BuildChart();
+                    if(LaunchLab && !legacyFlight) BuildFlight();
+                }
+                LayoutUs=(Watch.GetTimestamp()-t)*1e6/Watch.Frequency;
+            }
+            else LayoutUs=0;
+            if(fadeAge<1)
+            {
+                fadeAge=ui.Motion?Mathf.Min(1,fadeAge+Time.unscaledDeltaTime/Fade):1;
+                pageFade.alpha=Mathf.SmoothStep(overlay?.48f:.85f,1,fadeAge);
+            }
+            onInstrument?.Invoke();
+            if(Time.unscaledTimeAsDouble>=refreshAt)
+            {
+                refreshAt=Time.unscaledTimeAsDouble+.1;
+                onTelemetry?.Invoke();
+            }
+            RetainedUs=(Watch.GetTimestamp()-t)*1e6/Watch.Frequency;
+        }
+
+        void DrawWindow()
+        {
+            if(window==Window.Menu || backWindow==Window.Menu && window!=Window.Launcher && window!=Window.Time)
+            {
+                float w=Math.Max(W,H*16/9),h=w*9/16;
+                var photo=OaControls.Node(page,"04-Menu",(W-w)/2,(H-h)/2,w,h).gameObject.AddComponent<RawImage>();
+                photo.texture=ui.Kit.background;
+            }
+            if(window==Window.Menu){BuildHome();return;}
+            ui.Image(page,null,0,0,W,H,new Color(Ink.r,Ink.g,Ink.b,.68f)).raycastTarget=true;
+            var sheet=ui.Panel(page,(W-690)/2,(H-712)/2,690,712);
+            string title=window switch {
+                Window.Settings=>"Настройки",Window.Programs=>"Новая программа",Window.Exit=>"Выйти из игры?",
+                Window.Time=>"Время системы",Window.Launcher=>"Навигация",Window.Notices=>"Лицензии",
+                Window.Replace=>"Завершить текущий сеанс?",_=>"Загрузить полёт"};
+            ui.CaptionAt(sheet,title,28,47,565,26,null,700);
+            ui.Tool(sheet,"X",638,46,Back,"Назад   Esc");
+            ui.Rule(sheet,26,87,638);
+            if(window==Window.Settings){BuildSettings(sheet);return;}
+            if(window==Window.Notices)
+            {
+                string notices=string.Join("\n\n",Array.ConvertAll(ui.Kit.notices,n=>n.text));
+                var scroll=ui.Scroll(sheet,20,110,650,564,12000);
+                var t=ui.CaptionAt(scroll,notices,16,0,606,15,Secondary);
+                t.resizeTextForBestFit=false;t.alignment=TextAnchor.UpperLeft;
+                float height=t.preferredHeight+50;
+                t.rectTransform.sizeDelta=new Vector2(606,height);
+                t.rectTransform.anchoredPosition=new Vector2(16,-12);
+                scroll.sizeDelta=new Vector2(640,height);
+                return;
+            }
+            if(window==Window.Time){BuildDate(sheet);return;}
+            if(window==Window.Launcher){BuildNavigation(sheet);return;}
+            bool canLoad=PlayerPrefs.HasKey(FlightSlot);
+            if(window==Window.Programs)
+            {
+                ui.CaptionAt(sheet,"Песочница   /   система Аурелис",30,146,606,22,Lavender);
+                ui.CaptionAt(sheet,"Исследование планет и испытания без карьеры.",30,190,618);
+                ui.Button(sheet,"Открыть карту",30,244,630,58,()=>{if(LabOpen) OpenWindow(Window.Replace);else StartProgram();},true,"Orbit");
+                ui.Button(sheet,"Карьера пока недоступна",30,322,630,58,null);
+                return;
+            }
+            string description=window==Window.Exit?"Несохранённый полёт будет потерян.":window==Window.Replace?
+                "Будет остановлен текущий полёт. Запись на диске сохранится.":
+                canLoad?"Последняя запись полётной лаборатории. Текущий полёт заменится.":"Нет сохранённых полётов. Используй «Записать» во время полёта.";
+            ui.CaptionAt(sheet,description,30,166,630,16,Secondary);
+            var note=ui.CaptionAt(sheet,"",30,235,628,16,Warning);
+            if(window==Window.Load) ui.Button(sheet,"Загрузить",30,320,630,58,canLoad?()=>{
+                if(LoadFlight()){savedRate=0;PlayWorld();}
+                else note.text="Версия записи несовместима или данные повреждены.";
+            }:null,true,"FolderOpen");
+            else ui.Button(sheet,window==Window.Exit?"Выйти":"Начать",30,320,630,58,()=>{
+                if(window==Window.Replace){StartProgram();return;}
+#if UNITY_EDITOR
+                UnityEditor.EditorApplication.isPlaying=false;
+#else
+                Application.Quit();
+#endif
+            },true);
+            ui.Button(sheet,"Назад",30,395,630,54,Back);
+        }
+
+        void BuildHome()
+        {
+            float left=Mathf.Max(0,(W-1920)/2),top=(H-1080)/2;
+            var rail=OaControls.Node(page,"04-Menu · Программа",left,top,650,1080);
+            ui.CaptionAt(rail,"ORBITAL",130,194,510,85,null,900);
+            ui.CaptionAt(rail,"APES",120,309,530,143,Accent,900);
+            bool slot=PlayerPrefs.HasKey(FlightSlot);
+            ui.Image(rail,"Buttons/Primary-500x104-r23",130,450,500,104);
+            ui.Icon(rail,"Play-Bold",175,502,31,Ink);
+            ui.CaptionAt(rail,resumeSession||slot?"Продолжить":"Начать",212,485,342,28,Ink,700);
+            ui.CaptionAt(rail,resumeSession?"Текущий сеанс":slot?"Последний полёт":"Аурелис   ·   Песочница",212,522,346,17,new Color32(31,61,29,255));
+            ui.Icon(rail,"ChevronRight-Bold",590,502,27,Ink);
+            var first=ui.Hit(rail,"Continue",130,450,500,104,()=>{
+                if(resumeSession) PlayWorld();
+                else if(slot){if(LoadFlight()){savedRate=0;PlayWorld();}else OpenWindow(Window.Load);}
+                else StartProgram();
+            });
+            ui.Panel(rail,130,572,500,274,"Panels/Panel-500x274-r24-747481-1");
+            void Item(int index,string name,string icon,Window target)
+            {
+                int y=608+index*67;
+                ui.Icon(rail,icon,174,y,24);
+                ui.CaptionAt(rail,name,210,y,340,21);
+                ui.Icon(rail,"ChevronRight",592,y,20,Secondary);
+                ui.Hit(rail,name,134,y-31,490,62,()=>OpenWindow(target));
+                if(index<3) ui.Rule(rail,158,y+34,444);
+            }
+            Item(0,"Новая программа","Plus",Window.Programs);
+            Item(1,"Загрузить игру","FolderOpen",Window.Load);
+            Item(2,"Настройки","Settings",Window.Settings);
+            Item(3,"Выйти из игры","LogOut",Window.Exit);
+            var footer=OaControls.Node(rail,"Footer",0,FooterOffset(H),650,1080);
+            ui.Panel(footer,130,946,228,55,"Panels/Panel-228x55-r18-747481-1");
+            ui.Icon(footer,"Globe",160,973);
+            ui.CaptionAt(footer,"Русский",184,973,94,17);
+            ui.Hit(footer,"Language",130,946,167,55,null,null,"Доступен русский язык");
+            ui.Image(footer,null,299,961,1,24,Line);
+            ui.Icon(footer,"Volume2",328,973,22,AudioListener.volume>0?OaTheme.Text:Disabled);
+            ui.Hit(footer,"Audio",301,946,55,55,()=>{AudioListener.volume=AudioListener.volume>0?0:1;uiDirty=true;},null,"Включить или отключить звук");
+            ui.Hit(footer,"Licenses",130,1014,240,40,()=>OpenWindow(Window.Notices));
+            ui.CaptionAt(footer,"v"+Application.version+"    /    Лицензии",136,1034,350,14,Secondary);
+            if(EventSystem.current && Mouse.current==null)
+                EventSystem.current.SetSelectedGameObject(first.gameObject);
+        }
+    }
+}

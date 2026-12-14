@@ -11,7 +11,7 @@ namespace OrbitalApes.Demo
     public sealed class SurfaceDiagnostics : MonoBehaviour
     {
         static readonly string[] Modes = { "GRID", "SOLID", "NORMALS", "ATLAS", "RELIEF", "BIOMES", "HEIGHT", "LAND", "LOD", "DELTA", "PROTECTION", "RUGGEDNESS" };
-        static readonly Color Mint = new(0.39f, 0.94f, 0.86f);
+        static readonly Color Mint = OaTheme.Focus;
         MaterialPropertyBlock properties;
         ElyriaCamera rig;
         MeshRenderer surface;
@@ -197,14 +197,14 @@ namespace OrbitalApes.Demo
         static GUIStyle Text(int size, Color color, bool bold = false) => new(GUI.skin.label)
         {
             fontSize = size, alignment = TextAnchor.MiddleLeft,
-            fontStyle = bold ? FontStyle.Bold : FontStyle.Normal,
+            font = OaKit.Shared.Face(bold?700:500),
             normal = { textColor = color }
         };
 
         static void Panel(float x, float y, float w, float h)
         {
             var color = GUI.color;
-            GUI.color = new Color(0.018f, 0.045f, 0.09f, 0.88f);
+            GUI.color = OaTheme.Surface;
             GUI.DrawTexture(new Rect(x, y, w, h), Texture2D.whiteTexture);
             GUI.color = color;
         }
@@ -215,7 +215,7 @@ namespace OrbitalApes.Demo
             if (label == null)
             {
                 heading = Text(14, Mint, true);
-                label = Text(12, new Color(0.71f, 0.79f, 0.89f));
+                label = Text(12, OaTheme.Secondary);
                 value = Text(14, Color.white, true);
             }
             var saved = GUI.matrix;

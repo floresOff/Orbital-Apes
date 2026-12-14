@@ -1,6 +1,6 @@
 {
     "name": "OrbitalApes.Demo",
     "rootNamespace": "OrbitalApes.Demo",
-    "references": ["OrbitalApes.Planets", "Unity.InputSystem", "OrbitalApes.Coordinates", "Unity.Mathematics", "OrbitalApes.Celestial",
+    "references": ["OrbitalApes.Planets", "Unity.InputSystem", "UnityEngine.UI", "OrbitalApes.Coordinates", "Unity.Mathematics", "OrbitalApes.Celestial",
         "Unity.RenderPipelines.Core.Runtime", "Unity.RenderPipelines.Universal.Runtime"]
 }

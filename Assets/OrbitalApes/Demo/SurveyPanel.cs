@@ -71,7 +71,9 @@ namespace OrbitalApes.Demo
             if(Navigator==null)
             {
                 surveyAtlas=elyria.Atlas.WithDetail(DetailMode.Full);
-                Navigator=new SurveyRig(surveyAtlas,elyria.RadiusMetres);
+                Navigator=new SurveyRig(surveyAtlas,elyria.RadiusMetres){
+                    Gain=PlayerPrefs.GetFloat("OA.UI.speed",1),
+                    Sensitivity=PlayerPrefs.GetFloat("OA.UI.look",.16f)};
                 book=Book.Parse(PlayerPrefs.GetString(MarkKey,""));
             }
             Mode=ObservatoryMode.Exploration;
