@@ -182,6 +182,7 @@ namespace OrbitalApes.Celestial
             Mode=PhysicsMode.Active;
             Working=cursor=Initial;
             State=Launch;
+            if(Aircraft!=null) ResetAir();
             Steps=0;
             anchor=epoch;
             SetArc();
@@ -193,6 +194,7 @@ namespace OrbitalApes.Celestial
 
         Cartesian Integrate(double h,CelestialSnapshot end)
         {
+            if(Aircraft!=null) return AirStep(TimeAt(Steps*stepSeconds),h);
             var mid=Field.Multiple ? Sample(TimeAt(Steps*stepSeconds+(decimal)h/2)) : null;
             return OrbitStep.RK4(cursor,h,Field,primary,anchor,mid,end);
         }
@@ -274,7 +276,10 @@ namespace OrbitalApes.Celestial
                 double h=(double)dt;
                 var end=final ? target : Field.Multiple ? Sample(TimeAt(t+dt)) : null;
                 var next=Integrate(h,end);
+                var fullStep=trialNode;
                 bool contact=FirstContact(h,next,end,out double hit);
+                // Gap probes during a grazing miss must not replace the accepted RK knot.
+                if(!contact && Aircraft!=null) trialNode=fullStep;
                 if(contact)
                 {
                     end=Sample(TimeAt(t+(decimal)hit));
@@ -282,6 +287,7 @@ namespace OrbitalApes.Celestial
                 }
                 else if(dt==stepSeconds)
                 {
+                    if(Aircraft!=null) airKnot=trialNode;
                     cursor=next;
                     Steps++;
                     anchor=end;
@@ -290,9 +296,8 @@ namespace OrbitalApes.Celestial
                 {
                     end??=Sample(TimeAt(t+dt));
                     Working=next;
-                    var global=Field.Multiple?next:next.ToUniverse(end[Launch.Primary].Inertial);
-                    State=new ProbeState(Launch.Id,Launch.Kilograms,end.Instant,global,Launch.Attitude,
-                        Launch.Primary,contact?FlightStatus.SphereContact:FlightStatus.Flying,Launch.AngularVelocity);
+                    if(Aircraft!=null) AirState=trialNode;
+                    State=Publish(end,next,contact?FlightStatus.SphereContact:FlightStatus.Flying);
                     return contact || final;
                 }
             }

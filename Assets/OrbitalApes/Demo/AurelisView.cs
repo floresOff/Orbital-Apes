@@ -408,6 +408,12 @@ namespace OrbitalApes.Demo
             if (k.escapeKey.wasPressedThisFrame) { StopRoute(); Chart.Interrupt(); GUIFocusReset=true; ClosePopups(); }
             if(k.escapeKey.wasPressedThisFrame) { Navigator?.Stop(); inputSurvey=false; }
             if (editing || inputSurvey) return;
+            if(k.f11Key.wasPressedThisFrame)
+            {
+                RunAir(AirLab?(AirTrial)(((int)AirCase+1)%7):AirTrial.Fall);
+                return;
+            }
+            if(AirLab && k.tabKey.wasPressedThisFrame){choice=(choice+1)%probes.Length;return;}
             if(k.f6Key.wasPressedThisFrame && !LabOpen)
             {
                 if(Exploring) Focus("elyria"); else Explore();

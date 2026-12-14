@@ -6,7 +6,7 @@ namespace OrbitalApes.Demo
     // One static mesh in metres. The aperture faces local -Z.
     internal static class ProbeHull
     {
-        public static Mesh Build(LandingTest? land=null)
+        public static Mesh Build(LandingTest? land=null,bool glider=false,bool cone=false)
         {
             var points=new List<Vector3>();
             var colors=new List<Color>();
@@ -49,7 +49,28 @@ namespace OrbitalApes.Demo
                 }
             }
 
-            if(land.HasValue)
+            if(glider)
+            {
+                var z=Vector3.forward;
+                Barrel(-z*2.7f,z*1.1f,.075f,.28f,ceramic);
+                Barrel(z*1.1f,z*1.82f,.28f,.05f,gold);
+                Barrel(new Vector3(0,.14f,-.2f),new Vector3(0,.18f,.95f),.27f,.15f,glass);
+                for(int s=-1;s<=1;s+=2)
+                {
+                    Box(new Vector3(s*1.66f,0,0),3.3f,.14f,1.22f,ceramic);
+                    Box(new Vector3(s*3.96f,.07f,-.13f),1.3f,.11f,.88f,gold);
+                    Box(new Vector3(s*4.68f,.18f,-.14f),.13f,.46f,.8f,dark);
+                    Box(new Vector3(s*.7f,.17f,-2.36f),1.4f,.09f,.48f,ceramic);
+                }
+                Box(new Vector3(0,.38f,-2.32f),.09f,.8f,.55f,gold);
+            }
+            else if(cone)
+            {
+                Barrel(-Vector3.up,-Vector3.up*.83f,.01f,1,dark);
+                Barrel(-Vector3.up*.83f,Vector3.up*.52f,1,.28f,silver);
+                Barrel(Vector3.up*.52f,Vector3.up,.28f,.01f,gold);
+            }
+            else if(land.HasValue)
             {
                 if(land==LandingTest.Bounce)
                 {

@@ -18,12 +18,18 @@ namespace OrbitalApes.Demo
             if(GroundTrial)
             {
                 var sim=probes[0].Physics;
-                if(dt<0 || rate<0 || dt>5m || rate>sim.ContactLimit)
+                int limit=sim.ContactLimit;
+                if(AirLab)
                 {
-                    int safe=sim.ContactLimit;
+                    limit=50;
+                    foreach(var p in probes) limit=Math.Min(limit,p.Physics.AirLimit);
+                }
+                if(dt<0 || rate<0 || dt>5m || rate>limit || (AirLab && dt>Math.Min(1m,limit*.12m)))
+                {
+                    int safe=limit;
                     Clock.SetRate(dt<0 || rate<0 || dt>5m || rate>Math.Max(50,safe*10)?0:safe);
                     Clock.Seek(before);
-                    flightNote="Ограничение контакта  /  "+safe+"×";
+                    flightNote=(AirLab?"Лимит воздуха  /  ":"Ограничение контакта  /  ")+safe+"×";
                     return before;
                 }
                 if(rate>0) flightNote=null;

@@ -139,7 +139,7 @@ namespace OrbitalApes.Celestial
             var at=Rotating(time);
             var end=Rotating(SimulationInstant.FromSeconds(time.Total+(decimal)h));
             var start=cursor.In(at);
-            var free=OrbitStep.RK4(cursor,h,Field,primary);
+            var free=Aircraft==null?OrbitStep.RK4(cursor,h,Field,primary):AirStep(time,h);
             var target=free.In(end);
             double3 p=start.Position,v=start.Velocity,up=math.normalize(p);
             double gap=Terrain.SurfaceDistance(p)-FootRadius;
@@ -172,6 +172,7 @@ namespace OrbitalApes.Celestial
             {
                 double3 spin=math.mul(math.transpose(at.Axes),at.Spin);
                 double3 accel=-up*g-2*math.cross(spin,v)-math.cross(spin,math.cross(spin,p));
+                if(Aircraft!=null) accel+=math.mul(math.transpose(at.Axes),(free.Velocity-cursor.Velocity)/h)+up*g;
                 double3 slide=ContactLaw.Resolve(v+accel*h,n,Material,false);
                 if(math.lengthsq(slide)<1e-16 && math.dot(accel,n)<0)
                 {
@@ -244,10 +245,11 @@ namespace OrbitalApes.Celestial
             decimal t=target.Instant.Total-SegmentStart.Total-steps*stepSeconds;
             if(steps<0 || t<0 || t>=stepSeconds) throw new ArgumentException();
             Restore(steps,node);
+            if(Aircraft!=null) State=Publish(anchor,node);
             Phase=phase;
             LastImpact=impact;
             ObserveSurface();
-            if(Clearance< -FootRadius*4 || !Terrain.Prepare(Local.Position,Local.Position,FootRadius,true) ||
+            if(Clearance< -FootRadius*4 || ((Aircraft==null || Clearance<12) && !Terrain.Prepare(Local.Position,Local.Position,FootRadius,true)) ||
                 !Advance(target,1)) throw new ArgumentException();
         }
 
@@ -268,8 +270,8 @@ namespace OrbitalApes.Celestial
                     {
                         var saved=Sample(TimeAt(t));
                         Working=cursor;
-                        State=new ProbeState(Launch.Id,Launch.Kilograms,saved.Instant,cursor.ToUniverse(saved[Launch.Primary].Inertial),
-                            Launch.Attitude,Launch.Primary);
+                        if(Aircraft!=null) AirState=airKnot;
+                        State=Publish(saved,cursor);
                         ObserveSurface();
                     }
                     SurfaceBlocked=true;
@@ -277,6 +279,7 @@ namespace OrbitalApes.Celestial
                 }
                 if(dt==stepSeconds)
                 {
+                    if(Aircraft!=null) airKnot=trialNode.WithMotion(node);
                     cursor=node;
                     Steps++;
                     if(impact.NormalSpeed>0){LastImpact=impact;Impact?.Invoke(impact);}
@@ -285,8 +288,8 @@ namespace OrbitalApes.Celestial
                 if(t+dt!=total) target=Sample(TimeAt(t+dt));
                 Working=node;
                 Phase=phase;
-                State=new ProbeState(Launch.Id,Launch.Kilograms,target.Instant,node.ToUniverse(target[Launch.Primary].Inertial),
-                    Launch.Attitude,Launch.Primary);
+                if(Aircraft!=null) AirState=trialNode.WithMotion(node);
+                State=Publish(target,node);
                 ObserveSurface();
                 return t+dt==total;
             }
