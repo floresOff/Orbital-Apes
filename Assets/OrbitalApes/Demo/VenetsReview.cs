@@ -1,0 +1,229 @@
+#if DEVELOPMENT_BUILD && !UNITY_EDITOR
+using System;
+using System.IO;
+using System.Collections;
+using System.Globalization;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
+using Unity.Profiling;
+using OrbitalApes.Celestial;
+using V=UnityEngine.Vector3;
+
+namespace OrbitalApes.Demo
+{
+    public sealed partial class AurelisView
+    {
+        internal void PortShot(bool clean,float turn=0)
+        {
+            hide=clean;
+            if(InRoom) insideYaw=turn;
+        }
+        internal Vector2 Roof(int id)=>lens.WorldToScreenPoint(Center.Root.TransformPoint(
+            Venets.Sites[id].At+V.up*Venets.Sites[id].Span.y*.52f));
+        internal void Capsule(){PortState.capsule=true;LoadRoom(Place.Hangar);}
+    }
+
+    public sealed class VenetsReview : MonoBehaviour
+    {
+        static bool Arg(string s)=>Array.IndexOf(Environment.GetCommandLineArgs(),s)>=0;
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        static void Boot()
+        {
+            if(!Arg("-oaPort")) return;
+            Application.logMessageReceived+=(msg,trace,type)=>{if(type==LogType.Exception) Application.Quit(2);};
+            new GameObject("Venets driver").AddComponent<VenetsReview>();
+        }
+        AurelisView view;
+        decimal start,ignition;
+        readonly WaitForEndOfFrame end=new();
+        IEnumerator Start()
+        {
+            CultureInfo.CurrentCulture=CultureInfo.InvariantCulture;
+            QualitySettings.vSyncCount=0;Application.runInBackground=true;
+            view=FindAnyObjectByType<AurelisView>();
+            view.Clock.SetRate(0);view.Clock.Seek(default);
+            for(int i=0;i<15;i++) yield return null;
+            if(Arg("-movie") || Arg("-cycle")) yield return Film(Arg("-cycle"));
+            else
+            {
+                view.OpenCenter();view.Clock.SetRate(0);
+                yield return null;yield return end;
+                start=view.Snapshot.Instant.Total;
+                Debug.Log($"Port load {view.CenterBuildMs} ms at {start}");
+                if(Arg("-bench")) yield return Bench();
+                else yield return Shots();
+            }
+            Debug.Log("Venets complete");
+            Application.Quit();
+        }
+        static void Shot(string key)
+        {
+            var tex=ScreenCapture.CaptureScreenshotAsTexture();
+            File.WriteAllBytes(key+".jpg",tex.EncodeToJPG(91));
+            Destroy(tex);
+        }
+        IEnumerator Wait(int frames=40)
+        {
+            for(int i=0;i<frames;i++) yield return null;
+            yield return end;
+        }
+        IEnumerator Shots()
+        {
+            Time.captureFramerate=30;
+            yield return Wait(130);Shot("Center");
+            view.PortShot(true);yield return Wait(6);Shot("Coast");
+            view.PortShot(false);view.PortOrbit(0,89.9f,950,new V(0,0,60));
+            yield return Wait();Shot("Plan");
+            for(int i=0;i<7;i++)
+            {
+                view.SelectFacility(i);yield return Wait();Shot("Building"+i);
+                if(i>4) continue;
+                view.EnterFacility();yield return Wait(29);Shot("Room"+i);
+                if(i==3){view.Capsule();yield return Wait(10);Shot("Capsule");}
+            }
+            view.Overview();view.Clock.Seek(SimulationInstant.FromSeconds(start+20000));
+            yield return Wait(60);Shot("Night");
+            view.Clock.Seek(SimulationInstant.FromSeconds(start));
+            view.SelectFacility(5);yield return Wait(43);
+            view.PortLaunch();yield return Wait(65);Shot("Launch");
+            view.AutoLaunch();view.Clock.SetRate(0);
+            for(int i=1;i<=180;i++){
+                view.Clock.Seek(SimulationInstant.FromSeconds(start+i*.04m));
+                yield return null;
+            }
+            yield return end;Shot("Flight");
+            Debug.Log($"Liftoff {view.ContactFlight.Clearance} m");
+        }
+        IEnumerator Bench()
+        {
+            using var log=new StreamWriter("Frames.csv");
+            using var gc=ProfilerRecorder.StartNew(ProfilerCategory.Memory,"GC Allocated In Frame");
+            using var draws=new DrawMetrics();
+            draws.Start();
+            var timing=new FrameTiming[1];
+            log.WriteLine("phase,frame,ms,cpu_ms,gpu_ms,draws,gc_bytes,allocated_bytes,center_ms,room_ms,ui_us");
+            for(int j=0;j<8;j++)
+            {
+                if(j>=2 && j<=6){view.SelectFacility(j-2);view.EnterFacility();}
+                if(j==7){view.Overview();view.Clock.Seek(SimulationInstant.FromSeconds(start+21000));}
+                for(int i=0;i<285;i++)
+                {
+                    if(j==1) view.PortOrbit(i*.74f,34,441,new V(0,14,30));
+                    FrameTimingManager.CaptureFrameTimings();
+                    yield return null;yield return end;
+                    FrameTimingManager.GetLatestTimings(1,timing);
+                    var t=timing[0];
+                    log.WriteLine($"{j},{i},{Time.unscaledDeltaTime*1000},{t.cpuFrameTime},{t.gpuFrameTime},{draws.Count},{gc.LastValue},{UnityEngine.Profiling.Profiler.GetTotalAllocatedMemoryLong()},{view.CenterBuildMs},{view.InteriorBuildMs},{view.RetainedUs}");
+                }
+            }
+        }
+        const int Fps=15;
+        void Point(Vector2 pt,bool down=false)
+        {
+            InputSystem.QueueStateEvent(Mouse.current,new MouseState{position=pt,buttons=(ushort)(down?1:0)});
+        }
+        Vector2 Button(string title)
+        {
+            foreach(var b in FindObjectsByType<UnityEngine.UI.Button>())
+            {
+                if(b.name!=title || !b.interactable) continue;
+                var r=(RectTransform)b.transform;
+                return r.TransformPoint(r.rect.center);
+            }
+            throw new Exception("Unavailable control "+title);
+        }
+        IEnumerator Film(bool cycle)
+        {
+            Time.captureFramerate=Fps;
+            view.MainMenu();
+            yield return Wait(14);
+            var cursor=new GameObject("Input trace",typeof(RectTransform)).AddComponent<Canvas>();
+            cursor.renderMode=RenderMode.ScreenSpaceOverlay;cursor.sortingOrder=100;
+            var trace=new GameObject("Mouse point",typeof(RectTransform)).AddComponent<UnityEngine.UI.Image>();
+            trace.transform.SetParent(cursor.transform,false);
+            trace.sprite=OaKit.Shared.Art("Icons/Common/LocateFixed");trace.raycastTarget=false;
+            trace.rectTransform.sizeDelta=new Vector2(26,26);
+            var synth=new FlightSynth();
+            var block=new float[48000*2/Fps];
+            var bytes=new byte[block.Length*4];
+            using var audio=File.Create("mix.f32");
+            using var log=new StreamWriter("tour.csv");
+            log.WriteLine("index,mode,hover,selection,gate,time,clearance");
+            Vector2 pt=default;
+            int lift=cycle?27:221;
+            for(int i=0;i<Fps*(cycle?42:246);i++)
+            {
+                float t=(float)i/Fps;
+                bool At(int index)=>i==index*Fps;
+                void Click(int sec,string name)
+                {
+                    if(At(sec)){pt=Button(name);Point(pt);}
+                    if(i==sec*Fps+3) Point(pt,true);
+                    if(i==sec*Fps+5) Point(pt);
+                    if(i==sec*Fps+9) Point(new Vector2(10,10));
+                }
+                Click(2,"Космодром «Венец»");
+                if(At(3)){view.Clock.SetRate(0);start=view.Snapshot.Instant.Total;}
+                int pick=cycle?5:38;
+                if(!cycle && t>=4 && t<36){
+                    view.PortShot(t<32);
+                    float u=(t-4)/32;
+                    view.PortOrbit(-46*Mathf.Sin(2*Mathf.PI*u),26+31*Mathf.Sin(Mathf.PI*u),
+                        436+180*Mathf.Sin(Mathf.PI*u),new V(12,21,24));
+                }
+                if(i>3*Fps && t<(cycle?23:171)) view.Clock.Seek(SimulationInstant.FromSeconds(start+(i-3*Fps)/(decimal)Fps));
+                if(At(pick-1)){pt=view.Roof(0);Point(pt);}
+                if(At(pick)) Point(pt,true);
+                if(i==pick*Fps+2) Point(pt);
+                if(At(pick+1) && view.PortState.selected!=0) throw new Exception("No VAB selection");
+                Click(cycle?8:45,"Войти");
+                if(cycle){
+                    Click(13,"Космодром");
+                    Click(15,"LocateFixed");
+                    Click(18,"Стартовая А");
+                    Click(21,"Войти");
+                    Click(24,"OA-R1   /   На старт");
+                }
+                else{
+                    if(t>46 && t<65) view.PortShot(false,24*Mathf.Sin((t-46)*.26f));
+                    if(At(65)) view.PortBack();
+                    for(int j=0;j<4;j++){
+                        int when=68+j*24;
+                        if(At(when)) view.SelectFacility(j+1);
+                        if(t>when+2 && t<when+9) view.PortState.heading=(j==3?-153:j==1?23:-21)+(t-when-2)*4;
+                        if(At(when+9)) view.EnterFacility();
+                        if(t>when+10 && t<when+21) view.PortShot(false,15*Mathf.Sin((t-when-10)*.51f));
+                        if(At(when+15) && j==2) view.Capsule();
+                        if(At(when+21)) view.PortBack();
+                    }
+                    if(At(164)) view.SelectFacility(6);
+                    if(At(171)) view.Overview();
+                    if(t>=172 && t<202){
+                        view.PortShot(true);
+                        view.PortOrbit((t-172)*2,25,389,new V(12,21,24));
+                        view.Clock.Seek(SimulationInstant.FromSeconds(start+(i-172*Fps)*43200m/(30*Fps)));
+                    }
+                    if(At(202)){view.PortShot(false);view.SelectFacility(5);}
+                    if(At(211)) view.EnterFacility();
+                    Click(216,"OA-R1   /   На старт");
+                }
+                if(At(lift)){view.AutoLaunch();view.Clock.SetRate(0);ignition=view.Snapshot.Instant.Total;}
+                if(i>=lift*Fps) view.Clock.Seek(SimulationInstant.FromSeconds(ignition+(i-lift*Fps)/(decimal)Fps));
+                yield return null;
+                Vector2 mouse=Mouse.current.position.ReadValue();
+                trace.rectTransform.position=mouse;
+                trace.color=Mouse.current.leftButton.isPressed?OaTheme.Success:Color.white;
+                trace.enabled=mouse.x>15 && t<lift;
+                yield return end;
+                synth.Render(block,48000,view.CurrentMix);
+                Buffer.BlockCopy(block,0,bytes,0,bytes.Length);
+                audio.Write(bytes,0,bytes.Length);
+                log.WriteLine($"{i},{view.PortState.mode},{view.Center?.Hover},{view.PortState.selected},{view.Center?.Gate},{view.Snapshot.Instant.Total},{(view.LaunchLab?view.ContactFlight.Clearance:0)}");
+                Shot(i.ToString("D5"));
+            }
+            if(!view.ContactFlight.Motor.Released || view.ContactFlight.Clearance<20) throw new Exception("No ascent");
+        }
+    }
+}
+#endif

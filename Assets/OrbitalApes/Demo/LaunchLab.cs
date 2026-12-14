@@ -47,6 +47,12 @@ namespace OrbitalApes.Demo
 
         public void RunLaunch()
         {
+            if(Center!=null)
+            {
+                ReleaseProbes();
+                PortState.selected=5;
+                PortLaunch();return;
+            }
             StopRoute();
             ClosePopups();
             ReleaseProbes();

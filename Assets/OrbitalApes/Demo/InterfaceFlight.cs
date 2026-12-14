@@ -54,7 +54,7 @@ namespace OrbitalApes.Demo
             ui.Tool(right,"FolderOpen",91,28,()=>OpenWindow(Window.Load),"Загрузить полёт");
             ui.Tool(right,"Map",150,28,CentreTrial,"Карта   M");
             ui.Tool(right,"Settings",209,28,SettingsMenu,"Настройки");
-            ui.Tool(right,"LogOut",268,28,EndTrial,"Покинуть опыт   Esc");
+            ui.Tool(right,"LogOut",268,28,Center!=null?ReturnToPort:EndTrial,Center!=null?"В космодром   Esc":"Покинуть опыт   Esc");
 
             var dock=ui.Panel(page,W/2-327,0,654,92,"Panels/Panel-654x92-Dock-r34-747481-1");
             Label Readout(int left,string icon,string key)

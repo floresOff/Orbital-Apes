@@ -1,0 +1,285 @@
+using System;
+using OrbitalApes.Celestial;
+using OrbitalApes.Planets;
+using Unity.Mathematics;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
+using V=UnityEngine.Vector3;
+
+namespace OrbitalApes.Demo
+{
+    public sealed partial class AurelisView
+    {
+        public enum Place { Exterior, Assembly, Control, Research, Hangar, Preparation, Flight, Chart }
+        [Serializable] public sealed class CenterState
+        {
+            public int version=1,selected=-1,available=63;
+            public Place mode,back;
+            public V inside;
+            public float heading=0,elevation=26,distance=436;
+            public V target=new(12,21,24);
+            public bool tags=true,capsule;
+            public string time,mission;
+        }
+        const string CenterKey="OA.Venets.Session.1";
+        public CenterState PortState {get;private set;}=new();
+        public Venets Center {get;private set;}
+        public bool AtCenter=>Center!=null && PortState.mode!=Place.Chart && PortState.mode!=Place.Flight;
+        public double CenterBuildMs {get;private set;}
+        public double InteriorBuildMs {get;private set;}
+        public bool InRoom=>AtCenter && Center.RoomId>=0;
+        V eyeAim;
+        float bearing,pitchCenter,rangeCenter,insideYaw,insidePitch,insideRange;
+        float transition;
+        string saveMessage;
+        float saveUntil;
+        bool opening,buildingList;
+        public bool Transitioning=>transition>0;
+        public bool HasCenterSave=>PlayerPrefs.HasKey(CenterKey);
+        static SolarSite PortSite=>new(Venets.Up,PlanetAtlas.ReferenceRadius+1.6);
+
+        void CreatePort()
+        {
+            if(Center!=null) return;
+            var timer=System.Diagnostics.Stopwatch.StartNew();
+            Center=new Venets(layer,elyria.Atlas);
+            CenterBuildMs=timer.Elapsed.TotalMilliseconds;
+        }
+        void ReleasePort()
+        {
+            Center?.Dispose();Center=null;
+            transition=0;opening=buildingList=false;
+            PortState=new CenterState();
+        }
+        public void OpenCenter()
+        {
+            if(LabOpen && !LaunchLab) return;
+            bool first=Center==null;
+            if(overlay) PlayWorld();
+            CreatePort();
+            // Establish the initial local morning once. Round trips never seek a new date.
+            if(first && !LabOpen)
+            {
+                Clock.Seek(SimulationInstant.FromSeconds(calendar.Day(PortSite,Snapshot.Instant).Noon.Total-3400));
+                Clock.SetRate(1);
+            }
+            if(LabOpen){Clock.SetRate(0);Clock.Seek(Snapshot.Instant);}
+            StopRoute();ClosePopups();Focus("elyria");
+            PortState.mode=Place.Exterior;
+            hide=false;Center.Exit();
+            Center.Root.gameObject.SetActive(true);
+            SnapPort();
+            uiDirty=true;
+        }
+        public void SaveCenter()
+        {
+            if(Center==null || LabOpen && !LaunchLab) return;
+            RememberRoom();
+            PortState.time=Clock.Save(Catalogue.Revision);
+            PortState.mission=LaunchLab?CaptureFlight():null;
+            PlayerPrefs.SetString(CenterKey,JsonUtility.ToJson(PortState));PlayerPrefs.Save();
+            PortState.mission=null;
+            saveMessage="Сеанс сохранён";saveUntil=Time.unscaledTime+2;
+        }
+        public bool LoadCenter()
+        {
+            if(!HasCenterSave || LabOpen) return false;
+            CenterState data;
+            try
+            {
+                data=JsonUtility.FromJson<CenterState>(PlayerPrefs.GetString(CenterKey));
+                if(data==null || data.version!=1 || (uint)data.mode>7 || (uint)data.back>5 ||
+                    data.selected< -1 || data.selected>=Venets.Sites.Length ||
+                    data.mode==Place.Flight && string.IsNullOrEmpty(data.mission) ||
+                    !(data.distance>=65 && data.distance<=950) || !float.IsFinite(data.target.sqrMagnitude+data.heading+data.elevation))
+                    return false;
+                if(string.IsNullOrEmpty(data.time) || !float.IsFinite(data.inside.sqrMagnitude) ||
+                    data.available!=63 || data.elevation<9 || data.elevation>90 ||
+                    math.abs(data.target.x)>295 || data.target.y<0 || data.target.y>66 || math.abs(data.target.z)>326) return false;
+                if(!string.IsNullOrEmpty(data.mission) && !RestoreFlight(data.mission)) return false;
+                if(!LaunchLab) Clock.Restore(data.time,Catalogue.Revision);
+            }
+            catch(Exception e) when(e is ArgumentException || e is FormatException || e is OverflowException){return false;}
+            if(overlay){savedRate=0;PlayWorld();}
+            CreatePort();PortState=data;PortState.mission=null;
+            Clock.SetRate(0);
+            StopRoute();ClosePopups();SnapPort();
+            if(PortState.mode==Place.Flight) WatchProbe();
+            else if(PortState.mode==Place.Chart) Approach(earth,true,false);
+            else {Focus("elyria");LoadRoom(PortState.mode,true);}
+            uiDirty=true;
+            return true;
+        }
+
+        void SnapPort()
+        {
+            eyeAim=PortState.target;bearing=PortState.heading;rangeCenter=PortState.distance;
+            pitchCenter=PortState.elevation;transition=0;opening=buildingList=false;
+        }
+        public void SelectFacility(int id)
+        {
+            if(!AtCenter || (uint)id>=Venets.Sites.Length) return;
+            if(InRoom) Center.Exit();
+            transition=0;buildingList=false;
+            PortState.mode=Place.Exterior;
+            PortState.selected=id;
+            var site=Venets.Sites[id];
+            PortState.target=site.At+V.up*(site.Span.y*.42f);
+            PortState.heading=id==4?-153:id==2?23:-21;PortState.elevation=id==4?29:21;
+            PortState.distance=id==4?83:Mathf.Max(94,site.Span.magnitude*1.14f);
+            uiDirty=true;
+        }
+        public void Overview()
+        {
+            Center.Exit();
+            PortState.selected=-1;PortState.mode=Place.Exterior;PortState.target=new V(12,21,24);
+            PortState.distance=436;PortState.heading=0;PortState.elevation=26;
+            transition=0;buildingList=false;Center.Hover=-1;uiDirty=true;
+        }
+        public void EnterFacility()
+        {
+            if(!AtCenter || InRoom || PortState.selected<0 || PortState.selected>5 || (PortState.available & (1<<PortState.selected))==0 || transition>0) return;
+            opening=true;transition=.52f;
+            if(!ui.Motion) CompleteTransition();
+        }
+        public void CompleteTransition()
+        {
+            if(transition<=0) return;
+            transition=0;
+            var next=opening?(Place)Math.Min(5,PortState.selected+1):Place.Exterior;
+            LoadRoom(next);
+        }
+        void RememberRoom()
+        {
+            if(InRoom) PortState.inside=new V(insideYaw,insidePitch,insideRange);
+        }
+        void LoadRoom(Place next,bool resume=false)
+        {
+            var timer=System.Diagnostics.Stopwatch.StartNew();
+            PortState.mode=next;
+            Center.Enter((int)next-1,next==Place.Hangar && PortState.capsule);
+            insideYaw=0;insidePitch=next==Place.Assembly?1:next==Place.Hangar?4:next==Place.Research?17:9;
+            insideRange=next==Place.Assembly || next==Place.Hangar?20.5f:10.4f;
+            if(resume && PortState.inside.z>0)
+            {
+                insideYaw=PortState.inside.x;
+                insidePitch=Mathf.Clamp(PortState.inside.y,-2,32);
+                insideRange=Mathf.Clamp(PortState.inside.z,4,21);
+            }
+            Center.Hover=-1;uiDirty=true;
+            InteriorBuildMs=timer.Elapsed.TotalMilliseconds;
+        }
+        public void PortBack()
+        {
+            if(transition>0){CompleteTransition();return;}
+            if(buildingList){buildingList=false;uiDirty=true;return;}
+            if(InRoom){opening=false;transition=.23f;if(!ui.Motion) CompleteTransition();}
+            else if(PortState.selected>=0) Overview();
+            else MainMenu();
+        }
+        public void PortMap()
+        {
+            if(transition>0) CompleteTransition();
+            RememberRoom();
+            PortState.back=PortState.mode;PortState.mode=Place.Chart;
+            Center.Exit();Center.Root.gameObject.SetActive(false);
+            if(LaunchLab) CentreTrial(); else Approach(earth,true,false);
+            uiDirty=true;
+        }
+        public void ReturnToPort()
+        {
+            if(Center==null) return;
+            var back=PortState.mode==Place.Chart?PortState.back:Place.Exterior;
+            OpenCenter();
+            LoadRoom(back,true);
+        }
+        public void PortLaunch()
+        {
+            if(Center==null || !LaunchLab && PortState.selected!=5 && PortState.selected!=4) return;
+            Center.Exit();
+            PortState.mode=Place.Flight;uiDirty=true;transition=0;
+            if(LaunchLab){WatchProbe();return;}
+            Clock.SetRate(0);Clock.Seek(Snapshot.Instant);
+            Ground=new TerrainColliders(elyria.Atlas);
+            StartRocket(ProbeFlight.OnPad(Snapshot,earth,Ground,Center.Pad));
+        }
+        public void PortOrbit(float turn,float elevation,float range,V target)
+        {
+            PortState.heading=turn;PortState.elevation=Mathf.Clamp(elevation,9,89.9f);
+            PortState.distance=Mathf.Clamp(range,65,950);
+            PortState.target=new V(Mathf.Clamp(target.x,-295,295),Mathf.Clamp(target.y,0,66),Mathf.Clamp(target.z,-209,326));
+        }
+        void PortInput(Keyboard k)
+        {
+            if(k.escapeKey.wasPressedThisFrame){PortBack();return;}
+            if(k.spaceKey.wasPressedThisFrame && transition>0){CompleteTransition();return;}
+            if(k.mKey.wasPressedThisFrame){PortMap();return;}
+            if(k.hKey.wasPressedThisFrame){PortState.tags=!PortState.tags;uiDirty=true;}
+            if(k.fKey.wasPressedThisFrame && !InRoom) Overview();
+            var mouse=Mouse.current;
+            if(mouse==null || transition>0) return;
+            if(EventSystem.current && EventSystem.current.IsPointerOverGameObject()){Center.Hover=-1;return;}
+            V delta=mouse.delta.ReadValue();
+            float zoom=Mathf.Exp(-mouse.scroll.ReadValue().y*.00135f);
+            bool orbit=mouse.rightButton.isPressed;
+            if(InRoom)
+            {
+                bool large=Center.RoomId is 0 or 3;
+                if(orbit){insideYaw+=delta.x*.27f;insidePitch=Mathf.Clamp(insidePitch-delta.y*.19f,-2,32);}
+                insideRange=Mathf.Clamp(insideRange*zoom,large?4:6,large?21:10.6f);
+                return;
+            }
+            V shift=mouse.middleButton.isPressed?
+                Quaternion.Euler(0,PortState.heading,0)*new V(-delta.x,0,-delta.y)*(.0014f*PortState.distance):default;
+            PortOrbit(PortState.heading+(orbit?delta.x*.25f:0),PortState.elevation-(orbit?delta.y*.17f:0),
+                PortState.distance*zoom,PortState.target+shift);
+            Center.Hover=Center.Pick(lens.ScreenPointToRay(mouse.position.ReadValue()));
+            if(mouse.leftButton.wasPressedThisFrame && Center.Hover>=0) SelectFacility(Center.Hover);
+        }
+        void PortPose()
+        {
+            if(transition>0){transition-=Venets.Delta;if(transition<=0){transition=.001f;CompleteTransition();}}
+            float blend=ui.Motion?1-Mathf.Exp(-7*Venets.Delta):1;
+            eyeAim=V.Lerp(eyeAim,PortState.target,blend);
+            bearing=Mathf.LerpAngle(bearing,PortState.heading,blend);
+            pitchCenter=Mathf.Lerp(pitchCenter,PortState.elevation,blend);
+            rangeCenter=Mathf.Lerp(rangeCenter,PortState.distance,blend);
+            V aim,eye;
+            if(InRoom){
+                bool big=Center.RoomId is 0 or 3;
+                bool c1=Center.RoomId==3 && PortState.capsule;
+                aim=Venets.Sites[Center.RoomId].At+V.up*(big?(c1?1.8f:9.55f):3.1f);
+                float zoom=c1?insideRange*.25f:insideRange;
+                eye=aim-Quaternion.Euler(insidePitch,insideYaw,0)*V.forward*zoom;
+                eye.y=Mathf.Max(eye.y,1.3f);
+            }
+            else{
+                aim=eyeAim;
+                eye=aim-Quaternion.Euler(pitchCenter,bearing,0)*V.forward*rangeCenter;
+                eye.y=Mathf.Max(eye.y,Venets.ClearCamera(eye));
+            }
+            SurveyPose(Center.Planet(eye),math.mul(Venets.Basis,(double3)(float3)(aim-eye)),
+                Venets.Up,InRoom?62:46,InRoom?8:Mathf.Min(eye.y,70));
+        }
+        void DrawPort()
+        {
+            if(Center==null) return;
+            var world=Snapshot[earth];
+            var p=math.mul(world.Rotation.Axes,Center.Origin);
+            var position=world.Position-Eye.Global+p;
+            bool activity=LaunchLab && CloseProbe && math.length(position)<5000;
+            bool show=AtCenter || activity;
+            var root=Center.Root;
+            if(show!=root.gameObject.activeSelf) root.gameObject.SetActive(show);
+            if(!show) return;
+            var inv=Quaternion.Inverse(transform.rotation);
+            root.localPosition=inv*Float(position);
+            root.localRotation=inv*Orient(math.mul(world.Rotation.Axes,Venets.Basis));
+            var sun=new StellarLight(Snapshot,world.Position+p);
+            float wind=(float)math.saturate(math.length(PhysicalAir.Wind(Venets.Up,0,Snapshot.Instant))/12);
+            Center.Present(Float(sun.Direction),(float)Snapshot.Instant.PhaseSeconds(86400),wind,
+                AtCenter?PortState.selected:-1,opening && transition>0 && PortState.selected==0,activity);
+        }
+    }
+}

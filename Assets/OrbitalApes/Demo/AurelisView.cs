@@ -363,6 +363,7 @@ namespace OrbitalApes.Demo
                     CameraUs=(Watch.GetTimestamp()-stamp)*1e6/Watch.Frequency;
                 }
                 if(CloseProbe) ClosePose();
+                if(AtCenter) PortPose();
                 ReviewCamera();
                 Eye.Origin.Synchronize();
             }
@@ -399,6 +400,7 @@ namespace OrbitalApes.Demo
             }
             ProjectVisuals();
             RenderProbes();
+            DrawPort();
             if (IsMap) ProjectPins(); else MarkerUs=0;
             ProjectionMs=(Watch.GetTimestamp()-projection)*1000d/Watch.Frequency;
         }
@@ -408,6 +410,8 @@ namespace OrbitalApes.Demo
             var k=Keyboard.current;
             if (k==null) return;
             if (WindowInput(k)) return;
+            if(AtCenter){PortInput(k);return;}
+            if(Center!=null && k.escapeKey.wasPressedThisFrame){ReturnToPort();return;}
             if (k.escapeKey.wasPressedThisFrame) { StopRoute(); Chart.Interrupt(); GUIFocusReset=true; ClosePopups(); }
             if(k.escapeKey.wasPressedThisFrame) { Navigator?.Stop(); inputSurvey=false; }
             if (editing || inputSurvey) return;
@@ -539,6 +543,7 @@ namespace OrbitalApes.Demo
 
         void OnDestroy()
         {
+            ReleasePort();
             StopVoice();
             if(ui!=null && ui.Root) Destroy(ui.Root.gameObject);
             if (elyria && nearAtlas)
