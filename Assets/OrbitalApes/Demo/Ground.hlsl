@@ -306,7 +306,7 @@ float3 GroundRadiance(float3 ray,float3 normalWS,float3 world,float3 p,float2 xy
     if(_SunWS.w<=0)
         return base*ao*(.28+1.03*saturate(dot(N,normalize(mul((float3x3)UNITY_MATRIX_I_V,float3(-.48,.65,.79))))));
     float shade=1;
-    if(_Chunk>.5) shade=localShadow(world,normalWS,normalWS)*PortShade(world);
+    if(_Chunk>.5) shade=localShadow(world,normalWS,normalWS)*PortShade(world,normalWS);
     float3 L=_SunWS.xyz;
     float incidence=dot(radial,L);
     float window=stellarWindow(radial);
@@ -333,7 +333,24 @@ float3 GroundRadiance(float3 ray,float3 normalWS,float3 world,float3 p,float2 xy
         float fresnel=f0+(1-f0)*pow(1-saturate(dot(N,V)),5);
         spec=SkyTerm(mirror,radial,L,rough)*fresnel*(1-rough*.88)*smoothstep(-.12,.14,dot(mirror,radial));
     }
-    if(portWeight>0 && _Chunk>.5) openness*=lerp(1,PortSky(world),portWeight);
-    return direct*lerp(1,ao,.37)+flux*window*openness*(base*ao*(sky+bounce)+spec);
+    float3 extra=0;
+    if(portWeight>0 && _Chunk>.5){
+        float3 localNormal=mul((float3x3)_PortLocal,N);
+        openness*=lerp(1,PortSky(port),portWeight);
+        if(_PortOptions.y<2)sky=0;
+        if(_PortOptions.y<3)bounce=0;
+        if(_PortOptions.w<.5)spec=0;
+        extra=base*(PortNight(port)*1.41+PortBounceLight(port,localNormal));
+        if(sea>.1 && _PortOptions.w>.5){
+            float3 r=mul((float3x3)_PortLocal,reflect(-V,N));
+            float fresnel=.023+.18*pow(1-saturate(dot(N,V)),4);
+            extra+=PortReflect(port+r*3,r,rough)*float3(.35,.76,.98)*fresnel*sea;
+            spec*=lerp(1,.32,sea);
+            extra+=float3(.0,.075,.102)*PortDay()*sea*saturate(1+bed/26);
+        }
+        if(_PortOptions.y>=6)
+            extra+=float3(.046,.112,.174)*PortDay()*smoothstep(360,1970,range);
+    }
+    return direct*lerp(1,ao,.37)+flux*window*openness*(base*ao*(sky+bounce)+spec)+extra*portWeight;
 }
 #endif

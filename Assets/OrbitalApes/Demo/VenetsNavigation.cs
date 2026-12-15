@@ -293,6 +293,7 @@ namespace OrbitalApes.Demo
             root.localRotation=inv*Orient(math.mul(world.Rotation.Axes,Venets.Basis));
             var sun=new StellarLight(Snapshot,world.Position+p);
             float wind=(float)math.saturate(math.length(PhysicalAir.Wind(Venets.Up,0,Snapshot.Instant))/12);
+            Center.Illuminate(Float(sun.Direction),Star.Irradiance(sun),(float)sun.AngularRadius,spaceQuality,AtCenter);
             Center.Present(Float(sun.Direction),(float)Snapshot.Instant.PhaseSeconds(86400),wind,
                 AtCenter?PortState.selected:-1,opening && transition>0 && PortState.selected==0,activity);
         }

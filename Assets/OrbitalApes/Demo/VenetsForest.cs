@@ -155,18 +155,42 @@ namespace OrbitalApes.Demo
         // Reuse visibility for stationary overview shots. Local matrices remain valid
         // through a floating-origin shift, even when the world-space basis changes.
         readonly List<Page> pages=new();
-        int used;
+        int used,packedQuality=-1;
         V priorEye,priorForward;
         float priorFov,priorAspect;
-        public V Eye(Transform root)=>root.InverseTransformPoint(lens.transform.position);
-        public void Draw(Transform root,Material mat,CommandBuffer shadows)
+        // Small CPU exposure meter, using the same planted stems as the renderer.
+        // Query only on movement and never read HDR buffers back to the CPU.
+        V meter=new(10000,0,0);
+        float coverage;
+        public float Cover(V eye)
         {
+            if(eye.y>48)return 0;
+            if((meter-eye).sqrMagnitude<1)return coverage;
+            float sum=0;
+            int x=Mathf.FloorToInt(eye.x/48),z=Mathf.FloorToInt(eye.z/48);
+            for(int u=x-1;u<=x+1;u++)for(int v=z-1;v<=z+1;v++){
+                if(!cells.TryGetValue(new Vector2Int(u,v),out var cell))continue;
+                foreach(var e in cell.members){
+                    if(e.kind>4)continue;
+                    V d=(V)e.transform.GetColumn(3)-eye;
+                    float h=e.kind==2?20:e.kind==4?9:13;
+                    float r=e.kind<2?4:8;
+                    sum+=Mathf.Clamp01(1-(d.x*d.x+d.z*d.z)/(r*r))*Mathf.Clamp01((d.y+h*e.transform.m11)/4);
+                }
+            }
+            meter=eye;
+            return coverage=Mathf.Clamp01(sum);
+        }
+        public V Eye(Transform root)=>root.InverseTransformPoint(lens.transform.position);
+        public void Draw(Transform root,Material mat,CommandBuffer shadows,CommandBuffer fine=null,CommandBuffer field=null,int quality=1)
+        {
+            if(quality!=packedQuality){used=0;packedQuality=quality;}
             var basis=root.localToWorldMatrix;
             Shader.SetGlobalMatrix("_PortModel",basis);
             GeometryUtility.CalculateFrustumPlanes(lens,planes);
             V eye=Eye(root);
             var rp=new RenderParams(mat){camera=lens,worldBounds=new Bounds(root.position,V.one*6000),shadowCastingMode=ShadowCastingMode.Off};
-            if(eye.y>218 && shadows==null)
+            if(eye.y>218 && shadows==null && quality!=2)
             {
                 foreach(var group in aerial){
                     if((eye-group.center).sqrMagnitude>2450*2450 ||
@@ -176,7 +200,7 @@ namespace OrbitalApes.Demo
                 return;
             }
             V forward=root.InverseTransformDirection(lens.transform.forward);
-            bool staticView=eye.y>68 && eye.y<=218;
+            bool staticView=eye.y>68 && (eye.y<=218 || quality==2);
             if(staticView && shadows==null && used>0 && (eye-priorEye).sqrMagnitude<.25f &&
                 (forward-priorForward).sqrMagnitude<.00001f && priorFov==lens.fieldOfView && priorAspect==lens.aspect){
                 for(int i=0;i<used;i++){
@@ -196,8 +220,11 @@ namespace OrbitalApes.Demo
                     page.mesh=b.mesh;page.count=b.count;
                     System.Array.Copy(b.transforms,page.items,b.count);
                 }
-                if(shadows!=null && b.shadowCount>0)
+                if(shadows!=null && b.shadowCount>0){
                     shadows.DrawMeshInstanced(b.mesh,0,mat,1,b.shadow,b.shadowCount);
+                    fine?.DrawMeshInstanced(b.mesh,0,mat,1,b.shadow,b.shadowCount);
+                    field?.DrawMeshInstanced(b.mesh,0,mat,2,b.shadow,b.shadowCount);
+                }
                 b.count=b.shadowCount=0;
             }
             foreach(var cell in cells.Values)
@@ -212,7 +239,8 @@ namespace OrbitalApes.Demo
                     if(d>280 && k>=6 && k!=10 || d>128 && (k==11 || k==9 || k==7) || d>720 && k==5)continue;
                     if(!cast && d>760 && Hidden(eye,entry.transform.GetColumn(3),entry.transform.m11*1.36f))continue;
                     float dist=d>310?d:(V.Distance(eye,entry.transform.GetColumn(3)));
-                    int lod=dist<(k>=6?24:60)?0:dist<210?1:2;
+                    float detail=quality==2?1.48f:quality==0?.74f:1;
+                    int lod=dist<(k>=6?24:60)*detail?0:dist<210*detail?1:2;
                     var batch=batches[k+12*lod];
                     batch.transforms[batch.count++]=entry.transform;
                     if(cast)batch.shadow[batch.shadowCount++]=entry.transform;

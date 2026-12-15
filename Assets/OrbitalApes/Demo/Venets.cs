@@ -56,6 +56,7 @@ namespace OrbitalApes.Demo
         readonly VenetsRoads roads=new();
         readonly VenetsForest forest;
         readonly VenetsLight light;
+        public readonly VenetsCinematic Cinema;
         readonly Texture2DArray texture;
         internal int Lighting {get=>light.Mode;set=>light.Mode=value;}
         public float MinClearance=>forest.MinClearance;
@@ -161,7 +162,8 @@ namespace OrbitalApes.Demo
             var car=new VenetsMesh();car.Shuttle();
             truck=Part(grounds,"Транспорт",car.Finish("Van"),exterior,owned).transform;
             pad=Part(buildings[5],"Стол А",ProbeHull.Build(launch:2),vehicle,owned,V.up*.56f).transform;
-            light=new VenetsLight(grounds);
+            light=new VenetsLight(grounds,roads);
+            Cinema=new VenetsCinematic(Root,lens);
         }
         internal static float Heading(int id)=>id switch{0=>18,1=>-24,2=>-28,3=>21,4=>-16,_=>0};
         public Vector3 Label(int id)=>buildings[id].TransformPoint(V.up*Sites[id].Span.y);
@@ -212,6 +214,10 @@ namespace OrbitalApes.Demo
             transient.Clear();RoomId=-1;
             grounds.gameObject.SetActive(true);
         }
+        internal void Illuminate(V direction,Vector4 flux,float radius,SpaceQuality quality,bool atPort)
+        {
+            Cinema.Apply(Root,forest,Root.InverseTransformDirection(direction),flux,radius,RoomId,quality,atPort);
+        }
         public void Present(V star,float time,float wind,int selected,bool opening,bool activePad)
         {
             var local=Root.InverseTransformDirection(star);
@@ -239,12 +245,13 @@ namespace OrbitalApes.Demo
             truck.localRotation=Quaternion.LookRotation(path[i0]-path[i0+1]);
             Shader.SetGlobalFloat("_PortMaps",MapsOn?1:0);
             bool outside=RoomId<0;
-            light.Render(Root,local,PlantsOn && outside?forest:null,exterior,grove,ShadowsOn && outside);
+            light.Render(Root,local,PlantsOn && outside?forest:null,exterior,grove,ShadowsOn && outside,
+                Cinema,room?room.GetComponentInChildren<MeshFilter>():null,interior);
         }
         public void Dispose()
         {
             Exit();
-            light.Dispose();
+            light.Dispose();Cinema.Dispose();
             Root.gameObject.SetActive(false);Object.Destroy(Root.gameObject);
             foreach(var item in owned) Object.Destroy(item);
             owned.Clear();

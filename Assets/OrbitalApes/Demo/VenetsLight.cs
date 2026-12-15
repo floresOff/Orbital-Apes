@@ -7,20 +7,24 @@ namespace OrbitalApes.Demo
 {
     internal sealed class VenetsLight
     {
-        readonly RenderTexture depth;
+        RenderTexture depth,detail,field;
+        readonly CommandBuffer close=new(){name="Venets · contact cascade"};
+        readonly CommandBuffer capture=new(){name="Venets · irradiance emitters"};
+        readonly Texture2D lamps;
         readonly CommandBuffer commands=new(){name="Venets · solar occlusion"};
         readonly MeshFilter[] casters;
         readonly Texture2D bed,leaves;
-        public VenetsLight(Transform grounds)
+        public VenetsLight(Transform grounds,VenetsRoads roads)
         {
             casters=grounds.GetComponentsInChildren<MeshFilter>(true);
-            depth=new RenderTexture(3072,3072,0,RenderTextureFormat.RFloat,RenderTextureReadWrite.Linear)
-                {name="Venets solar depth",filterMode=FilterMode.Bilinear,wrapMode=TextureWrapMode.Clamp};
-            depth.Create();
+            lamps=Lanterns(roads);
             bed=new Texture2D(768,768,TextureFormat.RFloat,false,true){wrapMode=TextureWrapMode.Clamp};
             var shelf=new float[768*768];
-            for(int i=0;i<shelf.Length;i++)
-                shelf[i]=(float)VenetsRelief.Bed((i%768-383.5)*7.5,(i/768-383.5)*7.5);
+            System.Threading.Tasks.Parallel.For(0,768,
+                new System.Threading.Tasks.ParallelOptions {MaxDegreeOfParallelism=4},y=>{
+                    for(int x=0;x<768;x++)
+                        shelf[y*768+x]=(float)VenetsRelief.Bed((x-383.5)*7.5,(y-383.5)*7.5);
+                });
             bed.SetPixelData(shelf,0);bed.Apply(false,true);
             leaves=Canopy();
         }
@@ -56,58 +60,121 @@ namespace OrbitalApes.Demo
             t.SetPixels32(pixels);t.Apply(true,true);return t;
         }
 
-        internal int Mode=3;
-        V lastSun;
-        int previousMode;
-        bool aerialCache;
-        V lastEye;
-        public void Render(Transform root,V sun,VenetsForest plants,Material mat,Material grove,bool shadows)
+        static Texture2D Lanterns(VenetsRoads roads)
         {
-            shadows &= Mode!=0;
+            const int size=1024;
+            var t=new Texture2D(size,size,TextureFormat.RGBA32,true,true){wrapMode=TextureWrapMode.Clamp};
+            var pixels=new Color32[size*size];
+            void Pool(V p,int range,Color hue){
+                int cx=512+Mathf.RoundToInt(p.x),cy=512+Mathf.RoundToInt(p.z);
+                for(int y=-range;y<=range;y++)for(int x=-range;x<=range;x++){
+                    float a=Mathf.Clamp01(1-(x*x+y*y)/(float)(range*range));
+                    int index=(cy+y)*size+cx+x;
+                    pixels[index]=(Color)pixels[index]+hue*(a*a*.79f);
+                }
+            }
+            foreach(var p in roads.Lamps)Pool(p,15,new Color(1,.63f,.28f));
+            for(int j=0;j<Venets.Sites.Length;j++){
+                var site=Venets.Sites[j];
+                for(int i=0;i<10;i++){
+                    float a=i*.6283185f;
+                    var around=new V(site.Span.x*.51f*Mathf.Cos(a),0,site.Span.z*.51f*Mathf.Sin(a));
+                    Pool(site.At+Quaternion.Euler(0,Venets.Heading(j),0)*around,22,new Color(.51f,.72f,1));
+                }
+                if(j>=5)Pool(site.At,46,new Color(1,.69f,.32f));
+            }
+            t.SetPixels32(pixels);t.Apply(true,true);return t;
+        }
+
+        static void Resize(ref RenderTexture target,int size,string label,bool color=false)
+        {
+            if(target && target.width==size && target.IsCreated())return;
+            Release(target);
+            target=new RenderTexture(size,size,color?24:0,color?RenderTextureFormat.ARGBHalf:RenderTextureFormat.RFloat,
+                RenderTextureReadWrite.Linear){name=label,filterMode=FilterMode.Bilinear,wrapMode=TextureWrapMode.Clamp};
+            target.Create();
+        }
+        static void Release(RenderTexture t){if(t){t.Release();Object.Destroy(t);}}
+        internal int Mode=3;
+        V lastSun,lastEye;
+        int previousMode=-1,lastTier=-1;
+        bool aerialCache,lastActive;
+        float oldEmitter;
+        public void Render(Transform root,V sun,VenetsForest plants,Material mat,Material grove,bool shadows,
+            VenetsCinematic cinema,MeshFilter room,Material inside)
+        {
+            int tier=(int)cinema.Tier;
+            int side=tier==2?4096:tier==1?3072:1536;
+            int sampleSize=tier==2?1536:tier==1?1024:384;
+            V eye=plants?.Eye(root)??V.up*300;
+            bool fine=tier>0 && eye.y<86 && eye.sqrMagnitude<550*550 && sun.y>0 && shadows;
+            bool aerial=plants!=null && eye.y>90;
+            bool sameLod=eye.y>218 && lastEye.y>218 || (eye-lastEye).sqrMagnitude<.25f;
+            bool active=shadows && Mode!=0 && sun.y>0 && cinema.Stage>=1;
             Shader.SetGlobalFloat("_PortQuality",Mode);
             Shader.SetGlobalMatrix("_PortLocal",root.worldToLocalMatrix);
             Shader.SetGlobalTexture("_PortBed",bed);
             Shader.SetGlobalTexture("_PortLeaves",leaves);
-            Shader.SetGlobalFloat("_PortActive",shadows && sun.y>0?2:1);
-            if(!shadows || sun.y<=0){aerialCache=false;plants?.Draw(root,grove,null);return;}
-            V eye=plants?.Eye(root)??V.up*300;
-            bool aerial=plants!=null && eye.y>68;
-            bool sameLod=eye.y>218 && lastEye.y>218 || (eye-lastEye).sqrMagnitude<.25f;
-            if(aerial && sameLod && aerialCache && previousMode==Mode && (sun-lastSun).sqrMagnitude<.00000004f){
-                plants.Draw(root,grove,null);
+            Shader.SetGlobalTexture("_PortLamps",lamps);
+            Shader.SetGlobalFloat("_PortActive",active?2:1);
+            Shader.SetGlobalFloat("_PortFine",fine?Mathf.Clamp01((86-eye.y)/23):0);
+            if(aerial && sameLod && aerialCache && lastActive==active && previousMode==Mode && lastTier==tier &&
+                oldEmitter==cinema.EmitterScale && (sun-lastSun).sqrMagnitude<.00000004f &&
+                depth && field && depth.IsCreated() && field.IsCreated())
+            {
+                plants.Draw(root,grove,null,quality:tier);
                 return;
             }
-            lastEye=eye;
-            aerialCache=aerial;
-            previousMode=Mode;
-            lastSun=sun;
-            var u=V.Cross(sun,V.forward).normalized;
+            lastEye=eye;lastTier=tier;previousMode=Mode;lastSun=sun;
+            oldEmitter=cinema.EmitterScale;aerialCache=aerial;lastActive=active;
+            Resize(ref depth,side,"Venets solar depth");
+            Resize(ref field,sampleSize,"Venets emitters",true);
+            if(fine)Resize(ref detail,tier==2?3072:1536,"Venets contact depth");
+            var u=V.Cross(sun,Mathf.Abs(sun.z)>.999f?V.right:V.forward).normalized;
             var v=V.Cross(sun,u);
-            bool detail=Mode>=2 && eye.y<60 && eye.sqrMagnitude<520*520;
-            float span=Mode==1?1080:detail?268:984;
-            V focus=detail?eye+root.InverseTransformDirection(Camera.main?Camera.main.transform.forward:V.forward)*47:new V(0,0,62);
-            float pixel=span/depth.width;
-            Shader.SetGlobalVector("_PortOffset",new Vector4(Mathf.Round(V.Dot(focus,u)/pixel)/depth.width,
-                Mathf.Round(V.Dot(focus,v)/pixel)/depth.width,pixel,1f/depth.width));
-            Shader.SetGlobalVector("_PortX",u/span);
-            Shader.SetGlobalVector("_PortY",v/span);
-            Shader.SetGlobalVector("_PortSun",sun);
+            Shader.SetGlobalVector("_PortX",u);
+            Shader.SetGlobalVector("_PortY",v);
             Shader.SetGlobalTexture("_PortDepth",depth);
-            commands.Clear();
-            commands.SetRenderTarget(depth);
-            commands.ClearRenderTarget(false,true,new Color(-500,-500,-500,0));
-            foreach(var filter in casters)
+            Shader.SetGlobalTexture("_PortClose",fine?detail:depth);
+            Shader.SetGlobalTexture("_PortField",field);
+            void Cascade(CommandBuffer cmd,RenderTexture target,float span,V focus,bool near)
+            {
+                float pixel=span/target.width;
+                var offset=new Vector4(Mathf.Round(V.Dot(focus,u)/pixel)*pixel,
+                    Mathf.Round(V.Dot(focus,v)/pixel)*pixel,1/span,1f/target.width);
+                Shader.SetGlobalVector(near?"_PortContact":"_PortOffset",offset);
+                cmd.Clear();
+                cmd.SetGlobalFloat("_PortWritingFine",near?1:0);
+                cmd.SetRenderTarget(target);
+                cmd.ClearRenderTarget(false,true,new Color(-500,-500,-500,0));
+            }
+            Cascade(commands,depth,1000,new V(0,0,62),false);
+            if(fine)Cascade(close,detail,154,eye,true);
+            capture.Clear();
+            capture.SetRenderTarget(field);
+            capture.ClearRenderTarget(true,true,new Color(0,0,0,-500));
+            V at=room?room.transform.localPosition:new V(0,0,52);
+            Shader.SetGlobalVector("_PortExtent",new Vector4(at.x,at.y,at.z,room?72:970));
+            if(room){
+                capture.DrawMesh(room.sharedMesh,room.transform.localToWorldMatrix,inside,0,2);
+            }else foreach(var filter in casters)
             {
                 if(!filter || !filter.gameObject.activeInHierarchy || !filter.sharedMesh || filter.name=="Distant") continue;
-                commands.DrawMesh(filter.sharedMesh,filter.transform.localToWorldMatrix,mat,0,1);
+                if(active)commands.DrawMesh(filter.sharedMesh,filter.transform.localToWorldMatrix,mat,0,1);
+                if(fine)close.DrawMesh(filter.sharedMesh,filter.transform.localToWorldMatrix,mat,0,1);
+                capture.DrawMesh(filter.sharedMesh,filter.transform.localToWorldMatrix,mat,0,2);
             }
-            plants?.Draw(root,grove,commands);
-            Graphics.ExecuteCommandBuffer(commands);
+            plants?.Draw(root,grove,commands,fine?close:null,capture,tier);
+            if(active)Graphics.ExecuteCommandBuffer(commands);
+            if(fine)Graphics.ExecuteCommandBuffer(close);
+            Graphics.ExecuteCommandBuffer(capture);
         }
         public void Dispose()
         {
             Shader.SetGlobalFloat("_PortActive",0);
-            commands.Dispose();depth.Release();Object.Destroy(depth);Object.Destroy(bed);Object.Destroy(leaves);
+            commands.Dispose();close.Dispose();capture.Dispose();
+            Release(depth);Release(detail);Release(field);
+            Object.Destroy(bed);Object.Destroy(leaves);Object.Destroy(lamps);
         }
 
         // Two linear array slices per material. RGB pigment + AO, tangent XY + roughness + metalness.

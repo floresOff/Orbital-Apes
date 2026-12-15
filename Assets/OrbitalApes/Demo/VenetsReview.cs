@@ -25,7 +25,7 @@ namespace OrbitalApes.Demo
         internal void Capsule(){PortState.capsule=true;LoadRoom(Place.Hangar);}
     }
 
-    public sealed class VenetsReview : MonoBehaviour
+    public sealed partial class VenetsReview : MonoBehaviour
     {
         static bool Arg(string s)=>Array.IndexOf(Environment.GetCommandLineArgs(),s)>=0;
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -46,6 +46,10 @@ namespace OrbitalApes.Demo
             view=FindAnyObjectByType<AurelisView>();
             view.Clock.SetRate(0);view.Clock.Seek(default);
             for(int i=0;i<15;i++) yield return null;
+            var tier=Arg("-ultra")?SpaceQuality.Ultra:Arg("-performance")?SpaceQuality.Performance:SpaceQuality.High;
+            view.SetSpaceQuality(tier);
+            view.SetGroundQuality(tier);
+            Debug.Log($"Port profile {tier}, DXR device capability {SystemInfo.supportsRayTracing}, HDR {Camera.main && Camera.main.allowHDR}");
             if(Arg("-movie") || Arg("-cycle")) yield return Film(Arg("-cycle"));
             else
             {
@@ -53,7 +57,8 @@ namespace OrbitalApes.Demo
                 yield return null;yield return end;
                 start=view.Snapshot.Instant.Total;
                 Debug.Log($"Port load {view.CenterBuildMs} ms at {start} trees {view.Center.Plants}");
-                if(Arg("-eco")) yield return EnvironmentReview();
+                if(Arg("-lighting"))yield return LightingReview();
+                else if(Arg("-eco")) yield return EnvironmentReview();
                 else if(Arg("-fly"))
                 {
                     Time.captureFramerate=24;
@@ -252,10 +257,10 @@ namespace OrbitalApes.Demo
             log.WriteLine("index,mode,hover,selection,gate,time,clearance");
             Vector2 pt=default;
             int lift=cycle?27:221;
-            for(int frame=0;frame<Fps*(cycle?42:291);frame++)
+            for(int frame=0;frame<Fps*(cycle?42:336);frame++)
             {
-                bool survey=!cycle && frame>=31*Fps && frame<76*Fps;
-                int i=cycle || frame<31*Fps?frame:survey?30*Fps:frame-45*Fps;
+                bool survey=!cycle && frame>=31*Fps && frame<121*Fps;
+                int i=cycle || frame<31*Fps?frame:survey?30*Fps:frame-90*Fps;
                 float t=(float)i/Fps;
                 bool At(int index)=>i==index*Fps;
                 void Click(int sec,string name)
@@ -294,8 +299,25 @@ namespace OrbitalApes.Demo
                     }
                     else if(sec<36)
                         Survey(Ground(46-(sec-27)*5,-52,3+(sec-27)*1.5f),new V(-26,12,-32),61);
-                    else
+                    else if(sec<45)
                         Survey(Ground(89+(sec-36)*18,88+(sec-36)*9,72-(sec-36)*4),new V(316,3,331),52);
+                    else if(sec<55)
+                        Survey(Ground(-98,-26+(sec-45)*3,15),new V(-129,13,12),48);
+                    else if(sec<66)
+                        Survey(Ground(210+(sec-55)*5,220,53),new V(20,-16,414),54);
+                    else if(sec<75){
+                        view.Center.Cinema.Wetness=.91f;
+                        Survey(Ground(48-(sec-66)*5,-52,1.9f),Ground(-52,-52,2),58);
+                    }
+                    else if(sec<83){
+                        view.Center.Cinema.Wetness=.24f;
+                        view.Clock.Seek(SimulationInstant.FromSeconds(-19800m+(decimal)(sec-75)*762));
+                        Survey(Ground(-214,-64,3.8f),Ground(-228,-67,1),72);
+                    }
+                    else{
+                        view.Clock.Seek(SimulationInstant.FromSeconds(-21100m+(decimal)(sec-83)*720));
+                        view.surveyAngle=0;view.Overview();view.PortShot(true);
+                    }
                 }
                 else view.surveyAngle=0;
                 if(At(pick-1)){pt=view.Roof(0);Point(pt);}

@@ -45,6 +45,7 @@ namespace OrbitalApes.Demo
             double seconds=(t.Seconds%256)+t.Nanos*1e-9;
             var phase=new Vector4((float)(seconds/256),(float)(seconds/64),(float)(seconds/8),(float)(seconds/4));
             nearAtlas.SetVector("_Column",column);
+            Shader.SetGlobalVector("_PortColumn",column);
             farAtlas.SetVector("_Column",column);
             nearAtlas.SetVector("_WaveClock",phase);
             farAtlas.SetVector("_WaveClock",phase);

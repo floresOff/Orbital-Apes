@@ -9,6 +9,7 @@ namespace OrbitalApes.Demo
     internal sealed class VenetsRoads
     {
         public readonly List<(V[] path,float width,bool bridge)> Routes=new();
+        public readonly List<V> Lamps=new();
         public readonly List<V> Junctions=new();
         readonly byte[] clearance=new byte[800*800];
         public float Margin(float x,float z)
@@ -45,8 +46,20 @@ namespace OrbitalApes.Demo
                         if(clearance[cell]<weight)clearance[cell]=weight;
                     }
                 }
+                if(road.Use==Route.Main || haul){
+                    float next=16,progress=0;
+                    for(int i=1;i<path.Length;i++){
+                        progress+=V.Distance(path[i],path[i-1]);
+                        if(progress<next || road.Length-progress<9)continue;
+                        var right=V.Cross(V.up,path[i]-path[i-1]).normalized;
+                        var foot=path[i]+right*(r+.67f);
+                        if(Margin(foot.x,foot.z)>-.2f)Lamps.Add(foot);
+                        next+=haul?28:32;
+                    }
+                }
                 Routes.Add((path,road.Width,haul));
             }
+            Lamps.RemoveAll(p=>Margin(p.x,p.z)<.1f);
             // Only T junctions and apron crossings interrupt the through markings.
             foreach(int index in new[]{7,8,9,10,12,14})
             {
@@ -54,6 +67,7 @@ namespace OrbitalApes.Demo
                 Junctions.Add(line[0]);
                 if(index==12 || index==14)Junctions.Add(line[^1]);
             }
+            Lamps.RemoveAll(p=>Crossing(p,10));
         }
     }
 
@@ -61,6 +75,10 @@ namespace OrbitalApes.Demo
     {
         public void Campus(VenetsRoads roads,bool analysis=false)
         {
+            foreach(var p in roads.Lamps){
+                Beam(p-V.up*.57f,p+V.up*6.7f,.16f,Steel);
+                Box(p.x,p.y+6.65f,p.z,.8f,.28f,.8f,Lamp);
+            }
             for(int index=0;index<roads.Routes.Count;index++)
             {
                 var route=roads.Routes[index];

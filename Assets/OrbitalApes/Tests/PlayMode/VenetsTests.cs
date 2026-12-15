@@ -132,6 +132,51 @@ namespace OrbitalApes.PlayTests
             }
         }
 
+        [UnityTest] public IEnumerator PortLightingFollowsStarAndQuality()
+        {
+            var c=view.Center;
+            var cinema=c.Cinema;
+            var time=view.Snapshot.Instant;
+            foreach(var tier in new[]{SpaceQuality.Performance,SpaceQuality.High,SpaceQuality.Ultra,SpaceQuality.High}){
+                view.SetSpaceQuality(tier);
+                yield return null;
+                yield return null;
+                Assert.AreEqual(tier,cinema.Tier);
+                var dir=(Vector3)Shader.GetGlobalVector("_PortSun");
+                Assert.AreEqual(c.SunHeight,dir.y,1e-4);
+                Assert.AreEqual(1,dir.magnitude,1e-4);
+                Assert.AreEqual(7,Shader.GetGlobalVector("_PortOptions").y);
+                Assert.AreEqual(1,Shader.GetGlobalVector("_PortOptions").z);
+                var depth=Shader.GetGlobalTexture("_PortDepth") as RenderTexture;
+                var field=Shader.GetGlobalTexture("_PortField") as RenderTexture;
+                Assert.True(depth && depth.IsCreated() && field && field.IsCreated());
+                Assert.AreEqual(tier==SpaceQuality.Performance?1536:tier==SpaceQuality.High?3072:4096,depth.width);
+                Assert.AreEqual(RenderTextureFormat.ARGBHalf,field.format);
+                Assert.AreEqual(tier==SpaceQuality.Performance?384:tier==SpaceQuality.High?1024:1536,field.width);
+            }
+            float before=cinema.Exposure;
+            view.Clock.Seek(SimulationInstant.FromSeconds(time.Total+21600));
+            yield return null;
+            yield return null;
+            Assert.Less(c.SunHeight,0);
+            Assert.AreEqual(1,Shader.GetGlobalFloat("_PortActive"));
+            Assert.Greater(cinema.Exposure,before);
+            Assert.Less(cinema.Exposure-before,.5f);
+            Assert.IsTrue(Shader.GetGlobalTexture("_PortLamps"));
+
+        }
+
+        [Test] public void AdaptationIsMonotoneAndIndependentOfStep()
+        {
+            float whole=VenetsCinematic.Adapt(.3f,1.4f,1);
+            float small=.3f;
+            for(int i=0;i<60;i++)small=VenetsCinematic.Adapt(small,1.4f,1f/60);
+            Assert.That(small,Is.InRange(.31f,1.39f));
+            Assert.AreEqual(whole,small,.00001);
+            Assert.AreEqual(small,VenetsCinematic.Adapt(small,0,0));
+            Assert.Greater(small,VenetsCinematic.Adapt(small,.2f,.1f));
+        }
+
         [UnityTest] public IEnumerator TropicalLibrary()
         {
             int sum=0;
@@ -257,6 +302,8 @@ namespace OrbitalApes.PlayTests
         {
             view.SelectFacility(5);view.EnterFacility();view.CompleteTransition();yield return null;
             var center=view.Center;
+            var emitters=Shader.GetGlobalTexture("_PortField") as RenderTexture;
+            Assert.True(emitters && emitters.IsCreated());
             var mesh=center.Root.GetComponentInChildren<MeshFilter>(true).sharedMesh;
             var mat=center.Root.GetComponentInChildren<MeshRenderer>(true).sharedMaterial;
             Tap("OA-R1   /   На старт");yield return null;
@@ -276,6 +323,7 @@ namespace OrbitalApes.PlayTests
             view.SaveCenter();
             var pos=s.Working.Position;
             view.EndTrial();yield return null;yield return null;
+            Assert.False(emitters && emitters.IsCreated());
             Assert.False(center.Root);Assert.False(mesh);Assert.False(mat);
             Assert.True(view.LoadCenter());yield return null;
             Assert.Less(math.distance(pos,view.ContactFlight.Working.Position),.001);
