@@ -107,7 +107,7 @@ namespace OrbitalApes.Demo
         void OnGUI()
         {
             if (uiFrame!=Time.frameCount) { UiUs=0; uiFrame=Time.frameCount; }
-            if (overlay || hide || (LaunchLab && !legacyFlight && CloseProbe) || Snapshot==null || Screen.height==0 || Event.current.type==EventType.Layout) return;
+            if (AtCenter || overlay || hide || (LaunchLab && !legacyFlight && CloseProbe) || Snapshot==null || Screen.height==0 || Event.current.type==EventType.Layout) return;
             long start=Watch.GetTimestamp();
             DrawInterface();
             UiUs+=(Watch.GetTimestamp()-start)*1e6/Watch.Frequency;

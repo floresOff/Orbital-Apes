@@ -1,0 +1,13 @@
+Vegetation 79996 margin 1.008217
+RoyalPalm 2475
+Coconut 2393
+Kapok 6139
+RainTree 8082
+Fig 10101
+Sapling 7132
+Shrub 4980
+Fern 8422
+Banana 5370
+Grass 16639
+Stone 5051
+Litter 3212

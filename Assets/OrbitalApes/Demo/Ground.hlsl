@@ -1,5 +1,6 @@
 #ifndef OA_GROUND_INCLUDED
 #define OA_GROUND_INCLUDED
+#include "VenetsShadow.hlsl"
 TEXTURE2D_ARRAY(_GroundPigment); SAMPLER(sampler_GroundPigment);
 TEXTURE2D_ARRAY(_GroundShape);
 float _GroundControl; // Development measurements only: 1 single projection, 2 single stratum.
@@ -258,12 +259,45 @@ float3 GroundRadiance(float3 ray,float3 normalWS,float3 world,float3 p,float2 xy
         rough=lerp(rough,clamp(pigment.a-damp*(beach*.42+.17*rock),.16,.96),fine);
         ao=lerp(1,ao,fine);
     }
+    float3 port=mul(_PortLocal,float4(world,1)).xyz;
+    float portWeight=_PortActive>0 ? 1-smoothstep(2650,2860,length(port)) : 0;
+    float bed=0;
+    if(portWeight>0)
+    {
+        bed=SAMPLE_TEXTURE2D_LOD(_PortBed,sampler_PortBed,.5+port.xz/5760,0).r;
+        float elevation=max(port.y+27+dot(port.xz,port.xz)/2400000,0);
+        sea=lerp(sea,1-smoothstep(-.5,.4,bed),portWeight);
+        float noise=Field3(port,256)*.65+Field3(port,32)*.26+Field3(port,2048)*.72;
+        float3 turf=lerp(float3(.065,.127,.018),float3(.317,.39,.069),saturate(.51+noise));
+        float crag=Field3(port.yzx+17,1024)+.43*Field3(port,2048);
+        float3 rockTone=float3(.12,.103,.08)*(.93+crag*.8);
+        float3 jungle=lerp(float3(.018,.056,.009),float3(.136,.214,.027),saturate(.48+noise+.32*crag));
+        turf=lerp(turf,jungle,smoothstep(165,330,length(port.xz)));
+        turf=lerp(turf,rockTone,smoothstep(.19,.62,1-dot(radial,normalWS)+.23*crag+.0005*elevation));
+        turf=lerp(turf,float3(.66,.5,.295),1-smoothstep(.35,2.4,bed));
+        float fineLeaf=Field3(port*4,2048)+.53*Field3(port*11,2048);
+        turf*=1.04+.26*variation+.55*fineLeaf;
+        base=lerp(base,turf,portWeight);
+    }
     float3 water=float3(.012,.06,.142),waveN=radial;
     float waterRough=_StarFlux.w;
     if(sea>0)
     {
         if(Cut(16)) water=lerp(float3(.015,.23,.33),float3(.004,.033,.104),sqrt(saturate(-z.elevation/4300)));
         else Water(ray,p,radial,V,xy,z.ground.y,footprint,large+outcrop*.24,mesa+warp*fine,water,waveN,waterRough);
+    }
+    if(portWeight>0)
+    {
+        float3 shoal=lerp(float3(.018,.58,.67),float3(.004,.084,.307),smoothstep(1,32,-bed));
+        shoal+=float3(.59,.62,.65)*(1-smoothstep(0,1.75,abs(bed+.75)));
+        water=lerp(water,shoal,portWeight*.97);
+    }
+    if(_PortActive>0)
+    {
+        // Viewing-distance haze on the water only. No bathymetry changes outside the site.
+        float oceanSky=smoothstep(1700,2750,length(port));
+        float3 baySky=lerp(float3(.006,.069,.235),float3(.118,.26,.45),smoothstep(2200,16500,length(port)));
+        water=lerp(water,baySky,oceanSky*.94);
     }
     N=normalize(lerp(N,waveN,sea));
     rough=lerp(rough,waterRough,sea);
@@ -272,7 +306,7 @@ float3 GroundRadiance(float3 ray,float3 normalWS,float3 world,float3 p,float2 xy
     if(_SunWS.w<=0)
         return base*ao*(.28+1.03*saturate(dot(N,normalize(mul((float3x3)UNITY_MATRIX_I_V,float3(-.48,.65,.79))))));
     float shade=1;
-    if(_Chunk>.5) shade=localShadow(world,normalWS,normalWS);
+    if(_Chunk>.5) shade=localShadow(world,normalWS,normalWS)*PortShade(world,normalWS);
     float3 L=_SunWS.xyz;
     float incidence=dot(radial,L);
     float window=stellarWindow(radial);
@@ -299,6 +333,24 @@ float3 GroundRadiance(float3 ray,float3 normalWS,float3 world,float3 p,float2 xy
         float fresnel=f0+(1-f0)*pow(1-saturate(dot(N,V)),5);
         spec=SkyTerm(mirror,radial,L,rough)*fresnel*(1-rough*.88)*smoothstep(-.12,.14,dot(mirror,radial));
     }
-    return direct*lerp(1,ao,.37)+flux*window*openness*(base*ao*(sky+bounce)+spec);
+    float3 extra=0;
+    if(portWeight>0 && _Chunk>.5){
+        float3 localNormal=mul((float3x3)_PortLocal,N);
+        openness*=lerp(1,PortSky(port),portWeight);
+        if(_PortOptions.y<2)sky=0;
+        if(_PortOptions.y<3)bounce=0;
+        if(_PortOptions.w<.5)spec=0;
+        extra=base*(PortNight(port)*1.41+PortBounceLight(port,localNormal));
+        if(sea>.1 && _PortOptions.w>.5){
+            float3 r=mul((float3x3)_PortLocal,reflect(-V,N));
+            float fresnel=.023+.18*pow(1-saturate(dot(N,V)),4);
+            extra+=PortReflect(port+r*3,r,rough)*float3(.35,.76,.98)*fresnel*sea;
+            spec*=lerp(1,.32,sea);
+            extra+=float3(.0,.075,.102)*PortDay()*sea*saturate(1+bed/26);
+        }
+        if(_PortOptions.y>=6)
+            extra+=float3(.046,.112,.174)*PortDay()*smoothstep(360,1970,range);
+    }
+    return direct*lerp(1,ao,.37)+flux*window*openness*(base*ao*(sky+bounce)+spec)+extra*portWeight;
 }
 #endif

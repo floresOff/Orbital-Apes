@@ -1,0 +1,671 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="85" result="Passed" total="85" passed="85" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-12-14 17:55:41Z" end-time="2026-12-14 17:57:17Z" duration="96,1077988">
+  <test-suite type="TestSuite" id="1111" name="Orbital-Apes" fullname="Orbital-Apes" runstate="Runnable" testcasecount="85" result="Passed" start-time="2026-12-14 17:55:41Z" end-time="2026-12-14 17:57:17Z" duration="96.107799" total="85" passed="85" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="PlayMode" />
+    </properties>
+    <test-suite type="Assembly" id="1105" name="OrbitalApes.PlayTests.dll" fullname="[repo]/Library/ScriptAssemblies/OrbitalApes.PlayTests.dll" runstate="Runnable" testcasecount="85" result="Passed" start-time="2026-12-14 17:55:41Z" end-time="2026-12-14 17:57:17Z" duration="96.067559" total="85" passed="85" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="30048" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="PlayMode" />
+        <property name="EditorOnly" value="False" />
+      </properties>
+      <test-suite type="TestSuite" id="1106" name="OrbitalApes" fullname="OrbitalApes" runstate="Runnable" testcasecount="85" result="Passed" start-time="2026-12-14 17:55:41Z" end-time="2026-12-14 17:57:17Z" duration="96.062806" total="85" passed="85" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1107" name="PlayTests" fullname="OrbitalApes.PlayTests" runstate="Runnable" testcasecount="85" result="Passed" start-time="2026-12-14 17:55:41Z" end-time="2026-12-14 17:57:17Z" duration="96.058881" total="85" passed="85" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestFixture" id="1001" name="AirLabTests" fullname="OrbitalApes.PlayTests.AirLabTests" classname="OrbitalApes.PlayTests.AirLabTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-12-14 17:55:41Z" end-time="2026-12-14 17:55:51Z" duration="10.392271" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1002" name="AirKnotRestoresHeatSpinAndFraction" fullname="OrbitalApes.PlayTests.AirLabTests.AirKnotRestoresHeatSpinAndFraction" methodname="AirKnotRestoresHeatSpinAndFraction" classname="OrbitalApes.PlayTests.AirLabTests" runstate="Runnable" seed="532127536" result="Passed" start-time="2026-12-14 17:55:41Z" end-time="2026-12-14 17:55:49Z" duration="8.755139" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1003" name="ContactWarpAndLegacyLabs" fullname="OrbitalApes.PlayTests.AirLabTests.ContactWarpAndLegacyLabs" methodname="ContactWarpAndLegacyLabs" classname="OrbitalApes.PlayTests.AirLabTests" runstate="Runnable" seed="1472363047" result="Passed" start-time="2026-12-14 17:55:49Z" end-time="2026-12-14 17:55:51Z" duration="1.591358" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="1004" name="AtlasSceneTests" fullname="OrbitalApes.PlayTests.AtlasSceneTests" classname="OrbitalApes.PlayTests.AtlasSceneTests" runstate="Runnable" testcasecount="4" result="Passed" start-time="2026-12-14 17:55:51Z" end-time="2026-12-14 17:56:03Z" duration="12.165455" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1007" name="IdleUraiMustStopSplittingSupportRing" fullname="OrbitalApes.PlayTests.AtlasSceneTests.IdleUraiMustStopSplittingSupportRing" methodname="IdleUraiMustStopSplittingSupportRing" classname="OrbitalApes.PlayTests.AtlasSceneTests" runstate="Runnable" seed="2032889352" result="Passed" start-time="2026-12-14 17:55:51Z" end-time="2026-12-14 17:55:53Z" duration="1.673140" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1006" name="PresetChangesNeverReuseAnotherSurface" fullname="OrbitalApes.PlayTests.AtlasSceneTests.PresetChangesNeverReuseAnotherSurface" methodname="PresetChangesNeverReuseAnotherSurface" classname="OrbitalApes.PlayTests.AtlasSceneTests" runstate="Runnable" seed="1107970729" result="Passed" start-time="2026-12-14 17:55:53Z" end-time="2026-12-14 17:55:57Z" duration="4.705063" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1005" name="QualityAndRuggednessRetireReplacedMeshes" fullname="OrbitalApes.PlayTests.AtlasSceneTests.QualityAndRuggednessRetireReplacedMeshes" methodname="QualityAndRuggednessRetireReplacedMeshes" classname="OrbitalApes.PlayTests.AtlasSceneTests" runstate="Runnable" seed="1677927648" result="Passed" start-time="2026-12-14 17:55:57Z" end-time="2026-12-14 17:56:00Z" duration="2.103341" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1008" name="TerrainTourRotationShiftAndRelease" fullname="OrbitalApes.PlayTests.AtlasSceneTests.TerrainTourRotationShiftAndRelease" methodname="TerrainTourRotationShiftAndRelease" classname="OrbitalApes.PlayTests.AtlasSceneTests" runstate="Runnable" seed="2043852843" result="Passed" start-time="2026-12-14 17:56:00Z" end-time="2026-12-14 17:56:03Z" duration="3.666263" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="1009" name="AurelisTests" fullname="OrbitalApes.PlayTests.AurelisTests" classname="OrbitalApes.PlayTests.AurelisTests" runstate="Runnable" testcasecount="19" result="Passed" start-time="2026-12-14 17:56:03Z" end-time="2026-12-14 17:56:22Z" duration="19.179738" total="19" passed="19" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1016" name="AllMoonsUseInertialPlanesAndRenderedBasis" fullname="OrbitalApes.PlayTests.AurelisTests.AllMoonsUseInertialPlanesAndRenderedBasis" methodname="AllMoonsUseInertialPlanesAndRenderedBasis" classname="OrbitalApes.PlayTests.AurelisTests" runstate="Runnable" seed="2015843051" result="Passed" start-time="2026-12-14 17:56:03Z" end-time="2026-12-14 17:56:04Z" duration="0.834380" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1028" name="AllTourLegsAndAngularScale" fullname="OrbitalApes.PlayTests.AurelisTests.AllTourLegsAndAngularScale" methodname="AllTourLegsAndAngularScale" classname="OrbitalApes.PlayTests.AurelisTests" runstate="Runnable" seed="154977539" result="Passed" start-time="2026-12-14 17:56:04Z" end-time="2026-12-14 17:56:05Z" duration="0.760781" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1018" name="CompactInnerMapKeepsFourRockyWorlds" fullname="OrbitalApes.PlayTests.AurelisTests.CompactInnerMapKeepsFourRockyWorlds" methodname="CompactInnerMapKeepsFourRockyWorlds" classname="OrbitalApes.PlayTests.AurelisTests" runstate="Runnable" seed="846020384" result="Passed" start-time="2026-12-14 17:56:05Z" end-time="2026-12-14 17:56:05Z" duration="0.669410" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1011" name="CursorRaySelectionInterruptAndNewDestination" fullname="OrbitalApes.PlayTests.AurelisTests.CursorRaySelectionInterruptAndNewDestination" methodname="CursorRaySelectionInterruptAndNewDestination" classname="OrbitalApes.PlayTests.AurelisTests" runstate="Runnable" seed="48374026" result="Passed" start-time="2026-12-14 17:56:05Z" end-time="2026-12-14 17:56:07Z" duration="1.058497" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1013" name="DisplayReferenceAndBodyCard" fullname="OrbitalApes.PlayTests.AurelisTests.DisplayReferenceAndBodyCard" methodname="DisplayReferenceAndBodyCard" classname="OrbitalApes.PlayTests.AurelisTests" runstate="Runnable" seed="277283976" result="Passed" start-time="2026-12-14 17:56:07Z" end-time="2026-12-14 17:56:07Z" duration="0.725599" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1027" name="ExposureConvergesAndEffectsAreReleased" fullname="OrbitalApes.PlayTests.AurelisTests.ExposureConvergesAndEffectsAreReleased" methodname="ExposureConvergesAndEffectsAreReleased" classname="OrbitalApes.PlayTests.AurelisTests" runstate="Runnable" seed="705527311" result="Passed" start-time="2026-12-14 17:56:07Z" end-time="2026-12-14 17:56:08Z" duration="0.994717" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1021" name="FirstObserverAfterMapAndAfterUnload" fullname="OrbitalApes.PlayTests.AurelisTests.FirstObserverAfterMapAndAfterUnload" methodname="FirstObserverAfterMapAndAfterUnload" classname="OrbitalApes.PlayTests.AurelisTests" runstate="Runnable" seed="665451558" result="Passed" start-time="2026-12-14 17:56:08Z" end-time="2026-12-14 17:56:09Z" duration="0.789775" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1023" name="HysteresisAndResourceRetirement" fullname="OrbitalApes.PlayTests.AurelisTests.HysteresisAndResourceRetirement" methodname="HysteresisAndResourceRetirement" classname="OrbitalApes.PlayTests.AurelisTests" runstate="Runnable" seed="1268775181" result="Passed" start-time="2026-12-14 17:56:09Z" end-time="2026-12-14 17:56:10Z" duration="1.263850" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1012" name="InertialSkyPixelsIgnoreTranslationAndFollowProjection" fullname="OrbitalApes.PlayTests.AurelisTests.InertialSkyPixelsIgnoreTranslationAndFollowProjection" methodname="InertialSkyPixelsIgnoreTranslationAndFollowProjection" classname="OrbitalApes.PlayTests.AurelisTests" runstate="Runnable" seed="465803649" result="Passed" start-time="2026-12-14 17:56:10Z" end-time="2026-12-14 17:56:12Z" duration="1.319123" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1026" name="LensOcclusionOverRealPlanet" fullname="OrbitalApes.PlayTests.AurelisTests.LensOcclusionOverRealPlanet" methodname="LensOcclusionOverRealPlanet" classname="OrbitalApes.PlayTests.AurelisTests" runstate="Runnable" seed="476273550" result="Passed" start-time="2026-12-14 17:56:12Z" end-time="2026-12-14 17:56:12Z" duration="0.734045" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1014" name="MapPickFollowZoomAndProjection" fullname="OrbitalApes.PlayTests.AurelisTests.MapPickFollowZoomAndProjection" methodname="MapPickFollowZoomAndProjection" classname="OrbitalApes.PlayTests.AurelisTests" runstate="Runnable" seed="233820807" result="Passed" start-time="2026-12-14 17:56:12Z" end-time="2026-12-14 17:56:13Z" duration="0.825632" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1015" name="MapRoutePoseAndUnitsNeverChangeTheSnapshot" fullname="OrbitalApes.PlayTests.AurelisTests.MapRoutePoseAndUnitsNeverChangeTheSnapshot" methodname="MapRoutePoseAndUnitsNeverChangeTheSnapshot" classname="OrbitalApes.PlayTests.AurelisTests" runstate="Runnable" seed="726583661" result="Passed" start-time="2026-12-14 17:56:13Z" end-time="2026-12-14 17:56:14Z" duration="0.982461" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1024" name="PhotospherePoseLodAndWarp" fullname="OrbitalApes.PlayTests.AurelisTests.PhotospherePoseLodAndWarp" methodname="PhotospherePoseLodAndWarp" classname="OrbitalApes.PlayTests.AurelisTests" runstate="Runnable" seed="1807668710" result="Passed" start-time="2026-12-14 17:56:14Z" end-time="2026-12-14 17:56:15Z" duration="0.816784" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1022" name="RotatingCameraAndSky" fullname="OrbitalApes.PlayTests.AurelisTests.RotatingCameraAndSky" methodname="RotatingCameraAndSky" classname="OrbitalApes.PlayTests.AurelisTests" runstate="Runnable" seed="1416690935" result="Passed" start-time="2026-12-14 17:56:15Z" end-time="2026-12-14 17:56:16Z" duration="1.056106" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1020" name="SurfaceAtWarpUsesOriginalGeometry" fullname="OrbitalApes.PlayTests.AurelisTests.SurfaceAtWarpUsesOriginalGeometry" methodname="SurfaceAtWarpUsesOriginalGeometry" classname="OrbitalApes.PlayTests.AurelisTests" runstate="Runnable" seed="537220898" result="Passed" start-time="2026-12-14 17:56:16Z" end-time="2026-12-14 17:56:18Z" duration="2.408946" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1017" name="SurfaceRoundTripAndStarRadius" fullname="OrbitalApes.PlayTests.AurelisTests.SurfaceRoundTripAndStarRadius" methodname="SurfaceRoundTripAndStarRadius" classname="OrbitalApes.PlayTests.AurelisTests" runstate="Runnable" seed="1146709308" result="Passed" start-time="2026-12-14 17:56:18Z" end-time="2026-12-14 17:56:19Z" duration="0.939549" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1019" name="SurveyAllBodiesAndReverse" fullname="OrbitalApes.PlayTests.AurelisTests.SurveyAllBodiesAndReverse" methodname="SurveyAllBodiesAndReverse" classname="OrbitalApes.PlayTests.AurelisTests" runstate="Runnable" seed="1252874873" result="Passed" start-time="2026-12-14 17:56:19Z" end-time="2026-12-14 17:56:21Z" duration="1.353544" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1025" name="WeatherHistoryAndResources" fullname="OrbitalApes.PlayTests.AurelisTests.WeatherHistoryAndResources" methodname="WeatherHistoryAndResources" classname="OrbitalApes.PlayTests.AurelisTests" runstate="Runnable" seed="752470220" result="Passed" start-time="2026-12-14 17:56:21Z" end-time="2026-12-14 17:56:22Z" duration="0.824456" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1010" name="WheelModesContinuousGainAndTravelFromEveryWorld" fullname="OrbitalApes.PlayTests.AurelisTests.WheelModesContinuousGainAndTravelFromEveryWorld" methodname="WheelModesContinuousGainAndTravelFromEveryWorld" classname="OrbitalApes.PlayTests.AurelisTests" runstate="Runnable" seed="317694545" result="Passed" start-time="2026-12-14 17:56:22Z" end-time="2026-12-14 17:56:22Z" duration="0.810239" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="1029" name="ChunkSceneTests" fullname="OrbitalApes.PlayTests.ChunkSceneTests" classname="OrbitalApes.PlayTests.ChunkSceneTests" runstate="Runnable" testcasecount="4" result="Passed" start-time="2026-12-14 17:56:22Z" end-time="2026-12-14 17:56:28Z" duration="6.094382" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1033" name="LayoutAndRelease" fullname="OrbitalApes.PlayTests.ChunkSceneTests.LayoutAndRelease" methodname="LayoutAndRelease" classname="OrbitalApes.PlayTests.ChunkSceneTests" runstate="Runnable" seed="231623879" result="Passed" start-time="2026-12-14 17:56:22Z" end-time="2026-12-14 17:56:23Z" duration="0.809595" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1030" name="RebuildRemoveAndRecreate" fullname="OrbitalApes.PlayTests.ChunkSceneTests.RebuildRemoveAndRecreate" methodname="RebuildRemoveAndRecreate" classname="OrbitalApes.PlayTests.ChunkSceneTests" runstate="Runnable" seed="857841993" result="Passed" start-time="2026-12-14 17:56:23Z" end-time="2026-12-14 17:56:24Z" duration="0.865431" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1032" name="SharedVerticesAcrossOriginsAndRotations" fullname="OrbitalApes.PlayTests.ChunkSceneTests.SharedVerticesAcrossOriginsAndRotations" methodname="SharedVerticesAcrossOriginsAndRotations" classname="OrbitalApes.PlayTests.ChunkSceneTests" runstate="Runnable" seed="1403564596" result="Passed" start-time="2026-12-14 17:56:24Z" end-time="2026-12-14 17:56:28Z" duration="3.707148" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1031" name="ShiftDistantPlanetWithoutRegeneration" fullname="OrbitalApes.PlayTests.ChunkSceneTests.ShiftDistantPlanetWithoutRegeneration" methodname="ShiftDistantPlanetWithoutRegeneration" classname="OrbitalApes.PlayTests.ChunkSceneTests" runstate="Runnable" seed="2040140914" result="Passed" start-time="2026-12-14 17:56:28Z" end-time="2026-12-14 17:56:28Z" duration="0.693562" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="1034" name="ContactSceneTests" fullname="OrbitalApes.PlayTests.ContactSceneTests" classname="OrbitalApes.PlayTests.ContactSceneTests" runstate="Runnable" testcasecount="4" result="Passed" start-time="2026-12-14 17:56:28Z" end-time="2026-12-14 17:56:31Z" duration="2.807718" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1036" name="CameraWarpSaveAndUnload" fullname="OrbitalApes.PlayTests.ContactSceneTests.CameraWarpSaveAndUnload" methodname="CameraWarpSaveAndUnload" classname="OrbitalApes.PlayTests.ContactSceneTests" runstate="Runnable" seed="498444531" result="Passed" start-time="2026-12-14 17:56:28Z" end-time="2026-12-14 17:56:29Z" duration="0.646041" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1035" name="CookedSeamsPolesAndCorners" fullname="OrbitalApes.PlayTests.ContactSceneTests.CookedSeamsPolesAndCorners" methodname="CookedSeamsPolesAndCorners" classname="OrbitalApes.PlayTests.ContactSceneTests" runstate="Runnable" seed="665456424" result="Passed" start-time="2026-12-14 17:56:29Z" end-time="2026-12-14 17:56:30Z" duration="0.636793" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1037" name="MoveAcrossTilesAndBounce" fullname="OrbitalApes.PlayTests.ContactSceneTests.MoveAcrossTilesAndBounce" methodname="MoveAcrossTilesAndBounce" classname="OrbitalApes.PlayTests.ContactSceneTests" runstate="Runnable" seed="1886515207" result="Passed" start-time="2026-12-14 17:56:30Z" end-time="2026-12-14 17:56:31Z" duration="0.958729" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1038" name="SpaceDescentUsesCookedTerrain" fullname="OrbitalApes.PlayTests.ContactSceneTests.SpaceDescentUsesCookedTerrain" methodname="SpaceDescentUsesCookedTerrain" classname="OrbitalApes.PlayTests.ContactSceneTests" runstate="Runnable" seed="186477280" result="Passed" start-time="2026-12-14 17:56:31Z" end-time="2026-12-14 17:56:31Z" duration="0.559798" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="1039" name="CoordinateSceneTests" fullname="OrbitalApes.PlayTests.CoordinateSceneTests" classname="OrbitalApes.PlayTests.CoordinateSceneTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-12-14 17:56:31Z" end-time="2026-12-14 17:56:33Z" duration="1.395901" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1040" name="SurfaceStability" fullname="OrbitalApes.PlayTests.CoordinateSceneTests.SurfaceStability" methodname="SurfaceStability" classname="OrbitalApes.PlayTests.CoordinateSceneTests" runstate="Runnable" seed="426263799" result="Passed" start-time="2026-12-14 17:56:31Z" end-time="2026-12-14 17:56:32Z" duration="0.942549" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1041" name="TravelAndRegistration" fullname="OrbitalApes.PlayTests.CoordinateSceneTests.TravelAndRegistration" methodname="TravelAndRegistration" classname="OrbitalApes.PlayTests.CoordinateSceneTests" runstate="Runnable" seed="330388070" result="Passed" start-time="2026-12-14 17:56:32Z" end-time="2026-12-14 17:56:33Z" duration="0.440859" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="1042" name="EclipseSceneTests" fullname="OrbitalApes.PlayTests.EclipseSceneTests" classname="OrbitalApes.PlayTests.EclipseSceneTests" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-12-14 17:56:33Z" end-time="2026-12-14 17:56:34Z" duration="1.355480" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1045" name="EclipseAtMoonCentreChangesTheMaterial" fullname="OrbitalApes.PlayTests.EclipseSceneTests.EclipseAtMoonCentreChangesTheMaterial" methodname="EclipseAtMoonCentreChangesTheMaterial" classname="OrbitalApes.PlayTests.EclipseSceneTests" runstate="Runnable" seed="1959358050" result="Passed" start-time="2026-12-14 17:56:33Z" end-time="2026-12-14 17:56:33Z" duration="0.450479" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1044" name="JumpFromMapAndRestoreTransit" fullname="OrbitalApes.PlayTests.EclipseSceneTests.JumpFromMapAndRestoreTransit" methodname="JumpFromMapAndRestoreTransit" classname="OrbitalApes.PlayTests.EclipseSceneTests" runstate="Runnable" seed="1728489636" result="Passed" start-time="2026-12-14 17:56:33Z" end-time="2026-12-14 17:56:34Z" duration="0.492778" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1043" name="RingsFollowPoleAndRelease" fullname="OrbitalApes.PlayTests.EclipseSceneTests.RingsFollowPoleAndRelease" methodname="RingsFollowPoleAndRelease" classname="OrbitalApes.PlayTests.EclipseSceneTests" runstate="Runnable" seed="2056052702" result="Passed" start-time="2026-12-14 17:56:34Z" end-time="2026-12-14 17:56:34Z" duration="0.407785" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="1046" name="FlightFeelTests" fullname="OrbitalApes.PlayTests.FlightFeelTests" classname="OrbitalApes.PlayTests.FlightFeelTests" runstate="Runnable" testcasecount="6" result="Passed" start-time="2026-12-14 17:56:34Z" end-time="2026-12-14 17:56:35Z" duration="1.026969" total="6" passed="6" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1052" name="CameraMapShiftAndSaveDoNotSteer" fullname="OrbitalApes.PlayTests.FlightFeelTests.CameraMapShiftAndSaveDoNotSteer" methodname="CameraMapShiftAndSaveDoNotSteer" classname="OrbitalApes.PlayTests.FlightFeelTests" runstate="Runnable" seed="642658156" result="Passed" start-time="2026-12-14 17:56:34Z" end-time="2026-12-14 17:56:35Z" duration="0.595060" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1047" name="ContinuousResponseAcrossRates" fullname="OrbitalApes.PlayTests.FlightFeelTests.ContinuousResponseAcrossRates" methodname="ContinuousResponseAcrossRates" classname="OrbitalApes.PlayTests.FlightFeelTests" runstate="Runnable" seed="17307608" result="Passed" start-time="2026-12-14 17:56:35Z" end-time="2026-12-14 17:56:35Z" duration="0.003432" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1050" name="PrimeDoesNotReplaySavedEvents" fullname="OrbitalApes.PlayTests.FlightFeelTests.PrimeDoesNotReplaySavedEvents" methodname="PrimeDoesNotReplaySavedEvents" classname="OrbitalApes.PlayTests.FlightFeelTests" runstate="Runnable" seed="294511408" result="Passed" start-time="2026-12-14 17:56:35Z" end-time="2026-12-14 17:56:35Z" duration="0.000408" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1048" name="QLoadContactAndAccessibility" fullname="OrbitalApes.PlayTests.FlightFeelTests.QLoadContactAndAccessibility" methodname="QLoadContactAndAccessibility" classname="OrbitalApes.PlayTests.FlightFeelTests" runstate="Runnable" seed="1884669277" result="Passed" start-time="2026-12-14 17:56:35Z" end-time="2026-12-14 17:56:35Z" duration="0.001070" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1049" name="SilentVacuumAndStereoDistance" fullname="OrbitalApes.PlayTests.FlightFeelTests.SilentVacuumAndStereoDistance" methodname="SilentVacuumAndStereoDistance" classname="OrbitalApes.PlayTests.FlightFeelTests" runstate="Runnable" seed="1657650650" result="Passed" start-time="2026-12-14 17:56:35Z" end-time="2026-12-14 17:56:35Z" duration="0.002599" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1051" name="SpentPropellantDoesNotContributeToImpact" fullname="OrbitalApes.PlayTests.FlightFeelTests.SpentPropellantDoesNotContributeToImpact" methodname="SpentPropellantDoesNotContributeToImpact" classname="OrbitalApes.PlayTests.FlightFeelTests" runstate="Runnable" seed="923464584" result="Passed" start-time="2026-12-14 17:56:35Z" end-time="2026-12-14 17:56:35Z" duration="0.420434" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="1053" name="InterfaceTests" fullname="OrbitalApes.PlayTests.InterfaceTests" classname="OrbitalApes.PlayTests.InterfaceTests" runstate="Runnable" testcasecount="8" result="Passed" start-time="2026-12-14 17:56:35Z" end-time="2026-12-14 17:56:36Z" duration="0.624644" total="8" passed="8" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1061" name="ArtworkAndType" fullname="OrbitalApes.PlayTests.InterfaceTests.ArtworkAndType" methodname="ArtworkAndType" classname="OrbitalApes.PlayTests.InterfaceTests" runstate="Runnable" seed="1468432874" result="Passed" start-time="2026-12-14 17:56:35Z" end-time="2026-12-14 17:56:35Z" duration="0.003608" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-suite type="ParameterizedMethod" id="1060" name="DocksAndSidebarsFit" fullname="OrbitalApes.PlayTests.InterfaceTests.DocksAndSidebarsFit" classname="OrbitalApes.PlayTests.InterfaceTests" runstate="Runnable" testcasecount="6" result="Passed" start-time="2026-12-14 17:56:35Z" end-time="2026-12-14 17:56:35Z" duration="0.006584" total="6" passed="6" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1054" name="DocksAndSidebarsFit(1280,720)" fullname="OrbitalApes.PlayTests.InterfaceTests.DocksAndSidebarsFit(1280,720)" methodname="DocksAndSidebarsFit" classname="OrbitalApes.PlayTests.InterfaceTests" runstate="Runnable" seed="1056618479" result="Passed" start-time="2026-12-14 17:56:35Z" end-time="2026-12-14 17:56:35Z" duration="0.000579" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1055" name="DocksAndSidebarsFit(1920,1080)" fullname="OrbitalApes.PlayTests.InterfaceTests.DocksAndSidebarsFit(1920,1080)" methodname="DocksAndSidebarsFit" classname="OrbitalApes.PlayTests.InterfaceTests" runstate="Runnable" seed="1738595787" result="Passed" start-time="2026-12-14 17:56:35Z" end-time="2026-12-14 17:56:35Z" duration="0.000079" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1056" name="DocksAndSidebarsFit(2560,1440)" fullname="OrbitalApes.PlayTests.InterfaceTests.DocksAndSidebarsFit(2560,1440)" methodname="DocksAndSidebarsFit" classname="OrbitalApes.PlayTests.InterfaceTests" runstate="Runnable" seed="303131954" result="Passed" start-time="2026-12-14 17:56:35Z" end-time="2026-12-14 17:56:35Z" duration="0.000050" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1057" name="DocksAndSidebarsFit(3840,2160)" fullname="OrbitalApes.PlayTests.InterfaceTests.DocksAndSidebarsFit(3840,2160)" methodname="DocksAndSidebarsFit" classname="OrbitalApes.PlayTests.InterfaceTests" runstate="Runnable" seed="1406865996" result="Passed" start-time="2026-12-14 17:56:35Z" end-time="2026-12-14 17:56:35Z" duration="0.000048" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1058" name="DocksAndSidebarsFit(1440,900)" fullname="OrbitalApes.PlayTests.InterfaceTests.DocksAndSidebarsFit(1440,900)" methodname="DocksAndSidebarsFit" classname="OrbitalApes.PlayTests.InterfaceTests" runstate="Runnable" seed="2116832750" result="Passed" start-time="2026-12-14 17:56:35Z" end-time="2026-12-14 17:56:35Z" duration="0.000049" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1059" name="DocksAndSidebarsFit(1680,720)" fullname="OrbitalApes.PlayTests.InterfaceTests.DocksAndSidebarsFit(1680,720)" methodname="DocksAndSidebarsFit" classname="OrbitalApes.PlayTests.InterfaceTests" runstate="Runnable" seed="105875059" result="Passed" start-time="2026-12-14 17:56:35Z" end-time="2026-12-14 17:56:35Z" duration="0.000047" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-case id="1062" name="MenuSettingsCatalogueAndRealLaunch" fullname="OrbitalApes.PlayTests.InterfaceTests.MenuSettingsCatalogueAndRealLaunch" methodname="MenuSettingsCatalogueAndRealLaunch" classname="OrbitalApes.PlayTests.InterfaceTests" runstate="Runnable" seed="2137639772" result="Passed" start-time="2026-12-14 17:56:35Z" end-time="2026-12-14 17:56:36Z" duration="0.605728" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="1063" name="LODSceneTests" fullname="OrbitalApes.PlayTests.LODSceneTests" classname="OrbitalApes.PlayTests.LODSceneTests" runstate="Runnable" testcasecount="8" result="Passed" start-time="2026-12-14 17:56:36Z" end-time="2026-12-14 17:56:43Z" duration="6.947532" total="8" passed="8" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1065" name="DisposeDuringPreparationDetachesShift" fullname="OrbitalApes.PlayTests.LODSceneTests.DisposeDuringPreparationDetachesShift" methodname="DisposeDuringPreparationDetachesShift" classname="OrbitalApes.PlayTests.LODSceneTests" runstate="Runnable" seed="644688369" result="Passed" start-time="2026-12-14 17:56:36Z" end-time="2026-12-14 17:56:36Z" duration="0.363712" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1069" name="FlightAndReturnReleasesOldMeshes" fullname="OrbitalApes.PlayTests.LODSceneTests.FlightAndReturnReleasesOldMeshes" methodname="FlightAndReturnReleasesOldMeshes" classname="OrbitalApes.PlayTests.LODSceneTests" runstate="Runnable" seed="1906771690" result="Passed" start-time="2026-12-14 17:56:36Z" end-time="2026-12-14 17:56:37Z" duration="0.977418" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1066" name="IndependentCapsAndDepth" fullname="OrbitalApes.PlayTests.LODSceneTests.IndependentCapsAndDepth" methodname="IndependentCapsAndDepth" classname="OrbitalApes.PlayTests.LODSceneTests" runstate="Runnable" seed="28813273" result="Passed" start-time="2026-12-14 17:56:37Z" end-time="2026-12-14 17:56:39Z" duration="2.099622" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1064" name="InterruptEachStagingBoundary" fullname="OrbitalApes.PlayTests.LODSceneTests.InterruptEachStagingBoundary" methodname="InterruptEachStagingBoundary" classname="OrbitalApes.PlayTests.LODSceneTests" runstate="Runnable" seed="1366846742" result="Passed" start-time="2026-12-14 17:56:39Z" end-time="2026-12-14 17:56:40Z" duration="1.105783" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1071" name="RotatedFarBodyShiftAndReversal" fullname="OrbitalApes.PlayTests.LODSceneTests.RotatedFarBodyShiftAndReversal" methodname="RotatedFarBodyShiftAndReversal" classname="OrbitalApes.PlayTests.LODSceneTests" runstate="Runnable" seed="1655879096" result="Passed" start-time="2026-12-14 17:56:40Z" end-time="2026-12-14 17:56:41Z" duration="0.818404" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1067" name="ScratchReuseDoesNotMutateUploadedMesh" fullname="OrbitalApes.PlayTests.LODSceneTests.ScratchReuseDoesNotMutateUploadedMesh" methodname="ScratchReuseDoesNotMutateUploadedMesh" classname="OrbitalApes.PlayTests.LODSceneTests" runstate="Runnable" seed="1810637467" result="Passed" start-time="2026-12-14 17:56:41Z" end-time="2026-12-14 17:56:41Z" duration="0.393746" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1070" name="StagingCancellationAndBudget" fullname="OrbitalApes.PlayTests.LODSceneTests.StagingCancellationAndBudget" methodname="StagingCancellationAndBudget" classname="OrbitalApes.PlayTests.LODSceneTests" runstate="Runnable" seed="1978540898" result="Passed" start-time="2026-12-14 17:56:41Z" end-time="2026-12-14 17:56:42Z" duration="0.560354" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1068" name="TinyPositiveBudgetsStillFinishAndDisposeClearsWork" fullname="OrbitalApes.PlayTests.LODSceneTests.TinyPositiveBudgetsStillFinishAndDisposeClearsWork" methodname="TinyPositiveBudgetsStillFinishAndDisposeClearsWork" classname="OrbitalApes.PlayTests.LODSceneTests" runstate="Runnable" seed="31495074" result="Passed" start-time="2026-12-14 17:56:42Z" end-time="2026-12-14 17:56:43Z" duration="0.615254" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="1072" name="ProbeSceneTests" fullname="OrbitalApes.PlayTests.ProbeSceneTests" classname="OrbitalApes.PlayTests.ProbeSceneTests" runstate="Runnable" testcasecount="5" result="Passed" start-time="2026-12-14 17:56:43Z" end-time="2026-12-14 17:56:45Z" duration="2.650386" total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1076" name="LaunchFromRotatingAxes" fullname="OrbitalApes.PlayTests.ProbeSceneTests.LaunchFromRotatingAxes" methodname="LaunchFromRotatingAxes" classname="OrbitalApes.PlayTests.ProbeSceneTests" runstate="Runnable" seed="960086746" result="Passed" start-time="2026-12-14 17:56:43Z" end-time="2026-12-14 17:56:43Z" duration="0.517120" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1077" name="NumericalForecastAgreesWithFlight" fullname="OrbitalApes.PlayTests.ProbeSceneTests.NumericalForecastAgreesWithFlight" methodname="NumericalForecastAgreesWithFlight" classname="OrbitalApes.PlayTests.ProbeSceneTests" runstate="Runnable" seed="1845779134" result="Passed" start-time="2026-12-14 17:56:43Z" end-time="2026-12-14 17:56:44Z" duration="0.658996" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1075" name="SaveInsideStepThenContinue" fullname="OrbitalApes.PlayTests.ProbeSceneTests.SaveInsideStepThenContinue" methodname="SaveInsideStepThenContinue" classname="OrbitalApes.PlayTests.ProbeSceneTests" runstate="Runnable" seed="539150568" result="Passed" start-time="2026-12-14 17:56:44Z" end-time="2026-12-14 17:56:44Z" duration="0.497867" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1073" name="SelectFollowChangeReferenceAndRelease" fullname="OrbitalApes.PlayTests.ProbeSceneTests.SelectFollowChangeReferenceAndRelease" methodname="SelectFollowChangeReferenceAndRelease" classname="OrbitalApes.PlayTests.ProbeSceneTests" runstate="Runnable" seed="147833999" result="Passed" start-time="2026-12-14 17:56:44Z" end-time="2026-12-14 17:56:45Z" duration="0.507148" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1074" name="WarpRefusalAndSphereContact" fullname="OrbitalApes.PlayTests.ProbeSceneTests.WarpRefusalAndSphereContact" methodname="WarpRefusalAndSphereContact" classname="OrbitalApes.PlayTests.ProbeSceneTests" runstate="Runnable" seed="458612482" result="Passed" start-time="2026-12-14 17:56:45Z" end-time="2026-12-14 17:56:45Z" duration="0.462979" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="1078" name="RailSceneTests" fullname="OrbitalApes.PlayTests.RailSceneTests" classname="OrbitalApes.PlayTests.RailSceneTests" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-12-14 17:56:45Z" end-time="2026-12-14 17:56:48Z" duration="2.408393" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1080" name="CancelAndRebuild" fullname="OrbitalApes.PlayTests.RailSceneTests.CancelAndRebuild" methodname="CancelAndRebuild" classname="OrbitalApes.PlayTests.RailSceneTests" runstate="Runnable" seed="1778353760" result="Passed" start-time="2026-12-14 17:56:45Z" end-time="2026-12-14 17:56:46Z" duration="0.464406" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[forecast_m=0.00027553185689608862 float_vertex_m=0.043065332968780221
+]]></output>
+            </test-case>
+            <test-case id="1079" name="FastForwardReverseAndRebase" fullname="OrbitalApes.PlayTests.RailSceneTests.FastForwardReverseAndRebase" methodname="FastForwardReverseAndRebase" classname="OrbitalApes.PlayTests.RailSceneTests" runstate="Runnable" seed="930832969" result="Passed" start-time="2026-12-14 17:56:46Z" end-time="2026-12-14 17:56:46Z" duration="0.539804" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1081" name="FlybyHasNoArtificialCapture" fullname="OrbitalApes.PlayTests.RailSceneTests.FlybyHasNoArtificialCapture" methodname="FlybyHasNoArtificialCapture" classname="OrbitalApes.PlayTests.RailSceneTests" runstate="Runnable" seed="782408926" result="Passed" start-time="2026-12-14 17:56:46Z" end-time="2026-12-14 17:56:48Z" duration="1.395177" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[flyby_min_radius_m=572904.43889563449 switches=2
+]]></output>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="1082" name="RecoveryPlayTests" fullname="OrbitalApes.PlayTests.RecoveryPlayTests" classname="OrbitalApes.PlayTests.RecoveryPlayTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-12-14 17:56:48Z" end-time="2026-12-14 17:56:59Z" duration="11.390698" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1083" name="RecoveryOnRealTerrain" fullname="OrbitalApes.PlayTests.RecoveryPlayTests.RecoveryOnRealTerrain" methodname="RecoveryOnRealTerrain" classname="OrbitalApes.PlayTests.RecoveryPlayTests" runstate="Runnable" seed="29739875" result="Passed" start-time="2026-12-14 17:56:48Z" end-time="2026-12-14 17:56:53Z" duration="5.669248" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="Timeout" value="300000" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1084" name="SplashAndFloat" fullname="OrbitalApes.PlayTests.RecoveryPlayTests.SplashAndFloat" methodname="SplashAndFloat" classname="OrbitalApes.PlayTests.RecoveryPlayTests" runstate="Runnable" seed="2010764931" result="Passed" start-time="2026-12-14 17:56:53Z" end-time="2026-12-14 17:56:59Z" duration="5.712036" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="Timeout" value="300000" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="1085" name="RocketPlayTests" fullname="OrbitalApes.PlayTests.RocketPlayTests" classname="OrbitalApes.PlayTests.RocketPlayTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-12-14 17:56:59Z" end-time="2026-12-14 17:57:02Z" duration="2.861292" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1086" name="PadThroughCoastAndBack" fullname="OrbitalApes.PlayTests.RocketPlayTests.PadThroughCoastAndBack" methodname="PadThroughCoastAndBack" classname="OrbitalApes.PlayTests.RocketPlayTests" runstate="Runnable" seed="2101356202" result="Passed" start-time="2026-12-14 17:56:59Z" end-time="2026-12-14 17:57:01Z" duration="2.113378" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1087" name="StandRestartAndManual" fullname="OrbitalApes.PlayTests.RocketPlayTests.StandRestartAndManual" methodname="StandRestartAndManual" classname="OrbitalApes.PlayTests.RocketPlayTests" runstate="Runnable" seed="765734" result="Passed" start-time="2026-12-14 17:57:01Z" end-time="2026-12-14 17:57:02Z" duration="0.735777" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="1088" name="SurfaceLibrarySceneTests" fullname="OrbitalApes.PlayTests.SurfaceLibrarySceneTests" classname="OrbitalApes.PlayTests.SurfaceLibrarySceneTests" runstate="Runnable" testcasecount="1" result="Passed" start-time="2026-12-14 17:57:02Z" end-time="2026-12-14 17:57:03Z" duration="0.730268" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1089" name="QualityLeavesBodyFixedContactIntact" fullname="OrbitalApes.PlayTests.SurfaceLibrarySceneTests.QualityLeavesBodyFixedContactIntact" methodname="QualityLeavesBodyFixedContactIntact" classname="OrbitalApes.PlayTests.SurfaceLibrarySceneTests" runstate="Runnable" seed="831873516" result="Passed" start-time="2026-12-14 17:57:02Z" end-time="2026-12-14 17:57:03Z" duration="0.714111" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="1090" name="SurveyTests" fullname="OrbitalApes.PlayTests.SurveyTests" classname="OrbitalApes.PlayTests.SurveyTests" runstate="Runnable" testcasecount="5" result="Passed" start-time="2026-12-14 17:57:03Z" end-time="2026-12-14 17:57:07Z" duration="4.315118" total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1093" name="AntipodesPolesAndInterrupt" fullname="OrbitalApes.PlayTests.SurveyTests.AntipodesPolesAndInterrupt" methodname="AntipodesPolesAndInterrupt" classname="OrbitalApes.PlayTests.SurveyTests" runstate="Runnable" seed="1105261061" result="Passed" start-time="2026-12-14 17:57:03Z" end-time="2026-12-14 17:57:03Z" duration="0.607011" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1091" name="ExplorationTracksBodyAndMapRoundTrip" fullname="OrbitalApes.PlayTests.SurveyTests.ExplorationTracksBodyAndMapRoundTrip" methodname="ExplorationTracksBodyAndMapRoundTrip" classname="OrbitalApes.PlayTests.SurveyTests" runstate="Runnable" seed="204071761" result="Passed" start-time="2026-12-14 17:57:03Z" end-time="2026-12-14 17:57:04Z" duration="0.582474" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1094" name="IlluminatedTerrainWritesRadiance" fullname="OrbitalApes.PlayTests.SurveyTests.IlluminatedTerrainWritesRadiance" methodname="IlluminatedTerrainWritesRadiance" classname="OrbitalApes.PlayTests.SurveyTests" runstate="Runnable" seed="2071010205" result="Passed" start-time="2026-12-14 17:57:04Z" end-time="2026-12-14 17:57:06Z" duration="2.160748" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1092" name="OrbitFlightAndGeographicBookmarks" fullname="OrbitalApes.PlayTests.SurveyTests.OrbitFlightAndGeographicBookmarks" methodname="OrbitFlightAndGeographicBookmarks" classname="OrbitalApes.PlayTests.SurveyTests" runstate="Runnable" seed="932403777" result="Passed" start-time="2026-12-14 17:57:06Z" end-time="2026-12-14 17:57:07Z" duration="0.473563" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1095" name="PresetsUseCanonicalAtlas" fullname="OrbitalApes.PlayTests.SurveyTests.PresetsUseCanonicalAtlas" methodname="PresetsUseCanonicalAtlas" classname="OrbitalApes.PlayTests.SurveyTests" runstate="Runnable" seed="1969918177" result="Passed" start-time="2026-12-14 17:57:07Z" end-time="2026-12-14 17:57:07Z" duration="0.473703" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="1096" name="SystemSceneTests" fullname="OrbitalApes.PlayTests.SystemSceneTests" classname="OrbitalApes.PlayTests.SystemSceneTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-12-14 17:57:07Z" end-time="2026-12-14 17:57:09Z" duration="1.649118" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1097" name="CutWithinHistoryWindow" fullname="OrbitalApes.PlayTests.SystemSceneTests.CutWithinHistoryWindow" methodname="CutWithinHistoryWindow" classname="OrbitalApes.PlayTests.SystemSceneTests" runstate="Runnable" seed="1498392862" result="Passed" start-time="2026-12-14 17:57:07Z" end-time="2026-12-14 17:57:08Z" duration="0.508394" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1098" name="ReuseThenUnload" fullname="OrbitalApes.PlayTests.SystemSceneTests.ReuseThenUnload" methodname="ReuseThenUnload" classname="OrbitalApes.PlayTests.SystemSceneTests" runstate="Runnable" seed="1725442984" result="Passed" start-time="2026-12-14 17:57:08Z" end-time="2026-12-14 17:57:09Z" duration="1.133548" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="1099" name="VenetsTests" fullname="OrbitalApes.PlayTests.VenetsTests" classname="OrbitalApes.PlayTests.VenetsTests" runstate="Runnable" testcasecount="5" result="Passed" start-time="2026-12-14 17:57:09Z" end-time="2026-12-14 17:57:17Z" duration="8.053953" total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1101" name="DistrictAndPhysics" fullname="OrbitalApes.PlayTests.VenetsTests.DistrictAndPhysics" methodname="DistrictAndPhysics" classname="OrbitalApes.PlayTests.VenetsTests" runstate="Runnable" seed="2082993778" result="Passed" start-time="2026-12-14 17:57:09Z" end-time="2026-12-14 17:57:10Z" duration="1.377248" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1104" name="LaunchSaveAndUnload" fullname="OrbitalApes.PlayTests.VenetsTests.LaunchSaveAndUnload" methodname="LaunchSaveAndUnload" classname="OrbitalApes.PlayTests.VenetsTests" runstate="Runnable" seed="531526743" result="Passed" start-time="2026-12-14 17:57:10Z" end-time="2026-12-14 17:57:12Z" duration="2.378425" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1102" name="PickingAndOverlays" fullname="OrbitalApes.PlayTests.VenetsTests.PickingAndOverlays" methodname="PickingAndOverlays" classname="OrbitalApes.PlayTests.VenetsTests" runstate="Runnable" seed="828481324" result="Passed" start-time="2026-12-14 17:57:12Z" end-time="2026-12-14 17:57:14Z" duration="1.349086" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1103" name="RoomsAndMap" fullname="OrbitalApes.PlayTests.VenetsTests.RoomsAndMap" methodname="RoomsAndMap" classname="OrbitalApes.PlayTests.VenetsTests" runstate="Runnable" seed="1633690774" result="Passed" start-time="2026-12-14 17:57:14Z" end-time="2026-12-14 17:57:16Z" duration="1.830733" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1100" name="SurveyAndOrigin" fullname="OrbitalApes.PlayTests.VenetsTests.SurveyAndOrigin" methodname="SurveyAndOrigin" classname="OrbitalApes.PlayTests.VenetsTests" runstate="Runnable" seed="926502118" result="Passed" start-time="2026-12-14 17:57:16Z" end-time="2026-12-14 17:57:17Z" duration="1.107527" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[Saving results to: [user]/AppData/LocalLow/DefaultCompany/Orbital-Apes\TestResults.xml
+]]></output>
+            </test-case>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

@@ -1,0 +1,31 @@
+Port06
+Initialize engine version: 6000.5.9f1 (b57deb96f08d)
+d3d12: failed to query info queue interface (0x80004002).
+    Renderer:        NVIDIA GeForce RTX 4050 Laptop GPU (ID=0x28a1)
+d3d12: upload buffer was too small for the requested resource! Size: 16777216. Requested: 33554432.
+Port load 144.0546 ms at -14908.077016744
+Liftoff 217.562925448176 m
+Venets complete
+PlayerConnection::Cleanup##utp:{"type":"MemoryLeaks","version":2,"phase":"Immediate","time":1797268064676,"processId":2964,"allocatedMemory":642040,"memoryLabels":[{"Default":77624},{"Thread":8640},{"Manager":539799},{"Shader":8},{"GfxDevice":2488},{"GfxThread":3072},{"Serialization":728},{"Input":2440},{"BaseObject":1088},{"String":504},{"PoolAlloc":240},{"CodeReload":440},{"CloudService":144},{"WebRequest":3869},{"VR":1928},{"Video":144},{"NativeArray":372},{"Subsystems":96},{"CoreBusinessMetrics":128}]}
+PortPerf3
+Initialize engine version: 6000.5.9f1 (b57deb96f08d)
+d3d12: failed to query info queue interface (0x80004002).
+    Renderer:        NVIDIA GeForce RTX 4050 Laptop GPU (ID=0x28a1)
+d3d12: upload buffer was too small for the requested resource! Size: 16777216. Requested: 33554432.
+Port load 153.2402 ms at -14908.076924144
+Venets complete
+PlayerConnection::Cleanup##utp:{"type":"MemoryLeaks","version":2,"phase":"Immediate","time":1797268090115,"processId":41656,"allocatedMemory":617503,"memoryLabels":[{"Default":52864},{"Thread":8896},{"Manager":539799},{"Shader":8},{"GfxDevice":2488},{"GfxThread":3840},{"Serialization":728},{"Input":2440},{"BaseObject":1088},{"String":504},{"PoolAlloc":240},{"CodeReload":440},{"CloudService":144},{"WebRequest":3916},{"VR":1928},{"Video":144},{"NativeArray":372},{"Subsystems":96},{"CoreBusinessMetrics":128}]}
+PortTour
+Initialize engine version: 6000.5.9f1 (b57deb96f08d)
+d3d12: failed to query info queue interface (0x80004002).
+    Renderer:        NVIDIA GeForce RTX 4050 Laptop GPU (ID=0x28a1)
+d3d12: upload buffer was too small for the requested resource! Size: 16777216. Requested: 33554432.
+Venets complete
+PlayerConnection::Cleanup##utp:{"type":"MemoryLeaks","version":2,"phase":"Immediate","time":1797268225902,"processId":18380,"allocatedMemory":715817,"memoryLabels":[{"Default":151352},{"Thread":8640},{"Manager":539799},{"Shader":8},{"GfxDevice":2488},{"GfxThread":3072},{"Serialization":728},{"Input":2440},{"BaseObject":1088},{"String":506},{"PoolAlloc":240},{"CodeReload":440},{"CloudService":144},{"WebRequest":3916},{"VR":1928},{"Video":144},{"NativeArray":372},{"Subsystems":96},{"CoreBusinessMetrics":128}]}
+PortSeamless
+Initialize engine version: 6000.5.9f1 (b57deb96f08d)
+d3d12: failed to query info queue interface (0x80004002).
+    Renderer:        NVIDIA GeForce RTX 4050 Laptop GPU (ID=0x28a1)
+d3d12: upload buffer was too small for the requested resource! Size: 16777216. Requested: 33554432.
+Venets complete
+PlayerConnection::Cleanup##utp:{"type":"MemoryLeaks","version":2,"phase":"Immediate","time":1797268286105,"processId":43588,"allocatedMemory":617424,"memoryLabels":[{"Default":53048},{"Thread":8640},{"Manager":539799},{"Shader":8},{"GfxDevice":2448},{"GfxThread":3072},{"Serialization":728},{"Input":2440},{"BaseObject":1088},{"String":504},{"PoolAlloc":240},{"CodeReload":440},{"CloudService":144},{"WebRequest":3869},{"VR":1928},{"Video":144},{"NativeArray":372},{"Subsystems":96},{"CoreBusinessMetrics":128}]}

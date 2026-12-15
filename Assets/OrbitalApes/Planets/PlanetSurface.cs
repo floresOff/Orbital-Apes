@@ -16,7 +16,21 @@ namespace OrbitalApes.Planets
         PlanetAtlas detail;
         // Hold one managed array across distance cuts. No reference to atlas, meshes or renderer.
         ChunkGenerator.RayCache spareRays;
-        void OnDestroy() => spareRays=null;
+        PlanetAtlas district;
+        void OnDestroy()
+        {
+            spareRays=null;
+            if(district) PlanetChunk.Release(district);
+        }
+        public void EnableVenets()
+        {
+            if(district || !atlas) return;
+            district=atlas.WithDetail(atlas.Mode,atlas.Intensity,atlas.Ruggedness,style:atlas.Style);
+            district.HasVenets=true;
+            ReleaseChunks();
+            atlas=district;
+            if(isActiveAndEnabled) Rebuild();
+        }
         public PlanetAtlas Atlas => detail ? detail : atlas;
         public DetailMode Mode { get; private set; } = DetailMode.Full;
         public double Intensity { get; private set; } = 1;
@@ -163,6 +177,11 @@ namespace OrbitalApes.Planets
                             effective.maxActive=effective.maxActive==288 ? 402 : 612;
                             effective.maxLevel=16;
                         }
+                    }
+                    if(Atlas && Atlas.HasVenets)
+                    {
+                        effective.maxActive=math.max(effective.maxActive,740);
+                        effective.memoryMiB=math.max(effective.memoryMiB,64);
                     }
                     Scheduler = new ChunkScheduler(Chunks,radiusMetres,effective,spareRays);
                     spareRays=null;

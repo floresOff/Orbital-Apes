@@ -36,6 +36,7 @@ namespace OrbitalApes.Demo
         public void PlayWorld()=>OpenWindow(Window.Play);
         public void StartProgram()
         {
+            ReleasePort();
             if(LabOpen) EndTrial();
             StopRoute();
             resumeSession=true;
@@ -147,10 +148,12 @@ namespace OrbitalApes.Demo
                 fadeAge=0;
                 if(ui.Events) ui.Events.GetComponent<EventSystem>().sendNavigationEvents=overlay;
                 if(overlay) DrawWindow();
+                else if(AtCenter){if(!hide) BuildPort();}
                 else if(!hide)
                 {
                     if(IsMap && (!LabOpen || LaunchLab)) BuildChart();
                     if(LaunchLab && !legacyFlight) BuildFlight();
+                    if(Center!=null && IsMap) ui.Button(page,"Назад в «Венец»",W/2-110,H-132,220,48,ReturnToPort,false,"House");
                 }
                 LayoutUs=(Watch.GetTimestamp()-t)*1e6/Watch.Frequency;
             }
@@ -208,7 +211,8 @@ namespace OrbitalApes.Demo
                 ui.CaptionAt(sheet,"Песочница   /   система Аурелис",30,146,606,22,Lavender);
                 ui.CaptionAt(sheet,"Исследование планет и испытания без карьеры.",30,190,618);
                 ui.Button(sheet,"Открыть карту",30,244,630,58,()=>{if(LabOpen) OpenWindow(Window.Replace);else StartProgram();},true,"Orbit");
-                ui.Button(sheet,"Карьера пока недоступна",30,322,630,58,null);
+                ui.Button(sheet,"Космодром «Венец»",30,322,290,58,LabOpen&&!LaunchLab?null:OpenCenter,false,"House");
+                ui.Button(sheet,"Загрузить центр",332,322,328,58,HasCenterSave&&!LabOpen?()=>LoadCenter():null,false,"Save");
                 return;
             }
             string description=window==Window.Exit?"Несохранённый полёт будет потерян.":window==Window.Replace?
@@ -217,7 +221,7 @@ namespace OrbitalApes.Demo
             ui.CaptionAt(sheet,description,30,166,630,16,Secondary);
             var note=ui.CaptionAt(sheet,"",30,235,628,16,Warning);
             if(window==Window.Load) ui.Button(sheet,"Загрузить",30,320,630,58,canLoad?()=>{
-                if(LoadFlight()){savedRate=0;PlayWorld();}
+                if(LoadFlight()){ReleasePort();savedRate=0;PlayWorld();}
                 else note.text="Версия записи несовместима или данные повреждены.";
             }:null,true,"FolderOpen");
             else ui.Button(sheet,window==Window.Exit?"Выйти":"Начать",30,320,630,58,()=>{
@@ -245,8 +249,8 @@ namespace OrbitalApes.Demo
             ui.Icon(rail,"ChevronRight-Bold",590,502,27,Ink);
             var first=ui.Hit(rail,"Continue",130,450,500,104,()=>{
                 if(resumeSession) PlayWorld();
-                else if(slot){if(LoadFlight()){savedRate=0;PlayWorld();}else OpenWindow(Window.Load);}
-                else StartProgram();
+                else if(slot){if(LoadFlight()){ReleasePort();savedRate=0;PlayWorld();}else OpenWindow(Window.Load);}
+                else OpenCenter();
             });
             ui.Panel(rail,130,572,500,274,"Panels/Panel-500x274-r24-747481-1");
             void Item(int index,string name,string icon,Window target)
@@ -262,6 +266,7 @@ namespace OrbitalApes.Demo
             Item(1,"Загрузить игру","FolderOpen",Window.Load);
             Item(2,"Настройки","Settings",Window.Settings);
             Item(3,"Выйти из игры","LogOut",Window.Exit);
+            ui.Button(rail,"Космодром «Венец»",130,860,500,58,LabOpen&&!LaunchLab?null:OpenCenter,false,"House");
             var footer=OaControls.Node(rail,"Footer",0,FooterOffset(H),650,1080);
             ui.Panel(footer,130,946,228,55,"Panels/Panel-228x55-r18-747481-1");
             ui.Icon(footer,"Globe",160,973);

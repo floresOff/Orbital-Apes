@@ -1,0 +1,336 @@
+#if UNITY_EDITOR
+using System.Collections;
+using System.Linq;
+using NUnit.Framework;
+using OrbitalApes.Celestial;
+using OrbitalApes.Demo;
+using OrbitalApes.Planets;
+using Unity.Mathematics;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+using UnityEngine.UI;
+
+namespace OrbitalApes.PlayTests
+{
+    public sealed class VenetsTests
+    {
+        const string Key="OA.Venets.Session.1";
+        string previous;
+        AurelisView view;
+        [UnitySetUp] public IEnumerator Load()
+        {
+            previous=PlayerPrefs.HasKey(Key)?PlayerPrefs.GetString(Key):null;
+            yield return EditorSceneManager.LoadSceneAsyncInPlayMode("Assets/Scenes/Aurelis.unity",
+                new LoadSceneParameters(LoadSceneMode.Single));
+            yield return null;
+            view=Object.FindAnyObjectByType<AurelisView>();
+            view.Clock.SetRate(0);view.Clock.Seek(default);
+            yield return null;
+            view.MainMenu();
+            yield return null;
+            Tap("Космодром «Венец»");
+            view.Clock.SetRate(0);
+            yield return null;
+            yield return null;
+        }
+        [TearDown] public void Restore()
+        {
+            if(previous==null) PlayerPrefs.DeleteKey(Key); else PlayerPrefs.SetString(Key,previous);
+            PlayerPrefs.Save();
+        }
+        static void Tap(string title)
+        {
+            var b=Object.FindObjectsByType<Button>().Single(x=>x.name==title);
+            Assert.True(b.IsInteractable(),title);b.onClick.Invoke();
+        }
+
+        [UnityTest] public IEnumerator SurveyAndOrigin()
+        {
+            var c=view.Center;
+            Assert.True(view.AtCenter && view.Near);
+            Assert.AreEqual(7,c.Root.GetComponentsInChildren<BoxCollider>().Length);
+            Assert.AreEqual(8,c.Root.GetComponentsInChildren<LODGroup>().Length);
+            Assert.AreEqual(1200027,math.length(c.Origin),.001);
+            Assert.AreEqual(1,math.determinant(Venets.Basis),1e-10);
+            Assert.Greater(c.SunHeight,.3);
+            var position=c.Root.localPosition;
+            var date=view.Snapshot.Instant;
+            view.Eye.Origin.ShiftTo(view.Eye.Global+new double3(50000,5000,-4000));
+            view.Clock.Seek(SimulationInstant.FromSeconds(date.Total+21600));
+            yield return null;
+            Assert.Less(c.SunHeight,-.3);
+            Assert.Less(Vector3.Distance(position,c.Root.localPosition),.02);
+            Assert.AreEqual(0,math.distance(math.normalize(c.Origin),Venets.Up),1e-12);
+            var atlas=UnityEditor.AssetDatabase.LoadAssetAtPath<PlanetAtlas>("Assets/OrbitalApes/Demo/Elyria.planetatlas");
+            Assert.AreEqual(1,(int)atlas.At(Venets.Up).Biome);
+            Assert.AreEqual(2,(int)atlas.At(math.normalize(c.Pad)).Landmass);
+            Assert.AreEqual(0,(int)atlas.At(math.normalize(c.Origin+Venets.Basis.c2*540)).Landmass);
+            foreach(var site in Venets.Sites)
+            {
+                double3 d=math.normalize(c.Planet(site.At));
+                Assert.AreEqual(2,(int)atlas.At(d).Landmass);
+                Assert.Less(atlas.Sample(d,1200000,out _),1.6);
+            }
+        }
+
+        static void Roads(Venets center,TerrainColliders terrain)
+        {
+            int bridges=0,points=0;
+            for(int j=0;j<center.RoadCount;j++)
+            {
+                var route=center.Road(j,out bool elevated);
+                if(elevated){bridges++;continue;}
+                for(int i=0;i<route.Length;i++)
+                {
+                    points++;
+                    double distance=terrain.SurfaceDistance(center.Planet(route[i]));
+                    Assert.That(distance,Is.InRange(.29,.48),"Road "+j+" node "+i);
+                    if(i>0) Assert.Less(Vector3.Distance(route[i-1],route[i]),5);
+                }
+            }
+            Assert.AreEqual(1,bridges);
+            Assert.Greater(points,800);
+        }
+
+        [Test] public void RoadGeometryAndConnections()
+        {
+            var links=VenetsPlan.Roads;
+            Assert.AreEqual(15,links.Count);
+            bool Connects(Vector3 at,int other)=>links[other].Nodes.Any(n=>(at-n).sqrMagnitude<.01f);
+            for(int i=1;i<=5;i++)
+            {
+                var left=links[i-1].Nodes;
+                var right=links[i].Nodes;
+                Assert.AreEqual(left[^1],right[0]);
+                Assert.Less(Vector3.Angle(left[^1]-left[^2],right[1]-right[0]),2);
+            }
+            foreach(var pair in new[]{(6,0),(7,0),(8,1),(9,2),(10,1),(12,2)})
+                Assert.True(Connects(links[pair.Item1].Nodes[0],pair.Item2));
+            Assert.True(Connects(links[12].Nodes[^1],11));
+            Assert.True(Connects(links[14].Nodes[^1],13));
+            foreach(var link in links)
+            {
+                bool freight=link.Use==VenetsPlan.Type.Haul;
+                Assert.GreaterOrEqual(link.MinRadius,freight?80:30,link.Name);
+                Assert.Less(link.Grade,freight?.035:link.Use==VenetsPlan.Type.Access?.1:.07,link.Name);
+                Assert.That(link.Crossfall,Is.InRange(.005,.02));
+                Assert.GreaterOrEqual(link.Width,freight?16:5);
+                if(!freight) continue;
+                foreach(var n in link.Nodes){
+                    Assert.Greater(n.y+27.36-VenetsRelief.Bed(n.x,n.z),.14,"Deck "+n);
+                    foreach(var site in Venets.Sites.Skip(1).Take(4)){
+                        var d=n-site.At;
+                        float dx=Mathf.Max(0,Mathf.Abs(d.x)-site.Span.x*.5f);
+                        float dz=Mathf.Max(0,Mathf.Abs(d.z)-site.Span.z*.5f);
+                        Assert.Greater(dx*dx+dz*dz,64,"Haul width near "+site.Name);
+                    }
+                }
+            }
+        }
+
+        [UnityTest] public IEnumerator PortLightingFollowsStarAndQuality()
+        {
+            var c=view.Center;
+            var cinema=c.Cinema;
+            var time=view.Snapshot.Instant;
+            foreach(var tier in new[]{SpaceQuality.Performance,SpaceQuality.High,SpaceQuality.Ultra,SpaceQuality.High}){
+                view.SetSpaceQuality(tier);
+                yield return null;
+                yield return null;
+                Assert.AreEqual(tier,cinema.Tier);
+                var dir=(Vector3)Shader.GetGlobalVector("_PortSun");
+                Assert.AreEqual(c.SunHeight,dir.y,1e-4);
+                Assert.AreEqual(1,dir.magnitude,1e-4);
+                Assert.AreEqual(7,Shader.GetGlobalVector("_PortOptions").y);
+                Assert.AreEqual(1,Shader.GetGlobalVector("_PortOptions").z);
+                var depth=Shader.GetGlobalTexture("_PortDepth") as RenderTexture;
+                var field=Shader.GetGlobalTexture("_PortField") as RenderTexture;
+                Assert.True(depth && depth.IsCreated() && field && field.IsCreated());
+                Assert.AreEqual(tier==SpaceQuality.Performance?1536:tier==SpaceQuality.High?3072:4096,depth.width);
+                Assert.AreEqual(RenderTextureFormat.ARGBHalf,field.format);
+                Assert.AreEqual(tier==SpaceQuality.Performance?384:tier==SpaceQuality.High?1024:1536,field.width);
+            }
+            float before=cinema.Exposure;
+            view.Clock.Seek(SimulationInstant.FromSeconds(time.Total+21600));
+            yield return null;
+            yield return null;
+            Assert.Less(c.SunHeight,0);
+            Assert.AreEqual(1,Shader.GetGlobalFloat("_PortActive"));
+            Assert.Greater(cinema.Exposure,before);
+            Assert.Less(cinema.Exposure-before,.5f);
+            Assert.IsTrue(Shader.GetGlobalTexture("_PortLamps"));
+
+        }
+
+        [Test] public void AdaptationIsMonotoneAndIndependentOfStep()
+        {
+            float whole=VenetsCinematic.Adapt(.3f,1.4f,1);
+            float small=.3f;
+            for(int i=0;i<60;i++)small=VenetsCinematic.Adapt(small,1.4f,1f/60);
+            Assert.That(small,Is.InRange(.31f,1.39f));
+            Assert.AreEqual(whole,small,.00001);
+            Assert.AreEqual(small,VenetsCinematic.Adapt(small,0,0));
+            Assert.Greater(small,VenetsCinematic.Adapt(small,.2f,.1f));
+        }
+
+        [UnityTest] public IEnumerator TropicalLibrary()
+        {
+            int sum=0;
+            for(int i=0;i<12;i++)
+            {
+                int count=view.Center.Population(i);
+                Assert.Positive(count);
+                sum+=count;
+            }
+            Assert.AreEqual(view.Center.Plants,sum);
+            Assert.GreaterOrEqual(view.Center.MinClearance,1);
+            var models=Resources.FindObjectsOfTypeAll<Mesh>().Where(m=>m.name.StartsWith("Canopy ")).ToArray();
+            Assert.GreaterOrEqual(models.Length,36);
+            for(int i=0;i<6;i++)
+            {
+                int Vertices(int id)=>models.First(m=>m.name=="Canopy "+id).vertexCount;
+                Assert.Greater(Vertices(i),Vertices(i+12));
+                Assert.Greater(Vertices(i+12),Vertices(i+24));
+            }
+            yield return null;
+        }
+
+        [UnityTest] public IEnumerator DistrictAndPhysics()
+        {
+            var c=view.Center;
+            var raw=UnityEditor.AssetDatabase.LoadAssetAtPath<PlanetAtlas>("Assets/OrbitalApes/Demo/Elyria.planetatlas");
+            Assert.False(raw.HasVenets);
+            Assert.Greater(c.Plants,10000);
+            Assert.True(view.elyria.Atlas.HasVenets);
+            Assert.AreEqual(TerrainStyle.R2Balanced,view.elyria.Atlas.Style);
+            var reference=raw.WithDetail(DetailMode.Full);
+            using(var terrain=new TerrainColliders(view.elyria.Atlas))
+            {
+                Roads(c,terrain);
+                double3 Point(double x,double z)=>math.normalize(c.Origin+Venets.Basis.c0*x+Venets.Basis.c2*z);
+                foreach(var site in Venets.Sites)
+                {
+                    var p=c.Planet(site.At);
+                    Assert.AreEqual(0,terrain.SurfaceDistance(p),.012,site.Name);
+                    Assert.Greater(math.dot(Venets.Up,terrain.SurfaceNormal(p)),.9999);
+                    Assert.False(terrain.Ocean(math.normalize(p)),site.Name);
+                }
+                Assert.True(terrain.Ocean(Point(0,452)));
+                Assert.False(terrain.Ocean(Point(-89,652)));
+                for(int i=0;i<32;i++)
+                {
+                    var ray=Point(3900*math.cos(i),3900*math.sin(i));
+                    Assert.AreEqual(reference.Elevation(ray),terrain.SurfaceHeight(ray),1e-8);
+                    var a=Point(3799*math.cos(i),3799*math.sin(i));
+                    Assert.Less(math.abs(reference.Elevation(a)-terrain.SurfaceHeight(a)),.01);
+                }
+                var above=c.Pad+Venets.Up*6;
+                for(int i=0;i<10 && !terrain.Prepare(above,c.Pad-Venets.Up*2,.2,true);i++) yield return null;
+                Assert.True(terrain.Raycast(above,-Venets.Up,10,out _));
+                for(int i=-300;i<300;i+=3){
+                    double x=i,z=63*math.cos(i*.01);
+                    Assert.AreEqual(0,terrain.SurfaceDistance(c.Planet(new Vector3(i,(float)VenetsRelief.Local(x,z),(float)z))),.024);
+                }
+            }
+            Object.Destroy(reference);
+            yield return null;
+        }
+
+        [UnityTest] public IEnumerator PickingAndOverlays()
+        {
+            var c=view.Center;
+            var mouse=InputSystem.AddDevice<Mouse>();
+            try
+            {
+                var point=c.Root.TransformPoint(Vector3.up*35);
+                var lens=view.GetComponent<Camera>();
+                Vector2 pixel=lens.WorldToScreenPoint(point);
+                Assert.AreEqual(0,c.Pick(lens.ScreenPointToRay(pixel)));
+                void Move(bool down)=>InputSystem.QueueStateEvent(mouse,new MouseState{position=pixel,buttons=(ushort)(down?1:0)});
+                Move(false);yield return null;Move(false);yield return null;
+                Assert.AreEqual(0,c.Hover);
+                Move(true);yield return null;Move(false);yield return null;
+                Assert.AreEqual(0,view.PortState.selected);
+                Assert.Less(view.PortState.distance,180);
+                Tap("Войти");view.CompleteTransition();yield return null;
+                Assert.AreEqual(AurelisView.Place.Assembly,view.PortState.mode);
+                view.PortBack();view.CompleteTransition();yield return null;
+                Tap("Здания");yield return null;
+                var list=Object.FindObjectsByType<Button>().Last(x=>x.name=="Центр управления");
+                pixel=list.transform.TransformPoint(((RectTransform)list.transform).rect.center);
+                Move(false);yield return null;Move(false);yield return null;
+                Assert.AreEqual(-1,c.Hover);
+                list.onClick.Invoke();yield return null;
+                Assert.AreEqual(1,view.PortState.selected);
+            }
+            finally{InputSystem.RemoveDevice(mouse);}
+        }
+
+        [UnityTest] public IEnumerator RoomsAndMap()
+        {
+            for(int i=0;i<7;i++)
+            {
+                view.SelectFacility(i);yield return null;
+                view.EnterFacility();view.CompleteTransition();yield return null;
+                if(i==6){Assert.False(view.InRoom);break;}
+                Assert.AreEqual(math.min(4,i),view.Center.RoomId);
+                if(i==3){Tap("OA-C1");yield return null;Assert.True(view.PortState.capsule);}
+                view.PortMap();yield return null;
+                Assert.True(view.IsMap);
+                Assert.False(view.Center.Root.gameObject.activeSelf);
+                view.ReturnToPort();yield return null;
+                Assert.AreEqual(math.min(4,i),view.Center.RoomId);
+                view.SaveCenter();
+                view.Overview();yield return null;
+                Assert.True(view.LoadCenter());yield return null;
+                Assert.AreEqual(i,view.PortState.selected);
+                Assert.AreEqual(math.min(4,i),view.Center.RoomId);
+                view.PortBack();view.CompleteTransition();yield return null;
+                Assert.False(view.InRoom);
+            }
+            view.PortOrbit(55,150,3000,Vector3.one*900);
+            Assert.AreEqual(950,view.PortState.distance);
+            Assert.Less(view.PortState.elevation,90);
+            Assert.AreEqual(470,view.PortState.target.z);
+        }
+
+        [UnityTest] public IEnumerator LaunchSaveAndUnload()
+        {
+            view.SelectFacility(5);view.EnterFacility();view.CompleteTransition();yield return null;
+            var center=view.Center;
+            var emitters=Shader.GetGlobalTexture("_PortField") as RenderTexture;
+            Assert.True(emitters && emitters.IsCreated());
+            var mesh=center.Root.GetComponentInChildren<MeshFilter>(true).sharedMesh;
+            var mat=center.Root.GetComponentInChildren<MeshRenderer>(true).sharedMaterial;
+            Tap("OA-R1   /   На старт");yield return null;
+            var s=view.ContactFlight;
+            Assert.True(view.LaunchLab);
+            Assert.Less(math.distance(center.Pad,s.Stand),.0001);
+            decimal epoch=view.Snapshot.Instant.Total;
+            view.AutoLaunch();view.Clock.SetRate(0);
+            for(int i=1;i<=12;i++){
+                view.Clock.Seek(SimulationInstant.FromSeconds(epoch+i*.25m));yield return null;
+            }
+            Assert.True(s.Motor.Released);
+            Assert.Greater(s.Clearance,8);
+            view.ReturnToPort();yield return null;
+            Assert.True(view.AtCenter);
+            Assert.AreSame(s,view.ContactFlight);
+            view.SaveCenter();
+            var pos=s.Working.Position;
+            view.EndTrial();yield return null;yield return null;
+            Assert.False(emitters && emitters.IsCreated());
+            Assert.False(center.Root);Assert.False(mesh);Assert.False(mat);
+            Assert.True(view.LoadCenter());yield return null;
+            Assert.Less(math.distance(pos,view.ContactFlight.Working.Position),.001);
+            view.PortLaunch();yield return null;
+            Assert.True(view.CloseProbe);
+            view.EndTrial();
+        }
+    }
+}
+#endif

@@ -247,6 +247,7 @@ namespace OrbitalApes.Demo
 
         public void EndTrial()
         {
+            ReleasePort();
             if(!LabOpen) return;
             if(CloseProbe || FollowingProbe) CentreTrial();
             ReleaseProbes();
