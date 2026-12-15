@@ -8,6 +8,7 @@ using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
 using Unity.Profiling;
 using OrbitalApes.Celestial;
+using OrbitalApes.Planets;
 using V=UnityEngine.Vector3;
 
 namespace OrbitalApes.Demo
@@ -30,7 +31,7 @@ namespace OrbitalApes.Demo
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot()
         {
-            if(!Arg("-oaPort")) return;
+            if(!Arg("-oaPort") && !Venets.RoadDebug) return;
             Application.logMessageReceived+=(msg,trace,type)=>{if(type==LogType.Exception) Application.Quit(2);};
             new GameObject("Venets driver").AddComponent<VenetsReview>();
         }
@@ -39,6 +40,7 @@ namespace OrbitalApes.Demo
         readonly WaitForEndOfFrame end=new();
         IEnumerator Start()
         {
+            if(!Arg("-oaPort")) yield break;
             CultureInfo.CurrentCulture=CultureInfo.InvariantCulture;
             QualitySettings.vSyncCount=0;Application.runInBackground=true;
             view=FindAnyObjectByType<AurelisView>();
@@ -51,7 +53,8 @@ namespace OrbitalApes.Demo
                 yield return null;yield return end;
                 start=view.Snapshot.Instant.Total;
                 Debug.Log($"Port load {view.CenterBuildMs} ms at {start} trees {view.Center.Plants}");
-                if(Arg("-fly"))
+                if(Arg("-eco")) yield return EnvironmentReview();
+                else if(Arg("-fly"))
                 {
                     Time.captureFramerate=24;
                     view.PortShot(true);yield return Wait(130);
@@ -80,6 +83,76 @@ namespace OrbitalApes.Demo
         {
             for(int i=0;i<frames;i++) yield return null;
             yield return end;
+        }
+        static V Ground(float x,float z,float y)=>new(x,(float)OrbitalApes.Planets.VenetsRelief.Local(x,z)+y,z);
+        void Survey(V eye,V aim,float fov)
+        {
+            view.surveyEye=eye;view.surveyAim=aim;view.surveyAngle=fov;
+        }
+        static readonly bool profiles=Venets.RoadDebug;
+        void OnGUI()
+        {
+            if(!profiles) return;
+            GUI.Box(new Rect(8,8,563,362),"VENETS    /    DESIGN CHECK      •      HAUL  10 × 18 m");
+            GUI.Label(new Rect(25,34,530,20),"Section                                Width            Min R           Grade           Crossfall");
+            int y=54;
+            foreach(var r in VenetsPlan.Roads){
+                GUI.Label(new Rect(25,y,152,20),r.Name);
+                GUI.Label(new Rect(181,y,74,20),r.Width+" m");
+                GUI.Label(new Rect(265,y,89,20),r.MinRadius>100000?"—":r.MinRadius.ToString("F1")+" m");
+                GUI.Label(new Rect(365,y,90,20),r.Grade.ToString("P2"));
+                GUI.Label(new Rect(465,y,90,20),r.Crossfall.ToString("P2"));y+=20;
+            }
+        }
+        IEnumerator EnvironmentReview()
+        {
+            Time.captureFramerate=30;
+            view.Clock.Seek(SimulationInstant.FromSeconds(-16068m));
+            using(var roadLog=new StreamWriter("Roads.csv")){
+                roadLog.WriteLine("link,type,length_m,width_m,min_R_m,max_grade,crossfall,minDeckGap_m");
+                foreach(var r in VenetsPlan.Roads){
+                    float gap=float.PositiveInfinity;
+                    if(r.Use==VenetsPlan.Type.Haul)
+                        foreach(var n in r.Nodes)
+                            gap=Mathf.Min(gap,n.y+27.36f-(float)VenetsRelief.Bed(n.x,n.z));
+                    roadLog.WriteLine($"{r.Name},{r.Use},{r.Length},{r.Width},{r.MinRadius},{r.Grade},{r.Crossfall},{gap}");
+                }
+            }
+            yield return Wait(330);Shot("Center");
+            view.PortShot(true);yield return Wait(6);Shot("Clean");
+            IEnumerator At(string name,V eye,V aim,float fov,int settle=100){
+                Survey(eye,aim,fov);yield return Wait(settle);Shot(name);
+            }
+            yield return At("Plan",new V(6,757,56),new V(6,0,57),53);
+            yield return At("Approach",Ground(25,-119,37),new V(-7,1,-17),50);
+            yield return At("Street",Ground(46,-52,2.4f),new V(-61,5,-51),61,180);
+            yield return At("Causeway",Ground(89,88,72),new V(255,1,285),53);
+            yield return At("Forest",Ground(-238,-26,31),Ground(-291,74,6),59);
+            yield return At("Trail",Ground(-215,-64,2),Ground(-232,-64,4),65,160);
+            yield return At("Trunks",Ground(-209,-38,3),Ground(-229,-11,6),55);
+            yield return At("Leaves",Ground(-204,-36,10),Ground(-232,-39,14),46);
+            yield return At("Under",Ground(-214,-64,2),Ground(-211,-54,5),58);
+            yield return At("Leaf",Ground(-215,-64,2),Ground(-212,-66,3),48);
+            yield return At("Fern",Ground(-201,-28,1.3f),Ground(-215,-34,1),54);
+            yield return At("Truck",new V(-1,13,28),new V(0,0,85),57);
+            yield return At("Light",Ground(-214,-64,3.8f),Ground(-228,-67,1),72);
+            foreach(string stage in new[]{"Off","Basic","Improved","Final"}){
+                view.Center.Lighting=Array.IndexOf(new[]{"Off","Basic","Improved","Final"},stage);
+                yield return Wait(7);Shot(stage);
+            }
+            foreach(var pair in new[]{("Morning",-19800),("Noon",-11508),("Evening",-4050)}){
+                view.Clock.Seek(SimulationInstant.FromSeconds(pair.Item2));
+                yield return Wait(60);Shot(pair.Item1);
+            }
+            var baseEye=Ground(-215,-64,2);
+            yield return At("Backlit",baseEye,baseEye+view.Center.StarLocal*70,57);
+            view.Clock.Seek(SimulationInstant.FromSeconds(-16068m));
+            yield return At("Edge",Ground(-197,-61,2.1f),Ground(-214,-62,2.7f),56);
+            yield return At("Fronds",Ground(-212,-61,5),Ground(-211,-54,16),37);
+            yield return At("Palm",Ground(-209,-38,3),Ground(-200,-37,13),63);
+            yield return At("Roadside",Ground(-187,-49,2.1f),Ground(-229,-36,3),56);
+            Debug.Log("Vegetation "+view.Center.Plants+" margin "+view.Center.MinClearance);
+            for(int i=0;i<12;i++)Debug.Log(((Flora)i)+" "+view.Center.Population(i));
         }
         IEnumerator Shots()
         {
@@ -179,8 +252,10 @@ namespace OrbitalApes.Demo
             log.WriteLine("index,mode,hover,selection,gate,time,clearance");
             Vector2 pt=default;
             int lift=cycle?27:221;
-            for(int i=0;i<Fps*(cycle?42:246);i++)
+            for(int frame=0;frame<Fps*(cycle?42:291);frame++)
             {
+                bool survey=!cycle && frame>=31*Fps && frame<76*Fps;
+                int i=cycle || frame<31*Fps?frame:survey?30*Fps:frame-45*Fps;
                 float t=(float)i/Fps;
                 bool At(int index)=>i==index*Fps;
                 void Click(int sec,string name)
@@ -205,6 +280,24 @@ namespace OrbitalApes.Demo
                     view.PortOrbit(-28+1.6f*(t-14),23,430-315*f,new V(184-137*f,6,170-226*f));
                 }
                 if(i>3*Fps && t<(cycle?23:171)) view.Clock.Seek(SimulationInstant.FromSeconds(start+(i-3*Fps)/(decimal)Fps));
+                if(survey)
+                {
+                    float sec=(float)frame/Fps-31;
+                    view.PortShot(true);
+                    if(sec<9)
+                        Survey(Ground(-238,-26+sec*3.1f,38-sec),Ground(-291,74,6),59);
+                    else if(sec<18)
+                        Survey(Ground(-215-(sec-9)*.54f,-64,2),Ground(-232,-64,2+(sec-9)*1.41f),65);
+                    else if(sec<27){
+                        view.Clock.Seek(SimulationInstant.FromSeconds(-21100m+(decimal)(sec-18)*842));
+                        Survey(Ground(-209,-38,3),Ground(-229,-11-(sec-18)*3.1f,6+(sec-18)*1.4f),55);
+                    }
+                    else if(sec<36)
+                        Survey(Ground(46-(sec-27)*5,-52,3+(sec-27)*1.5f),new V(-26,12,-32),61);
+                    else
+                        Survey(Ground(89+(sec-36)*18,88+(sec-36)*9,72-(sec-36)*4),new V(316,3,331),52);
+                }
+                else view.surveyAngle=0;
                 if(At(pick-1)){pt=view.Roof(0);Point(pt);}
                 if(At(pick)) Point(pt,true);
                 if(i==pick*Fps+2) Point(pt);
@@ -251,8 +344,8 @@ namespace OrbitalApes.Demo
                 synth.Render(block,48000,view.CurrentMix);
                 Buffer.BlockCopy(block,0,bytes,0,bytes.Length);
                 audio.Write(bytes,0,bytes.Length);
-                log.WriteLine($"{i},{view.PortState.mode},{view.Center?.Hover},{view.PortState.selected},{view.Center?.Gate},{view.Snapshot.Instant.Total},{(view.LaunchLab?view.ContactFlight.Clearance:0)}");
-                Shot(i.ToString("D5"));
+                log.WriteLine($"{frame},{view.PortState.mode},{view.Center?.Hover},{view.PortState.selected},{view.Center?.Gate},{view.Snapshot.Instant.Total},{(view.LaunchLab?view.ContactFlight.Clearance:0)}");
+                Shot(frame.ToString("D5"));
             }
             if(!view.ContactFlight.Motor.Released || view.ContactFlight.Clearance<20) throw new Exception("No ascent");
         }

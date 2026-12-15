@@ -96,6 +96,64 @@ namespace OrbitalApes.PlayTests
             Assert.Greater(points,800);
         }
 
+        [Test] public void RoadGeometryAndConnections()
+        {
+            var links=VenetsPlan.Roads;
+            Assert.AreEqual(15,links.Count);
+            bool Connects(Vector3 at,int other)=>links[other].Nodes.Any(n=>(at-n).sqrMagnitude<.01f);
+            for(int i=1;i<=5;i++)
+            {
+                var left=links[i-1].Nodes;
+                var right=links[i].Nodes;
+                Assert.AreEqual(left[^1],right[0]);
+                Assert.Less(Vector3.Angle(left[^1]-left[^2],right[1]-right[0]),2);
+            }
+            foreach(var pair in new[]{(6,0),(7,0),(8,1),(9,2),(10,1),(12,2)})
+                Assert.True(Connects(links[pair.Item1].Nodes[0],pair.Item2));
+            Assert.True(Connects(links[12].Nodes[^1],11));
+            Assert.True(Connects(links[14].Nodes[^1],13));
+            foreach(var link in links)
+            {
+                bool freight=link.Use==VenetsPlan.Type.Haul;
+                Assert.GreaterOrEqual(link.MinRadius,freight?80:30,link.Name);
+                Assert.Less(link.Grade,freight?.035:link.Use==VenetsPlan.Type.Access?.1:.07,link.Name);
+                Assert.That(link.Crossfall,Is.InRange(.005,.02));
+                Assert.GreaterOrEqual(link.Width,freight?16:5);
+                if(!freight) continue;
+                foreach(var n in link.Nodes){
+                    Assert.Greater(n.y+27.36-VenetsRelief.Bed(n.x,n.z),.14,"Deck "+n);
+                    foreach(var site in Venets.Sites.Skip(1).Take(4)){
+                        var d=n-site.At;
+                        float dx=Mathf.Max(0,Mathf.Abs(d.x)-site.Span.x*.5f);
+                        float dz=Mathf.Max(0,Mathf.Abs(d.z)-site.Span.z*.5f);
+                        Assert.Greater(dx*dx+dz*dz,64,"Haul width near "+site.Name);
+                    }
+                }
+            }
+        }
+
+        [UnityTest] public IEnumerator TropicalLibrary()
+        {
+            int sum=0;
+            for(int i=0;i<12;i++)
+            {
+                int count=view.Center.Population(i);
+                Assert.Positive(count);
+                sum+=count;
+            }
+            Assert.AreEqual(view.Center.Plants,sum);
+            Assert.GreaterOrEqual(view.Center.MinClearance,1);
+            var models=Resources.FindObjectsOfTypeAll<Mesh>().Where(m=>m.name.StartsWith("Canopy ")).ToArray();
+            Assert.GreaterOrEqual(models.Length,36);
+            for(int i=0;i<6;i++)
+            {
+                int Vertices(int id)=>models.First(m=>m.name=="Canopy "+id).vertexCount;
+                Assert.Greater(Vertices(i),Vertices(i+12));
+                Assert.Greater(Vertices(i+12),Vertices(i+24));
+            }
+            yield return null;
+        }
+
         [UnityTest] public IEnumerator DistrictAndPhysics()
         {
             var c=view.Center;

@@ -1,0 +1,16 @@
+link,type,length_m,width_m,min_R_m,max_grade,crossfall,minDeckGap_m
+Administration,Main,58,9,Infinity,1.233212E-06,0.016,Infinity
+Assembly,Main,112,9,Infinity,0.06695442,0.016,Infinity
+Science,Main,131,9,Infinity,0.04579679,0.016,Infinity
+East,Main,22,9,Infinity,6.177314E-07,0.016,Infinity
+Control bend,Main,53.41346,9,33.73326,1.160981E-06,0.016,Infinity
+Launch control,Main,74,9,Infinity,0.02026814,0.016,Infinity
+Reserve B,Access,191.7619,6,82.62753,0.017418,0.016,Infinity
+Flight control,Access,44,6,Infinity,8.23631E-07,0.016,Infinity
+Front gate,Access,27.01851,8,Infinity,0,0.016,Infinity
+Observatory,Access,16,5,Infinity,6.25847E-07,0.016,Infinity
+Hangar,Access,53,6,Infinity,0.0829998,0.016,Infinity
+Transport A,Haul,432.7804,16,89.27769,0.03300413,0.009,0.3598766
+Service link,Main,156.2238,8,Infinity,0.02154965,0.016,Infinity
+Strip,Runway,449.1241,22,1.653344E+10,8.090285E-07,0.006,Infinity
+Apron,Access,17.53841,12,Infinity,4.07837E-07,0.016,Infinity

@@ -276,7 +276,7 @@ float3 GroundRadiance(float3 ray,float3 normalWS,float3 world,float3 p,float2 xy
         turf=lerp(turf,rockTone,smoothstep(.19,.62,1-dot(radial,normalWS)+.23*crag+.0005*elevation));
         turf=lerp(turf,float3(.66,.5,.295),1-smoothstep(.35,2.4,bed));
         float fineLeaf=Field3(port*4,2048)+.53*Field3(port*11,2048);
-        turf*=1.08+.22*variation+.41*fineLeaf;
+        turf*=1.04+.26*variation+.55*fineLeaf;
         base=lerp(base,turf,portWeight);
     }
     float3 water=float3(.012,.06,.142),waveN=radial;
@@ -333,6 +333,7 @@ float3 GroundRadiance(float3 ray,float3 normalWS,float3 world,float3 p,float2 xy
         float fresnel=f0+(1-f0)*pow(1-saturate(dot(N,V)),5);
         spec=SkyTerm(mirror,radial,L,rough)*fresnel*(1-rough*.88)*smoothstep(-.12,.14,dot(mirror,radial));
     }
+    if(portWeight>0 && _Chunk>.5) openness*=lerp(1,PortSky(world),portWeight);
     return direct*lerp(1,ao,.37)+flux*window*openness*(base*ao*(sky+bounce)+spec);
 }
 #endif

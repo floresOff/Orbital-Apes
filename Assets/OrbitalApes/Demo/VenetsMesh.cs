@@ -32,7 +32,8 @@ namespace OrbitalApes.Demo
             var n=V.Cross(b-a,d-a).normalized;
             if(V.Dot(n,outside)<0) n=-n;
             int k=points.Count;
-            byte code=leaf?(byte)8:(byte)(paint switch{Glass=>1,Steel=>2,Lamp=>3,Beacon=>4,Grass=>5,Road=>6,Pavement=>7,_=>0});
+            byte code=leaf?(byte)8:(byte)(paint switch{Glass=>1,Steel=>2,Lamp=>3,Beacon=>4,Grass=>5,Road=>6,Pavement=>7,Wood or 0x615044=>9,PalmWood=>10,_=>0});
+            if(code==0 && (paint>>8&255)>(paint>>16) && (paint>>8&255)>(paint&255))code=11;
             var color=new Color32((byte)(paint>>16),(byte)(paint>>8),(byte)paint,code);
             void Point(V p,float u,float v)
             {points.Add(p);normals.Add(n);colour.Add(color);uv.Add(new Vector2(u,v));}

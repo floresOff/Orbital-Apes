@@ -12,7 +12,8 @@ namespace OrbitalApes.Demo
         {
             public Mesh mesh;
             public readonly Matrix4x4[] transforms=new Matrix4x4[511];
-            public int count;
+            public readonly Matrix4x4[] shadow=new Matrix4x4[511];
+            public int count,shadowCount;
         }
         sealed class Cluster
         {
@@ -21,7 +22,7 @@ namespace OrbitalApes.Demo
         }
         readonly Plane[] planes=new Plane[6];
         readonly Dictionary<Vector2Int,Cluster> cells=new();
-        readonly Batch[] batches=new Batch[16];
+        readonly Batch[] batches=new Batch[36];
         public int Count {get; private set;}
         readonly Camera lens;
         // The inscribed drum of the assembly hall is opaque from all headings.
@@ -43,150 +44,182 @@ namespace OrbitalApes.Demo
             float F()=>(float)random.NextDouble();
             for(int i=0;i<batches.Length;i++)
             {
-                var b=new VenetsMesh(i>=8);
-                b.Flora(i%8);
+                var b=new VenetsMesh(i>=12);
+                b.Plant((Flora)(i%12),i/12);
                 var mesh=b.Finish("Canopy "+i);
                 batches[i]=new Batch{mesh=mesh};
                 owner.Add(mesh);
             }
-            for(int i=0;i<86500;i++)
+            var scatter=new System.Random(7371);
+            float Unit()=>(float)scatter.NextDouble();
+            var rotations=new Quaternion[Venets.Sites.Length];
+            for(int j=0;j<rotations.Length;j++) rotations[j]=Quaternion.Euler(0,-Venets.Heading(j),0);
+            for(int i=0;i<173000;i++)
             {
-                float extent=i<25000?300:i<59500?780:1950;
+                bool under=i<59000;
+                float extent=under?340:i<90000?360:i<137000?745:1920;
                 float x=(F()*2-1)*extent,z=(F()*2-1)*extent;
-                if(!roads.Clear(x,z)) continue;
+                if(z>810 || z< -130 && z> -212 && x> -99 && x< -23)continue;
+                float margin=roads.Margin(x,z);
+                if(margin<2.6f)continue;
                 float gap=999;
-                for(int j=0;j<Venets.Sites.Length;j++)
-                {
+                for(int j=0;j<rotations.Length;j++){
                     var site=Venets.Sites[j];
-                    var q=Quaternion.Euler(0,-Venets.Heading(j),0)*
-                        new V(x-site.At.x,0,z-site.At.z);
+                    var q=rotations[j]*new V(x-site.At.x,0,z-site.At.z);
                     gap=Mathf.Min(gap,Mathf.Max(Mathf.Abs(q.x)-site.Span.x*.5f,Mathf.Abs(q.z)-site.Span.z*.5f));
                 }
-                if(gap<4 || z< -130 && z> -212 && x> -99 && x< -23 || (x>194 && z>100 && z<320 && x<370 && F()<.85f)) continue;
+                if(gap<3 || x>194 && z>100 && z<320 && x<370 && F()<.94f)continue;
                 float h=(float)VenetsRelief.Bed(x,z);
-                if(h<1.6f || h>99 || z>460 && (h<11 || z>810)) continue;
-                float slope=(float)System.Math.Abs(VenetsRelief.Bed(x+1,z+1)-h);
-                float humidity=Mathf.PerlinNoise(31+x*.011f,74+z*.011f);
-                bool park=gap<26 || x*x+z*z<252*252;
+                if(h<1.6f || h>99 || z>460 && h<11)continue;
+                float dx=(float)VenetsRelief.Bed(x+1,z)-h,dz=(float)VenetsRelief.Bed(x,z+1)-h;
+                float slope=Mathf.Sqrt(dx*dx+dz*dz);
+                float soil=Mathf.PerlinNoise(31+x*.011f,74+z*.011f);
+                float coast=Mathf.Clamp01(1-h/18);
+                float moisture=.56f*soil+.32f*coast+.4f*Mathf.PerlinNoise(x*.047f,z*.047f);
+                float light=Mathf.Clamp01(.4f-dx*.4f+.55f*(1-soil));
+                bool park=gap<23 || x*x+z*z<185*185;
+                float density=park?.135f:Mathf.Clamp01(.27f+moisture*1.14f-.29f*slope);
+                if(F()>density)continue;
                 float v=F();
-                bool small=extent<500 && v<.64f;
-                if(!small && F()>(park?.31f:.97f)*(.27f+humidity*1.17f)) continue;
-                if(extent>790 && h<55 && F()<.42f) continue;
-                int kind=slope>1.3f || h<2.1f?5:small?(v<.23f?6:v<.26f?7:4):
-                    (F()<(park?.73f:h<12?.45f:.12f)?random.Next(2):random.Next(2,4));
-                float size=(.61f+.87f*F())*(park?.73f:extent>790?.95f:.87f);
-                if(kind==5)
-                {
-                    if(slope>1.3f && (extent>790 || h>37)) continue;
-                    size*=Mathf.Clamp(slope*2,1,3);
-                }
-                var p=new V(x,(float)VenetsRelief.Local(x,z)-.1f,z);
-                var key=new Vector2Int(Mathf.FloorToInt(x/72),Mathf.FloorToInt(z/72));
+                Flora species;
+                if(slope>.56f || v<.038f)species=Flora.Stone;
+                else if(under)
+                    species=park || v<.26f?Flora.Grass:v<.4f?Flora.Litter:
+                        v<.55f+moisture*.22f?Flora.Fern:v<.78f?Flora.Banana:Flora.Shrub;
+                else if(v<.13f+coast*.55f+(park?.4f:0))species=F()<.48f?Flora.Coconut:Flora.RoyalPalm;
+                else if(v<.34f)species=Flora.Sapling;
+                else if(v<.47f+light*.22f)species=Flora.Fig;
+                else species=F()<.18f+soil*.51f?Flora.Kapok:Flora.RainTree;
+                int kind=(int)species;
+                float size=(.71f+F()*.61f)*(under?1.27f:.98f);
+                if(species==Flora.Stone) size*=Mathf.Clamp(slope*1.84f,.54f,3);
+                float radius=(kind<2?7:kind<5?11:kind==5?4:2)*size;
+                if(margin<radius+1 || gap<radius+2)continue;
+                var p=new V(x,(float)VenetsRelief.Local(x,z)-.07f,z);
+                var key=new Vector2Int(Mathf.FloorToInt(x/48),Mathf.FloorToInt(z/48));
                 if(!cells.TryGetValue(key,out var cell))
-                    cells[key]=cell=new Cluster{center=new V(key.x*72+36,p.y,key.y*72+36)};
-                cell.members.Add((kind,Matrix4x4.TRS(p,Quaternion.Euler(0,F()*360,0),new V(size,size*(.85f+.35f*F()),size))));
+                    cells[key]=cell=new Cluster{center=new V(key.x*48+24,p.y,key.y*48+24)};
+                var model=Matrix4x4.TRS(p,Quaternion.Euler(0,F()*360,0),new V(size,size*(.85f+.35f*F()),size));
+                bool plaza=x> -35 && x<43 && z< -28 && z> -123;
+                // Keep openings between copses along the old maintenance trail.
+                float breakUp=Mathf.PerlinNoise(.063f*x,.056f*z);
+                if(kind<6 && (plaza || breakUp<.33f || x< -190 && x> -225 && z< -32 && z> -46 && breakUp<.6f))continue;
+                cell.members.Add((kind,model));
+                if(kind<5 && !park && extent<780 && x*x+z*z<345*345 && slope<.34f && Unit()<.43f){
+                    // Seed small colonies in the shade of established stems.
+                    for(int j=0;j<6;j++){
+                        float phi=6.28f*Unit(),r=1.5f+2.2f*Unit();
+                        float px=x+r*Mathf.Cos(phi),pz=z+r*Mathf.Sin(phi);
+                        if(gap<r+5 || roads.Margin(px,pz)<5 || VenetsRelief.Bed(px,pz)<2)continue;
+                        var at=new V(px,(float)VenetsRelief.Local(px,pz)-.055f,pz);
+                        var child=j==0?Flora.Fern:j==1?Flora.Banana:Flora.Grass;
+                        cell.members.Add(((int)child,Matrix4x4.TRS(at,Quaternion.Euler(0,Unit()*360,0),V.one*(.47f+Unit()*.64f))));
+                        Counts[(int)child]++;
+                        Count++;
+                    }
+                }
+                Counts[kind]++;
+                MinClearance=Mathf.Min(MinClearance,margin-radius);
                 Count++;
             }
+            PackAerial();
         }
-
+        // Immutable aerial batches are packed once for elevated overview cameras.
+        // Fine ground layers and high-detail meshes still use individual distance tests.
+        readonly List<(int kind,Matrix4x4[] matrices,V center)> aerial=new();
+        void PackAerial()
+        {
+            var groups=new Dictionary<(int kind,int x,int z),List<Matrix4x4>>();
+            foreach(var cell in cells.Values)
+            foreach(var plant in cell.members)
+            {
+                if(plant.kind>=6 && plant.kind!=10)continue;
+                var key=(plant.kind,Mathf.FloorToInt(cell.center.x/720),Mathf.FloorToInt(cell.center.z/720));
+                if(!groups.TryGetValue(key,out var list))groups[key]=list=new List<Matrix4x4>();
+                list.Add(plant.transform);
+            }
+            foreach(var kv in groups){
+                var pos=new V(kv.Key.x*720+360,0,kv.Key.z*720+360);
+                for(int start=0;start<kv.Value.Count;start+=511)
+                    aerial.Add((kv.Key.kind,kv.Value.GetRange(start,Mathf.Min(511,kv.Value.Count-start)).ToArray(),pos));
+            }
+        }
+        public readonly int[] Counts=new int[12];
+        public float MinClearance { get; private set; }=40;
+        sealed class Page
+        {
+            public Mesh mesh;
+            public int count;
+            public readonly Matrix4x4[] items=new Matrix4x4[511];
+        }
+        // Reuse visibility for stationary overview shots. Local matrices remain valid
+        // through a floating-origin shift, even when the world-space basis changes.
+        readonly List<Page> pages=new();
+        int used;
+        V priorEye,priorForward;
+        float priorFov,priorAspect;
+        public V Eye(Transform root)=>root.InverseTransformPoint(lens.transform.position);
         public void Draw(Transform root,Material mat,CommandBuffer shadows)
         {
             var basis=root.localToWorldMatrix;
+            Shader.SetGlobalMatrix("_PortModel",basis);
             GeometryUtility.CalculateFrustumPlanes(lens,planes);
-            V eye=root.InverseTransformPoint(lens.transform.position);
+            V eye=Eye(root);
+            var rp=new RenderParams(mat){camera=lens,worldBounds=new Bounds(root.position,V.one*6000),shadowCastingMode=ShadowCastingMode.Off};
+            if(eye.y>218 && shadows==null)
+            {
+                foreach(var group in aerial){
+                    if((eye-group.center).sqrMagnitude>2450*2450 ||
+                       !GeometryUtility.TestPlanesAABB(planes,new Bounds(basis.MultiplyPoint3x4(group.center),V.one*1130)))continue;
+                    Graphics.RenderMeshInstanced(rp,batches[24+group.kind].mesh,0,group.matrices,group.matrices.Length);
+                }
+                return;
+            }
+            V forward=root.InverseTransformDirection(lens.transform.forward);
+            bool staticView=eye.y>68 && eye.y<=218;
+            if(staticView && shadows==null && used>0 && (eye-priorEye).sqrMagnitude<.25f &&
+                (forward-priorForward).sqrMagnitude<.00001f && priorFov==lens.fieldOfView && priorAspect==lens.aspect){
+                for(int i=0;i<used;i++){
+                    var page=pages[i];
+                    Graphics.RenderMeshInstanced(rp,page.mesh,0,page.items,page.count);
+                }
+                return;
+            }
+            used=0;priorEye=eye;priorForward=forward;priorFov=lens.fieldOfView;priorAspect=lens.aspect;
             void Submit(Batch b)
             {
                 if(b.count==0) return;
-                var rp=new RenderParams(mat){camera=lens,worldBounds=new Bounds(root.position,V.one*6000),shadowCastingMode=ShadowCastingMode.Off};
                 Graphics.RenderMeshInstanced(rp,b.mesh,0,b.transforms,b.count);
-                shadows?.DrawMeshInstanced(b.mesh,0,mat,1,b.transforms,b.count);
-                b.count=0;
+                if(staticView){
+                    if(used==pages.Count) pages.Add(new Page());
+                    var page=pages[used++];
+                    page.mesh=b.mesh;page.count=b.count;
+                    System.Array.Copy(b.transforms,page.items,b.count);
+                }
+                if(shadows!=null && b.shadowCount>0)
+                    shadows.DrawMeshInstanced(b.mesh,0,mat,1,b.shadow,b.shadowCount);
+                b.count=b.shadowCount=0;
             }
             foreach(var cell in cells.Values)
             {
                 float d=V.Distance(cell.center,eye);
-                if(d>2470) continue;
-                if(d>580 && !GeometryUtility.TestPlanesAABB(planes,new Bounds(basis.MultiplyPoint3x4(cell.center),new V(260,300,260))))continue;
+                if(d>2120)continue;
+                bool cast=shadows!=null && cell.center.sqrMagnitude<640*640;
+                if(!cast && !GeometryUtility.TestPlanesAABB(planes,new Bounds(basis.MultiplyPoint3x4(cell.center),V.one*164)))continue;
                 foreach(var entry in cell.members)
                 {
-                    if(d>415 && entry.kind>=4 && entry.kind!=5) continue;
-                    if(d>760 && entry.kind<5 && Hidden(eye,entry.transform.GetColumn(3),entry.transform.m11*1.28f)) continue;
-                    var batch=batches[entry.kind+(d<368?0:8)];
-                    batch.transforms[batch.count++]=basis*entry.transform;
+                    int k=entry.kind;
+                    if(d>280 && k>=6 && k!=10 || d>128 && (k==11 || k==9 || k==7) || d>720 && k==5)continue;
+                    if(!cast && d>760 && Hidden(eye,entry.transform.GetColumn(3),entry.transform.m11*1.36f))continue;
+                    float dist=d>310?d:(V.Distance(eye,entry.transform.GetColumn(3)));
+                    int lod=dist<(k>=6?24:60)?0:dist<210?1:2;
+                    var batch=batches[k+12*lod];
+                    batch.transforms[batch.count++]=entry.transform;
+                    if(cast)batch.shadow[batch.shadowCount++]=entry.transform;
                     if(batch.count==511) Submit(batch);
                 }
             }
             foreach(var b in batches) Submit(b);
-        }
-    }
-
-    internal sealed partial class VenetsMesh
-    {
-        // Crossed leaf fans at distance, individual fronds and broken crowns nearby.
-        internal void Flora(int species)
-        {
-            const uint bark=0x604735;
-            uint leaf=species switch{0=>0x547528,1=>0x7d942e,2=>0x426526,3=>0x254d27,4=>0x66852e,_=>0x859638};
-            if(species==5){Ring(0,-.8f,0,1.3f,1.5f,.82f,0x776e59,7);Dome(.41f,.15f,0,.92f,0x877b67);return;}
-            if(species==7){Beam(new V(-1,.11f,0),new V(2,.22f,.3f),.27f,bark);Beam(V.up*.11f,new V(.36f,.42f,1),.1f,bark);return;}
-            if(species==6)
-            {
-                for(int j=0;j<14;j++){
-                    var a=Rad(j*2.4f);
-                    var t=V.Cross(a,V.up)*.072f;
-                    var p=a*R(.12f,.8f);
-                    Quad(p-t,p+t,p*1.25f+V.up*R(.29f,.95f),p*1.35f+V.up*.32f,leaf,V.up+a);
-                }
-                return;
-            }
-            bool palm=species<2;
-            float tall=species switch{0=>13,1=>9,2=>11,3=>14,_=>1.1f};
-            V crown=new V(palm?1.65f:0,tall,0);
-            if(palm){
-                var bend=crown*.5f+V.left*.46f;
-                Beam(V.down*.8f,bend,.39f,bark);
-                Beam(bend,crown,.31f,0x917455);
-            }
-            else Ring(0,-1,0,tall+1,.48f,.23f,bark,6);
-            if(!palm)
-            {
-                float size=species==4?.27f:1;
-                int fans=low?10:species==4?7:26;
-                for(int j=0;j<fans;j++)
-                {
-                    float t=(float)j/fans;
-                    var axis=Rad(j*2.4f);
-                    var center=crown+size*(axis*t*6f+V.up*(R(1.2f,3.8f)-4*t));
-                    float r=size*(low?R(3.9f,5.28f):R(1.81f,3.35f));
-                    if(!low && j%4==1) Beam(crown-V.up*size*4,center,.18f*size,bark);
-                    var a=V.Cross(axis,V.up)*r;
-                    var b=(V.up*.72f-axis*(.52f+t*.37f))*r;
-                    Quad(center-a-b,center+a-b,center+a+b,center-a+b,j%4==0?0x658231:leaf,V.up-axis*.42f,true);
-                }
-                return;
-            }
-            int count=low?9:19;
-            for(int i=0;i<count;i++)
-            {
-                V a=Rad(i*2.4f),tangent=V.Cross(a,V.up);
-                float f=(float)i/count;
-                uint tone=i%4==0?0x8c9f39:i%3==0?0x355d25:leaf;
-                {
-                    float len=R(3.2f,5.1f);
-                    V Point(float u)=>crown+a*(u*len)+V.up*(u*(6-4*f)-u*u*4.8f);
-                    int n=low?2:6;
-                    for(int j=0;j<n;j++)
-                    {
-                        float u=(float)j/n,v=(float)(j+1)/n;
-                        V p=Point(u),q=Point(v);
-                        V blade=tangent*(.15f+.55f*Mathf.Sin(v*3.1f));
-                        V edge=blade*.86f;
-                        Quad(p-edge,p+edge,q+blade,q-blade,tone,V.up);
-                        if(!low && j>0) for(int s=-1;s<=1;s+=2)
-                            Quad(p,p+blade*(1.46f*s)+V.down*.39f,q+blade*s+V.down*.27f,q,tone,V.up);
-                    }
-                }
-            }
         }
     }
 }

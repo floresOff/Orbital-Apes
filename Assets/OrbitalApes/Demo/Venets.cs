@@ -42,7 +42,7 @@ namespace OrbitalApes.Demo
         readonly Material[] paint=new Material[Sites.Length];
         readonly List<UnityEngine.Object> owned=new();
         readonly List<UnityEngine.Object> transient=new();
-        readonly Material exterior,interior,vehicle;
+        readonly Material exterior,grove,interior,vehicle;
 
         Transform room,model;
         TextMesh screen;
@@ -50,13 +50,28 @@ namespace OrbitalApes.Demo
         public int Hover {get;set;}=-1;
         public int Colliders=>boxes.Length;
         public float Gate {get;private set;}
+        internal V StarLocal {get;private set;}
         public double SunHeight {get;private set;}
         internal static float Delta=>Time.captureFramerate>0?1f/Time.captureFramerate:Time.unscaledDeltaTime;
         readonly VenetsRoads roads=new();
         readonly VenetsForest forest;
         readonly VenetsLight light;
         readonly Texture2DArray texture;
+        internal int Lighting {get=>light.Mode;set=>light.Mode=value;}
+        public float MinClearance=>forest.MinClearance;
+        public int Population(int index)=>forest.Counts[index];
         public int Plants=>forest.Count;
+        internal static bool RoadDebug
+        {
+            get
+            {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                return Array.IndexOf(Environment.GetCommandLineArgs(),"-oaRoads")>=0;
+#else
+                return false;
+#endif
+            }
+        }
         public int RoadCount=>roads.Routes.Count;
         public System.ReadOnlySpan<V> Road(int index,out bool viaduct)
         {
@@ -118,8 +133,8 @@ namespace OrbitalApes.Demo
             grounds=Group(Root,"Аравея · побережье");
             texture=VenetsLight.Surfaces();
             owned.Add(texture);
-            exterior=Finish("Venets");interior=Finish("Venets");vehicle=Finish("ProbeHull");
-            Batch(Group(grounds,"Береговая магистраль"),exterior,b=>b.Campus(roads));
+            exterior=Finish("Venets");grove=Finish("Venets");grove.SetFloat("_Grove",1);interior=Finish("Venets");vehicle=Finish("ProbeHull");
+            Batch(Group(grounds,"Береговая магистраль"),exterior,b=>b.Campus(roads,RoadDebug));
             forest=new VenetsForest(roads,owned,lens);
             for(int i=0;i<Sites.Length;i++)
             {
@@ -200,14 +215,14 @@ namespace OrbitalApes.Demo
         public void Present(V star,float time,float wind,int selected,bool opening,bool activePad)
         {
             var local=Root.InverseTransformDirection(star);
-            SunHeight=local.y;
+            StarLocal=local;SunHeight=local.y;
             var day=new Vector4(star.x,star.y,star.z,local.y);
             void UpdateFinish(Material m,float emphasis,float indoors)
             {
                 m.SetVector("_Day",day);
                 m.SetVector("_Anim",new Vector4(time,emphasis,indoors,wind));
             }
-            UpdateFinish(exterior,0,0);
+            UpdateFinish(exterior,0,0);UpdateFinish(grove,0,0);
             UpdateFinish(interior,0,1);
             for(int i=0;i<Sites.Length;i++) UpdateFinish(paint[i],selected==i?.61f:Hover==i?.36f:0,0);
             V l=model?new V(.45f,.8f,-.5f):local;
@@ -217,14 +232,14 @@ namespace OrbitalApes.Demo
             gateLeft.localPosition=new V(-5.73f-Gate*10,28,-25.5f);
             gateRight.localPosition=new V(5.73f+Gate*10,28,-25.5f);
             dish.localRotation=Quaternion.Euler(-28,Mathf.Sin(time*.04f)*30,39+wind*3);
-            var path=roads.Routes[0].path;
+            var path=roads.Routes[1].path;
             float t=Mathf.PingPong(time*3,path.Length-1);
             int i0=Mathf.Min((int)t,path.Length-2);
             truck.localPosition=V.Lerp(path[i0],path[i0+1],t-i0);
             truck.localRotation=Quaternion.LookRotation(path[i0]-path[i0+1]);
             Shader.SetGlobalFloat("_PortMaps",MapsOn?1:0);
             bool outside=RoomId<0;
-            light.Render(Root,local,PlantsOn && outside?forest:null,exterior,ShadowsOn && outside);
+            light.Render(Root,local,PlantsOn && outside?forest:null,exterior,grove,ShadowsOn && outside);
         }
         public void Dispose()
         {

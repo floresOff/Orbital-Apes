@@ -2,112 +2,145 @@ using System.Collections.Generic;
 using OrbitalApes.Planets;
 using UnityEngine;
 using V=UnityEngine.Vector3;
+using Route=OrbitalApes.Planets.VenetsPlan.Type;
 
 namespace OrbitalApes.Demo
 {
     internal sealed class VenetsRoads
     {
         public readonly List<(V[] path,float width,bool bridge)> Routes=new();
-        // Distance mask in the developed district. Includes verges and turning clearance.
-        readonly bool[,] verge=new bool[1200,1100];
-        public bool Clear(float x,float z)
+        public readonly List<V> Junctions=new();
+        readonly byte[] clearance=new byte[800*800];
+        public float Margin(float x,float z)
         {
-            int i=Mathf.RoundToInt(x)+600,j=Mathf.RoundToInt(z)+500;
-            return (uint)i>=1200 || (uint)j>=1100 || !verge[i,j];
+            int a=Mathf.RoundToInt(x)+400,b=Mathf.RoundToInt(z)+400;
+            return (uint)a>=800 || (uint)b>=800 ? 40 : 40-clearance[b*800+a]*.25f;
+        }
+        public bool Crossing(V p,float distance)
+        {
+            foreach(var q in Junctions)
+                if((p-q).sqrMagnitude<distance*distance)return true;
+            return false;
         }
         public VenetsRoads()
         {
-            Add(8,false,-184,-94,-178,-77,-115,-50,-65,-43,0,-49,48,-53,73,-27,82,17,110,47,146,42,174,50);
-            Add(7,false,-283,74,-225,53,-191,8,-179,-23,-157,-43,-115,-50);
-            Add(6,false,-124,-7,-110,-29,-99,-42,-79,-46);
-            Add(6,false,-191,8,-146,56,-61,63,18,44,82,17);
-            Add(5,false,-10,-24,0,-49,-9,-71,-4,-112,-8,-158,-31,-186,-63,-172,-103,-145);
-            Add(6,false,-9,-71,26,-88,59,-124,98,-135,146,-137,177,-106,169,-70,119,-48,85,-38,73,-27);
-            Add(5,false,125,-113,98,-135,80,-177,96,-212,150,-305);
-            Add(5,false,-103,-145,-111,-121,-100,-77,-74,-61,-65,-43);
-            Add(10,true,21,23,71,55,121,100,174,157,220,218,264,271,309,310);
-            Add(5,false,110,47,105,73,121,100);
-            Add(22,false,-190,-90.3f,190,-329.7f);
-        }
-        void Add(float width,bool bridge,params float[] controls)
-        {
-            var points=new List<V>();
-            V P(int i){i=Mathf.Clamp(i*2,0,controls.Length-2);return new V(controls[i],0,controls[i+1]);}
-            for(int i=0;i<controls.Length/2-1;i++)
+            foreach(var road in VenetsPlan.Roads)
             {
-                V a=P(i-1),b=P(i),c=P(i+1),d=P(i+2);
-                int count=Mathf.CeilToInt(V.Distance(b,c)/2.2f);
-                for(int j=0;j<count;j++)
+                var path=new V[road.Nodes.Length];
+                bool haul=road.Use==Route.Haul;
+                float r=road.Width*.5f;
+                for(int i=0;i<path.Length;i++)
                 {
-                    float t=(float)j/count;
-                    points.Add(b+.5f*t*(c-a+t*(2*a-5*b+4*c-d+t*(3*(b-c)+d-a))));
+                    V p=road.Nodes[i];
+                    p.y+=.36f-(p.x*p.x+p.z*p.z)/2400000;
+                    path[i]=p;
+                    int pad=(int)r+15;
+                    int u=Mathf.RoundToInt(p.x),v=Mathf.RoundToInt(p.z);
+                    for(int j=-pad;j<=pad;j++)for(int k=-pad;k<=pad;k++){
+                        int cell=(v+j+400)*800+u+k+400;
+                        float dx=u+k-p.x,dz=v+j-p.z;
+                        float gap=Mathf.Sqrt(dx*dx+dz*dz)-r;
+                        if(gap>13)continue;
+                        byte weight=(byte)Mathf.CeilToInt(4*(40-gap));
+                        if(clearance[cell]<weight)clearance[cell]=weight;
+                    }
                 }
+                Routes.Add((path,road.Width,haul));
             }
-            points.Add(P(controls.Length));
-            for(int i=0;i<points.Count;i++)
+            // Only T junctions and apron crossings interrupt the through markings.
+            foreach(int index in new[]{7,8,9,10,12,14})
             {
-                V p=points[i];
-                p.y=bridge?Mathf.Lerp(0,-8.07f,i/(float)(points.Count-1))+4*Mathf.Sin(Mathf.PI*i/(points.Count-1)):
-                    (float)VenetsRelief.Local(p.x,p.z);
-                p.y+=.34f+Routes.Count*.009f;
-                points[i]=p;
-                int r=(int)(width*.5f)+5;
-                for(int a=-r;a<=r;a++) for(int b=-r;b<=r;b++)
-                    verge[600+Mathf.RoundToInt(p.x)+a,500+Mathf.RoundToInt(p.z)+b]=true;
+                var line=Routes[index].path;
+                Junctions.Add(line[0]);
+                if(index==12 || index==14)Junctions.Add(line[^1]);
             }
-            Routes.Add((points.ToArray(),width,bridge));
         }
     }
 
     internal sealed partial class VenetsMesh
     {
-        public void Campus(VenetsRoads roads)
+        public void Campus(VenetsRoads roads,bool analysis=false)
         {
-            foreach(var route in roads.Routes)
+            for(int index=0;index<roads.Routes.Count;index++)
             {
+                var route=roads.Routes[index];
+                var spec=VenetsPlan.Roads[index];
                 var path=route.path;
-                float r=route.width*.5f;
+                float r=route.width*.5f,station=0,nextPier=0;
                 V previous=default;
+                bool runway=spec.Use==Route.Runway;
                 for(int i=0;i<path.Length;i++)
                 {
                     V p=path[i];
                     V right=V.Cross(V.up,path[Mathf.Min(path.Length-1,i+1)]-path[Mathf.Max(0,i-1)]).normalized;
-                    if(i>0)
+                    if(i==0){previous=right;continue;}
+                    V a=path[i-1];
+                    float step=V.Distance(a,p);
+                    bool join=roads.Crossing((a+p)*.5f,7);
+                    float offset=spec.Use==Route.Access?-.045f:route.bridge?.025f:0;
+                    float Bank(float across)=>offset-Mathf.Abs(across)*spec.Crossfall;
+                    void Strip(float l,float h,float m,float k,uint tint)
                     {
-                        V a=path[i-1];
-                        void Strip(float l,float h,float m,float k,uint tint)=>
-                            Quad(a+l*previous+V.up*h,p+l*right+V.up*h,p+m*right+V.up*k,a+m*previous+V.up*k,tint,V.up);
-                        Strip(-r,0,r,0,Road);
-                        if(i%4<2)Strip(-.09f,.022f,.09f,.022f,r>9?White:Gold);
-                        for(int sign=-1;sign<=1;sign+=2)
-                        {
-                            float e=sign*r;
-                            Strip(e,0,e+sign*.82f,.02f,Pavement);
-                            Strip(e-sign*.39f,.015f,e-sign*.53f,.015f,White);
-                            Strip(e+sign*.82f,.02f,e+sign*(route.bridge?.82f:3),route.bridge?-1:-2.8f,route.bridge?Steel:0x817563);
-                            if(low)continue;
-                            Strip(e,.067f,e+sign*.19f,.067f,White);
-                            if(i%9==2) Strip(e+sign*.32f,.04f,e+sign*.63f,.04f,Navy);
-                            if(i%11==3) Strip(e*.41f,.019f,e*.47f,.019f,0x353639);
-                            if(route.bridge)
-                            {
-                                Beam(a+previous*e+V.up,p+right*e+V.up,.13f,Steel);
-                                Beam(p+right*e,p+right*e+V.up,.12f,Steel);
+                        h+=Bank(l);k+=Bank(m);
+                        int first=uv.Count;
+                        Quad(a+l*previous+V.up*h,p+l*right+V.up*h,p+m*right+V.up*k,a+m*previous+V.up*k,tint,V.up);
+                        uv[first]=new Vector2(station,l);
+                        uv[first+1]=new Vector2(station+step,l);
+                        uv[first+2]=new Vector2(station+step,m);
+                        uv[first+3]=new Vector2(station,m);
+                    }
+                    uint surface=route.bridge?Pavement:Road;
+                    Strip(-r,0,0,0,surface);Strip(0,0,r,0,surface);
+                    if(!join && (station%9<3 || route.bridge))
+                        Strip(-.082f,.025f,.082f,.025f,runway?White:Gold);
+                    bool span=route.bridge && p.z>120 && p.z<282;
+                    for(int sign=-1;sign<=1;sign+=2)
+                    {
+                        float e=sign*r;
+                        if(!join){
+                            Strip(e-sign*.36f,.023f,e-sign*.50f,.023f,White);
+                            Strip(e,0,e+sign*.94f,-.044f,span?Steel:0x938977);
+                            if(!low){
+                                Strip(e,.078f,e+sign*.16f,.078f,Pavement);
+                                if(station%14<1.6f) Strip(e+sign*.21f,.01f,e+sign*.51f,.01f,Navy);
+                                if(!runway)for(int j=-1;j<=1;j+=2){
+                                    float wheel=e*.5f+j*.97f;
+                                    Strip(wheel-.12f,.011f,wheel+.12f,.011f,route.bridge?0x9f9e94u:0x41454au);
+                                }
                             }
-                            if(r>9 && (i<26 || i>path.Length-26) && i%3==1) Strip(e*.41f,.024f,e*.92f,.024f,White);
+                            if(runway && (station<32 || spec.Length-station<32) && station%5<1.6f)
+                                Strip(.42f*e,.025f,.91f*e,.025f,White);
                         }
-                        if(route.bridge)
+                        float lip=join?e:e+sign*.94f;
+                        Strip(lip,join?0:-.044f,span?lip:lip+sign*2,span?-1.26f:-1.55f,span?Steel:0x817563);
+                        if(span && !low)
                         {
-                            Beam(a-V.up*.61f,p-V.up*.61f,1.05f,Steel);
-                            if(i%9==1)
+                            Beam(a+previous*e+V.up,p+right*e+V.up,.13f,Steel);
+                            if(i%2==0)Beam(p+right*e,p+right*e+V.up,.12f,Steel);
+                            Beam(a+previous*e-V.up,p+right*e-V.up,.57f,Steel);
+                        }
+                        if(analysis)
+                        {
+                            Strip(e,.24f,e-sign*.39f,.24f,0x21ffb1);
+                            if(route.bridge && i%18==0)
                             {
-                                float floor=(float)VenetsRelief.Local(p.x,p.z)-2;
-                                Ring(p.x,floor,p.z,Mathf.Max(.3f,p.y-floor),2.3f,1.7f,Pavement,10);
-                                Block(p-V.up*.82f,right*5.7f,V.up*.74f,V.Cross(V.up,right)*1.5f,Pavement);
+                                V corner=p+sign*right*5;
+                                Beam(corner,corner+V.up*18,.33f,Gold);
+                                Beam(corner+V.up*18,p+V.up*18,.33f,Gold);
                             }
                         }
                     }
-                    previous=right;
+                    if(analysis)Strip(-.25f,.28f,.25f,.28f,0xf35235);
+                    if(span){
+                        Strip(-r,-1.23f,r,-1.23f,Steel);
+                        if(station>=nextPier){
+                            nextPier=station+22;
+                            float ground=(float)VenetsRelief.Local(p.x,p.z)-2;
+                            Ring(p.x,ground,p.z,Mathf.Max(.3f,p.y-ground),2.6f,2,Pavement,12);
+                            Block(p-V.up*1.41f,right*8.6f,V.up*.84f,V.Cross(V.up,right)*1.5f,Pavement);
+                        }
+                    }
+                    station+=step;previous=right;
                 }
             }
         }

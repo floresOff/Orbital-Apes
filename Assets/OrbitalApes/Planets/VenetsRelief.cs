@@ -53,7 +53,7 @@ namespace OrbitalApes.Planets
                 h=lerp(24,h,smoothstep(14,47,abs(crossRunway)))*
                     (1-smoothstep(190,253,abs(x)))+h*smoothstep(190,253,abs(x));
             }
-            return h;
+            return VenetsPlan.GradeAt(x,z,h);
         }
         public static double Local(double x,double z)=>max(0,Bed(x,z))-Datum-(x*x+z*z)/(2*PlanetAtlas.ReferenceRadius);
 

@@ -239,8 +239,20 @@ namespace OrbitalApes.Demo
             Center.Hover=Center.Pick(lens.ScreenPointToRay(mouse.position.ReadValue()));
             if(mouse.leftButton.wasPressedThisFrame && Center.Hover>=0) SelectFacility(Center.Hover);
         }
+        #if DEVELOPMENT_BUILD && !UNITY_EDITOR
+        internal V surveyEye,surveyAim;
+        internal float surveyAngle;
+#endif
         void PortPose()
         {
+#if DEVELOPMENT_BUILD && !UNITY_EDITOR
+            if(surveyAngle>0 && !InRoom)
+            {
+                SurveyPose(Center.Planet(surveyEye),math.mul(Venets.Basis,(double3)(float3)(surveyAim-surveyEye)),
+                    Venets.Up,surveyAngle,2);
+                return;
+            }
+#endif
             if(transition>0){transition-=Venets.Delta;if(transition<=0){transition=.001f;CompleteTransition();}}
             float blend=ui.Motion?1-Mathf.Exp(-7*Venets.Delta):1;
             eyeAim=V.Lerp(eyeAim,PortState.target,blend);
