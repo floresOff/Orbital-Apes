@@ -1,0 +1,10 @@
+Before visible median / P95 / max / nonzero frames 260.0 281.0 282.0 1152
+Before pending median / P95 / max / nonzero frames 0.0 14.0 16.0 287
+Before generationMs median / P95 / max / nonzero frames 0.0 1.3025 1.5061 371
+After visible median / P95 / max / nonzero frames 260.0 281.0 282.0 1152
+After pending median / P95 / max / nonzero frames 0.0 15.0 16.0 372
+After generationMs median / P95 / max / nonzero frames 0.0 1.3243 4.0125 450
+Same camera heights for all 1152 pairs.
+Absolute delta in visible chunks, median / P95 / max / nonzero frames 0.0 6.0 17 331
+First max at 9 final delta 0
+Last pending 0 0

@@ -2,10 +2,15 @@
 from pathlib import Path
 from statistics import median, quantiles
 import csv
+import argparse
+
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--repeat', action='store_true')
+repeat = parser.parse_args().repeat
 
 
 def read(version):
-    with Path(version + "Peak.csv").open(encoding="utf-8-sig") as src:
+    with Path(version + ("PeakRepeat.csv" if repeat else "Peak.csv")).open(encoding="utf-8-sig") as src:
         rows = list(csv.DictReader(src))
     if [int(r["frame"]) for r in rows] != list(range(1152)):
         raise ValueError(f"{version}: unexpected frame sequence")
