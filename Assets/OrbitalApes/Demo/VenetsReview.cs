@@ -57,7 +57,8 @@ namespace OrbitalApes.Demo
                 yield return null;yield return end;
                 start=view.Snapshot.Instant.Total;
                 Debug.Log($"Port load {view.CenterBuildMs} ms at {start} trees {view.Center.Plants}");
-                if(Arg("-lighting"))yield return LightingReview();
+                if(Arg("-living"))yield return CrownStudy();
+                else if(Arg("-lighting"))yield return LightingReview();
                 else if(Arg("-eco")) yield return EnvironmentReview();
                 else if(Arg("-fly"))
                 {

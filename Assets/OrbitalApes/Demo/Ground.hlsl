@@ -1,6 +1,8 @@
 #ifndef OA_GROUND_INCLUDED
 #define OA_GROUND_INCLUDED
 #include "VenetsShadow.hlsl"
+#include "LivingShade.hlsl"
+float _OriginalTerrain;
 TEXTURE2D_ARRAY(_GroundPigment); SAMPLER(sampler_GroundPigment);
 TEXTURE2D_ARRAY(_GroundShape);
 float _GroundControl; // Development measurements only: 1 single projection, 2 single stratum.
@@ -118,7 +120,7 @@ float3 GroundRadiance(float3 ray,float3 normalWS,float3 world,float3 p,float2 xy
     if(_Chunk>.5) footprint=max(length(ddx(world)),length(ddy(world)));
     float film=1-smoothstep(800,8500,footprint);
     float fine=_Chunk>.5 ? 1-smoothstep(.22,2.7,footprint) : 0;
-    float mid=_Chunk>.5 ? 1-smoothstep(30,430,footprint) : 0;
+    float mid=_Chunk>.5 ? 1-smoothstep(30,lerp(730,430,_OriginalTerrain),footprint) : 0;
     float3 N=normalize(lerp(radial,normalWS,_Chunk>.5 ? 1-smoothstep(10000,300000,range):0));
     float3 local=TransformWorldToObjectDir(N);
     Zone z=Habitat(xy);
@@ -129,7 +131,7 @@ float3 GroundRadiance(float3 ray,float3 normalWS,float3 world,float3 p,float2 xy
     float band=Field3(ray*75000,32)+.54*Field3(ray*75000+172,128);
     float large=Field3(ray*1200000,4)*film;
     float mesa=Field3(p,32)*mid;
-    float outcrop=Field3(p.zxy+413,256)*mid*(1-smoothstep(2,32,footprint));
+    float outcrop=Field3(p.zxy+413,256)*mid*(1-smoothstep(2,lerp(72,32,_OriginalTerrain),footprint));
     float scatter=Field3(p,1024)*fine;
     float variation=.4*large+.46*mesa+.54*outcrop+.62*scatter;
     float deposit=saturate(.5+variation+.3*band);
@@ -302,11 +304,28 @@ float3 GroundRadiance(float3 ray,float3 normalWS,float3 world,float3 p,float2 xy
     N=normalize(lerp(N,waveN,sea));
     rough=lerp(rough,waterRough,sea);
     f0=lerp(f0,.0204,sea);
+    if(_OriginalTerrain<.5 && _Chunk>.5){
+        float cover=smoothstep(15,192,length(world-_WorldSpaceCameraPos))*(1-snow)*(1-rock)*(1-beach);
+        base*=1-cover*z.cover.w*(.14-.2*variation);
+        // Match the projected crowns with a body-fixed, filtered understory.
+        // Coastal atlas weights include open water. Condition on dry area
+        // before masking the result with the actual shoreline below.
+        float woods=saturate(z.cover.z/max(.25,1-z.ground.y));
+        float distanceMix=smoothstep(83,360,range)*(1-smoothstep(35000,90000,range));
+        float area=woods*distanceMix*(1-snow)*(1-rock)*(1-portWeight);
+        [branch] if(area>.001){
+            float copses=Field3(p.yzx+65,64);
+            float crowns=Field3(p+121,512)*(1-smoothstep(2,15,footprint));
+            float sunlit=saturate(.49+.76*copses+.92*crowns+.35*outcrop+.19*mesa);
+            float3 canopy=lerp(float3(.025,.065,.012),float3(.194,.285,.048),sunlit);
+            base=lerp(base,canopy,area*saturate(.91+.3*copses+.07*band));
+        }
+    }
     base=lerp(base,water,sea);
     if(_SunWS.w<=0)
         return base*ao*(.28+1.03*saturate(dot(N,normalize(mul((float3x3)UNITY_MATRIX_I_V,float3(-.48,.65,.79))))));
     float shade=1;
-    if(_Chunk>.5) shade=localShadow(world,normalWS,normalWS)*PortShade(world,normalWS);
+    if(_Chunk>.5) shade=localShadow(world,normalWS,normalWS)*PortShade(world,normalWS)*GroveVisibility(world);
     float3 L=_SunWS.xyz;
     float incidence=dot(radial,L);
     float window=stellarWindow(radial);

@@ -1,0 +1,297 @@
+using OrbitalApes.Celestial;
+using OrbitalApes.Planets;
+using Unity.Mathematics;
+using UnityEngine;
+using UnityEngine.Rendering;
+using V=UnityEngine.Vector3;
+
+namespace OrbitalApes.Demo
+{
+    public sealed partial class AurelisView
+    {
+        internal PlanetaryVegetationSystem living;
+        internal bool OriginalTerrain;
+        void LivingTick()
+        {
+            Shader.SetGlobalFloat("_WildActive",0);
+            living?.Sleep();
+            Shader.SetGlobalFloat("_OriginalTerrain",OriginalTerrain?1:0);
+            elyria.TerrainReach=OriginalTerrain || IsMap?0:1+(int)GroundQuality;
+            if(OriginalTerrain || !Near || IsMap || InRoom || !SystemInfo.supportsComputeShaders ||
+                !SystemInfo.supportsInstancing || !SystemInfo.supportsIndirectArgumentsBuffer) return;
+            var w=Snapshot[earth];
+            double3 eye=math.mul(math.transpose(w.Rotation.Axes),Eye.Global-w.Position);
+            double radius=math.length(eye);
+            if(radius>1206500 || radius<1199000)return;
+            var n=eye/radius;
+            double ground=elyria.Atlas.Sample(n,1200000,out _);
+            float altitude=(float)(radius-1200000-ground);
+            if(altitude>PlanetaryVegetationSystem.Reach((int)GroundQuality)+25)return;
+            living??=new PlanetaryVegetationSystem();
+            var light=new StellarLight(Snapshot,Eye.Global);
+            living.Update(lens,n,w.Rotation.Axes,altitude,(float)ground,Snapshot.Instant,
+                Float(light.Direction),Star.Irradiance(light),(int)GroundQuality,elyria.Atlas.HasVenets,
+                Center!=null && Center.Root.gameObject.activeSelf);
+        }
+    }
+
+    internal sealed class PlanetaryVegetationSystem
+    {
+        const double R=1200000;
+        static readonly float[] Pitch={.32f,1,3.8f,8};
+        // Two adjacent RGBA32F texels per instance. DX12 can bind this UAV as
+        // a vertex texture in both URP and CommandBuffer indirect passes.
+        readonly RenderTexture instances=new(1024,832,0,RenderTextureFormat.ARGBFloat,RenderTextureReadWrite.Linear)
+            {name="Elyria vegetation",enableRandomWrite=true,filterMode=FilterMode.Point};
+        readonly GraphicsBuffer[] args=new GraphicsBuffer[10];
+        readonly GraphicsBuffer counts=new(GraphicsBuffer.Target.Structured,10,4);
+        readonly uint[] empty=new uint[10];
+        readonly Mesh[] meshes=new Mesh[10];
+        readonly Material[] paint=new Material[10];
+        readonly CommandBuffer cmd=new(){name="Elyria · plant roots and canopy"};
+        readonly ComputeShader cs=Resources.Load<ComputeShader>("Living");
+        readonly Texture2D leaf=VenetsLight.Canopy();
+        Texture2D clear;
+        RenderTexture near,wide,shade;
+        Matrix4x4 frame;
+        double3 up,east,north;
+        float altitude,height,clip,scale;
+        int tier;
+        V forward;
+        bool active,district,port;
+        int first,stop;
+        internal double PrepareUs;
+        internal int DebugOmit;
+        public static float Reach(int quality)=>quality==0?430:quality==1?630:840;
+        public PlanetaryVegetationSystem()
+        {
+            instances.Create();
+            var shader=Resources.Load<Shader>("Living");
+            for(int i=0;i<10;i++)
+            {
+                var m=new VenetsMesh(i>3);
+                if(i<3)m.Tuft(i);
+                else if(i==6)m.Spruce();
+                else m.Plant(i switch{5=>Flora.Coconut,7=>Flora.Shrub,8=>Flora.Stone,9=>Flora.Fern,_=>Flora.RainTree},i==3?1:2);
+                meshes[i]=m.Finish("Wild "+i);
+                args[i]=new GraphicsBuffer(GraphicsBuffer.Target.IndirectArguments|GraphicsBuffer.Target.Raw,1,GraphicsBuffer.IndirectDrawIndexedArgs.size);
+                args[i].SetData(new[]{new GraphicsBuffer.IndirectDrawIndexedArgs{indexCountPerInstance=meshes[i].GetIndexCount(0)}});
+                paint[i]=new Material(shader){enableInstancing=true};
+                paint[i].SetInt("_PlantLayer",i);
+                paint[i].SetTexture("_LeafShape",leaf);
+                paint[i].SetTexture("_PlantAtlas",instances);
+            }
+        }
+
+        // Values are conservative signed-clearance classes, not an atlas edit.
+        internal static byte[] Reserve()
+        {
+            var roads=new VenetsRoads();
+            byte[] data=new byte[800*800];
+            for(int i=0;i<data.Length;i++)
+            {
+                float margin=roads.Margin(i%800-400,i/800-400);
+                data[i]=(byte)(margin<2?0:margin<14?1:2);
+            }
+            for(int i=0;i<Venets.Sites.Length;i++)
+            {
+                var site=Venets.Sites[i];
+                var inv=Quaternion.Euler(0,-Venets.Heading(i),0);
+                int r=Mathf.CeilToInt(site.Span.magnitude*.5f)+20;
+                for(int z=(int)site.At.z-r;z<=site.At.z+r;z++)
+                for(int x=(int)site.At.x-r;x<=site.At.x+r;x++)
+                {
+                    if((uint)(x+400)>=800 || (uint)(z+400)>=800)continue;
+                    var q=inv*(new V(x,0,z)-site.At);
+                    float gap=Mathf.Max(Mathf.Abs(q.x)-site.Span.x*.5f,Mathf.Abs(q.z)-site.Span.z*.5f);
+                    int k=(z+400)*800+x+400;
+                    if(gap<3)data[k]=0;
+                    else if(gap<16 && data[k]>1)data[k]=1;
+                }
+            }
+            return data;
+        }
+
+        static void Resize(ref RenderTexture t,int side)
+        {
+            if(t && t.width==side)return;
+            Drop(t);
+            t=new RenderTexture(side,side,0,RenderTextureFormat.RFloat,RenderTextureReadWrite.Linear)
+                {name="Vegetation field",filterMode=FilterMode.Bilinear,wrapMode=TextureWrapMode.Clamp};
+            t.Create();
+        }
+        static void Drop(RenderTexture t){if(t){t.Release();Object.Destroy(t);}}
+        static V Vec(double3 p)=>(float3)p;
+        public void Sleep(){active=false;}
+        public void Update(Camera lens,double3 n,double3x3 axes,float alt,float ground,SimulationInstant time,
+            V sun,Vector4 flux,int quality,bool modified,bool center)
+        {
+            active=true;tier=quality;up=n;altitude=alt;height=ground;
+            east=math.normalize(math.cross(n,math.abs(n.y)<.98?new double3(0,1,0):new double3(1,0,0)));
+            north=math.cross(east,n);
+            V y=Vec(math.mul(axes,n));
+            var rotation=Quaternion.LookRotation(Vec(math.mul(axes,north)),y);
+            frame=Matrix4x4.TRS(lens.transform.position-y*alt,rotation,V.one);
+            forward=Quaternion.Inverse(rotation)*lens.transform.forward;
+            float tangent=Mathf.Tan(lens.fieldOfView*Mathf.Deg2Rad*.5f);
+            clip=1/Mathf.Sqrt(1+tangent*tangent*(1+lens.aspect*lens.aspect));
+            district=modified && math.distance(n,Venets.Up)<.0033;
+            port=center;
+            scale=quality==0?.7f:quality==1?1:1.18f;
+            first=alt>345*scale?3:alt>135*scale?2:alt>47*scale?1:0;
+            stop=DebugOmit==2?3:10;
+            if(DebugOmit==1)first=3;
+            if(!clear && district){
+                clear=new Texture2D(800,800,TextureFormat.R8,false,true);
+                clear.LoadRawTextureData(Reserve());clear.Apply(false,true);
+            }
+            Resize(ref near,tier==0?384:640);
+            Resize(ref wide,tier==0?768:tier==1?1024:1536);
+            Resize(ref shade,512<<tier);
+            var wind=PhysicalAir.Wind(n,ground,time);
+            var l=Quaternion.Inverse(rotation)*sun;
+            V a=V.Cross(l,Mathf.Abs(l.y)<.99f?V.up:V.forward).normalized;
+            V b=V.Cross(a,l);
+            double phase=math.dot(n*R,new double3(.67,.19,.38));
+            Shader.SetGlobalFloat("_WildPhase",(float)(phase%(2*math.PI)));
+            Shader.SetGlobalVector("_WildGradient",Project(new double3(.67,.19,.38)));
+            Shader.SetGlobalMatrix("_WildFrame",frame);
+            Shader.SetGlobalMatrix("_WildLocal",frame.inverse);
+            Shader.SetGlobalVector("_WildX",a);Shader.SetGlobalVector("_WildY",b);
+            Shader.SetGlobalVector("_WildLight",l);Shader.SetGlobalVector("_WildFlux",flux);
+            Shader.SetGlobalVector("_WildWind",new Vector4((float)math.dot(wind,east),(float)math.dot(wind,north),
+                (float)time.PhaseSeconds(86400),alt<35?62:220));
+            Shader.SetGlobalTexture("_WildDepth",shade);
+            Shader.SetGlobalFloat("_WildActive",l.y>.012f && alt<150 && DebugOmit!=3?1:0);
+            for(int i=first;i<stop;i++)
+            {
+                var rp=new RenderParams(paint[i]){camera=lens,worldBounds=new Bounds(lens.transform.position,V.one*2000),
+                    shadowCastingMode=ShadowCastingMode.Off,receiveShadows=false};
+                Graphics.RenderMeshIndirect(rp,meshes[i],args[i]);
+            }
+        }
+        void Clear(RenderTexture t)
+        {
+            cmd.SetRenderTarget(t);
+            cmd.ClearRenderTarget(false,true,new Color(-10000,0,0,0));
+        }
+        void Bed(PlanetSurface surface,Material ground,RenderTexture target,float span)
+        {
+            Clear(target);
+            int pass=ground.FindPass("PlantRoots");
+            cmd.SetGlobalFloat("_RootSpan",span);
+            V origin=frame.GetColumn(3);
+            foreach(var c in surface.Chunks.Active)
+                if(c.Renderer.bounds.SqrDistance(origin)<span*span)
+                    cmd.DrawRenderer(c.Renderer,ground,0,pass);
+        }
+        void Set(string key,Vector4 value)=>cmd.SetComputeVectorParam(cs,key,value);
+        public void Prepare(ScriptableRenderContext context,PlanetSurface surface,Material ground)
+        {
+            if(!active || surface.Chunks==null)return;
+            var start=System.Diagnostics.Stopwatch.GetTimestamp();
+            float span=2.15f*Reach(tier);
+            cmd.Clear();
+            cmd.SetGlobalMatrix("_RootFrame",frame.inverse);
+            Bed(surface,ground,near,128);Bed(surface,ground,wide,span);
+            cmd.SetBufferData(counts,empty);
+
+            Set("_East",Vec(east));Set("_North",Vec(north));Set("_Look",forward);
+            Set("_Limits",new Vector4(tier==0?.72f:1,scale,span,height));
+            var local=district?VenetsRelief.Project(up):new double2(8000);
+            Set("_Site",new Vector4((float)local.x,(float)local.y,port?1:0,0));
+            Set("_SiteX",Project(Venets.Basis.c0));Set("_SiteY",Project(Venets.Basis.c2));
+            for(int j=first;j<math.min(4,stop);j++)
+            {
+                int k=cs.FindKernel(j<3?"Grass":"Woodland");
+                cmd.SetComputeTextureParam(cs,k,"_Habitat",surface.Atlas.map);
+                cmd.SetComputeTextureParam(cs,k,"_Reserve",clear?clear:Texture2D.whiteTexture);
+                cmd.SetComputeTextureParam(cs,k,"_NearBed",near);
+                cmd.SetComputeTextureParam(cs,k,"_WideBed",wide);
+                cmd.SetComputeBufferParam(cs,k,"_Counts",counts);
+                cmd.SetComputeTextureParam(cs,k,"_OutputPlants",instances);
+                float range=j==3?Reach(tier):scale*(j==0?38:j==1?110:280);
+                Set("_Clip",new Vector4(range,altitude,clip,39));
+                cmd.SetComputeIntParam(cs,"_Layer",j);
+                for(int axis=0;axis<3;axis++) Dispatch(k,axis,Pitch[j],range);
+            }
+            int final=cs.FindKernel("Publish");
+            cmd.SetComputeBufferParam(cs,final,"_Counts",counts);
+            for(int i=first;i<stop;i++)
+            {
+                cmd.SetComputeIntParam(cs,"_Layer",i);
+                cmd.SetComputeBufferParam(cs,final,"_Args",args[i]);
+                cmd.DispatchCompute(cs,final,1,1,1);
+            }
+
+            Clear(shade);
+            if(Shader.GetGlobalFloat("_WildActive")>.5f)
+                for(int i=first;i<stop;i++)
+                    if(i==0 || i>=3)cmd.DrawMeshInstancedIndirect(meshes[i],0,paint[i],1,args[i]);
+            context.ExecuteCommandBuffer(cmd);
+            PrepareUs=(System.Diagnostics.Stopwatch.GetTimestamp()-start)*1e6/System.Diagnostics.Stopwatch.Frequency;
+        }
+        Vector4 Project(double3 axis)=>new((float)math.dot(axis,east),(float)math.dot(axis,north),0,0);
+        void Dispatch(int kernel,int axis,float step,float range)
+        {
+            double a=math.abs(up[axis]);
+            if(math.cmax(math.abs(up))-a>.003)return;
+            double3 u=double3.zero,v=double3.zero;
+            u[(axis+1)%3]=1;v[(axis+2)%3]=1;
+            double x=math.dot(up,u)/a,z=math.dot(up,v)/a;
+            double factor=math.sqrt(1+math.max(x*x,z*z))/a;
+            int groups=(int)math.ceil((range+3)*factor/(4*step));
+            double2 cell=new double2(x,z)*(R/step);
+            double2 firstCell=math.floor(cell)-4*groups;
+            double2 offset=cell-firstCell;
+            cmd.SetComputeIntParam(cs,"_Face",2*axis+(up[axis]<0?1:0));
+            Set("_Tile",new Vector4((float)firstCell.x,(float)firstCell.y,(float)offset.x,(float)offset.y));
+            Set("_Radial",new Vector4((float)up.x,(float)up.y,(float)up.z,(float)(R/a)));
+            Set("_GridU",new Vector4((float)u.x,(float)u.y,(float)u.z,step));Set("_GridV",Vec(v));
+            cmd.DispatchCompute(cs,kernel,groups,groups,1);
+        }
+        internal uint[] ReadCounts(){var data=new uint[10];counts.GetData(data);return data;}
+        public void Dispose()
+        {
+            Shader.SetGlobalFloat("_WildActive",0);
+            Drop(near);Drop(wide);Drop(shade);
+            Object.Destroy(leaf);Object.Destroy(clear);
+            for(int i=0;i<10;i++){
+                Object.Destroy(meshes[i]);Object.Destroy(paint[i]);args[i].Dispose();
+            }
+            Drop(instances);counts.Dispose();cmd.Release();
+        }
+    }
+
+    internal sealed partial class VenetsMesh
+    {
+        internal void Tuft(int band)
+        {
+            int steps=band==0?4:band==1?2:1;
+            int blades=band==0?16:band==1?10:6;
+            for(int i=0;i<blades;i++){
+                var d=Rad(i*2.39996f);
+                V root=d*R(.015f,.17f);
+                V edge=V.Cross(d,V.up)*(band==0?.014f:band==1?.032f:.052f);
+                float h=R(.54f,1.14f),bend=R(.12f,.64f);
+                V At(float f)=>root+d*(bend*f*f)+V.up*(h*f-.19f*bend*f*f*f);
+                for(int j=0;j<steps;j++){
+                    float a=(float)j/steps,b=(float)(j+1)/steps;
+                    V l=edge*(1-.98f*a*a),r=edge*(1-.98f*b*b);
+                    Quad(At(a)-l,At(a)+l,At(b)+r,At(b)-r,0x719640,d);
+                }
+            }
+        }
+        internal void Spruce()
+        {
+            Stem(V.zero,V.up*14,.39f,.08f,Wood,6);
+            for(int i=0;i<6;i++)
+            for(int j=0;j<9;j++){
+                float h=2+1.86f*i,w=3.1f-.36f*i,t=j*6.283185f/9+i;
+                var d=Rad(t);
+                Quad(d*w+V.up*h,Rad(t+.7f)*w+V.up*(h+.33f),
+                    Rad(t+.7f)*.2f+V.up*(h+4),d*.2f+V.up*(h+4),i%2==0?0x365534u:0x42633cu,d);
+            }
+        }
+    }
+}

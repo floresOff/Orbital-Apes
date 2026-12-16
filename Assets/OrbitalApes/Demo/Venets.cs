@@ -61,6 +61,7 @@ namespace OrbitalApes.Demo
         internal int Lighting {get=>light.Mode;set=>light.Mode=value;}
         public float MinClearance=>forest.MinClearance;
         public int Population(int index)=>forest.Counts[index];
+        internal V AuditCrown=>forest.AuditCrown;
         public int Plants=>forest.Count;
         internal static bool RoadDebug
         {

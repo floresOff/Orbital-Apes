@@ -23,6 +23,7 @@ namespace OrbitalApes.Demo
         readonly Plane[] planes=new Plane[6];
         readonly Dictionary<Vector2Int,Cluster> cells=new();
         readonly Batch[] batches=new Batch[36];
+        internal V AuditCrown;
         public int Count {get; private set;}
         readonly Camera lens;
         // The inscribed drum of the assembly hall is opaque from all headings.
@@ -105,6 +106,8 @@ namespace OrbitalApes.Demo
                 float breakUp=Mathf.PerlinNoise(.063f*x,.056f*z);
                 if(kind<6 && (plaza || breakUp<.33f || x< -190 && x> -225 && z< -32 && z> -46 && breakUp<.6f))continue;
                 cell.members.Add((kind,model));
+                if(kind==2 && !park && p.sqrMagnitude<300*300 && AuditCrown==V.zero)
+                    AuditCrown=model.MultiplyPoint3x4(V.up*15);
                 if(kind<5 && !park && extent<780 && x*x+z*z<345*345 && slope<.34f && Unit()<.43f){
                     // Seed small colonies in the shade of established stems.
                     for(int j=0;j<6;j++){
