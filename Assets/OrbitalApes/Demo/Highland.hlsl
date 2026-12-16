@@ -51,6 +51,37 @@ void Highland(float3 p,float footprint,float3 ray,float range,float high,float s
     float strength=mask*(.012+.031*cut)*(1-.73*frost)*(1-smoothstep(32,95,footprint));
     normalWS=normalize(normalWS-TransformObjectToWorldDir(grad,false)*strength);
     roughness=lerp(roughness,.67,mask*frost*aerial);
+    // At altitude the sparse vertex normals suppress relief between
+    // distant shoulders. Shade broad folds in angular coordinates, while
+    // the local surface and the actual horizon still come from the mesh.
+    float heightBand=smoothstep(960,2180,elevation);
+    float distant=mask*heightBand*smoothstep(570,2420,range)*
+                  smoothstep(.031,.28,slope+.045*drift);
+    [branch] if(distant>.004){
+        // Independent spatial periods keep a cliff band from repeating every 4096 m.
+        float4 ridge=ReliefField(ray*525000+31,16);
+        float4 ribs=ReliefField(ray*364000+189,64);
+        float fine=1-smoothstep(16,54,footprint);
+        float value=ridge.w+.245*ribs.w*fine+.094*ledge.w;
+        // The fall line follows the existing slope. Stretch structure
+        // down the slope by damping the gradient along this direction.
+        float3 fall=TransformWorldToObjectDir(normalWS);
+        fall=SafeNormalize(fall-dot(fall,ray)*ray);
+        float3 g=ridge.xyz+.68*ribs.xyz*fine;
+        g-=ray*dot(g,ray);
+        g-=fall*dot(fall,g)*.58;
+        float3 lateral=ledge.xyz-ray*dot(ray,ledge.xyz);
+        lateral-=fall*dot(fall,lateral)*.73;
+        float shoulder=value*rsqrt(.009+value*value);
+        float3 facet=(.182*g*shoulder-.077*lateral*fine)*(1-.37*frost);
+        normalWS=normalize(normalWS+TransformObjectToWorldDir(facet,false)*distant);
+        float cleft=smoothstep(.062,.35,abs(value)+.11*ledge.w);
+        float streak=smoothstep(.04,.31,abs(ledge.w+.24*ribs.w*fine));
+        float exposed=saturate(.31+.63*cleft+.38*streak);
+        float3 ledgeTint=lerp(shale*.66,cap,frost*(1-exposed*.61));
+        colour=lerp(colour,ledgeTint,distant*exposed*.58);
+        colour*=1+distant*(.22-.39*cleft-.14*streak);
+    }
 }
 
 // Wind slab over compact, blue ice. Integer shear of the repeating
