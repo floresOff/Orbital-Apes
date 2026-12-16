@@ -115,6 +115,7 @@ namespace OrbitalApes.Demo
                 ColorUtility.TryParseHtmlString("#"+info.colour,out hues[i]);
                 if (i==0) hues[i]=Mathf.CorrelatedColorTemperatureToRGB((float)Catalogue.StarTemperature).gamma;
                 paints[i]=i==0 ? new Material(Resources.Load<Shader>("AurelisStar")) : Paint(info.kind,hues[i]);
+                if(i!=0 && i!=earth)paints[i].SetFloat("_BodyStyle",SurfaceStyle(Catalogue[i].Id));
                 models[i]=Model(Catalogue[i].Name,globe,paints[i]);
                 if (i==0) continue;
                 var b=Catalogue[i];
@@ -320,6 +321,15 @@ namespace OrbitalApes.Demo
                 }
             }
         }
+
+        // Stable material seeds, independent of catalogue order and string hashes.
+        // Elyria retains its atlas and stellar illumination has its own shader.
+        internal static int SurfaceStyle(string id)=>id switch
+        {
+            "ignis"=>1,"vespera"=>2,"rubis"=>3,"titanor"=>4,"kronos"=>5,
+            "nerea"=>6,"nox"=>7,"phobris"=>8,"selena"=>9,"pyros"=>10,
+            "cryona"=>11,"entar"=>12,"mira"=>13,_=>0
+        };
 
         Vector4 Finish(string id)
         {

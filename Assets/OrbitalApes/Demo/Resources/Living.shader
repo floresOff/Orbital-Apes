@@ -53,9 +53,9 @@ Shader "Orbital Apes/Living"
                 float dip=(seed-.5)*.72;
                 p.x+=p.y*dip;
                 n.y-=dip*n.x;
-                float chip=frac(sin(dot(p.xz,float2(2.81,5.93))+seed*4.8)*.5+.5);
+                float chip=.5+.5*sin(dot(p.xz,float2(2.81,5.93))+seed*4.8);
                 p.xz*=.91+.2*chip;
-                p.y+=smoothstep(.06,.68,p.y)*(chip-.5)*.29;
+                p.y+=smoothstep(.06,.68,p.y)*(chip-.5)*.154;
                 p*=axes;
                 n=normalize(n/axes);
             }
@@ -214,7 +214,17 @@ Shader "Orbital Apes/Living"
             float day=smoothstep(-.05,.24,_WildLight.y);
             float3 flux=_WildFlux.rgb*day;
             float3 ambient=lerp(float3(.18,.137,.069),float3(.335,.51,.71),.5+.5*dot(n,up))*(.012+day);
-            float visibility=GroveVisibility(i.world);
+            // The rock spans many texels. Project the receiver just outside
+            // the face so the stepped caster depth cannot stripe a grazing slope.
+            float3 receiver=i.world;
+            if(_PlantLayer==8){
+                float texel=_WildWind.w/max(1,_WildShadowSize);
+                float3 geom=SafeNormalize(cross(ddx(i.world),ddy(i.world)));
+                if(dot(geom,v)<0)geom=-geom;
+                receiver+=geom*texel*1.12;
+                n=SafeNormalize(lerp(n,geom,.45));
+            }
+            float visibility=GroveVisibility(receiver);
             if(_PortActive>.5){
                 flux=PortDay();
                 visibility*=PortShade(i.world,n);
