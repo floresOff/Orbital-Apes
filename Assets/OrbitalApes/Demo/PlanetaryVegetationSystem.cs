@@ -288,6 +288,9 @@ namespace OrbitalApes.Demo
                 V root=d*R(.012f,.136f);
                 V edge=V.Cross(d,V.up)*(band==0?.013f:band==1?.028f:.052f);
                 bool broad=i%5==1;
+                // Two flower-capable culms in the close mesh. Their last
+                // segment is tapered at both ends by the shader when ripe.
+                bool culm=band==0 && (i==4 || i==10);
                 if(broad)edge*=1.83f;
                 float h=R(.54f,1.14f),bend=R(.12f,.64f);
                 if(broad){h*=.69f;bend*=1.18f;}
@@ -300,7 +303,7 @@ namespace OrbitalApes.Demo
                     Quad(At(a)-l,At(a)+l,At(b)+r,At(b)-r,0x719640,d);
                     // Preserve blade coordinates through segmentation and taper.
                     for(int v=0;v<4;v++)
-                        uv[k+v]=new Vector2(v==0||v==3?0:1,(v<2?a:b)+(broad?2:0));
+                        uv[k+v]=new Vector2(v==0||v==3?0:1,(v<2?a:b)+(culm?4:broad?2:0));
                 }
             }
         }
