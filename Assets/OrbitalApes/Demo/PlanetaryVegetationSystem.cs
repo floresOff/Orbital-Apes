@@ -73,7 +73,8 @@ namespace OrbitalApes.Demo
                 if(i<3)m.Tuft(i);
                 else if(i==3)m.WoodlandTree();
                 else if(i==6)m.Fir();
-                else m.Plant(i switch{5=>Flora.Coconut,7=>Flora.Shrub,8=>Flora.Stone,9=>Flora.Fern,_=>Flora.RainTree},i==5?1:2);
+                else if(i==8)m.Outcrop();
+                else m.Plant(i switch{5=>Flora.Coconut,7=>Flora.Shrub,9=>Flora.Fern,_=>Flora.RainTree},i==5?1:2);
                 meshes[i]=m.Finish("Wild "+i);
                 args[i]=new GraphicsBuffer(GraphicsBuffer.Target.IndirectArguments|GraphicsBuffer.Target.Raw,1,GraphicsBuffer.IndirectDrawIndexedArgs.size);
                 args[i].SetData(new[]{new GraphicsBuffer.IndirectDrawIndexedArgs{indexCountPerInstance=meshes[i].GetIndexCount(0)}});
@@ -203,19 +204,21 @@ namespace OrbitalApes.Demo
             var local=district?VenetsRelief.Project(up):new double2(8000);
             Set("_Site",new Vector4((float)local.x,(float)local.y,port?1:0,0));
             Set("_SiteX",Project(Venets.Basis.c0));Set("_SiteY",Project(Venets.Basis.c2));
-            for(int j=first;j<math.min(4,stop);j++)
+            // Small fragments reuse layer 8 and its original instance cap.
+            int kernels=stop>3 && altitude<126*scale?5:math.min(4,stop);
+            for(int j=first;j<kernels;j++)
             {
-                int k=cs.FindKernel(j<3?"Grass":"Woodland");
+                int k=cs.FindKernel(j<3?"Grass":j==3?"Woodland":"Talus");
                 cmd.SetComputeTextureParam(cs,k,"_Habitat",surface.Atlas.map);
                 cmd.SetComputeTextureParam(cs,k,"_Reserve",clear?clear:Texture2D.whiteTexture);
                 cmd.SetComputeTextureParam(cs,k,"_NearBed",near);
                 cmd.SetComputeTextureParam(cs,k,"_WideBed",wide);
                 cmd.SetComputeBufferParam(cs,k,"_Counts",counts);
                 cmd.SetComputeTextureParam(cs,k,"_OutputPlants",instances);
-                float range=j==3?Reach(tier):scale*(j==0?38:j==1?110:280);
+                float range=j==4?126*scale:j==3?Reach(tier):scale*(j==0?38:j==1?110:280);
                 Set("_Clip",new Vector4(range,altitude,clip,39));
-                cmd.SetComputeIntParam(cs,"_Layer",j);
-                for(int axis=0;axis<3;axis++) Dispatch(k,axis,Pitch[j],range);
+                cmd.SetComputeIntParam(cs,"_Layer",j==4?8:j);
+                for(int axis=0;axis<3;axis++) Dispatch(k,axis,j==4?1.34f:Pitch[j],range);
             }
             int final=cs.FindKernel("Publish");
             cmd.SetComputeBufferParam(cs,final,"_Counts",counts);

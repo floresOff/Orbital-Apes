@@ -44,6 +44,21 @@ Shader "Orbital Apes/Living"
             sincos(s.traits.x,sc.x,sc.y);
             p.xz=Spin(p.xz,sc);n.xz=Spin(n.xz,sc);
             float peak=max(0,p.y);
+            bool stone=_PlantLayer==8;
+            float2 face=p.xz;
+            float seed=s.traits.y;
+            if(stone){
+                float3 axes=float3(.82+.53*frac(11.13*seed),.31+.71*frac(5.41*seed),.63+.52*seed);
+                // Vary the dip with seed. Apply the inverse transpose to normals.
+                float dip=(seed-.5)*.72;
+                p.x+=p.y*dip;
+                n.y-=dip*n.x;
+                float chip=frac(sin(dot(p.xz,float2(2.81,5.93))+seed*4.8)*.5+.5);
+                p.xz*=.91+.2*chip;
+                p.y+=smoothstep(.06,.68,p.y)*(chip-.5)*.29;
+                p*=axes;
+                n=normalize(n/axes);
+            }
             bool grass=_PlantLayer<3;
             float tip=saturate(grass?peak:peak*.088);
             float h=s.root.w;
@@ -84,10 +99,16 @@ Shader "Orbital Apes/Living"
             o.world=mul(_WildFrame,float4(q,1)).xyz;
             o.pos=TransformWorldToHClip(o.world);
             o.n=mul((float3x3)_WildFrame,n);
-            o.habit=float2(peak,s.traits.y);
+            o.habit=float2(stone?p.y/max(.001,h):peak,s.traits.y);
             o.shape=float3(uv,grass?(-1-c.a):round(c.a*255));
             o.tint=grass?pigmentation(b,s.traits.y,s.traits.w)*(.25+1.23*tip):
                 c.rgb*c.rgb*lerp(.69,1.13,s.traits.y);
+            if(stone){
+                float3 granite=lerp(float3(.096,.092,.084),float3(.36,.34,.31),seed);
+                float3 sandstone=lerp(float3(.19,.084,.037),float3(.57,.34,.16),seed);
+                o.tint=b==5?sandstone:b==8?granite*float3(.86,.95,1.06):granite;
+                o.tint*=.33+.67*smoothstep(-.05,.36,o.habit.x);
+            }
             if(grass){
                 float ripe=frac(39.3*s.traits.y);
                 float3 seed=b==3||b==4||b==5?float3(.64,.39,.082):float3(.32,.36,.065);
@@ -129,11 +150,11 @@ Shader "Orbital Apes/Living"
         {
             float2 f=frac(p);
             f=f*f*(3-2*f);
-            float2 cell=floor(p);
-            float4 a=frac(float4(cell.x,cell.x+1,cell.x,cell.x+1)*.1031+
-                          float4(cell.y,cell.y,cell.y+1,cell.y+1)*.11369);
-            a*=a+33.33;
-            a=frac(a*(a+19.19));
+            uint2 cell=(uint2)(int2)floor(p);
+            uint4 h=uint4(cell.x,cell.x+1,cell.x,cell.x+1)*1597334677u ^
+                    uint4(cell.y,cell.y,cell.y+1,cell.y+1)*3812015801u;
+            h=(h^(h>>16))*2246822519u;
+            float4 a=(h^(h>>13))*(1.0/4294967296.0);
             return lerp(lerp(a.x,a.y,f.x),lerp(a.z,a.w,f.x),f.y);
         }
         // Filter metre-space furrows using the projected footprint. Never
@@ -155,19 +176,38 @@ Shader "Orbital Apes/Living"
             albedo*=lerp(1,scale,1-smoothstep(16,54,dist))*(.45+.55*smoothstep(0,.64,i.habit.x));
             n=normalize(n+cross(up,n)*(relief-.5)*(.53+.33*fine));
         }
+        void Mineral(Out i,float3 up,float dist,inout float3 n,inout float3 albedo)
+        {
+            float2 plane=i.shape.xy+i.habit.y*7+float2(.35,.76)*i.habit.x;
+            float macro=grain(plane*4);
+            float detail=grain(plane*17);
+            float dust=grain(plane*78);
+            float bedding=i.habit.x+.22*i.shape.x+.127*macro+.033*detail;
+            float band=sin((16+21*i.habit.y)*bedding+9*i.habit.y);
+            float closeMix=1-smoothstep(7,33,dist);
+            float fillet=smoothstep(.76,.97,band);
+            float fleck=smoothstep(.62,.95,dust);
+            albedo*=.64+.65*macro+closeMix*(.44*(detail-.5)+.22*fleck-.31*fillet);
+            if(abs(i.shape.z+10)<.2)
+                albedo=lerp(albedo,float3(.48,.59,.63),smoothstep(.57,.84,macro)*saturate(dot(up,n)));
+            float3 grainNormal=float3(detail-.5,macro-.5,(dust-.5)*closeMix);
+            n=normalize(n+mul((float3x3)_WildFrame,grainNormal)*(.09+closeMix*.27));
+        }
         float Depth(Out i):SV_Target{Cut(i);return i.tint.x;}
         half4 Lit(Out i):SV_Target
         {
             i.tint*=Cut(i);
-            if(i.shape.z<0){
+            if(i.shape.z<0 && _PlantLayer!=8){
                 float ridge=1-abs(2*i.shape.x-1);
                 i.tint*=.8+.32*ridge+.19*smoothstep(.87,.99,ridge);
             }
             float3 n=normalize(i.n),v=normalize(_WorldSpaceCameraPos-i.world);
             float3 l=mul((float3x3)_WildFrame,_WildLight);
             float3 up=mul((float3x3)_WildFrame,float3(0,1,0));
-            bool leaf=i.shape.z<0 || abs(i.shape.z-8)<.2 || i.shape.z>10.5;
+            bool leaf=(_PlantLayer!=8 && i.shape.z<0) || abs(i.shape.z-8)<.2 || i.shape.z>10.5;
             if(dot(n,v)<0)n=-n;
+            [branch] if(_PlantLayer==8)
+                Mineral(i,up,length(i.world-_WorldSpaceCameraPos),n,i.tint);
             [branch] if(abs(i.shape.z-9.5)<.65){
                 Bark(i,up,length(i.world-_WorldSpaceCameraPos),n,i.tint);
             }

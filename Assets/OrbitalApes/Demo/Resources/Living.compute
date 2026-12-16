@@ -1,6 +1,7 @@
 #pragma kernel Publish
 #pragma kernel Grass
 #pragma kernel Woodland
+#pragma kernel Talus
 // A plant belongs to exactly one cube face and one integer cell.
 // Work windows move. Their fractional origins are split on the CPU in double.
 struct Plant {float4 root;float4 traits;};
@@ -44,6 +45,7 @@ bool scatter(uint2 tid,bool wood,out Plant plant,out uint id,out int b,out float
     plant=(Plant)0;id=0;b=0;dist=0;coast=0;
     int2 cell=int2(_Tile.xy)+int2(tid);
     id=mix32((uint)cell.x*0xb5297a4du^(uint)cell.y*0x68e31da4u^(uint)_Face*0x1b56c4e9u^0xE171A001u);
+    if(_Layer==8)id=mix32(id^0xe7450bafu);
     float2 uv=frac(float2(rand01(id),rand01(id+1)));
     float2 d=(tid+uv-_Tile.zw)*_GridU.w;
     float3 offset=_GridU.xyz*d.x+_GridV.xyz*d.y;
@@ -83,17 +85,33 @@ bool scatter(uint2 tid,bool wood,out Plant plant,out uint id,out int b,out float
     float t=dist<49?.32:1.15;
     float2 slope=float2(heightAt(xz+float2(t,0)),heightAt(xz+float2(0,t)))-y;
     float steep=length(slope)/t;
-    if(steep>(wood?.74:1.13))return false;
+    bool talus=_Layer==8;
+    if(steep>(talus?1.32:wood?.74:1.13))return false;
     coast=1-smoothstep(3,27,h);
     float patches=.5+.24*sin(dot(cube,float3(.159,.211,.081)))+.23*sin(dot(cube,float3(.43,-.14,.28)));
     float wet=climate==1||climate==2||climate==6?.1:climate==4?-.075:0;
     float density=wood?(b==1?.8:b==2?.58:b==6?.66:b==7?.77:b==3?.165:b==4?.052:b==5?.05+coast*.28:b==8?.12:.17):
         (b==5?.024+coast*.39:b==8?.48:b==10?.64:b==7?.61:b==11?1:.92);
     density*=saturate(.91+patches*.43+wet-.76*steep*steep)*lerp(.4,1,smoothstep(.04,.44,patches));
+    // Rock fall is concentrated on rocky shoulders and along the high
+    // beach. Vary packing over tens of metres, independently of grass.
+    if(talus){
+        if(district<2750 || h<1.6)return false;
+        float pack=.5+.24*sin(dot(cube,float3(.093,.047,-.07)))+
+                       .19*sin(dot(cube,float3(-.12,.174,.091)));
+        float surface=b==10?.48:b==8?.36:b==5?.34:b==4?.06:.018;
+        density=(surface+.29*coast+.29*smoothstep(.22,.62,steep))*
+                (.19+1.24*smoothstep(.37,.84,pack+.22*(patches-.5)));
+    }
     float inv=1200000/length(cube);
     if(rand01(id+2)>density*_Limits.x*inv*inv*inv)return false;
     float scale=.72+rand01(id+3)*.51;
-    if(!wood){
+    if(talus){
+        float size=rand01(id+114);
+        float edge=_Clip.x*lerp(.67,1,rand01(id+4));
+        scale*=(.078+.50*size*size*size*size)*(1-smoothstep(edge*.56,edge,dist));
+        if(scale<.026)return false;
+    }else if(!wood){
         float band=_Layer==0?1:_Layer==1?smoothstep(21,34,dist/_Limits.y):smoothstep(68,102,dist/_Limits.y);
         float fade=band*(1-smoothstep(_Clip.x*.69,_Clip.x,dist));
         if(rand01(id+7)>=fade)return false;
@@ -107,7 +125,7 @@ bool scatter(uint2 tid,bool wood,out Plant plant,out uint id,out int b,out float
         scale*=1-smoothstep(edge*.56,edge,dist);
         if(scale<.06)return false;
     }
-    plant.root=float4(xz.x,y-(wood?.08:.027),xz.y,scale);
+    plant.root=float4(xz.x,y-(talus?.013:wood?.08:.027),xz.y,scale);
     plant.traits=float4(rand01(id+4)*6.283185,rand01(id+5),b,coast);
     return true;
 }
@@ -128,7 +146,11 @@ void Woodland(uint3 a:SV_DispatchThreadID)
     float r=rand01(id+9);
     uint slot=3;
     if(b==10 || b==8 || b==5){
-        if(r<.47)slot=8;
+        if(r<.47){
+            slot=8;
+            float size=rand01(id+148);
+            p.root.w*=(.51+size*size*size*(b==10?3.7:b==5?2.54:1.93));
+        }
         else if(dist<260){p.root.w*=b==8?.32:.6;slot=7;}
         else return;
     }else if(r<.18 && dist<215)slot=b==1 && r<.105?9:7;
@@ -139,4 +161,13 @@ void Woodland(uint3 a:SV_DispatchThreadID)
     InterlockedAdd(_Counts[slot],1,at);
     if(at>=32768)return;
     storePlant(3*65536+(slot-3)*32768+at,p);
+}
+[numthreads(8,8,1)]
+void Talus(uint3 a:SV_DispatchThreadID)
+{
+    Plant p;uint id;int b;float dist,c;
+    if(!scatter(a.xy,true,p,id,b,dist,c))return;
+    uint at;
+    InterlockedAdd(_Counts[8],1,at);
+    if(at<32768)storePlant(3*65536+5*32768+at,p);
 }
