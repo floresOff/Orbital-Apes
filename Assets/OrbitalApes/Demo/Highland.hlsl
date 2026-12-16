@@ -52,3 +52,26 @@ void Highland(float3 p,float footprint,float3 ray,float range,float high,float s
     normalWS=normalize(normalWS-TransformObjectToWorldDir(grad,false)*strength);
     roughness=lerp(roughness,.67,mask*frost*aerial);
 }
+
+// Wind slab over compact, blue ice. Integer shear of the repeating
+// body-space coordinates keeps the two sides of the wrap in phase.
+void SnowBed(float3 p,float3 ray,float footprint,float snow,float outcrop,
+              inout float3 colour,inout float3 normalWS,inout float roughness)
+{
+    float local=snow*(1-smoothstep(.86,4.2,footprint));
+    [branch] if(local<.002)return;
+    float4 slab=ReliefField(p.zxy+p*2+78,256);
+    float4 drift=ReliefField(p.yzx+float3(4,1,1)*p+101,1024);
+    float ripple=1-smoothstep(.09,.62,footprint);
+    float erosion=slab.w+.32*outcrop+.19*drift.w*ripple;
+    float ice=smoothstep(.04,.31,erosion);
+    float lip=(1-smoothstep(.01,.13,abs(erosion-.16)))*ripple;
+    float3 crust=lerp(colour,float3(.84,.9,.98),.31+.24*drift.w*ripple);
+    float3 blue=lerp(float3(.29,.61,.8),float3(.12,.39,.61),smoothstep(.15,.43,erosion));
+    colour=lerp(colour,lerp(crust,blue,ice*.83)*(1-.13*lip),local);
+    float3 g=slab.yzx+2*slab.xyz;
+    g+=ripple*(drift.zxy+drift.xyz*float3(4,1,1))*.29;
+    float3 perp=g-ray*dot(g,ray);
+    normalWS=normalize(normalWS+TransformObjectToWorldDir(perp,false)*local*(.023+.042*lip));
+    roughness=lerp(roughness,lerp(.75,.27,ice),local*.68);
+}

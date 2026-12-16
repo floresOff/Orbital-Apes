@@ -265,6 +265,7 @@ float3 GroundRadiance(float3 ray,float3 normalWS,float3 world,float3 p,float2 xy
         float high=max(z.ground.w,max(z.cover.y,smoothstep(950,2650,z.elevation)));
         high=max(high,smoothstep(.22,.68,slope))*(1-sea);
         Highland(p,footprint,ray,range,high,slope,desert,cold,rock,mesa,outcrop,elevation,base,N,rough);
+        SnowBed(p,ray,footprint,snow*(1-sea),outcrop,base,N,rough);
     }
     float3 port=mul(_PortLocal,float4(world,1)).xyz;
     float portWeight=_PortActive>0 ? 1-smoothstep(2650,2860,length(port)) : 0;
@@ -363,6 +364,15 @@ float3 GroundRadiance(float3 ray,float3 normalWS,float3 world,float3 p,float2 xy
     if(_Chunk>.5 && _SurfaceTier>1.5 && _PatchInfo.w>0 && !Cut(8))
         bounce=Gather(world,normalWS,openness)*dusk;
     float3 sky=Cut(64)?0:SkyTerm(N,radial,L,1)*(.35+.58*saturate(dot(N,radial)));
+    // Approximate diffuse sky return on high-albedo snow in low sun.
+    // Shares the atmosphere switch, the daylight gate and stellar flux.
+    if(!Cut(64) && _SurfaceTier>1.5 && _OriginalTerrain<.5){
+        float lowSun=smoothstep(-.02,.16,incidence)*(1-smoothstep(.22,.55,incidence));
+        float scatterGain=lowSun*snow*(1-sea)*_Column.w*saturate(dot(radial,N));
+        // Bias the diffuse return toward the short wavelengths
+        // scattered out of the stellar beam, retaining the warm direct term.
+        sky+=scatterGain*float3(.107,.237,.446);
+    }
     if(Cut(128)) {openness=1;ao=1;}
     float3 spec=0;
     if(!Cut(2))
