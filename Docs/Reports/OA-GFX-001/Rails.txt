@@ -1,0 +1,1 @@
+3 revolutions dr=1.1746094253764125E-06 m dv=2.6347077401331382E-09 m/s fuel=3268.0376206473093 kg. Active 1x, restore OK
