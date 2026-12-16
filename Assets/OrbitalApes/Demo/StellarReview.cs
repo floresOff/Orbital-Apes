@@ -146,6 +146,8 @@ namespace OrbitalApes.Demo
             log.WriteLine("quality,pose,frame,ms,cpuFrameMs,mainMs,gpuMs,gcBytes,unityBytes,shadowCasters,diskPx,visibility,glare");
             gc=ProfilerRecorder.StartNew(ProfilerCategory.Memory,"GC Allocated In Frame");
             if(tour)Time.captureFramerate=24;
+            if(Array.IndexOf(Environment.GetCommandLineArgs(),"-cleanSky")>=0)
+                view.Chart.Layers&=~ChartLayers.Orbits;
             foreach(string id in new[]{"ignis","vespera","rubis","phobris","selena","titanor",
                 "pyros","cryona","kronos","entar","mira","nerea","nox"}){
                 Face(id,tour?21:42);

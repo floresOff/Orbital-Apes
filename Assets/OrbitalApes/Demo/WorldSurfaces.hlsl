@@ -12,7 +12,8 @@ float3 turnJet(float3 p,float3 centre,float width,float height,float rotation,ou
     float influence=facing*(1-smoothstep(.29,1.67,r));
     eye=facing*(1-smoothstep(.67,1.13,r));
     float s,t;
-    sincos(rotation*influence,s,t);
+    // Keep an inner spiral instead of rotating the core as a solid oval.
+    sincos(rotation*influence*(1-.46*saturate(r)),s,t);
     float2 d=(uv*(t-1)+float2(-uv.y,uv.x)*s)*shape;
     return normalize(p+east*d.x+north*d.y);
 }
@@ -63,8 +64,11 @@ float3 JetClouds(float3 n,float3 pigment,float limb,float footprint)
         float lanes=.51+.26*sin(turbulent*34+.92*drift)+.74*belt+filaments;
         float3 ochre=lerp(float3(.29,.089,.034),pigment*.94,smoothstep(.02,.58,lanes));
         colour=lerp(ochre,float3(1,.907,.762),smoothstep(.48,.98,lanes));
-        colour=lerp(colour,float3(.82,.228,.076)*(.83+filaments+.44*cloud),eye*.9);
-        colour=lerp(colour,float3(.94,.84,.74),eddy*.79);
+        float curlLight=saturate(.49+.59*a+.87*b+.42*cloud+.29*curl);
+        float3 umber=lerp(float3(.29,.061,.018),float3(1,.49,.204),curlLight);
+        colour=lerp(colour,umber,eye*saturate(.79+.67*a));
+        float3 pearl=lerp(float3(.45,.223,.118),float3(1,.948,.838),curlLight);
+        colour=lerp(colour,pearl,eddy*saturate(.73+.8*b+.44*curl));
     }else if(blue){
         float bands=.52+.26*sin(20*turbulent)+.18*belt+filaments*.52;
         colour=lerp(float3(.026,.092,.35),float3(.23,.64,.96),saturate(bands));
