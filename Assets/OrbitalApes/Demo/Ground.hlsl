@@ -2,7 +2,6 @@
 #define OA_GROUND_INCLUDED
 #include "VenetsShadow.hlsl"
 #include "LivingShade.hlsl"
-float _OriginalTerrain;
 TEXTURE2D_ARRAY(_GroundPigment); SAMPLER(sampler_GroundPigment);
 TEXTURE2D_ARRAY(_GroundShape);
 float _GroundControl; // Development measurements only: 1 single projection, 2 single stratum.
@@ -33,6 +32,7 @@ float Field3(float3 p,int cells)
 }
 
 #include "Littoral.hlsl"
+#include "Highland.hlsl"
 
 struct Zone
 {
@@ -109,7 +109,7 @@ void Stratum(inout SurfaceMix m,float amount,float index,float3 p,float3 dx,floa
     m.total+=weight;
 }
 
-float3 GroundRadiance(float3 ray,float3 normalWS,float3 world,float3 p,float2 xy,float3 macroColour)
+float3 GroundRadiance(float3 ray,float3 normalWS,float3 world,float3 p,float2 xy,float3 macroColour,float elevation)
 {
     float3 radial=TransformObjectToWorldDir(ray);
     float3 V=SafeNormalize(_WorldSpaceCameraPos-world);
@@ -261,13 +261,18 @@ float3 GroundRadiance(float3 ray,float3 normalWS,float3 world,float3 p,float2 xy
         rough=lerp(rough,clamp(pigment.a-damp*(beach*.42+.17*rock),.16,.96),fine);
         ao=lerp(1,ao,fine);
     }
+    if(_Chunk>.5 && _SurfaceTier>1.5 && sea<.999 && _OriginalTerrain<.5){
+        float high=max(z.ground.w,max(z.cover.y,smoothstep(950,2650,z.elevation)));
+        high=max(high,smoothstep(.22,.68,slope))*(1-sea);
+        Highland(p,footprint,ray,range,high,slope,desert,cold,rock,mesa,outcrop,elevation,base,N,rough);
+    }
     float3 port=mul(_PortLocal,float4(world,1)).xyz;
     float portWeight=_PortActive>0 ? 1-smoothstep(2650,2860,length(port)) : 0;
     float bed=0;
     if(portWeight>0)
     {
         bed=SAMPLE_TEXTURE2D_LOD(_PortBed,sampler_PortBed,.5+port.xz/5760,0).r;
-        float elevation=max(port.y+27+dot(port.xz,port.xz)/2400000,0);
+        float siteElevation=max(port.y+27+dot(port.xz,port.xz)/2400000,0);
         sea=lerp(sea,1-smoothstep(-.5,.4,bed),portWeight);
         float noise=Field3(port,256)*.65+Field3(port,32)*.26+Field3(port,2048)*.72;
         float3 turf=lerp(float3(.065,.127,.018),float3(.317,.39,.069),saturate(.51+noise));
@@ -275,7 +280,7 @@ float3 GroundRadiance(float3 ray,float3 normalWS,float3 world,float3 p,float2 xy
         float3 rockTone=float3(.12,.103,.08)*(.93+crag*.8);
         float3 jungle=lerp(float3(.018,.056,.009),float3(.136,.214,.027),saturate(.48+noise+.32*crag));
         turf=lerp(turf,jungle,smoothstep(165,330,length(port.xz)));
-        turf=lerp(turf,rockTone,smoothstep(.19,.62,1-dot(radial,normalWS)+.23*crag+.0005*elevation));
+        turf=lerp(turf,rockTone,smoothstep(.19,.62,1-dot(radial,normalWS)+.23*crag+.0005*siteElevation));
         turf=lerp(turf,float3(.66,.5,.295),1-smoothstep(.35,2.4,bed));
         float fineLeaf=Field3(port*4,2048)+.53*Field3(port*11,2048);
         turf*=1.04+.26*variation+.55*fineLeaf;
@@ -300,6 +305,11 @@ float3 GroundRadiance(float3 ray,float3 normalWS,float3 world,float3 p,float2 xy
         float oceanSky=smoothstep(1700,2750,length(port));
         float3 baySky=lerp(float3(.006,.069,.235),float3(.118,.26,.45),smoothstep(2200,16500,length(port)));
         water=lerp(water,baySky,oceanSky*.94);
+    }
+    if(_Chunk>.5 && _SurfaceTier>1.5 && !Cut(16)){
+        float signedBeach=lerp((z.ground.y-.5)*1840,-bed*3.1,portWeight);
+        float edgeFade=1-smoothstep(16,31,abs(signedBeach));
+        Swash(p,footprint,signedBeach,edgeFade,base,water,rough,waterRough);
     }
     N=normalize(lerp(N,waveN,sea));
     rough=lerp(rough,waterRough,sea);

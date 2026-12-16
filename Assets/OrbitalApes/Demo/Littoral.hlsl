@@ -89,6 +89,13 @@ void Water(float3 ray,float3 p,float3 up,float3 V,float2 xy,float cover,float fo
     float3 volume=lerp(deep,pelagic,exp(-depth/2250));
     volume=lerp(volume,shelf,exp(-depth/(480+270*turbidity)));
     water=lerp(volume,lerp(shelf,sand,.55*shore),trans);
+    if(_Chunk>.5 && _SurfaceTier>1.5){
+        float shallows=exp(-depth/107)*(1-lake);
+        float sky=saturate(1-dot(up,V));
+        float folds=saturate(.49+.6*relief+.29*province);
+        float3 clearSea=lerp(float3(.013,.248,.353),float3(.047,.578,.651),folds);
+        water=lerp(water,clearSea,shallows*(.38+.35*sky)*(1-smoothstep(45,180,footprint)));
+    }
     water*=1+.105*province+.105*relief;
     // Advect periodic noise in body axes. The long waves use direction,
     // small waves use the same reduced chunk phase as ground materials.
@@ -107,6 +114,40 @@ void Water(float3 ray,float3 p,float3 up,float3 V,float2 xy,float cover,float fo
     w*=lerp(1,.4,lake)*(.83+.36*province);
     waveN=TransformObjectToWorldDir(normalize(ray+w-ray*dot(ray,w)));
     gloss=clamp(_StarFlux.w+.034*province+.044*shore+.064*(1-smoothstep(.04,1,footprint)),.105,.36);
+}
+
+// Breakers follow *signed water coverage*, never shifting the atlas edge.
+// Width is an approximate distance at atlas resolution. Venets uses its
+// local bed instead. Existing four/eight second phases wrap exactly at AE0.
+void Swash(float3 p,float footprint,float signedBeach,float coast,
+           inout float3 sand,inout float3 water,inout float glossy,inout float waterRough)
+{
+    float fade=(1-smoothstep(1.45,7.2,footprint))*coast;
+    if(fade<.003)return;
+    float phase=6.2831853*_WaveClock.z;
+    float2 tide=float2(sin(phase),cos(phase));
+    float low=Field3(p.yzx+float3(2*tide,33),512);
+    float foam=Field3(p+float3(1.4*tide.yx,123),4096);
+    float trace=Field3(p.zxy*4+float3(tide,55),4096)*(1-smoothstep(.04,.3,footprint));
+    float band=signedBeach+low*2.7+.51*foam;
+    float pulse=sin(.91*band+phase+low*1.6);
+    float nearEdge=1-smoothstep(.18,1.62+.77*tide.x+.65*foam,abs(band));
+    float wet=smoothstep(-7.3,-1.2,band+1.4*pulse);
+    float shore=1-smoothstep(1.4,19,band);
+    // Wet sand darkens. Broken foam is an opaque diffuse reflectance
+    // mixed into the water, without additive light on the night side.
+    float glint=smoothstep(.18,.37,trace+.24*foam+.12*low);
+    float fan=sin(2.42*band+.57*trace+1.26*foam)*(1-smoothstep(.12,1,footprint));
+    sand*=1+fade*(.16*fan*wet+.26*glint-.39*wet);
+    sand=lerp(sand,float3(.56,.431,.273),fade*(1-wet)*.17);
+    glossy=lerp(glossy,.235,wet*fade);
+    float lace=smoothstep(-.09,.25,foam+.45*trace+.14*low);
+    float surf=shore*smoothstep(.36,.97,pulse+.45*foam)*(.24+.76*lace);
+    surf=max(nearEdge*(.55+.45*lace),surf);
+    float3 shallows=lerp(float3(.028,.32,.346),float3(.118,.597,.566),saturate(.51+.57*low+.27*pulse));
+    water=lerp(water,shallows,fade*(1-smoothstep(2,31,band))*.68);
+    water=lerp(water,float3(.84,.923,.906),fade*surf*.94);
+    waterRough=lerp(waterRough,.58,fade*surf);
 }
 
 // Local diffuse gather from the illuminated height relief. Two distances
