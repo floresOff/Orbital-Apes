@@ -198,7 +198,8 @@ namespace OrbitalApes.Demo
             float span=2.15f*Reach(tier);
             cmd.Clear();
             cmd.SetGlobalMatrix("_RootFrame",frame.inverse);
-            Bed(surface,ground,near,128);Bed(surface,ground,wide,span);
+            Bed(surface,ground,near,128);
+            if(altitude<=Reach(tier))Bed(surface,ground,wide,span);
             bool groves=tier>0 && stop>3;
             float groveSpan=2.15f*WoodlandReach(tier);
             if(groves)Bed(surface,ground,distant,groveSpan);
@@ -296,14 +297,22 @@ namespace OrbitalApes.Demo
                 if(broad){h*=.69f;bend*=1.18f;}
                 V At(float f)=>root+d*(bend*f*f)+V.up*(h*f-.19f*bend*f*f*f);
                 float Radius(float t)=>broad && steps>1?.05f+.93f*Mathf.Sin(t*2.99f):1-.98f*t*t;
-                for(int j=0;j<steps;j++){
-                    float a=(float)j/steps,b=(float)(j+1)/steps;
-                    V l=edge*Radius(a),r=edge*Radius(b);
+                // One left/right pair per ring, shared by adjacent quads.
+                // The normal comes from the centreline tangent at that ring.
+                for(int j=0;j<=steps;j++){
+                    float t=(float)j/steps;
+                    V mid=At(t),half=edge*Radius(t);
+                    V normal=(d*(h-.57f*bend*t*t)-V.up*(2*bend*t)).normalized;
                     int k=points.Count;
-                    Quad(At(a)-l,At(a)+l,At(b)+r,At(b)-r,0x719640,d);
-                    // Preserve blade coordinates through segmentation and taper.
-                    for(int v=0;v<4;v++)
-                        uv[k+v]=new Vector2(v==0||v==3?0:1,(v<2?a:b)+(culm?4:broad?2:0));
+                    for(int side=0;side<2;side++){
+                        points.Add(side==0?mid-half:mid+half);
+                        normals.Add(normal);
+                        colour.Add(new Color32(113,150,64,11));
+                        uv.Add(new Vector2(side,t+(culm?4:broad?2:0)));
+                    }
+                    if(j==0)continue;
+                    tris.Add(k-2);tris.Add(k-1);tris.Add(k+1);
+                    tris.Add(k-2);tris.Add(k+1);tris.Add(k);
                 }
             }
         }

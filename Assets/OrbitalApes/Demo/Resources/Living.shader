@@ -78,7 +78,7 @@ Shader "Orbital Apes/Living"
                 // A rare pair of flowering stems on warm grassland.
                 plumed=culm && (b==3 || b==4) && frac(seed*11.03)>.79;
                 if(plumed){
-                    float2 edge=float2(-n.z,n.x);
+                    float2 edge=normalize(float2(-n.z,n.x));
                     float radius=dot(p.xz,edge);
                     float width=uv.y>.99?.001:uv.y>.7?.013:.0037;
                     p.xz+=edge*(width*(2*uv.x-1)-radius);
@@ -99,7 +99,11 @@ Shader "Orbital Apes/Living"
                     float tall=lerp(.71,1.31,age);
                     float wide=lerp(.69,1.14,frac(7.23*s.traits.y));
                     if(b==3 || b==4){tall*=.81;wide*=1.14;}
-                    if(grove){wide*=1.83;tall*=1.14;}
+                    if(grove){
+                        // Narrow the upper whorls in the boreal stand.
+                        wide*=b==7?lerp(1.46,.63,smoothstep(4,17,peak)):1.83;
+                        tall*=b==7?1.38:1.14;
+                    }
                     p*=float3(wide,tall,wide);
                     p.xz+=sc*p.y*(.03+.086*frac(11.9*s.traits.y));
                     n=normalize(n/float3(wide,tall,wide));
@@ -138,6 +142,7 @@ Shader "Orbital Apes/Living"
                 o.tint*=lerp(float3(1,1,1),float3(.59,.71,.68),farMix);
                 if(grove){
                     float blend=smoothstep(650,1400,length(o.world-_WorldSpaceCameraPos));
+                    if(b==7)o.tint*=float3(.56,.76,.98);
                     o.tint=lerp(o.tint,float3(.061,.108,.029),blend*.44);
                 }
             }

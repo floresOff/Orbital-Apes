@@ -60,6 +60,25 @@ namespace OrbitalApes.PlayTests
             CollectionAssert.AreEqual(sample,Make());
         }
 
+        [TestCase(0,16,4)]
+        [TestCase(1,10,2)]
+        [TestCase(2,6,1)]
+        public void TuftRingsShareVerticesOnlyWithinOneBlade(int band,int blades,int steps)
+        {
+            var mesh=typeof(Venets).Assembly.GetType("OrbitalApes.Demo.VenetsMesh");
+            var flags=BindingFlags.Instance|BindingFlags.NonPublic;
+            var instance=mesh.GetConstructor(flags,null,new[]{typeof(bool)},null).Invoke(new object[]{false});
+            mesh.GetMethod("Tuft",flags).Invoke(instance,new object[]{band});
+            var points=(System.Collections.Generic.List<Vector3>)mesh.GetField("points",flags).GetValue(instance);
+            var triangles=(System.Collections.Generic.List<int>)mesh.GetField("tris",flags).GetValue(instance);
+            int perBlade=2*(steps+1);
+            Assert.AreEqual(blades*perBlade,points.Count);
+            Assert.AreEqual(blades*steps*6,triangles.Count);
+            for(int i=0;i<triangles.Count;i++)
+                Assert.AreEqual(i/(steps*6),triangles[i]/perBlade);
+            Assert.AreEqual(points.Count,triangles.Distinct().Count());
+        }
+
         [Test]
         public void OrbitalStylesExcludeStarAndAtlas()
         {
