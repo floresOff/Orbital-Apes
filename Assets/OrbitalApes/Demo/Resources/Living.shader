@@ -21,6 +21,7 @@ Shader "Orbital Apes/Living"
             float3 n:TEXCOORD1;
             float3 tint:TEXCOORD2;
             float3 shape:TEXCOORD3;
+            float2 habit:TEXCOORD4;
         };
         float3 pigmentation(int b,float r,float coast)
         {
@@ -57,6 +58,16 @@ Shader "Orbital Apes/Living"
                 p.xz+=bend*tip*tip*h*(b==3?.31:.67);
                 n=normalize(float3(n.x,.57+tip,n.z));
             }else{
+                // Width, lean and crown height are constant over the lifetime of the seed.
+                if(_PlantLayer<=6){
+                    float age=frac(17.71*s.traits.y);
+                    float tall=lerp(.71,1.31,age);
+                    float wide=lerp(.69,1.14,frac(7.23*s.traits.y));
+                    if(b==3 || b==4){tall*=.81;wide*=1.14;}
+                    p*=float3(wide,tall,wide);
+                    p.xz+=sc*p.y*(.03+.086*frac(11.9*s.traits.y));
+                    n=normalize(n/float3(wide,tall,wide));
+                }
                 p*=h;
                 if(_PlantLayer!=8)p.xz+=bend*tip*tip*.69;
             }
@@ -65,11 +76,16 @@ Shader "Orbital Apes/Living"
             o.world=mul(_WildFrame,float4(q,1)).xyz;
             o.pos=TransformWorldToHClip(o.world);
             o.n=mul((float3x3)_WildFrame,n);
+            o.habit=float2(peak,s.traits.y);
             o.shape=float3(uv,grass?-1:round(c.a*255));
             o.tint=grass?pigmentation(b,s.traits.y,s.traits.w)*(.34+1.04*tip):
                 c.rgb*c.rgb*lerp(.69,1.13,s.traits.y);
             if(!grass && _PlantLayer!=8){
                 float farMix=smoothstep(118,484,length(o.world-_WorldSpaceCameraPos));
+                if(c.a<.034 || c.a>.042){
+                    float3 variety=lerp(float3(.72,.93,1.16),float3(1.24,1.03,.73),frac(19*s.traits.y));
+                    o.tint*=variety*lerp(.56,1.12,saturate(peak*.084));
+                }
                 o.tint*=lerp(float3(1,1,1),float3(.57,.71,.64),farMix);
             }
             return o;
@@ -85,19 +101,57 @@ Shader "Orbital Apes/Living"
             o.tint.x=dot(q,_WildLight);
             return o;
         }
-        void Cut(Out i)
+        float Cut(Out i)
         {
-            if(abs(i.shape.z-8)<.2)clip(SAMPLE_TEXTURE2D(_LeafShape,sampler_LeafShape,i.shape.xy).a-.29);
+            [branch] if(abs(i.shape.z-8)<.2){
+                float4 spray=SAMPLE_TEXTURE2D(_LeafShape,sampler_LeafShape,i.shape.xy);
+                clip(spray.a-.29);
+                return clamp(spray.r/max(spray.a,.29)*1.46,.39,1.46);
+            }
+            return 1;
+        }
+        float grain(float2 p)
+        {
+            float2 f=frac(p);
+            f=f*f*(3-2*f);
+            float2 cell=floor(p);
+            float4 a=frac(float4(cell.x,cell.x+1,cell.x,cell.x+1)*.1031+
+                          float4(cell.y,cell.y,cell.y+1,cell.y+1)*.11369);
+            a*=a+33.33;
+            a=frac(a*(a+19.19));
+            return lerp(lerp(a.x,a.y,f.x),lerp(a.z,a.w,f.x),f.y);
+        }
+        // Filter metre-space furrows using the projected footprint. Never
+        // sample world positions here: origin shifts must not move the bark.
+        void Bark(Out i,float3 up,float dist,inout float3 n,inout float3 albedo)
+        {
+            float2 uv=i.shape.xy+float2(8,3)*i.habit.y;
+            float age=grain(uv*float2(4,1.74));
+            uv.x+=.105*age+.017*grain(uv*float2(12,5));
+            float relief=grain(uv*float2(22,3.8));
+            float rough=grain(uv*float2(57,13));
+            float groove=smoothstep(.15,.43,relief*.71+.29*rough);
+            float fine=1-smoothstep(4,23,dist);
+            float scale=lerp(.48,1.37,age)*lerp(.54,1.12,groove);
+            scale*=1+fine*((rough-.5)*.51+.39*(grain(uv*float2(160,84))-.5));
+            if(i.shape.z>9.5)scale*=.87+.28*smoothstep(.16,.29,frac(uv.y*5+age*.6));
+            float moss=(1-smoothstep(.14,1.92,i.habit.x))*smoothstep(.39,.73,age+.24*rough);
+            albedo=lerp(albedo,float3(.076,.097,.022),moss*.87);
+            albedo*=lerp(1,scale,1-smoothstep(16,54,dist))*(.45+.55*smoothstep(0,.64,i.habit.x));
+            n=normalize(n+cross(up,n)*(relief-.5)*(.53+.33*fine));
         }
         float Depth(Out i):SV_Target{Cut(i);return i.tint.x;}
         half4 Lit(Out i):SV_Target
         {
-            Cut(i);
+            i.tint*=Cut(i);
             float3 n=normalize(i.n),v=normalize(_WorldSpaceCameraPos-i.world);
             float3 l=mul((float3x3)_WildFrame,_WildLight);
             float3 up=mul((float3x3)_WildFrame,float3(0,1,0));
             bool leaf=i.shape.z<0 || abs(i.shape.z-8)<.2 || i.shape.z>10.5;
             if(dot(n,v)<0)n=-n;
+            [branch] if(abs(i.shape.z-9.5)<.65){
+                Bark(i,up,length(i.world-_WorldSpaceCameraPos),n,i.tint);
+            }
             float day=smoothstep(-.05,.24,_WildLight.y);
             float3 flux=_WildFlux.rgb*day;
             float3 ambient=lerp(float3(.18,.137,.069),float3(.335,.51,.71),.5+.5*dot(n,up))*(.012+day);

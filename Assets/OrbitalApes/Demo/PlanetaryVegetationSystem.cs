@@ -50,7 +50,7 @@ namespace OrbitalApes.Demo
         readonly Material[] paint=new Material[10];
         readonly CommandBuffer cmd=new(){name="Elyria · plant roots and canopy"};
         readonly ComputeShader cs=Resources.Load<ComputeShader>("Living");
-        readonly Texture2D leaf=VenetsLight.Canopy();
+        readonly Texture2D leaf=VenetsLight.Canopy(),needles=VenetsMesh.Bough();
         Texture2D clear;
         RenderTexture near,wide,shade;
         Matrix4x4 frame;
@@ -71,14 +71,15 @@ namespace OrbitalApes.Demo
             {
                 var m=new VenetsMesh(i>3);
                 if(i<3)m.Tuft(i);
-                else if(i==6)m.Spruce();
-                else m.Plant(i switch{5=>Flora.Coconut,7=>Flora.Shrub,8=>Flora.Stone,9=>Flora.Fern,_=>Flora.RainTree},i==3?1:2);
+                else if(i==3)m.WoodlandTree();
+                else if(i==6)m.Fir();
+                else m.Plant(i switch{5=>Flora.Coconut,7=>Flora.Shrub,8=>Flora.Stone,9=>Flora.Fern,_=>Flora.RainTree},i==5?1:2);
                 meshes[i]=m.Finish("Wild "+i);
                 args[i]=new GraphicsBuffer(GraphicsBuffer.Target.IndirectArguments|GraphicsBuffer.Target.Raw,1,GraphicsBuffer.IndirectDrawIndexedArgs.size);
                 args[i].SetData(new[]{new GraphicsBuffer.IndirectDrawIndexedArgs{indexCountPerInstance=meshes[i].GetIndexCount(0)}});
                 paint[i]=new Material(shader){enableInstancing=true};
                 paint[i].SetInt("_PlantLayer",i);
-                paint[i].SetTexture("_LeafShape",leaf);
+                paint[i].SetTexture("_LeafShape",i==6?needles:leaf);
                 paint[i].SetTexture("_PlantAtlas",instances);
             }
         }
@@ -255,7 +256,7 @@ namespace OrbitalApes.Demo
         {
             Shader.SetGlobalFloat("_WildActive",0);
             Drop(near);Drop(wide);Drop(shade);
-            Object.Destroy(leaf);Object.Destroy(clear);
+            Object.Destroy(needles);Object.Destroy(leaf);Object.Destroy(clear);
             for(int i=0;i<10;i++){
                 Object.Destroy(meshes[i]);Object.Destroy(paint[i]);args[i].Dispose();
             }
@@ -280,17 +281,6 @@ namespace OrbitalApes.Demo
                     V l=edge*(1-.98f*a*a),r=edge*(1-.98f*b*b);
                     Quad(At(a)-l,At(a)+l,At(b)+r,At(b)-r,0x719640,d);
                 }
-            }
-        }
-        internal void Spruce()
-        {
-            Stem(V.zero,V.up*14,.39f,.08f,Wood,6);
-            for(int i=0;i<6;i++)
-            for(int j=0;j<9;j++){
-                float h=2+1.86f*i,w=3.1f-.36f*i,t=j*6.283185f/9+i;
-                var d=Rad(t);
-                Quad(d*w+V.up*h,Rad(t+.7f)*w+V.up*(h+.33f),
-                    Rad(t+.7f)*.2f+V.up*(h+4),d*.2f+V.up*(h+4),i%2==0?0x365534u:0x42633cu,d);
             }
         }
     }
