@@ -1,0 +1,18 @@
+Before 3 profiles, 4 views, 180 full frames each. Queue empty.
+After 3 profiles, 4 views, 180 full frames each. Queue empty.
+13 orbital views x 150 frames. Same poses, disc sizes and visibility.
+Same surveyed coordinates, elevation, landmass, biome and illumination.
+14 views per build. Grass counts unchanged. No counter reached its draw limit.
+Tropics: distant crowns 1733 -> 3615, stones 0 -> 93
+Coast: distant crowns 1123 -> 1278, stones 0 -> 541
+Taiga: distant crowns 0 -> 1876, stones 0 -> 87
+Alpine: distant crowns 0 -> 0, stones 203 -> 2375
+Desert: distant crowns 0 -> 0, stones 62 -> 1613
+Tundra: distant crowns 0 -> 0, stones 177 -> 1836
+Flight: 4032 frames. Peak visible 275 peak queued 16 generation P50 ms 0.0
+Air still frame queue empty. Max delta visible chunks 0
+LOD still frame queue empty. Max delta visible chunks 0
+Venets: same time and star elevation at four times of day.
+Flight trace: 651 active samples, coast and restore confirmed.
+EditMode Passed 224 / 224
+PlayMode Passed 100 / 100
