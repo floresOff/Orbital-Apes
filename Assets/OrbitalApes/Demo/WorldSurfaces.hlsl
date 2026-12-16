@@ -114,6 +114,7 @@ void Crust(float3 n,float footprint,inout float3 colour,inout float rough,out fl
     float seed=9.271*_BodyStyle;
     float3 p=n+float3(seed,3,-seed);
     bool ice=_BodyStyle==7 || _BodyStyle==11 || _BodyStyle==12;
+    bool oldIce=_BodyStyle==12;
     bool lava=_BodyStyle==1 || _BodyStyle==10;
     bool ochre=_BodyStyle==3;
     float terrain=noise(p*3.6);
@@ -124,7 +125,7 @@ void Crust(float3 n,float footprint,inout float3 colour,inout float rough,out fl
     float field=.55*terrain+.28*uplift+.17*fold+.086*grain+.042*fine;
     float3 relief=0;
     float rim=0;
-    float density=ochre?.43:ice?.52:lava?.48:.93;
+    float density=ochre?.43:oldIce?.99:ice?.35:lava?.48:.93;
     Impact(n*5.7+seed,n,5.7,footprint,density,relief,rim);
     Impact(n*14.1+seed*3,n,14.1,footprint,density,relief,rim);
     if(_Finish.z>.5){
@@ -133,7 +134,14 @@ void Crust(float3 n,float footprint,inout float3 colour,inout float rough,out fl
     }
     if(_Finish.z>1.5)Impact(n*116+seed*4,n,116,footprint,density,relief,rim);
 
-    if(ice){
+    if(oldIce){
+        // Entrapped dust in an old, cratered ice shell. No active plumes.
+        float mantle=smoothstep(.35,.68,field+.13*grain);
+        colour=lerp(float3(.21,.22,.21),float3(.88,.897,.824),mantle);
+        float scar=abs(n.x-.41*n.z+.17*(uplift-.5)+.028*fold);
+        colour*=.97-.31*(1-smoothstep(.01,.045,scar));
+        rough=lerp(.72,.44,mantle);
+    }else if(ice){
         float3 frost=_BodyStyle==7?float3(.74,.725,.91):float3(.74,.91,.98);
         float3 floorTone=colour*float3(.25,.36,.48);
         colour=lerp(floorTone,frost,smoothstep(.22,.74,field+.13*grain));
@@ -144,6 +152,12 @@ void Crust(float3 n,float footprint,inout float3 colour,inout float rough,out fl
         cracks*=smoothstep(.35,.68,fold+.37*terrain);
         colour*=1-.69*cracks;
         rough=lerp(.27,.73,saturate(field+.21*fine));
+    }else if(_BodyStyle==10){
+        // Ochre highlands and cooled, dark floors. No permanent magma sea.
+        float deposits=smoothstep(.24,.53,field-.24*grain);
+        float3 rust=lerp(float3(.135,.044,.017),float3(.83,.46,.159),deposits);
+        colour=lerp(rust,float3(.91,.735,.46),smoothstep(.59,.72,field+.1*fold));
+        rough=.84;
     }else if(lava){
         float crust=smoothstep(.34,.62,field+.093*grain);
         float fractures=1-smoothstep(.014,.089,abs(uplift+.18*fold-.56));
@@ -154,7 +168,7 @@ void Crust(float3 n,float footprint,inout float3 colour,inout float rough,out fl
     }else if(ochre){
         float terraces=sin(43*field+6*uplift)*visibleBand(90,footprint);
         float plains=smoothstep(.28,.65,field+.047*terraces+.06*grain);
-        colour=lerp(colour*float3(.35,.31,.32),float3(.89,.439,.192),plains);
+        colour=lerp(colour*float3(.37,.23,.22),float3(.879,.238,.126),plains);
         colour*=.78+.37*fold+.14*grain;
     }else{
         float basin=smoothstep(.32,.53,field);
