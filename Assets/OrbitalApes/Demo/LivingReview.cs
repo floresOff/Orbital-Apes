@@ -215,12 +215,18 @@ namespace OrbitalApes.Demo
             int frame=0;
             using var log=new StreamWriter("flight.csv");
             log.WriteLine("frame,site,height,visible,pending,generationMs");
-            foreach(int k in new[]{12,9,0,8,10,1,5,3,4,2,6,7}){
-                if(math.lengthsq(places[k])<.9)throw new InvalidOperationException(sceneNames[k]);
+            foreach(int k in new[]{12,9,0,8,10,1,5,3,4,2,6,7,-1,-2}){
+                if(k>=0 && math.lengthsq(places[k])<.9)throw new InvalidOperationException(sceneNames[k]);
+                string shot=k==-1?"Tide":k==-2?"Ascent":sceneNames[k];
                 view.Weather=k==12?WeatherLayers.Air:WeatherLayers.All;
                 for(int j=0;j<288;j++){
                     double t=j/287d,s=t*t*(3-2*t);
-                    if(k==12)Ridge(.05+.9*s);
+                    if(k==-1){
+                        Frame(4,4,25);
+                        yaw=(s-.5)*1.12;
+                    }
+                    else if(k==-2)Visit(1,2*math.pow(2800000,s),18+71*math.smoothstep(.03,.54,s));
+                    else if(k==12)Ridge(.05+.9*s);
                     else{
                         double eye=k switch{
                             9=>250-197*s,0=>103-76*s,1=>.81+.4*s,
@@ -230,12 +236,12 @@ namespace OrbitalApes.Demo
                         offset=(s-.5)*(eye>25?66:2.1);
                     }
                     view.Clock.Seek(SimulationInstant.FromSeconds((decimal)(j/24d)));
-                    if(j==0)yield return Still("start-"+sceneNames[k],145);
+                    if(j==0)yield return Still("start-"+shot,145);
                     yield return null;
                     yield return end;
                     Capture(frame.ToString("D5"));
                     var q=planet.Scheduler;
-                    log.WriteLine($"{frame},{sceneNames[k]},{height},{q?.Visible??0},{q?.Pending??0},{q?.GenerationMs??0}");
+                    log.WriteLine($"{frame},{shot},{height},{q?.Visible??0},{q?.Pending??0},{q?.GenerationMs??0}");
                     frame++;
                 }
             }

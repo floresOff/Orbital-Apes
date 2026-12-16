@@ -33,7 +33,53 @@ namespace OrbitalApes.PlayTests
         {
             var compute=Resources.Load<ComputeShader>("Living");
             Assert.IsTrue(compute.HasKernel("Grass") && compute.HasKernel("Woodland"));
+            Assert.IsTrue(compute.HasKernel("Talus"));
             Assert.IsTrue(Resources.Load<Shader>("Living").isSupported);
+        }
+
+        [TestCase("Fir")]
+        [TestCase("Outcrop")]
+        [TestCase("WoodlandTree")]
+        public void NaturalMeshesAreRepeatableAndRooted(string shape)
+        {
+            var mesh=typeof(Venets).Assembly.GetType("OrbitalApes.Demo.VenetsMesh");
+            var flags=BindingFlags.Instance|BindingFlags.NonPublic;
+            Vector3[] Make(){
+                var instance=mesh.GetConstructor(flags,null,new[]{typeof(bool)},null).Invoke(new object[]{false});
+                mesh.GetMethod(shape,flags).Invoke(instance,null);
+                var vertices=(System.Collections.Generic.List<Vector3>)mesh.GetField("points",flags).GetValue(instance);
+                var normals=(System.Collections.Generic.List<Vector3>)mesh.GetField("normals",flags).GetValue(instance);
+                Assert.AreEqual(vertices.Count,normals.Count);
+                Assert.IsTrue(normals.All(n=>Mathf.Abs(n.sqrMagnitude-1)<.001f));
+                Assert.IsTrue(vertices.All(p=>p.sqrMagnitude<1024));
+                return vertices.ToArray();
+            }
+            var sample=Make();
+            Assert.Less(sample.Min(p=>p.y),0);
+            Assert.Greater(sample.Max(p=>p.y),.4f);
+            CollectionAssert.AreEqual(sample,Make());
+        }
+
+        [Test]
+        public void OrbitalStylesExcludeStarAndAtlas()
+        {
+            var get=typeof(AurelisView).GetMethod("SurfaceStyle",BindingFlags.Static|BindingFlags.NonPublic);
+            var ids="ignis vespera rubis titanor kronos nerea nox phobris selena pyros cryona entar mira".Split(' ');
+            int Style(string id)=>(int)get.Invoke(null,new object[]{id});
+            Assert.AreEqual(0,Style("elyria"));
+            Assert.AreEqual(0,Style("aurelis"));
+            Assert.AreEqual(0,Style("unspecified"));
+            CollectionAssert.AreEqual(Enumerable.Range(1,13).ToArray(),ids.Select(Style).ToArray());
+        }
+
+        [Test]
+        public void DistantGroupsFollowGroundQuality()
+        {
+            var get=SystemType.GetMethod("WoodlandReach",BindingFlags.Static|BindingFlags.NonPublic);
+            float Radius(int tier)=>(float)get.Invoke(null,new object[]{tier});
+            Assert.Greater(Radius(1),Radius(0));
+            Assert.Greater(Radius(2),Radius(1));
+            Assert.LessOrEqual(Radius(2),2400);
         }
 
         [UnityTest]
@@ -56,8 +102,14 @@ namespace OrbitalApes.PlayTests
             }
             var owner=typeof(AurelisView).GetField("living",BindingFlags.NonPublic|BindingFlags.Instance).GetValue(view);
             Assert.NotNull(owner);
+            var flags=BindingFlags.Instance|BindingFlags.NonPublic;
+            var needles=(Texture2D)SystemType.GetField("needles",flags).GetValue(owner);
+            var far=(RenderTexture)SystemType.GetField("distant",flags).GetValue(owner);
+            Assert.IsTrue(needles && needles.mipmapCount>1);
+            Assert.IsTrue(far && far.IsCreated());
             Object.Destroy(view.gameObject);
             yield return null;yield return null;
+            Assert.IsTrue(!needles && !far);
             Assert.IsFalse(Resources.FindObjectsOfTypeAll<Mesh>().Any(m=>m.name.StartsWith("Wild ")));
         }
         static void CheckRoad(Venets port,int i,byte[] data)

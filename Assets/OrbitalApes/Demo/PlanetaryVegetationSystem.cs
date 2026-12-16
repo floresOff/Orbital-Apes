@@ -26,7 +26,7 @@ namespace OrbitalApes.Demo
             var n=eye/radius;
             double ground=elyria.Atlas.Sample(n,1200000,out _);
             float altitude=(float)(radius-1200000-ground);
-            if(altitude>PlanetaryVegetationSystem.Reach((int)GroundQuality)+25)return;
+            if(altitude>PlanetaryVegetationSystem.WoodlandReach((int)GroundQuality)+25)return;
             living??=new PlanetaryVegetationSystem();
             var light=new StellarLight(Snapshot,Eye.Global);
             living.Update(lens,n,w.Rotation.Axes,altitude,(float)ground,Snapshot.Instant,
@@ -52,7 +52,7 @@ namespace OrbitalApes.Demo
         readonly ComputeShader cs=Resources.Load<ComputeShader>("Living");
         readonly Texture2D leaf=VenetsLight.Canopy(),needles=VenetsMesh.Bough();
         Texture2D clear;
-        RenderTexture near,wide,shade;
+        RenderTexture near,wide,distant,shade;
         Matrix4x4 frame;
         double3 up,east,north;
         float altitude,height,clip,scale;
@@ -63,6 +63,7 @@ namespace OrbitalApes.Demo
         internal double PrepareUs;
         internal int DebugOmit;
         public static float Reach(int quality)=>quality==0?430:quality==1?630:840;
+        internal static float WoodlandReach(int quality)=>quality==0?Reach(0):quality==1?1690:2130;
         public PlanetaryVegetationSystem()
         {
             instances.Create();
@@ -149,6 +150,7 @@ namespace OrbitalApes.Demo
             }
             Resize(ref near,tier==0?384:640);
             Resize(ref wide,tier==0?768:tier==1?1024:1536);
+            if(tier>0)Resize(ref distant,tier==1?768:1024);
             Resize(ref shade,512<<tier);
             var wind=PhysicalAir.Wind(n,ground,time);
             var l=Quaternion.Inverse(rotation)*sun;
@@ -168,7 +170,7 @@ namespace OrbitalApes.Demo
             Shader.SetGlobalFloat("_WildActive",l.y>.012f && alt<150 && DebugOmit!=3?1:0);
             for(int i=first;i<stop;i++)
             {
-                var rp=new RenderParams(paint[i]){camera=lens,worldBounds=new Bounds(lens.transform.position,V.one*2000),
+                var rp=new RenderParams(paint[i]){camera=lens,worldBounds=new Bounds(lens.transform.position,V.one*(2*WoodlandReach(tier)+180)),
                     shadowCastingMode=ShadowCastingMode.Off,receiveShadows=false};
                 Graphics.RenderMeshIndirect(rp,meshes[i],args[i]);
             }
@@ -197,6 +199,9 @@ namespace OrbitalApes.Demo
             cmd.Clear();
             cmd.SetGlobalMatrix("_RootFrame",frame.inverse);
             Bed(surface,ground,near,128);Bed(surface,ground,wide,span);
+            bool groves=tier>0 && stop>3;
+            float groveSpan=2.15f*WoodlandReach(tier);
+            if(groves)Bed(surface,ground,distant,groveSpan);
             cmd.SetBufferData(counts,empty);
 
             Set("_East",Vec(east));Set("_North",Vec(north));Set("_Look",forward);
@@ -205,20 +210,24 @@ namespace OrbitalApes.Demo
             Set("_Site",new Vector4((float)local.x,(float)local.y,port?1:0,0));
             Set("_SiteX",Project(Venets.Basis.c0));Set("_SiteY",Project(Venets.Basis.c2));
             // Small fragments reuse layer 8 and its original instance cap.
-            int kernels=stop>3 && altitude<126*scale?5:math.min(4,stop);
+            int kernels=groves?6:stop>3 && altitude<126*scale?5:math.min(4,stop);
             for(int j=first;j<kernels;j++)
             {
-                int k=cs.FindKernel(j<3?"Grass":j==3?"Woodland":"Talus");
+                bool outer=j==5;
+                if(j==4 && altitude>126*scale)continue;
+                if(j==3 && altitude>Reach(tier))continue;
+                if(outer)Set("_Limits",new Vector4(1,scale,groveSpan,height));
+                int k=cs.FindKernel(j<3?"Grass":j==4?"Talus":"Woodland");
                 cmd.SetComputeTextureParam(cs,k,"_Habitat",surface.Atlas.map);
                 cmd.SetComputeTextureParam(cs,k,"_Reserve",clear?clear:Texture2D.whiteTexture);
                 cmd.SetComputeTextureParam(cs,k,"_NearBed",near);
-                cmd.SetComputeTextureParam(cs,k,"_WideBed",wide);
+                cmd.SetComputeTextureParam(cs,k,"_WideBed",outer?distant:wide);
                 cmd.SetComputeBufferParam(cs,k,"_Counts",counts);
                 cmd.SetComputeTextureParam(cs,k,"_OutputPlants",instances);
-                float range=j==4?126*scale:j==3?Reach(tier):scale*(j==0?38:j==1?110:280);
+                float range=outer?WoodlandReach(tier):j==4?126*scale:j==3?Reach(tier):scale*(j==0?38:j==1?110:280);
                 Set("_Clip",new Vector4(range,altitude,clip,39));
-                cmd.SetComputeIntParam(cs,"_Layer",j==4?8:j);
-                for(int axis=0;axis<3;axis++) Dispatch(k,axis,j==4?1.34f:Pitch[j],range);
+                cmd.SetComputeIntParam(cs,"_Layer",outer?4:j==4?8:j);
+                for(int axis=0;axis<3;axis++) Dispatch(k,axis,outer?22f:j==4?1.34f:Pitch[j],range);
             }
             int final=cs.FindKernel("Publish");
             cmd.SetComputeBufferParam(cs,final,"_Counts",counts);
@@ -259,7 +268,7 @@ namespace OrbitalApes.Demo
         public void Dispose()
         {
             Shader.SetGlobalFloat("_WildActive",0);
-            Drop(near);Drop(wide);Drop(shade);
+            Drop(near);Drop(wide);Drop(distant);Drop(shade);
             Object.Destroy(needles);Object.Destroy(leaf);Object.Destroy(clear);
             for(int i=0;i<10;i++){
                 Object.Destroy(meshes[i]);Object.Destroy(paint[i]);args[i].Dispose();

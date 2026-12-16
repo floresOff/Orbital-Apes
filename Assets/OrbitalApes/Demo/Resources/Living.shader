@@ -47,6 +47,7 @@ Shader "Orbital Apes/Living"
             bool stone=_PlantLayer==8;
             float2 face=p.xz;
             float seed=s.traits.y;
+            bool grove=_PlantLayer==4 && s.traits.w>1;
             if(stone){
                 float3 axes=float3(.82+.53*frac(11.13*seed),.31+.71*frac(5.41*seed),.63+.52*seed);
                 // Vary the dip with seed. Apply the inverse transpose to normals.
@@ -87,6 +88,7 @@ Shader "Orbital Apes/Living"
                     float tall=lerp(.71,1.31,age);
                     float wide=lerp(.69,1.14,frac(7.23*s.traits.y));
                     if(b==3 || b==4){tall*=.81;wide*=1.14;}
+                    if(grove){wide*=1.83;tall*=1.14;}
                     p*=float3(wide,tall,wide);
                     p.xz+=sc*p.y*(.03+.086*frac(11.9*s.traits.y));
                     n=normalize(n/float3(wide,tall,wide));
@@ -121,7 +123,11 @@ Shader "Orbital Apes/Living"
                     float3 variety=lerp(float3(.72,.93,1.16),float3(1.24,1.03,.73),frac(19*s.traits.y));
                     o.tint*=variety*lerp(.56,1.12,saturate(peak*.084));
                 }
-                o.tint*=lerp(float3(1,1,1),float3(.57,.71,.64),farMix);
+                o.tint*=lerp(float3(1,1,1),float3(.59,.71,.68),farMix);
+                if(grove){
+                    float blend=smoothstep(650,1400,length(o.world-_WorldSpaceCameraPos));
+                    o.tint=lerp(o.tint,float3(.061,.108,.029),blend*.44);
+                }
             }
             return o;
         }

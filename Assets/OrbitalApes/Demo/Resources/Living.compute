@@ -45,6 +45,8 @@ bool scatter(uint2 tid,bool wood,out Plant plant,out uint id,out int b,out float
     plant=(Plant)0;id=0;b=0;dist=0;coast=0;
     int2 cell=int2(_Tile.xy)+int2(tid);
     id=mix32((uint)cell.x*0xb5297a4du^(uint)cell.y*0x68e31da4u^(uint)_Face*0x1b56c4e9u^0xE171A001u);
+    bool farGrove=_Layer==4;
+    if(farGrove)id=mix32(id^0x7d92142bu);
     if(_Layer==8)id=mix32(id^0xe7450bafu);
     float2 uv=frac(float2(rand01(id),rand01(id+1)));
     float2 d=(tid+uv-_Tile.zw)*_GridU.w;
@@ -93,8 +95,13 @@ bool scatter(uint2 tid,bool wood,out Plant plant,out uint id,out int b,out float
     float density=wood?(b==1?.8:b==2?.58:b==6?.66:b==7?.77:b==3?.165:b==4?.052:b==5?.05+coast*.28:b==8?.12:.17):
         (b==5?.024+coast*.39:b==8?.48:b==10?.64:b==7?.61:b==11?1:.92);
     density*=saturate(.91+patches*.43+wet-.76*steep*steep)*lerp(.4,1,smoothstep(.04,.44,patches));
-    // Rock fall is concentrated on rocky shoulders and along the high
-    // beach. Vary packing over tens of metres, independently of grass.
+    // Distant stands fade on the dry side of the waterline.
+    if(farGrove){
+        if(b!=1 && b!=2 && b!=6 && b!=7)return false;
+        if(h<1.1 || dist<136 || district<2020)return false;
+        density=lerp(.39,.92,patches)*saturate(1.17-steep)*smoothstep(1.1,2.1,h);
+    }
+    // Vary scree packing over tens of metres independently of grass.
     if(talus){
         if(district<2750 || h<1.6)return false;
         float pack=.5+.24*sin(dot(cube,float3(.093,.047,-.07)))+
@@ -106,7 +113,11 @@ bool scatter(uint2 tid,bool wood,out Plant plant,out uint id,out int b,out float
     float inv=1200000/length(cube);
     if(rand01(id+2)>density*_Limits.x*inv*inv*inv)return false;
     float scale=.72+rand01(id+3)*.51;
-    if(talus){
+    if(farGrove){
+        float edge=_Clip.x*lerp(.69,1,rand01(id+134));
+        scale*=smoothstep(145,397,dist)*(1-smoothstep(edge*.52,edge,dist));
+        if(scale<.085)return false;
+    }else if(talus){
         float size=rand01(id+114);
         float edge=_Clip.x*lerp(.67,1,rand01(id+4));
         scale*=(.078+.50*size*size*size*size)*(1-smoothstep(edge*.56,edge,dist));
@@ -143,6 +154,13 @@ void Woodland(uint3 a:SV_DispatchThreadID)
 {
     Plant p;uint id;int b;float dist,c;
     if(!scatter(a.xy,true,p,id,b,dist,c))return;
+    if(_Layer==4){
+        uint outIndex;
+        InterlockedAdd(_Counts[4],1,outIndex);
+        p.traits.w=2;
+        if(outIndex<32768)storePlant(3*65536+32768+outIndex,p);
+        return;
+    }
     float r=rand01(id+9);
     uint slot=3;
     if(b==10 || b==8 || b==5){

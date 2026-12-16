@@ -325,7 +325,16 @@ float3 GroundRadiance(float3 ray,float3 normalWS,float3 world,float3 p,float2 xy
         float area=woods*distanceMix*(1-snow)*(1-rock)*(1-portWeight);
         [branch] if(area>.001){
             float copses=Field3(p.yzx+65,64);
-            float crowns=Field3(p+121,512)*(1-smoothstep(2,15,footprint));
+            float4 crownField=ReliefField(p+121,512);
+            float filterWeight=1-smoothstep(2,11,footprint);
+            float crowns=crownField.w*filterWeight;
+            // Keep a canopy response when the last 3D clusters fade.
+            // Filter in surface metres to avoid shimmering at grazing angles.
+            if(_SurfaceTier>1.5){
+                float3 gradient=crownField.xyz-ray*dot(ray,crownField.xyz);
+                float blend=area*filterWeight*(1-beach)*(1-sea)*smoothstep(258,870,range);
+                N=normalize(N-TransformObjectToWorldDir(gradient,false)*(.37*blend));
+            }
             float sunlit=saturate(.49+.76*copses+.92*crowns+.35*outcrop+.19*mesa);
             float3 canopy=lerp(float3(.025,.065,.012),float3(.194,.285,.048),sunlit);
             base=lerp(base,canopy,area*saturate(.91+.3*copses+.07*band));
