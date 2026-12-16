@@ -163,6 +163,7 @@ namespace OrbitalApes.Demo
             Shader.SetGlobalVector("_WildWind",new Vector4((float)math.dot(wind,east),(float)math.dot(wind,north),
                 (float)time.PhaseSeconds(86400),alt<35?62:220));
             Shader.SetGlobalTexture("_WildDepth",shade);
+            Shader.SetGlobalFloat("_WildShadowSize",shade.width);
             Shader.SetGlobalFloat("_WildActive",l.y>.012f && alt<150 && DebugOmit!=3?1:0);
             for(int i=first;i<stop;i++)
             {
@@ -272,14 +273,22 @@ namespace OrbitalApes.Demo
             int blades=band==0?16:band==1?10:6;
             for(int i=0;i<blades;i++){
                 var d=Rad(i*2.39996f);
-                V root=d*R(.015f,.17f);
-                V edge=V.Cross(d,V.up)*(band==0?.014f:band==1?.032f:.052f);
+                V root=d*R(.012f,.136f);
+                V edge=V.Cross(d,V.up)*(band==0?.013f:band==1?.028f:.052f);
+                bool broad=i%5==1;
+                if(broad)edge*=1.83f;
                 float h=R(.54f,1.14f),bend=R(.12f,.64f);
+                if(broad){h*=.69f;bend*=1.18f;}
                 V At(float f)=>root+d*(bend*f*f)+V.up*(h*f-.19f*bend*f*f*f);
+                float Radius(float t)=>broad && steps>1?.05f+.93f*Mathf.Sin(t*2.99f):1-.98f*t*t;
                 for(int j=0;j<steps;j++){
                     float a=(float)j/steps,b=(float)(j+1)/steps;
-                    V l=edge*(1-.98f*a*a),r=edge*(1-.98f*b*b);
+                    V l=edge*Radius(a),r=edge*Radius(b);
+                    int k=points.Count;
                     Quad(At(a)-l,At(a)+l,At(b)+r,At(b)-r,0x719640,d);
+                    // Preserve blade coordinates through segmentation and taper.
+                    for(int v=0;v<4;v++)
+                        uv[k+v]=new Vector2(v==0||v==3?0:1,(v<2?a:b)+(broad?2:0));
                 }
             }
         }

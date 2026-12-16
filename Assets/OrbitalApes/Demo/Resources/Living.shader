@@ -54,7 +54,15 @@ Shader "Orbital Apes/Living"
             float2 bend=w*rsqrt(42+dot(w,w))*sway;
             if(grass){
                 p.xz*=(_PlantLayer==0?1:_PlantLayer==1?2.45:5.7)*(.48+.62*h);
-                p.y*=h;
+                float kind=frac(s.traits.y*8.371);
+                bool broad=uv.y>1.5;
+                uv.y-=broad?2:0;
+                p.y*=h*(broad?lerp(.65,1.12,kind):lerp(.82,1.13,kind));
+                // Small ground overlap only at the base helps on inclined beds.
+                p.y-=.036*(1-saturate(uv.y*5))*min(1,h*5);
+                p.xz*=lerp(.84,1.14,frac(s.traits.y*6.37));
+                tip=uv.y;
+                c.a=broad?1:0;
                 p.xz+=bend*tip*tip*h*(b==3?.31:.67);
                 n=normalize(float3(n.x,.57+tip,n.z));
             }else{
@@ -77,9 +85,15 @@ Shader "Orbital Apes/Living"
             o.pos=TransformWorldToHClip(o.world);
             o.n=mul((float3x3)_WildFrame,n);
             o.habit=float2(peak,s.traits.y);
-            o.shape=float3(uv,grass?-1:round(c.a*255));
-            o.tint=grass?pigmentation(b,s.traits.y,s.traits.w)*(.34+1.04*tip):
+            o.shape=float3(uv,grass?(-1-c.a):round(c.a*255));
+            o.tint=grass?pigmentation(b,s.traits.y,s.traits.w)*(.25+1.23*tip):
                 c.rgb*c.rgb*lerp(.69,1.13,s.traits.y);
+            if(grass){
+                float ripe=frac(39.3*s.traits.y);
+                float3 seed=b==3||b==4||b==5?float3(.64,.39,.082):float3(.32,.36,.065);
+                if(c.a>.5)o.tint*=float3(.74,1.04,1.13);
+                o.tint=lerp(o.tint,seed,smoothstep(.86,1,ripe)*tip*.67);
+            }
             if(!grass && _PlantLayer!=8){
                 float farMix=smoothstep(118,484,length(o.world-_WorldSpaceCameraPos));
                 if(c.a<.034 || c.a>.042){
@@ -103,12 +117,13 @@ Shader "Orbital Apes/Living"
         }
         float Cut(Out i)
         {
+            float value=1;
             [branch] if(abs(i.shape.z-8)<.2){
                 float4 spray=SAMPLE_TEXTURE2D(_LeafShape,sampler_LeafShape,i.shape.xy);
                 clip(spray.a-.29);
-                return clamp(spray.r/max(spray.a,.29)*1.46,.39,1.46);
+                value=clamp(spray.r/max(spray.a,.29)*1.46,.39,1.46);
             }
-            return 1;
+            return value;
         }
         float grain(float2 p)
         {
@@ -144,6 +159,10 @@ Shader "Orbital Apes/Living"
         half4 Lit(Out i):SV_Target
         {
             i.tint*=Cut(i);
+            if(i.shape.z<0){
+                float ridge=1-abs(2*i.shape.x-1);
+                i.tint*=.8+.32*ridge+.19*smoothstep(.87,.99,ridge);
+            }
             float3 n=normalize(i.n),v=normalize(_WorldSpaceCameraPos-i.world);
             float3 l=mul((float3x3)_WildFrame,_WildLight);
             float3 up=mul((float3x3)_WildFrame,float3(0,1,0));

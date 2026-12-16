@@ -66,18 +66,29 @@ namespace OrbitalApes.Demo
         internal void Fir()
         {
             Stem(V.down*.62f,V.up*15,.37f,.03f,Wood,7);
-            for(int i=0;i<48;i++){
-                float level=i/48f;
+            for(int i=0;i<55;i++){
+                float level=i/55f;
                 V d=Rad(i*2.39996f+R(-.12f,.12f)),s=V.Cross(d,V.up);
-                float spread=(1-.82f*level)*R(2.6f,3.8f);
-                V root=V.up*(2.25f+level*12.98f);
-                V tip=root+d*spread+V.up*(level*2.38f-R(.91f,1.96f));
-                V wing=s*(spread*.55f);
+                float spread=(1-.86f*level)*R(2.44f,3.73f);
+                V root=V.up*(2.33f+level*12.98f);
+                V tip=root+d*spread+V.up*(level*1.86f-R(.63f,1.57f));
+                V wing=(s+V.up*R(-.38f,.38f))*(spread*.45f);
                 uint tone=i%3==0?0x30563au:i%3==1?0x496541u:0x355d42u;
-                Quad(root-wing,root+wing,tip+wing,tip-wing,tone,V.up+d,true);
-                if(i%2==0){
-                    V brush=V.up*spread*.45f;
-                    Quad(root-brush,root+brush,tip+brush,tip-brush,tone,s,true);
+                var middle=V.Lerp(root,tip,.49f)-V.up*(spread*.12f);
+                int k=points.Count;
+                Quad(root-wing,root+wing,middle+wing,middle-wing,tone,V.up+d,true);
+                Quad(middle-wing,middle+wing,tip+wing,tip-wing,tone,V.up+d,true);
+                for(int v=0;v<8;v++){
+                    var t=uv[k+v];
+                    uv[k+v]=new Vector2(t.x,t.y*.5f+(v<4?0:.5f));
+                }
+                // Side sprays diverge and droop instead of intersecting as a cross.
+                if(i%3!=0){
+                    float side=i%2==0?1:-1;
+                    V lateral=tip+wing*side*.88f-V.up*.26f*spread;
+                    V brush=(V.up+s*side*.5f)*spread*.22f;
+                    var start=V.Lerp(root,middle,.58f);
+                    Quad(start-brush,start+brush,lateral+brush,lateral-brush,tone,s,true);
                 }
             }
         }
@@ -103,15 +114,15 @@ namespace OrbitalApes.Demo
                 }
             }
             Stroke(new Vector2(128,0),new Vector2(128,254),5,.45f);
-            for(int i=0;i<64;i++){
-                float f=(i+.5f)/64;
+            for(int i=0;i<41;i++){
+                float f=(i+.5f)/41;
                 Vector2 start=new(128,224*f);
                 var axis=new Vector2((i%2==0?1:-1)*(.98f-f*.86f)*(62+43*F()),(34+50*F())*(1-f*.63f));
-                Stroke(start,start+axis,5,.65f);
-                for(int k=0;k<28;k++){
-                    var p=start+axis*(k/28f);
+                Stroke(start,start+axis,3,.65f);
+                for(int k=0;k<22;k++){
+                    var p=start+axis*(k/22f);
                     var twig=axis.normalized*(7+12*F())+Vector2.Perpendicular(axis).normalized*((k%2==0?1:-1)*(3+17*F()));
-                    Stroke(p,p+twig,3,.44f+.55f*F());
+                    Stroke(p,p+twig,2,.34f+.65f*F());
                 }
             }
             t.SetPixels32(pixels);t.Apply(true,true);
