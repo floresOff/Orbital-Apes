@@ -49,7 +49,17 @@ def validate():
     assert all(int(r["frames"]) == 288 for r in read("motion.csv"))
     assert len(read("colour.csv")) == 50
     assert all(int(r["samples"]) == 25680 for r in read("colour.csv"))
+    assert max(int(r["under8"]) for r in read("colour.csv") if r["run"].startswith("C09")) == 9
     for site in ("Tropics", "Forest", "Taiga", "Savanna", "Coast"):
+        def difference(build, field):
+            medians = [float(r[field]) for r in read("colour.csv")
+                       if r["shot"] in (site + "235", site + "1050")
+                       and r["run"].startswith(build)]
+            assert len(medians) == 2
+            return round(abs(medians[0] - medians[1]), 2)
+        print(site, "absolute differences 235/1050, C00 to C09:",
+              [difference(build, "luma50") for build in ("C00", "C09")],
+              [difference(build, "green50") for build in ("C00", "C09")])
         for h in ("25", "235"):
             rows = {r["run"][:3]: r for r in read("colour.csv") if r["shot"] == site+h}
             for channel in ("luma95", "green95"):

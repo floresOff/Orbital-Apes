@@ -25,11 +25,12 @@ def measure(path):
     def high(a):
         return quantiles(a, n=100, method="inclusive")[94]
     return (path.parent.name, name, *rect, len(y),
-            *(round(v, 2) for v in (median(y), high(y), median(green), high(green))))
+            *(round(v, 2) for v in (median(y), high(y), median(green), high(green))),
+            sum(value < 8 for value in y), sum(value > 245 for value in y))
 
 if __name__ == "__main__":
     writer = csv.writer(sys.stdout, lineterminator="\n")
-    writer.writerow("run shot left top right bottom samples luma50 luma95 green50 green95".split())
+    writer.writerow("run shot left top right bottom samples luma50 luma95 green50 green95 under8 over245".split())
     for directory in sys.argv[1:]:
         for shot in sorted(Path(directory).glob("*.jpg")):
             writer.writerow(measure(shot))
