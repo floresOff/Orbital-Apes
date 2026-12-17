@@ -20,7 +20,7 @@ namespace OrbitalApes.Demo
                 detailStats=snapMenu=showFiles=showTree=false;
                 buildTool=BuildTool.Select;
                 scienceStep=linkTrial=0;previewSensor=-1;
-                showMission=Research.Graph.Active!=null;
+                showMission=Research.Graph.Active!=null || FirstGoal!=null;
             }
             planningScience=open;
             uiDirty=true;
@@ -73,7 +73,7 @@ namespace OrbitalApes.Demo
                 Paragraph(root,"Нет приборов. Для первого опыта установи на бак плотномер M3 и батарею B1. В полёте запусти серию замеров. Верни кабину или добавь антенну A2.",36,309,642,200,20);
             int i=0;
             if(previewSensor<0)
-                previewSensor=mission==null?0:Math.Max(0,Array.IndexOf(kit.Sensors,mission.Source.First.kind));
+                previewSensor=Math.Max(0,Array.IndexOf(kit.Sensors,mission?.Source.First.kind??FirstGoal??default));
             previewSensor=Math.Min(previewSensor,Math.Max(0,kit.Sensors.Length-1));
             foreach(var kind in kit.Sensors)
             {
@@ -90,12 +90,24 @@ namespace OrbitalApes.Demo
                 ui.CaptionAt(b.transform,kit.Connected?$"{exp.KiB/kit.Rate:F1} с":"—",648,21,94,16);
             }
             var p=ui.Panel(root,798,235,532,564,TileArt);
-            if(mission!=null)
+            if(mission!=null || FirstGoal!=null)
             {
                 ui.Button(root,showMission?"Связь":"Цель",967,23,145,52,()=>{showMission=!showMission;uiDirty=true;},false,showMission?"RadioTower":"Target");
                 if(showMission)
                 {
-                    MissionReport(p,mission,kit);
+                    if(mission!=null)MissionReport(p,mission,kit);
+                    else if(FirstGoal is { } goal)
+                    {
+                        var spec=PartSpec.Get(goal);
+                        bool installed=Array.IndexOf(kit.Sensors,goal)>=0;
+                        ui.CaptionAt(p,"Первая экспедиция",25,43,481,24,null,700);
+                        ui.CaptionAt(p,spec.Code+"    /    "+spec.Name,25,101,452,20,OaTheme.Focus,700);
+                        Paragraph(p,StarterSteps(goal),25,143,482,103,19);
+                        ui.Rule(p,25,255,482);
+                        ui.CaptionAt(p,installed?"Прибор на борту":"Добавь прибор в чертёж",25,298,480,21,installed?Success:Warning,700);
+                        Paragraph(p,"В полёте открой науку клавишей N. Для анализа в Венце отправь показания по радио или верни капсулу с записями.",25,342,482,143,19);
+                        ui.Button(p,"Убрать подсказку",25,485,480,53,()=>{firstSensor=null;showMission=false;uiDirty=true;},false,"X");
+                    }
                     ui.CaptionAt(root,"Оценка на один проход без подзарядки. Радиолиния при прямой видимости.",33,801,748,16,Secondary);
                     return;
                 }

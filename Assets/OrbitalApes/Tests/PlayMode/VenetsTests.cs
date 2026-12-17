@@ -22,16 +22,22 @@ namespace OrbitalApes.PlayTests
         string previous;
         AurelisView view;
         InputSettings runtimeInput,sourceInput;
+        InputSettings.BackgroundBehavior previousBackground;
+        InputSettings.EditorInputBehaviorInPlayMode previousFocus;
         Mouse[] nativePointers;
         [UnitySetUp] public IEnumerator Load()
         {
             // The test runner can be behind another window. Keep synthetic
             // pointer events in the player without dirtying the input asset.
             sourceInput=InputSystem.settings;
-            runtimeInput=Object.Instantiate(sourceInput);
+            previousBackground=sourceInput.backgroundBehavior;
+            previousFocus=sourceInput.editorInputBehaviorInPlayMode;
+            // InputManager destroys the transient default when its settings object is replaced.
+            // Retain that instance across scene loads. Clone only the user's persistent asset.
+            runtimeInput=UnityEditor.EditorUtility.IsPersistent(sourceInput)?Object.Instantiate(sourceInput):sourceInput;
+            if(runtimeInput!=sourceInput)InputSystem.settings=runtimeInput;
             runtimeInput.backgroundBehavior=InputSettings.BackgroundBehavior.IgnoreFocus;
             runtimeInput.editorInputBehaviorInPlayMode=InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
-            InputSystem.settings=runtimeInput;
             // Do not let an actual movement of the desktop pointer replace
             // the virtual test device mid-gesture. Only filter Unity input.
             nativePointers=InputSystem.devices.OfType<Mouse>().Where(m=>m.native && m.enabled).ToArray();
@@ -53,8 +59,16 @@ namespace OrbitalApes.PlayTests
         [TearDown] public void Restore()
         {
             if(nativePointers!=null)foreach(var m in nativePointers)if(m.added)InputSystem.EnableDevice(m);
-            if(sourceInput)InputSystem.settings=sourceInput;
-            if(runtimeInput)Object.Destroy(runtimeInput);
+            if(sourceInput && runtimeInput==sourceInput)
+            {
+                sourceInput.backgroundBehavior=previousBackground;
+                sourceInput.editorInputBehaviorInPlayMode=previousFocus;
+            }
+            else
+            {
+                if(sourceInput)InputSystem.settings=sourceInput;
+                if(runtimeInput)Object.Destroy(runtimeInput);
+            }
             if(previous==null) PlayerPrefs.DeleteKey(Key); else PlayerPrefs.SetString(Key,previous);
             PlayerPrefs.Save();
         }

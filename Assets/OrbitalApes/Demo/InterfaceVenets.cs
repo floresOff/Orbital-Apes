@@ -150,8 +150,9 @@ namespace OrbitalApes.Demo
             else if(id==2)
             {
                 row.text=$"В архиве   {Research.Items.Count}     /     Наука   {Research.Points}";
-                ui.Button(box,"Научный архив",22,148,344,52,()=>OpenScience(true),true,"FlaskConical");
-                ui.Button(box,"Карта Элирии",22,218,344,56,PortMap,false,"Map");
+                ui.Button(box,"Лаборатория",22,148,344,52,OpenStudio,true,"FlaskConical");
+                ui.Button(box,"Научный архив",22,218,176,56,()=>OpenScience(true),false,"Cylinder");
+                ui.Button(box,"Карта Элирии",207,218,159,56,PortMap,false,"Map");
             }
             else
             {

@@ -252,10 +252,9 @@ namespace OrbitalApes.Demo
                 },true,"FlaskConical");
             else
             {
-                var unread=Research.Items.FirstOrDefault(x=>!x.Studied && (x.Data.kind==r.kind || x.Data.kind==d.Partner) && x.Data.body==r.body &&
-                    (x.Data.target??"")== (r.target??"") && (!r.Physical || x.Data.mode==r.mode));
+                var unread=PendingStudy(d);
                 ui.Button(p,unread==null?"Посмотреть данные":"Перейти к анализу",26,h-91,536,63,
-                    ()=>ChangeSciencePage(LabPage.Archive,unread?.Data??r),unread!=null,"FolderOpen");
+                    ()=>ChangeSciencePage(LabPage.Archive,unread??r),unread!=null,"FolderOpen");
             }
         }
 

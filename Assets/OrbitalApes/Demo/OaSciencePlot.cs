@@ -15,12 +15,13 @@ namespace OrbitalApes.Demo
         public readonly List<ScienceReading> Points=new();
         public ScienceReading Focus;
         [NonSerialized] public DensityForecast Forecast;
-        double Ordinate(ScienceReading r)=>Forecast==null?ScienceTable.Value(r,channel):Math.Log10(r.value);
+        public bool LogDensity,ByRange,ByLongitude;
+        double Ordinate(ScienceReading r)=>Forecast!=null || LogDensity?Math.Log10(r.value):ScienceTable.Value(r,channel);
         public Action<ScienceReading> Select;
         public double Low,High,Left,Right;
         bool time;
         int channel;
-        double X(ScienceReading r)=>time?(double)(r.Instant.Total-Points[0].Instant.Total):r.altitude;
+        double X(ScienceReading r)=>ByRange?r.range:ByLongitude?r.longitude:time?(double)(r.Instant.Total-Points[0].Instant.Total):r.altitude;
         public void Plot(bool elapsed,int axis=0)
         {
             channel=axis;
