@@ -2,10 +2,14 @@
 #define OA_PLANT_SHADE
 float4x4 _WildFrame,_WildLocal;
 float3 _WildLight,_WildX,_WildY;
-float4 _WildWind,_WildFlux;
+float4 _WildWind,_WildFlux,_WildWindow;
 float _WildActive, _WildShadowSize;
 TEXTURE2D(_WildDepth);SAMPLER(sampler_WildDepth);
-float2 GroveUV(float3 p){return float2(dot(p,_WildX),dot(p,_WildY))/_WildWind.w;}
+float2 GroveUV(float3 p)
+{
+    p-=_WildWindow.xyz;
+    return float2(dot(p,_WildX),dot(p,_WildY))/_WildWind.w;
+}
 float GroveVisibility(float3 world)
 {
     if(_WildActive<.5)return 1;
@@ -24,6 +28,6 @@ float GroveVisibility(float3 world)
     float4 occlusion=smoothstep(.22,1.14,(depth-dot(q,_WildLight))*(_WildShadowSize/_WildWind.w));
     float2 w=frac(pixel);
     float blocked=lerp(lerp(occlusion.x,occlusion.y,w.x),lerp(occlusion.z,occlusion.w,w.x),w.y);
-    return 1-.79*blocked*(1-smoothstep(.39,.5,edge));
+    return 1-.79*_WildWindow.w*blocked*(1-smoothstep(.34,.5,edge));
 }
 #endif

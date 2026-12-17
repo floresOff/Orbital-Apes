@@ -268,11 +268,13 @@ namespace OrbitalApes.Demo
             log.WriteLine("tier,site,cut,index,ms,cpu,gpu,prepUs,select,gen,visible,pending,gc,used,driver");
             var timing=new FrameTiming[1];
             var rows=new Sample[180];
-            foreach(int k in new[]{1,0,2,12}){
+            foreach(int k in (Arg("-canopy")?new[]{0,8,9,10}:new[]{1,0,2,12})){
                 if(!ReviewSite(k))continue;
-                if(k==12)Ridge(.51);else Visit(k);
+                if(k==12)Ridge(.51);
+                else if(Arg("-canopy"))Visit(k,235,34);
+                else Visit(k);
                 foreach(int cut in new[]{0,1,2,3,4}){
-                    if(Arg("-brief") && cut!=0)continue;
+                    if(Arg("-brief") && cut!=0 && !(Arg("-shadowCost") && cut==3))continue;
                     if(k==12 && cut>0 && cut<4)continue;
                     view.OriginalTerrain=cut==4;
                     if(Arg("-steady")){

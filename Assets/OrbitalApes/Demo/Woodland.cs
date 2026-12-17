@@ -108,12 +108,23 @@ namespace OrbitalApes.Demo
                     var head=foot+V.up*((6.1f-.9f*t)*size);
                     float radius=(4.65f-3.13f*t)*size;
                     const int sides=6;
-                    V Edge(int s)=>Rad(a+s%sides*(2*Mathf.PI/sides));
+                    V Edge(int s)
+                    {
+                        float angle=a+s%sides*(2*Mathf.PI/sides);
+                        return Rad(angle)*(.9f+.16f*Mathf.Cos(3*angle+a))+V.up*(.14f*Mathf.Sin(2*angle));
+                    }
                     for(int j=0;j<sides;j++){
                         V u=Edge(j),v=Edge(j+1);
                         V flank=foot+(u+v)*(.55f*radius)-V.up*(R(.14f,.68f)*size);
                         uint tint=(tier+j)%3==0?0x36563au:0x466948u;
                         Quad(foot+u*radius,flank,foot+v*radius,head,tint,u+v);
+                        if((j+tier)%2==0){
+                            V limb=(u+v).normalized;
+                            V wing=V.Cross(limb,V.up)*(.49f*radius);
+                            V root=V.Lerp(foot,head,.43f)+limb*(.24f*radius);
+                            V tip=flank+limb*(.44f*radius)-V.up*(.21f*radius);
+                            Quad(root-wing,root+wing,tip+wing,tip-wing,tint,limb+V.up,true);
+                        }
                     }
                 }
             }

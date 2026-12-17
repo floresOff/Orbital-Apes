@@ -145,9 +145,9 @@ Shader "Orbital Apes/Living"
                     float wet=(b==1 || b==2)?1:0;
                     float3 variety=lerp(float3(.79,.89,1.03),float3(1.19,1.09,.88),frac(19*seed));
                     float3 foliage=FoliageColour(o.tint,fir,wet);
-                    float3 distant=StandColour(fir,wet)*.76;
+                    float3 distant=StandColour(fir,wet)*.80;
                     o.tint=lerp(foliage,distant,farMix*.42)*variety;
-                    o.tint*=lerp(.59,1.07,saturate(peak*.084));
+                    o.tint*=lerp(.69,1.06,saturate(peak*.084));
                 }
                 else o.tint*=lerp(1,.7,farMix);
             }
@@ -267,6 +267,13 @@ Shader "Orbital Apes/Living"
                 ambient+=PortBounceLight(local,mul((float3x3)_PortLocal,n))+PortNight(local);
             }
             float through=leaf?saturate(-dot(l,n))*(.31+.64*pow(saturate(-dot(l,v)),4)):0;
+            // In a distant stand many branch tips share a broad facet.
+            // Break up that facet using local coordinates, anchored to the plant.
+            if(_PlantLayer==10 && i.shape.z>10.5){
+                float band=grain(i.shape.xy*1.9+i.habit.y*8);
+                i.tint*=.78+.39*band;
+                n=SafeNormalize(n+.18*up+.4*(band-.5)*cross(up,n));
+            }
             float rough=leaf?.66:.87;
             float spec=(leaf?.016:.046)*pow(saturate(dot(n,SafeNormalize(l+v))),10/(rough*rough));
             float3 direct=i.tint*(saturate(dot(n,l))+float3(.96,.88,.62)*through)+spec;

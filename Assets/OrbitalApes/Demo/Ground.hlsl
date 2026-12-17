@@ -341,12 +341,12 @@ float3 GroundRadiance(float3 ray,float3 normalWS,float3 world,float3 p,float2 xy
             float3 gradient=crownField.xyz-ray*dot(ray,crownField.xyz);
             float blend=area*closed*filterWeight*smoothstep(175,705,range);
             if(_SurfaceTier>.5)
-                N=normalize(N-TransformObjectToWorldDir(gradient,false)*(.68*blend));
+                N=normalize(N-TransformObjectToWorldDir(gradient,false)*(.48*blend));
             float top=saturate(.48+.62*stands+1.25*crowns+.24*outcrop+.13*mesa);
-            float3 canopy=StandColour(traits.x,traits.y)*lerp(float3(.32,.44,.49),float3(1.59,1.42,1.16),top);
+            float3 canopy=StandColour(traits.x,traits.y)*lerp(float3(.51,.68,.67),float3(1.73,1.65,1.33),top);
             float3 floorTint=lerp(base,canopy,.56);
             base=lerp(base,lerp(floorTint,canopy,closed),area);
-            ao*=1-.32*area*(1-top);
+            ao*=1-.22*area*(1-top);
             f0=lerp(f0,.018,area);
         }
     }

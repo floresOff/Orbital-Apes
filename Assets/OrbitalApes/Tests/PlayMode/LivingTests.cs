@@ -37,6 +37,24 @@ namespace OrbitalApes.PlayTests
             Assert.IsTrue(Resources.Load<Shader>("Living").isSupported);
         }
 
+        [TestCase(0)]
+        [TestCase(1)]
+        [TestCase(2)]
+        public void CanopyShadowWindowWidensWithoutACut(int tier)
+        {
+            var flags=BindingFlags.Static|BindingFlags.NonPublic;
+            var span=SystemType.GetMethod("ShadowSpan",flags);
+            float Width(float h)=>(float)span.Invoke(null,new object[]{tier,h});
+            Assert.AreEqual(62,Width(0));
+            float prior=Width(0);
+            for(int metres=1;metres<=2300;metres++){
+                float next=Width(metres);
+                Assert.That(next-prior,Is.InRange(0f,4.6f));
+                prior=next;
+            }
+            Assert.Greater(Width(235),800);
+        }
+
         [TestCase("Fir")]
         [TestCase("FirStand")]
         [TestCase("Outcrop")]

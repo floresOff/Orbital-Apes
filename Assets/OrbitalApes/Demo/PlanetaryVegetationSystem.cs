@@ -66,6 +66,15 @@ namespace OrbitalApes.Demo
         int first,stop;
         internal double PrepareUs;
         internal int DebugOmit;
+        // Same texture and receiver on ascent. Grow the light-space span
+        // continuously instead of dropping the entire shadow pass at 150 m.
+        internal static float ShadowSpan(int quality,float metres)
+        {
+            float approach=Mathf.InverseLerp(12,65,metres);
+            float local=Mathf.Lerp(62,220,approach*approach*(3-2*approach));
+            float aerial=local+Mathf.Max(0,metres-65)*3.9f;
+            return Mathf.Min(2.1f*WoodlandReach(quality),aerial);
+        }
         public static float Reach(int quality)=>quality==0?430:quality==1?630:840;
         internal static float WoodlandReach(int quality)=>quality==0?Reach(0):quality==1?1690:2130;
         public PlanetaryVegetationSystem()
@@ -86,7 +95,7 @@ namespace OrbitalApes.Demo
                 args[i].SetData(new[]{new GraphicsBuffer.IndirectDrawIndexedArgs{indexCountPerInstance=meshes[i].GetIndexCount(0)}});
                 paint[i]=new Material(shader){enableInstancing=true};
                 paint[i].SetInt("_PlantLayer",i);
-                paint[i].SetTexture("_LeafShape",i==6?needles:leaf);
+                paint[i].SetTexture("_LeafShape",i==6 || i==10?needles:leaf);
                 paint[i].SetTexture("_PlantAtlas",instances);
             }
         }
@@ -168,11 +177,15 @@ namespace OrbitalApes.Demo
             Shader.SetGlobalMatrix("_WildLocal",frame.inverse);
             Shader.SetGlobalVector("_WildX",a);Shader.SetGlobalVector("_WildY",b);
             Shader.SetGlobalVector("_WildLight",l);Shader.SetGlobalVector("_WildFlux",flux);
+            float span=ShadowSpan(tier,alt);
+            float offset=Mathf.Min(.27f*span,Mathf.Max(0,alt-20)*.87f);
+            float weight=1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.60f*WoodlandReach(tier),WoodlandReach(tier),alt));
+            Shader.SetGlobalVector("_WildWindow",new Vector4(forward.x*offset,0,forward.z*offset,weight));
             Shader.SetGlobalVector("_WildWind",new Vector4((float)math.dot(wind,east),(float)math.dot(wind,north),
-                (float)time.PhaseSeconds(86400),alt<35?62:220));
+                (float)time.PhaseSeconds(86400),span));
             Shader.SetGlobalTexture("_WildDepth",shade);
             Shader.SetGlobalFloat("_WildShadowSize",shade.width);
-            Shader.SetGlobalFloat("_WildActive",l.y>.012f && alt<150 && DebugOmit!=3?1:0);
+            Shader.SetGlobalFloat("_WildActive",l.y>.012f && weight>0 && DebugOmit!=3?1:0);
             for(int i=first;i<stop;i++)
             {
                 var rp=new RenderParams(paint[i]){camera=lens,worldBounds=new Bounds(lens.transform.position,V.one*(2*WoodlandReach(tier)+180)),
@@ -213,7 +226,11 @@ namespace OrbitalApes.Demo
             Set("_East",Vec(east));Set("_North",Vec(north));Set("_Look",forward);
             Set("_Limits",new Vector4(tier==0?.72f:1,scale,span,height));
             var local=district?VenetsRelief.Project(up):new double2(8000);
-            Set("_Site",new Vector4((float)local.x,(float)local.y,port?1:0,0));
+            Texture shore=port && district?Shader.GetGlobalTexture("_PortBed"):null;
+#if DEVELOPMENT_BUILD && !UNITY_EDITOR
+            if(ReviewUnmasked)shore=null;
+#endif
+            Set("_Site",new Vector4((float)local.x,(float)local.y,port?1:0,shore?1:0));
             Set("_SiteX",Project(Venets.Basis.c0));Set("_SiteY",Project(Venets.Basis.c2));
             // Small fragments reuse layer 8 and its original instance cap.
             int kernels=groves?6:stop>3 && altitude<126*scale?5:math.min(4,stop);
@@ -225,6 +242,7 @@ namespace OrbitalApes.Demo
                 if(outer)Set("_Limits",new Vector4(1,scale,groveSpan,height));
                 int k=cs.FindKernel(j<3?"Grass":j==4?"Talus":"Woodland");
                 cmd.SetComputeTextureParam(cs,k,"_Habitat",surface.Atlas.map);
+                cmd.SetComputeTextureParam(cs,k,"_PortShore",shore?shore:Texture2D.whiteTexture);
                 cmd.SetComputeTextureParam(cs,k,"_Reserve",clear?clear:Texture2D.whiteTexture);
                 cmd.SetComputeTextureParam(cs,k,"_NearBed",near);
                 cmd.SetComputeTextureParam(cs,k,"_WideBed",outer?distant:wide);
@@ -270,6 +288,36 @@ namespace OrbitalApes.Demo
             Set("_GridU",new Vector4((float)u.x,(float)u.y,(float)u.z,step));Set("_GridV",Vec(v));
             cmd.DispatchCompute(cs,kernel,groups,groups,1);
         }
+#if DEVELOPMENT_BUILD && !UNITY_EDITOR
+        // Explicit review only. No readback in gameplay or in timed samples.
+        internal bool ReviewUnmasked;
+        internal void CheckShore(string key)
+        {
+            var n=ReadCounts();
+            var read=AsyncGPUReadback.Request(instances,0);
+            read.WaitForCompletion();
+            if(read.hasError)throw new System.InvalidOperationException("Root readback");
+            var roots=read.GetData<Vector4>();
+            var toPort=Shader.GetGlobalMatrix("_PortLocal")*frame;
+            var rows=new System.Text.StringBuilder();
+            for(int layer=0;layer<n.Length;layer++){
+                int start=layer<3?layer*65536:3*65536+(layer-3)*32768;
+                if(n[layer]>(layer<3?65536:32768))throw new System.InvalidOperationException("Plant overflow");
+                int samples=0,wet=0;
+                double min=double.PositiveInfinity;
+                for(int i=0;i<n[layer];i++){
+                    var local=toPort.MultiplyPoint3x4(roots[2*(start+i)]);
+                    if(local.x*local.x+local.z*local.z>2650*2650)continue;
+                    double bed=VenetsRelief.Bed(local.x,local.z);
+                    min=math.min(min,bed);
+                    samples++;
+                    if(bed<=0)wet++;
+                }
+                rows.AppendLine($"{key},{layer},{samples},{wet},{(samples>0?min:0):F4}");
+            }
+            System.IO.File.AppendAllText("shore.csv",rows.ToString());
+        }
+#endif
         internal uint[] ReadCounts(){var data=new uint[LayerCount];counts.GetData(data);return data;}
         public void Dispose()
         {

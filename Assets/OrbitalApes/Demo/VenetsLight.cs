@@ -99,6 +99,7 @@ namespace OrbitalApes.Demo
         V lastSun,lastEye;
         int previousMode=-1,lastTier=-1;
         bool aerialCache,lastActive;
+        internal void InvalidateForest()=>aerialCache=false;
         float oldEmitter;
         public void Render(Transform root,V sun,VenetsForest plants,Material mat,Material grove,bool shadows,
             VenetsCinematic cinema,MeshFilter room,Material inside)

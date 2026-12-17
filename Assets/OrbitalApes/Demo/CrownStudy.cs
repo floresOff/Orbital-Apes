@@ -8,6 +8,47 @@ namespace OrbitalApes.Demo
 {
     public sealed partial class VenetsReview
     {
+        IEnumerator SettlePort(string label)
+        {
+            int idle=0;
+            var queue=view.elyria.Scheduler;
+            double start=Time.realtimeSinceStartupAsDouble;
+            while(idle<12){
+                yield return null;
+                if(Time.realtimeSinceStartupAsDouble-start>28)throw new System.TimeoutException(label);
+                idle=queue.Pending==0 && queue.InProgress==null && queue.Staged==0 && queue.Uploads==0?idle+1:0;
+            }
+            yield return end;
+            Shot(label);
+            Debug.Log($"Port settled {label} {Time.realtimeSinceStartupAsDouble-start:F2}s");
+        }
+        IEnumerator ShoreStudy(V target,V ray)
+        {
+            System.IO.File.WriteAllText("shore.csv","frame,layer,roots,wet,minBed\n");
+            view.living.CheckShore("OverviewEarly");
+            yield return SettlePort("OverviewStable");
+            view.living.CheckShore("OverviewStable");
+            view.Center.Cinema.LockExposure=true;
+            view.Center.PlantsOn=false;
+            yield return Wait(4);
+            Shot("WildOnly");
+            view.Center.PlantsOn=true;
+            Survey(target+ray*140,target,40);
+            yield return Wait(8);
+            Shot("ShoreEarly");
+            view.living.CheckShore("ShoreEarly");
+            view.living.ReviewUnmasked=true;
+            yield return Wait(2);
+            Shot("Unmasked");
+            view.living.CheckShore("Unmasked");
+            view.living.ReviewUnmasked=false;
+            yield return SettlePort("ShoreStable");
+            view.living.CheckShore("ShoreStable");
+            view.living.DebugOmit=1;
+            yield return Wait(4);
+            Shot("NoGrass");
+            view.living.DebugOmit=0;
+        }
         IEnumerator CrownStudy()
         {
             Time.captureFramerate=30;
@@ -19,6 +60,10 @@ namespace OrbitalApes.Demo
             Debug.Log("Crown "+target);
             if(target==V.zero)throw new System.Exception("No audit tree");
             var ray=new V(.34f,.9f,.13f).normalized;
+            if(Arg("-shore")){
+                yield return ShoreStudy(target,ray);
+                yield break;
+            }
             if(Arg("-brief")){
                 view.Center.Cinema.LockExposure=true;
                 foreach(int metres in new[]{18,140,600,1550}){

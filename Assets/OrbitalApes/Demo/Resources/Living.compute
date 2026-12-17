@@ -20,7 +20,7 @@ void storePlant(uint index,Plant p)
     _OutputPlants[xy]=p.root;
     _OutputPlants[xy+uint2(1,0)]=p.traits;
 }
-Texture2D<float> _NearBed,_WideBed,_Reserve;
+Texture2D<float> _NearBed,_WideBed,_Reserve,_PortShore;
 Texture2D<float4> _Habitat;
 SamplerState sampler_LinearClamp;
 float4 _Tile,_East,_North,_Radial,_Clip,_Limits,_Site,_SiteX,_SiteY;
@@ -76,6 +76,9 @@ bool scatter(uint2 tid,bool wood,out Plant plant,out uint id,out int b,out float
     float district=length(local);
     if(district<2750){
         if(h<1.6)return false;
+        // A coarse or still-morphing root triangle can span the whole
+        // inlet. Water is drawn from the signed shelf, not that triangle.
+        if(_Site.w>0 && _PortShore.SampleLevel(sampler_LinearClamp,.5+local/5760,0)<1.6)return false;
         b=1;
         if(wood && _Site.z>0 && district<1550+rand01(id+54)*320)return false;
         if(all(abs(local)<399)){

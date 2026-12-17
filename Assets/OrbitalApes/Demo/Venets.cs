@@ -246,6 +246,10 @@ namespace OrbitalApes.Demo
             transient.Clear();RoomId=-1;
             grounds.gameObject.SetActive(true);
         }
+        internal void SyncForest(ChunkScheduler scheduler)
+        {
+            if(forest.RefreshSupport(scheduler))light.InvalidateForest();
+        }
         internal void Illuminate(V direction,Vector4 flux,float radius,SpaceQuality quality,bool atPort)
         {
             Cinema.Apply(Root,forest,Root.InverseTransformDirection(direction),flux,radius,RoomId,quality,atPort);
