@@ -223,6 +223,7 @@ namespace OrbitalApes.Demo
             if(groves)Bed(surface,ground,distant,groveSpan);
             cmd.SetBufferData(counts,empty);
 
+            Set("_PlantPhase",Vec(SurfaceLibrary.Phase(up*(R+height))));
             Set("_East",Vec(east));Set("_North",Vec(north));Set("_Look",forward);
             Set("_Limits",new Vector4(tier==0?.72f:1,scale,span,height));
             var local=district?VenetsRelief.Project(up):new double2(8000);

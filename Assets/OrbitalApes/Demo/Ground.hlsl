@@ -7,31 +7,6 @@ TEXTURE2D_ARRAY(_GroundPigment); SAMPLER(sampler_GroundPigment);
 TEXTURE2D_ARRAY(_GroundShape);
 float _GroundControl; // Development measurements only: 1 single projection, 2 single stratum.
 
-float StrataHash(int3 lattice,int mask)
-{
-    uint3 p=(uint3)(lattice & mask);
-    uint k=p.x*1597334677u ^ p.y*3812015801u ^ p.z*2798796415u;
-    k=(k^(k>>16))*2246822519u;
-    return (k^(k>>13))*(1.0/4294967296.0);
-}
-
-// Tileable in Cartesian body axes. The period is the same on every face.
-float Field3(float3 p,int cells)
-{
-    int m=cells-1;
-    float3 q=p*(cells/4096.0);
-    int3 i=(int3)floor(q);
-    float3 t=frac(q); t=t*t*(3-2*t);
-    float4 a=float4(StrataHash(i,m),StrataHash(i+int3(0,1,0),m),
-        StrataHash(i+int3(0,0,1),m),StrataHash(i+int3(0,1,1),m));
-    i.x++;
-    float4 b=float4(StrataHash(i,m),StrataHash(i+int3(0,1,0),m),
-        StrataHash(i+int3(0,0,1),m),StrataHash(i+int3(0,1,1),m));
-    float4 x=lerp(a,b,t.x);
-    float2 y=lerp(x.xz,x.yw,t.y);
-    return lerp(y.x,y.y,t.z)-.5;
-}
-
 #include "Littoral.hlsl"
 #include "Highland.hlsl"
 
@@ -40,7 +15,7 @@ struct Zone
     float4 cover; // sand, permanent snow, woodland, grassland
     float4 ground; // volcanic, water, wet climate, mountain
     float elevation;
-    float2 trees; // weights of coniferous and humid broadleaf stands
+    float3 trees; // fractions of coniferous, humid broadleaf and dry open woodland
 };
 
 Zone Climate(int2 p)
@@ -51,7 +26,7 @@ Zone Climate(int2 p)
     z.cover=float4(b==5,b==9,b==1||b==2||b==6||b==7,b==3||b==4||b==8);
     z.ground=float4(land==5,land==0||land==7,c==1||c==2||c==6||c==8,b==10);
     z.elevation=metres(d);
-    z.trees=float2(b==7?1:b==6?.39:0,b==1 || b==2);
+    z.trees=float3(b==7?1:b==6?.39:0,b==1 || b==2,b==3 || b==4);
     return z;
 }
 
@@ -326,24 +301,51 @@ float3 GroundRadiance(float3 ray,float3 normalWS,float3 world,float3 p,float2 xy
         // Coastal atlas weights include open water. Condition on dry area
         // before masking the result with the actual shoreline below.
         float woods=saturate(z.cover.z/max(.25,1-z.ground.y));
-        float2 traits=saturate(z.trees/max(.08,z.cover.z));
+        float2 traits=saturate(z.trees.xy/max(.08,z.cover.z));
+        // Retain mineral streaks and leaf litter between rooted patches.
+        // Match the broad signals sampled at each stem, without re-sampling noise.
+        float vigour=PlantPatch(mesa,outcrop);
+        float substrate=(1-rock)*(1-snow)*(1-beach)*(1-sea)*(1-portWeight);
+        float mottling=lerp(.74,1.22,saturate(.49+scatter+.41*variation));
+        float nearMix=1-smoothstep(90,450,range);
+        float moss=smoothstep(.22,.82,vigour+.19*moisture+.34*scatter);
+        float3 humus=lerp(float3(.092,.066,.037),float3(.076,.127,.046),moss);
+        base=lerp(base,humus*mottling,woods*substrate*nearMix*(.21+.39*moss));
+        float dry=z.trees.z*substrate*(1-smoothstep(21000,47000,range));
+        [branch] if(dry>.001){
+            // Preserve visible clumps of straw and exposed clay after the last
+            // 3D blades fade. Reuse the root fields for broad, dry hollows.
+            float fleck=Field3(p.yzx+197,512)*(1-smoothstep(2.2,9,footprint));
+            float streak=Field3(p.zxy+p.yzx+61,64)*(1-smoothstep(10,46,footprint));
+            float sod=smoothstep(-.28,.26,.38*mesa+.74*outcrop+.69*streak+.62*fleck);
+            float3 loam=float3(.148,.085,.043)*(1+.38*variation);
+            float3 field=DryGrass(vigour)*mottling*(1.16+.38*band+.57*fleck);
+            float3 veld=lerp(loam,field,saturate(.36+.77*sod));
+            base=lerp(base,veld,dry*lerp(.58,.40,nearMix));
+        }
         float distanceMix=smoothstep(36,300,range)*(1-smoothstep(35000,90000,range));
         float area=woods*distanceMix*(1-snow)*(1-rock)*(1-portWeight)*(1-beach)*(1-sea);
         [branch] if(area>.001){
-            float copses=Field3(p.yzx+65,64);
-            float4 crownField=ReliefField(p+121,512);
-            float filterWeight=1-smoothstep(2,10,footprint);
-            float crowns=crownField.w*filterWeight;
-            float stands=copses*(1-smoothstep(14,72,footprint));
-            float closed=saturate(.86+.45*stands+.11*band);
-            // The broad normal field survives past the last individual trees.
-            // Filter the gradients and their associated colour together.
-            float3 gradient=crownField.xyz-ray*dot(ray,crownField.xyz);
-            float blend=area*closed*filterWeight*smoothstep(175,705,range);
+            // The broad field has 21.3 m cells. An integer rotation times
+            // three keeps all Cartesian seams periodic without an axis-aligned
+            // row of highlights. Transform its differential back to body space.
+            const float3x3 warpBasis=float3x3(2,-2,1,1,2,2,-2,-1,2);
+            float4 mass=ReliefField(mul(warpBasis,p)+65,64);
+            float4 crown=ReliefField(p+121,512);
+            float broad=1-smoothstep(7,25,footprint);
+            float fineCover=1-smoothstep(2.5,9,footprint);
+            float stands=mass.w*broad;
+            float crowns=crown.w*fineCover;
+            float leaf=saturate(.49+1.46*stands+1.05*crowns+.26*outcrop);
+            float closed=saturate(.85+.40*stands+.16*mesa+.08*band);
+            float3 slopeField=mul(mass.xyz,warpBasis)*(broad/3)+crown.xyz*(.64*fineCover);
+            float3 gradient=slopeField-ray*dot(ray,slopeField);
+            float blend=area*closed*smoothstep(160,830,range);
             if(_SurfaceTier>.5)
-                N=normalize(N-TransformObjectToWorldDir(gradient,false)*(.48*blend));
-            float top=saturate(.48+.62*stands+1.25*crowns+.24*outcrop+.13*mesa);
-            float3 canopy=StandColour(traits.x,traits.y)*lerp(float3(.51,.68,.67),float3(1.73,1.65,1.33),top);
+                N=normalize(N-TransformObjectToWorldDir(gradient,false)*(.78*blend));
+            float top=smoothstep(.04,.96,leaf);
+            float3 canopy=PatchTint(vigour)*StandColour(traits.x,traits.y)*
+                lerp(float3(.45,.55,.49),float3(2.11,2.02,1.77),top);
             float3 floorTint=lerp(base,canopy,.56);
             base=lerp(base,lerp(floorTint,canopy,closed),area);
             ao*=1-.22*area*(1-top);

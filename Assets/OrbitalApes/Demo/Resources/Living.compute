@@ -2,6 +2,7 @@
 #pragma kernel Grass
 #pragma kernel Woodland
 #pragma kernel Talus
+#include "../PlantPigments.hlsl"
 // A plant belongs to exactly one cube face and one integer cell.
 // Work windows move. Their fractional origins are split on the CPU in double.
 struct Plant {float4 root;float4 traits;};
@@ -23,6 +24,7 @@ void storePlant(uint index,Plant p)
 Texture2D<float> _NearBed,_WideBed,_Reserve,_PortShore;
 Texture2D<float4> _Habitat;
 SamplerState sampler_LinearClamp;
+float4 _PlantPhase;
 float4 _Tile,_East,_North,_Radial,_Clip,_Limits,_Site,_SiteX,_SiteY;
 float3 _Look;
 float4 _GridU,_GridV;
@@ -100,9 +102,10 @@ bool scatter(uint2 tid,bool wood,out Plant plant,out uint id,out int b,out float
     density*=saturate(.91+patches*.43+wet-.76*steep*steep)*lerp(.4,1,smoothstep(.04,.44,patches));
     // Distant stands fade on the dry side of the waterline.
     if(farGrove){
-        if(b!=1 && b!=2 && b!=6 && b!=7)return false;
+        if(b!=1 && b!=2 && b!=3 && b!=4 && b!=6 && b!=7)return false;
         if(h<1.1 || dist<136 || district<2020)return false;
-        density=lerp(.39,.92,patches)*saturate(1.17-steep)*smoothstep(1.1,2.1,h);
+        float stand=b==3?lerp(.034,.32,patches):b==4?lerp(.006,.078,patches):lerp(.39,.92,patches);
+        density=stand*saturate(1.17-steep)*smoothstep(1.1,2.1,h);
     }
     // Vary scree packing over tens of metres independently of grass.
     if(talus){
@@ -118,7 +121,12 @@ bool scatter(uint2 tid,bool wood,out Plant plant,out uint id,out int b,out float
     float scale=.72+rand01(id+3)*.51;
     if(farGrove){
         float edge=_Clip.x*lerp(.69,1,rand01(id+134));
-        scale*=smoothstep(145,397,dist)*(1-smoothstep(edge*.52,edge,dist));
+        // Vary the distance of each hand-off inside the overlap band.
+        // Leave mature trees between the smaller ones during thinning.
+        float reach=smoothstep(.48,1,dist/edge);
+        float start=lerp(151,337,rand01(id+117));
+        float finish=lerp(.34,1,rand01(id+118));
+        scale*=smoothstep(start,start+151,dist)*(1-smoothstep(finish-.33,finish,reach));
         if(scale<.085)return false;
     }else if(talus){
         float size=rand01(id+114);
@@ -140,7 +148,11 @@ bool scatter(uint2 tid,bool wood,out Plant plant,out uint id,out int b,out float
         if(scale<.06)return false;
     }
     plant.root=float4(xz.x,y-(talus?.013:wood?.08:.027),xz.y,scale);
-    plant.traits=float4(rand01(id+4)*6.283185,rand01(id+5),b,coast);
+    // Centre is reduced modulo 4096 in double on the CPU. Carry the local
+    // tint in the fractional part of the biome, leaving the integer ID intact.
+    float3 metres=_PlantPhase.xyz+_East.xyz*xz.x+_North.xyz*xz.y+_Radial.xyz*y;
+    float patchTone=PlantPatch(Field3(metres,32),Field3(metres.zxy+413,256));
+    plant.traits=float4(rand01(id+4)*6.283185,rand01(id+5),b+.5*patchTone,coast);
     return true;
 }
 [numthreads(8,8,1)]

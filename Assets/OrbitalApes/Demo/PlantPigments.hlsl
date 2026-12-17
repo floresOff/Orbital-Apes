@@ -1,6 +1,46 @@
 #ifndef OA_PLANT_PIGMENTS
 #define OA_PLANT_PIGMENTS
 
+float StrataHash(int3 lattice,int mask)
+{
+    uint3 p=(uint3)(lattice & mask);
+    uint k=p.x*1597334677u ^ p.y*3812015801u ^ p.z*2798796415u;
+    k=(k^(k>>16))*2246822519u;
+    return (k^(k>>13))*(1.0/4294967296.0);
+}
+
+// Tileable in Cartesian body axes. The period is the same on every face.
+float Field3(float3 p,int cells)
+{
+    int m=cells-1;
+    float3 q=p*(cells/4096.0);
+    int3 i=(int3)floor(q);
+    float3 t=frac(q); t=t*t*(3-2*t);
+    float4 a=float4(StrataHash(i,m),StrataHash(i+int3(0,1,0),m),
+        StrataHash(i+int3(0,0,1),m),StrataHash(i+int3(0,1,1),m));
+    i.x++;
+    float4 b=float4(StrataHash(i,m),StrataHash(i+int3(0,1,0),m),
+        StrataHash(i+int3(0,0,1),m),StrataHash(i+int3(0,1,1),m));
+    float4 x=lerp(a,b,t.x);
+    float2 y=lerp(x.xz,x.yw,t.y);
+    return lerp(y.x,y.y,t.z)-.5;
+}
+
+// Same two fields in the root kernel and in Ground. Distance only affects
+// filtering on the terrain, never the chosen colour of an individual stem.
+float PlantPatch(float ridge,float pocket)
+{
+    return smoothstep(-.32,.32,.78*ridge+.56*pocket);
+}
+float3 PatchTint(float vigour)
+{
+    return lerp(float3(1.11,1,.84),float3(.86,1.04,1.07),vigour);
+}
+float3 DryGrass(float vigour)
+{
+    return lerp(float3(.292,.184,.073),float3(.149,.154,.056),vigour);
+}
+
 // Linear reflectances. A canopy read at a distance has more occluded
 // material than a sun-facing leaf. Do not tint incoming light or the sky.
 float3 StandColour(float boreal,float wet)

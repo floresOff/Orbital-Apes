@@ -68,6 +68,7 @@ Shader "Orbital Apes/Living"
             float tip=saturate(grass?peak:peak*.088);
             float h=s.root.w;
             int b=(int)s.traits.z;
+            float vigour=2*frac(s.traits.z);
             float2 w=_WildWind.xy;
             float wave=_WildPhase+dot(s.root.xz,_WildGradient)-_WildWind.z*2;
             float sway=.64+.24*sin(wave)+.12*sin(3*wave+s.traits.x);
@@ -101,9 +102,16 @@ Shader "Orbital Apes/Living"
                     float age=frac(17.71*s.traits.y);
                     float tall=lerp(.71,1.31,age);
                     float wide=lerp(.69,1.14,frac(7.23*s.traits.y));
-                    if(b==3 || b==4){tall*=.81;wide*=1.14;}
+                    if(b==3 || b==4){
+                        // Open-grown crowns branch out above the fork, leaving
+                        // the stem and the original attachment points joined.
+                        float canopy=lerp(.36,.61,frac(seed*5.73));
+                        p.y-=max(p.y-4.7,0)*(1-canopy);
+                        if(peak>4.7)n.y/=canopy;
+                        wide*=1.22;
+                    }
                     if(grove){
-                        wide*=firStand?1.21:1.83;
+                        wide*=firStand?1.21:(b==3 || b==4)?1.05:1.83;
                         tall*=firStand?1.03:1.14;
                     }
                     p*=float3(wide,tall,wide);
@@ -132,8 +140,10 @@ Shader "Orbital Apes/Living"
                 float dry=(b==3 || b==4 || b==5)?1:0;
                 float woodland=(b==1 || b==2 || b==6 || b==7)?1:0;
                 o.tint=HerbColour(o.tint,dry,woodland)*lerp(.56,1,tip);
+                if(b==3 || b==4)o.tint=lerp(o.tint,DryGrass(vigour)*(.3+.81*tip),.58);
+                else o.tint*=PatchTint(vigour);
                 float ripe=frac(39.3*s.traits.y);
-                float3 seed=b==3||b==4||b==5?float3(.64,.39,.082):float3(.32,.36,.065);
+                float3 seed=b==3||b==4||b==5?float3(.48,.346,.145):float3(.241,.293,.109);
                 if(b==4)o.tint*=float3(.79,1.09,1.15);
                 if(c.a>.5)o.tint*=float3(.74,1.04,1.13);
                 o.tint=lerp(o.tint,seed,smoothstep(.86,1,ripe)*tip*.67);
@@ -146,7 +156,11 @@ Shader "Orbital Apes/Living"
                     float3 variety=lerp(float3(.79,.89,1.03),float3(1.19,1.09,.88),frac(19*seed));
                     float3 foliage=FoliageColour(o.tint,fir,wet);
                     float3 distant=StandColour(fir,wet)*.80;
-                    o.tint=lerp(foliage,distant,farMix*.42)*variety;
+                    o.tint=lerp(foliage,distant,farMix*.42)*variety*PatchTint(vigour);
+                    if(b==3 || b==4){
+                        float3 dryCrown=lerp(float3(.124,.107,.041),float3(.072,.112,.046),vigour);
+                        o.tint=lerp(o.tint,dryCrown*variety,.71);
+                    }
                     o.tint*=lerp(.69,1.06,saturate(peak*.084));
                 }
                 else o.tint*=lerp(1,.7,farMix);
