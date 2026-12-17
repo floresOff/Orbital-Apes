@@ -12,9 +12,9 @@ namespace OrbitalApes.Demo
     public sealed partial class AurelisView
     {
         static readonly string[] mountNames={"Сверху","Снизу","Сбоку","Свободно"};
-        static readonly string[] groups={"Все детали","Кабины","Баки","Двигатели","Конструкция","Возвращение","Энергия и связь","Наука"};
+        static readonly string[] groups={"Все детали","Управление","Баки","Двигатели","Конструкция","Возвращение","Энергия и связь","Наука"};
         static readonly string[] groupArt={"LayoutGrid","ScanFace","Cylinder","Flame","Unplug","Umbrella","Icons/Flight/Battery","FlaskConical"};
-        static int Category(PartSpec p)=>p.Instrument?7:p.Equipment?6:p.Motor?3:p.Capacity>0?2:p.Seats>0?1:(p.Kind==ModuleKind.Chute || p.Kind==ModuleKind.Shield)?5:4;
+        static int Category(PartSpec p)=>p.Control?1:p.Instrument?7:p.Equipment?6:p.Motor?3:p.Capacity>0?2:(p.Kind==ModuleKind.Chute || p.Kind==ModuleKind.Shield)?5:4;
 
         void InspectionPanel()
         {
@@ -50,7 +50,7 @@ namespace OrbitalApes.Demo
                     ModuleKind.Adapter=>new[]{"Переход с 1,44 на 2,00 м","Между узкой и широкой секциями"},
                     ModuleKind.Radial=>new[]{"Парный сброс по команде или авто","Сбоку на бак, затем бак и двигатель"},
                     _ when p.Kind>=ModuleKind.Truss=>new[]{ScienceSpec.For(p.Kind).Brief,ScienceSpec.For(p.Kind).Mounting},
-                    _=>new[]{"Разделение по команде или авто","Ставится под верхним двигателем"}
+                    _=>new[]{"Разделение по команде или авто","Под двигателем или спутником"}
                 };
                 ui.CaptionAt(stats,lines[0],24,199,314,16,Lavender);
                 ui.CaptionAt(stats,lines[1],24,230,314,16,Secondary);
@@ -115,7 +115,7 @@ namespace OrbitalApes.Demo
             if(Career==null)
             {
                 ui.Icon(go,"UsersRound",35,34,24);
-                ui.CaptionAt(go,seats+" мест.",59,35,65,17);
+                ui.CaptionAt(go,parts.Any(p=>p.kind==ModuleKind.FlightComputer)?"Авто":seats+" мест.",59,35,65,17);
             }
             else
             {
@@ -266,7 +266,7 @@ namespace OrbitalApes.Demo
                     kind==ModuleKind.Adapter?"Ø 1,44 / 2 м":spec.Motor?$"{spec.Engine.Thrust(101325,1)/1000:0} кН":
                     spec.Capacity>0?$"{spec.Capacity:N0} кг топлива":
                     kind==ModuleKind.Shield?"под кабиной":kind==ModuleKind.Cabin?"1 место":kind==ModuleKind.Decoupler?
-                    "под двигателем":"над кабиной";
+                    "между блоками":"над кабиной";
                 ui.CaptionAt(row,spec.Code+"   ·   "+caption,69,47,194,15,Secondary);
                 ui.Rule(row,12,rowHeight-1,291);
                 var b=ui.Hit(row,"Взять "+spec.Code,0,0,263,rowHeight,()=>TakePart(kind),null,"ЛКМ   Взять     ПКМ   Осмотреть");

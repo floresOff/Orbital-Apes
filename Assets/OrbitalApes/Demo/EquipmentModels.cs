@@ -13,28 +13,12 @@ namespace OrbitalApes.Demo
         {
             switch(part.Kind)
             {
-                case K.Telescope:Optics();break;
                 case K.Rack:case K.Truss:Frame();break;
                 case K.PowerBank:case K.Sampler:Carousel();break;
                 case K.SolarStrip:case K.SolarTile:case K.SolarWing:Panel();break;
                 case K.Dish:case K.DeepDish:Reflector();break;
                 default:Instrument();break;
             }
-        }
-
-        void Optics()
-        {
-            float r=part.Radius,h=part.Height;
-            Foot(r,h);
-            var p=Y*(h*.47f);
-            Tube(p-X*.18f,p,.093f,.115f,Nickel);
-            Tube(p-Y*.30f,p+Y*.29f,.177f,.177f,Pearl,32);
-            Tube(p-Y*.31f,p-Y*.23f,.186f,.186f,Lapis,32);
-            Tube(p+Y*.21f,p+Y*.34f,.204f,.211f,Graphite,32);
-            Tube(p+Y*.32f,p+Y*.35f,.173f,.17f,CellViolet,32);
-            Tube(p+Y*.35f,p+Y*.355f,.122f,.12f,CellBlue,32);
-            for(int i=0;i<4;i++)Plate(X,.17f,.19f+.057f*i,.18f,.027f,.03f,Nickel);
-            Plate(X,.17f,.43f,.077f,.036f,.026f,Amber);
         }
 
         void Frame()

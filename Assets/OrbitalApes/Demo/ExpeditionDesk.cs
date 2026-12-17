@@ -189,18 +189,18 @@ namespace OrbitalApes.Demo
             foreach(var part in PartSpec.All.Where(s=>s.Instrument))
             {
                 var kind=part.Kind;
-                int y=149+i++*53;
+                int y=146+i++*44;
                 Image tick=null;
-                var line=ui.Hit(kit,"В комплект "+part.Code,26,y,555,49,()=>
+                var line=ui.Hit(kit,"В комплект "+part.Code,26,y,555,42,()=>
                 {
                     if(!draft.Tools.Add(kind))draft.Tools.Remove(kind);
                     tick.enabled=draft.Tools.Contains(kind);
                     Edited();
                 }).transform;
-                tick=ui.Icon(line,"Check",525,24,24,OaTheme.Focus);
+                tick=ui.Icon(line,"Check",525,21,23,OaTheme.Focus);
                 tick.enabled=draft.Tools.Contains(kind);
-                ui.CaptionAt(line,part.Code,19,25,76,18,Secondary);
-                ui.CaptionAt(line,part.Name,95,25,388,20);
+                ui.CaptionAt(line,part.Code,19,21,76,17,Secondary);
+                ui.CaptionAt(line,part.Name,95,21,388,18);
             }
         }
     }

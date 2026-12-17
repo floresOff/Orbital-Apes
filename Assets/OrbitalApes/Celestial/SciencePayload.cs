@@ -184,10 +184,12 @@ namespace OrbitalApes.Celestial
             return null;
         }
 
+        public K Memory=>Bus.First(K.FlightComputer)!=null?K.FlightComputer:K.Cabin;
+
         public VehiclePart Carrier(K k)
         {
             if(k==K.Sampler)return Free(k);
-            var slot=PreferRecorder?Free(K.Recorder)??Free(K.Cabin):Free(K.Cabin)??Free(K.Recorder);
+            var slot=PreferRecorder?Free(K.Recorder)??Free(Memory):Free(Memory)??Free(K.Recorder);
             return slot??(Reusable() is { } copy?Bus.Find(copy.carrier):null);
         }
 
@@ -195,6 +197,7 @@ namespace OrbitalApes.Celestial
 
         public bool Capture(K k)
         {
+            if(OpticalTrain.Dedicated(k))return Notify("Открой видоискатель");
             string reason=Blocked(k);
             if(reason!=null)return Notify(reason);
             var terrain=Terrain();
@@ -293,7 +296,7 @@ namespace OrbitalApes.Celestial
         public bool Move(Specimen item)
         {
             if(item==null || item.data.Physical || !log.records.Contains(item))return false;
-            var target=Free(Bus.Find(item.carrier).kind==K.Cabin?K.Recorder:K.Cabin);
+            var target=Free(Bus.Find(item.carrier).kind==K.Recorder?Memory:K.Recorder);
             if(target==null)return Notify("Нет свободного места на другом носителе");
             item.carrier=target.id;
             return Notify("Перенесено в "+target.Spec.Code,true);
