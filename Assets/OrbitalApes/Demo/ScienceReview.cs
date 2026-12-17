@@ -146,6 +146,7 @@ namespace OrbitalApes.Demo
             Debug.Log($"Research science packets {lab.Sent}, topics {lab.Archive.Topics}, day {lit}, night {shadow}, occulted {blackout}");
             if(!shadow || !lit || !blackout || lab.Sent<sent+10)throw new InvalidOperationException("Incomplete orbit");
             if(Arg("-knowledge"))yield return ReviewAtmosphere();
+            if(Arg("-labMetrics"))Debug.Log("Research bench archive count "+lab.Archive.Items.Count);
             foreach(var item in lab.Archive.Items)
                 if(!item.Studied && lab.Archive.StudySeries(item.Data.id)==0)
                     throw new InvalidOperationException("Series study failed");

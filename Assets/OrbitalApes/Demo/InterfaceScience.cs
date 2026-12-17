@@ -82,7 +82,7 @@ namespace OrbitalApes.Demo
             if(library)ui.Image(page,null,0,0,W,H,new Color(Ink.r,Ink.g,Ink.b,.68f));
             var top=ui.Panel(page,32,24,W-64,82,CardArt);
             ui.Icon(top,"FlaskConical",43,41,31);
-            ui.CaptionAt(top,atLaboratory?"Научный центр":"Бортовая лаборатория",76,31,335,23,null,700);
+            ui.CaptionAt(top,atLaboratory?"Научный центр":"Бортовая лаборатория",76,31,244,21,null,700);
             var context=ui.CaptionAt(top,"",76,56,335,15,Secondary);
             if(!atLaboratory)
             {

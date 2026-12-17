@@ -12,7 +12,7 @@ namespace OrbitalApes.Celestial
     public enum Inquiry
     {
         Density, Uniform, Scale, Gas, Habitat, Gravity, Disk, Diameter, Sample, Transect,
-        Field, Polarity, Telemetry, Economy
+        Field, Polarity, Telemetry, Economy, Layers
     }
     public enum NodeKind { Observation, Lead, Hypothesis, Experiment, Knowledge, Application }
     public enum Verdict { Open, Confirmed, Refuted }
@@ -84,7 +84,35 @@ namespace OrbitalApes.Celestial
         public NodeKind State=>Resolved?(Grants!=0?NodeKind.Application:NodeKind.Knowledge):
             Ready?NodeKind.Experiment:Source.Analyzed>0 || Parent!=null?NodeKind.Hypothesis:NodeKind.Lead;
         public string Progress=>ScienceDefinitions.Progress(this);
-        public string Subject=>Source.First.targetName??Source.First.name;
+        public string Subject=>string.IsNullOrEmpty(Source.First.targetName)?Source.First.name:Source.First.targetName;
+        public ScienceReading WitnessA {get;private set;}
+        public ScienceReading WitnessB {get;private set;}
+        public string TestedRange {get;private set;}
+
+        public (ScienceReading,ScienceReading) Witnesses()
+        {
+            if(WitnessA!=null)return (WitnessA,WitnessB);
+            if(Kind==Inquiry.Polarity)return (Source.Minimum??Source.First,Source.Maximum);
+            if(Kind==Inquiry.Field && Source.Coverage>0)
+            {
+                ScienceReading low=null,high=null;
+                foreach(var sample in Source.Samples)
+                {
+                    if(low==null || low.value>sample.value)low=sample;
+                    if(high==null || high.value<sample.value)high=sample;
+                }
+                return (low,high);
+            }
+            if(Kind==Inquiry.Transect && ScienceDefinitions.Pair(Source,out var x,out var y))return (x,y);
+            if(Other!=null)return (Source.Low,Other.Source.Low);
+            return (Source.Low??Source.First,Source.High);
+        }
+
+        internal void Pin()
+        {
+            (WitnessA,WitnessB)=Witnesses();
+            TestedRange=Progress;
+        }
 
         internal Discovery(string id,Inquiry kind,Evidence source,Discovery parent,Discovery other)
         {
@@ -136,13 +164,19 @@ namespace OrbitalApes.Celestial
         internal void Test(Discovery node)
         {
             var (pass,summary)=ScienceDefinitions.Test(node);
+            node.Pin();
             node.Result=pass?Verdict.Confirmed:Verdict.Refuted;
             node.Conclusion=summary;
             Reviewed++;
             Revision++;
-            if(!pass)return;
-            Capabilities|=node.Grants;
             var evidence=node.Source;
+            if(!pass)
+            {
+                if(node.Kind==Inquiry.Scale)Add(Inquiry.Layers,evidence,node);
+                if(node.Kind==Inquiry.Sample)Add(Inquiry.Transect,evidence,node);
+                return;
+            }
+            Capabilities|=node.Grants;
             switch(node.Kind)
             {
                 case Inquiry.Density:
@@ -156,7 +190,7 @@ namespace OrbitalApes.Celestial
                 case Inquiry.Disk:Add(Inquiry.Diameter,evidence,node);break;
                 case Inquiry.Field:Add(Inquiry.Polarity,evidence,node);break;
             }
-            if(node.Kind is Inquiry.Gravity or Inquiry.Diameter or Inquiry.Scale)
+            if(node.Kind is Inquiry.Gravity or Inquiry.Diameter or Inquiry.Scale or Inquiry.Layers)
                 Add(Inquiry.Telemetry,evidence,node);
             // Any two independent, positive methods on the same world suffice.
             if(node.Kind is Inquiry.Density or Inquiry.Gravity or Inquiry.Disk or Inquiry.Field)

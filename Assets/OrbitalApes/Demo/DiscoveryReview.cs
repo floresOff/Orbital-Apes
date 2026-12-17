@@ -92,7 +92,8 @@ namespace OrbitalApes.Demo
             yield return Exhibit("Series");
             yield return ShowResult(Q.Uniform,"Negative",false);
             yield return ShowResult(Q.Density,"ProfileKnown");
-            yield return ShowResult(Q.Scale,"Scale");
+            yield return ShowResult(Q.Scale,"Scale",false);
+            yield return ShowResult(Q.Layers,"Layers");
             yield return ShowResult(Q.Gas,"Gas");
             view.SeeProgram(a.Graph.Programs.First(n=>n.Kind==Q.Habitat),4);
             yield return Exhibit("Bio");

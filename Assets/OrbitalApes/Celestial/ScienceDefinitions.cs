@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using K=OrbitalApes.Celestial.ModuleKind;
 using D=OrbitalApes.Celestial.Discipline;
 using Q=OrbitalApes.Celestial.Inquiry;
@@ -26,8 +27,11 @@ namespace OrbitalApes.Celestial
             Q.Uniform=>(D.Physics,"Однородная оболочка",
                 "Достаточно ли одной плотности для расчёта всего слоя с точностью 5 %?","Сопоставь плотность в двух точках с перепадом от 2 км.",0),
             Q.Scale=>(D.Planetology|D.Computing,"Высота спада",
-                "На каком перепаде высоты плотность падает в e раз по средней логарифмической модели?",
+                "Предскажет ли одна экспонента плотность в промежуточных слоях с ошибкой до 20 %?",
                 "Нужны три километровых слоя с общим перепадом не менее 5 км.",0),
+            Q.Layers=>(D.Computing|D.Planetology,"Послойная модель",
+                "Снизится ли максимальная ошибка до 20 %, если оценивать спад между соседними опорными слоями?",
+                "Сними пять слоёв или больше. Каждая вторая точка останется для независимой проверки.",0),
             Q.Gas=>(D.Chemistry|D.Physics,"Газовая постоянная",
                 "Сохраняется ли отношение давления к произведению плотности и температуры в пределах 2 %?",
                 "Сравни три слоя. M3 записывает все три величины одновременно.",0),
@@ -77,6 +81,7 @@ namespace OrbitalApes.Celestial
             {
                 Q.Density or Q.Uniform=>e.Span>=2000,
                 Q.Scale=>e.Span>=5000 && e.Coverage>=3,
+                Q.Layers=>e.Coverage>=5,
                 Q.Gas=>e.Coverage>=3,
                 Q.Habitat=>e.Low.altitude<=500 && e.High.altitude>=2000,
                 Q.Gravity=>e.Span>=30000,
@@ -92,7 +97,30 @@ namespace OrbitalApes.Celestial
             };
         }
 
-        static bool Pair(Evidence e,out ScienceReading first,out ScienceReading last)
+        // Leave every other altitude bin out of the fit. Compare a single
+        // log-linear profile to piecewise interpolation on exactly the same holdouts.
+        static (bool,string) Fit(Evidence e,bool segmented)
+        {
+            var samples=e.Samples.OrderBy(r=>r.altitude).ToArray();
+            double worst=-1,height=0;
+            int tested=0;
+            for(int i=1;i<samples.Length-1;i+=2)
+            {
+                var a=segmented?samples[i-1]:samples[0];
+                var b=segmented?samples[i+1]:samples[samples.Length-1];
+                var point=samples[i];
+                double f=(point.altitude-a.altitude)/(b.altitude-a.altitude);
+                double predicted=Math.Exp(Math.Log(a.value)*(1-f)+Math.Log(b.value)*f);
+                double error=Math.Abs(predicted/point.value-1);
+                if(error>worst){worst=error;height=point.altitude;}
+                tested++;
+            }
+            double scale=e.Span/Math.Log(e.Low.value/e.High.value);
+            string basis=scale>0 && double.IsFinite(scale)?$"Средняя высота спада {scale:F0} м. ":"";
+            return (tested>0 && worst<=.2,basis+$"Контрольных точек — {tested}. Макс. ошибка {worst:P1} на {height/1000:F2} км. Допуск 20 %.");
+        }
+
+        internal static bool Pair(Evidence e,out ScienceReading first,out ScienceReading last)
         {
             first=last=null;
             foreach(var r in e.Samples)
@@ -137,12 +165,8 @@ namespace OrbitalApes.Celestial
                 case Q.Uniform:
                     return (Spread(a.value,b.value)<=.05,$"Между краями профиля отличие {Spread(a.value,b.value):P1} при допуске 5 %.");
                 case Q.Scale:
-                    double height=e.Span/Math.Log(a.value/b.value);
-                    if(!(height>0 && height<double.MaxValue))return (false,"Нет конечного положительного масштаба спада.");
-                    double worst=0;
-                    foreach(var r in e.Samples)
-                        worst=Math.Max(worst,Spread(r.value,a.value*Math.Exp((a.altitude-r.altitude)/height)));
-                    return (true,$"Масштаб спада {height:F0} м. На контрольных слоях наибольшее отличие от экспоненты {worst:P1}. Для других высот нужна новая проверка.");
+                case Q.Layers:
+                    return Fit(e,d.Kind==Q.Layers);
                 case Q.Gas:
                     foreach(var r in e.Samples)Add(r.aux/(r.value*r.third));
                     return (Spread(lo,hi)<=.02,$"Удельная газовая постоянная {lo:F2}–{hi:F2} Дж/(кг·К). Эти измерения не разделяют компоненты смеси.");

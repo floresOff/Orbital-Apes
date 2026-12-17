@@ -159,5 +159,101 @@ namespace OrbitalApes.Tests
                 Assert.Less(next.Watts,initial.Watts);
             }
         }
+        [Test] public void TelescopeInvertsAngularSizeFromActualObserverGeometry()
+        {
+            var a=new ResearchArchive();
+            int target=system.Index("selena");
+            var snapshot=CelestialEphemeris.EvaluateAll(system,new SimulationInstant(0));
+            var body=snapshot["elyria"];
+            var aim=math.normalize(snapshot[target].Position-body.Position);
+            foreach(double h in new[]{100000d,500000d,1000000d})
+            {
+                var state=new Cartesian(aim*(body.Body.Radius+h),double3.zero);
+                var site=new ScienceSite(snapshot,system.Index("elyria"),state,double3x3.identity);
+                var r=ScienceReading.Measure(K.Telescope,site,default,target);
+                Assert.AreEqual(snapshot[target].Body.Radius,r.range*Math.Sin(math.radians(r.value)*.5),.01);
+                r.flight=mission;
+                r.id=Guid.NewGuid().ToString("N");
+                Assert.True(a.Receive(r,false));
+                Assert.True(a.Study(r.id));
+            }
+            Resolve(a,Q.Disk);
+            Resolve(a,Q.Diameter);
+            Resolve(a,Q.Telemetry);
+        }
+
+        [Test] public void FieldCoverageRejectsBadAttitudeAndDuplicatesAcrossDateline()
+        {
+            var a=new ResearchArchive();
+            foreach(int lon in new[]{180,-180,-90,-60,0,45,95,130})
+            {
+                var site=Site(190000,lon,t:-1100);
+                var r=ScienceReading.Measure(K.Magnetometer,site,default);
+                r.flight=mission;
+                r.id=Guid.NewGuid().ToString("N");
+                Assert.True(a.Receive(r,false));
+                a.Study(r.id);
+                Assert.AreEqual(0,Program(a,Q.Field).Source.Coverage);
+            }
+            foreach(int lon in new[]{180,-180,-90,-60,0,45,95,130})
+            {
+                var site=Site(190000,lon,t:1000000);
+                var r=ScienceReading.Measure(K.Magnetometer,site,default);
+                r.flight=mission;
+                r.id=Guid.NewGuid().ToString("N");
+                r.third=100;
+                a.Receive(r,false);
+                a.Study(r.id);
+            }
+            Assert.AreEqual(7,Program(a,Q.Field).Source.Coverage);
+            Resolve(a,Q.Field);
+            Resolve(a,Q.Polarity);
+        }
+
+        [Test] public void ProbePlacementChangesAssessmentWithoutBlockingLaunch()
+        {
+            var a=new ResearchArchive();
+            Record(a,K.Magnetometer,190000);
+            var d=Program(a,Q.Field);
+            var sketch=new VehicleDrawing();
+            foreach(var k in new[]{K.Cabin,K.Battery,K.Whip,K.Magnetometer})
+                sketch.parts.Add(new VehiclePart{kind=k,id=sketch.parts.Count+1});
+            ResearchMissionPlanner Assess()=>new(d,new ScienceManifest(sketch,null,0,1300,220000));
+            Assert.False(Assess().Quiet);
+            sketch.parts.Last().position=Vector3.up*2;
+            Assert.True(Assess().Prepared);
+            sketch.parts.RemoveAll(p=>p.kind==K.Battery);
+            Assert.False(Assess().Powered);
+        }
+
+        [Test] public void ArchivedMeasurementsWithNoScienceVersionRemainEligible()
+        {
+            var a=new ResearchArchive();
+            foreach(double h in new[]{10,5000})
+            {
+                var r=ScienceReading.Measure(K.Densimeter,Site(h),default);
+                r.flight=mission;
+                r.id=Guid.NewGuid().ToString("N");
+                string v1=JsonUtility.ToJson(r).Replace("\"model\":1,","");
+                var restored=JsonUtility.FromJson<ScienceReading>(v1);
+                Assert.AreEqual(0,restored.model);
+                Assert.True(a.Receive(restored,false));
+                Assert.True(a.Study(restored.id));
+            }
+            Resolve(a,Q.Density);
+        }
+
+        [Test] public void RejectionOpensLocalFitAndConclusionsKeepTheirWitnesses()
+        {
+            var a=new ResearchArchive();
+            for(int i=0;i<80;i++)Record(a,K.Densimeter,10+i*1000);
+            Resolve(a,Q.Density);
+            var pair=Program(a,Q.Density).Witnesses();
+            Resolve(a,Q.Scale,false);
+            Assert.AreEqual(Program(a,Q.Scale),Program(a,Q.Layers).Parent);
+            Resolve(a,Q.Layers);
+            Record(a,K.Densimeter,85500);
+            Assert.AreEqual(pair,Program(a,Q.Density).Witnesses());
+        }
     }
 }

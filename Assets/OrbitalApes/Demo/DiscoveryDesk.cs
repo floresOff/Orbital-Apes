@@ -4,6 +4,7 @@ using UnityEngine;
 using OrbitalApes.Celestial;
 using static OrbitalApes.Demo.OaTheme;
 using K=OrbitalApes.Celestial.ModuleKind;
+using Q=OrbitalApes.Celestial.Inquiry;
 
 namespace OrbitalApes.Demo
 {
@@ -137,7 +138,21 @@ namespace OrbitalApes.Demo
                     "Проверь гипотезу. Результат покажет, куда двигаться дальше.",50,341,w-100,81,18);
             }
             else {Stem(290,27);Fork(next,333,false);}
-            ui.Rule(map,26,447,w-52);
+            if(r.kind==K.Magnetometer)
+            {
+                // Thirty-degree sectors centred on multiples of 30°, west to east.
+                for(int sector=0;sector<12;sector++)
+                {
+                    int lon=sector*30-180;
+                    var point=e.Samples.FirstOrDefault(s=>Evidence.Sector(s)==sector);
+                    float dx=(w-56)/12;
+                    var tile=ui.Hit(map,"Сектор "+lon,30+sector*dx,418,dx-4,38,
+                        point==null?null:()=>ChangeSciencePage(LabPage.Archive,point),
+                        point==null?SecondaryButton:Active,point==null?"Пока нет пригодного замера":FieldNotes.Value(point));
+                    ui.CaptionAt(tile.transform,lon+"°",0,19,dx-4,15,point==null?Secondary:OaTheme.Text,600,Middle);
+                }
+            }
+            else ui.Rule(map,26,447,w-52);
             ui.CaptionAt(map,"Программы    /    "+nodes.Length,29,482,w-58,21,null,700);
             var list=ui.Scroll(map,16,518,w-32,h-540,nodes.Length*67+6);
             int row=0;
@@ -167,7 +182,7 @@ namespace OrbitalApes.Demo
             ui.Rule(p,27,277,534);
             ui.CaptionAt(p,d.Resolved?"Результат проверки":"Условия эксперимента",30,312,526,20,Hue(d),700);
             Paragraph(p,d.Conclusion??d.Conditions,30,344,526,119,19);
-            ui.CaptionAt(p,d.Progress,30,483,527,18,Lavender,700);
+            ui.CaptionAt(p,d.TestedRange??d.Progress,30,483,527,18,Lavender,700);
             void Read(ScienceReading sample,int y)
             {
                 var hit=ui.Hit(p,"Запись "+sample.id,26,y,536,55,()=>ChangeSciencePage(LabPage.Archive,sample),SecondaryButton);
@@ -178,11 +193,13 @@ namespace OrbitalApes.Demo
                     _=>FieldNotes.Height(sample.altitude)
                 };
                 ui.CaptionAt(hit.transform,point,17,28,232,17,null,600);
-                ui.CaptionAt(hit.transform,FieldNotes.Value(sample),242,28,245,18,OaTheme.Focus,700,TextAnchor.MiddleRight);
+                string reading=d.Kind==Q.Polarity?$"{sample.aux:+0.00;-0.00;0} мкТл":FieldNotes.Value(sample);
+                ui.CaptionAt(hit.transform,reading,242,28,245,18,OaTheme.Focus,700,TextAnchor.MiddleRight);
                 ui.Icon(hit.transform,"ChevronRight",510,28);
             }
-            Read(e.Low??r,516);
-            if(e.High!=null && e.High!=e.Low)Read(e.High,580);
+            var (first,last)=d.Witnesses();
+            Read(first,516);
+            if(last!=null && last!=first)Read(last,580);
             else if(r.kind==K.Magnetometer)
                 ui.CaptionAt(p,"Тестовый профиль B0   /   орбитальная съёмка",30,604,525,17,Warning);
             if(Research.Error!=null)ui.CaptionAt(p,Research.Error,30,h-190,525,17,Warning);
