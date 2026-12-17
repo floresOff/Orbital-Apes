@@ -70,7 +70,7 @@ namespace OrbitalApes.Demo
             ui.CaptionAt(root,"Энергия",548,245,108,15,Secondary);
             ui.CaptionAt(root,"Радио",672,245,93,15,Secondary);
             if(kit.Sensors.Length==0)
-                Paragraph(root,"Нет приборов. Для первого опыта установи на бак плотномер M3 и батарею B1. В полёте запусти серию замеров. Верни кабину или добавь антенну A2.",36,309,642,200,20);
+                Paragraph(root,"На этом этапе датчиков нет. Полёт возможен и без них. Для замеров нужны прибор и питание, для передачи данных — подходящая антенна.",36,309,642,200,20);
             int i=0;
             if(previewSensor<0)
                 previewSensor=Math.Max(0,Array.IndexOf(kit.Sensors,mission?.Source.First.kind??FirstGoal??default));

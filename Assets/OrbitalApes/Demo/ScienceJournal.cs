@@ -163,7 +163,7 @@ namespace OrbitalApes.Demo
             ui.Icon(empty,"FlaskConical",49,51,31);
             ui.CaptionAt(empty,ground?"Как получить первые данные":"Как сохранить замер",85,51,487,25,null,700);
             Paragraph(empty,ground?
-                "Собери аппарат с источником энергии и прибором. Для первого опыта в цехе открой «Спектр». Выбери плотномер, включи серию и запусти ракету.":
+                "В архив поступают записи с твоих аппаратов. Что измерять, где и каким способом — решаешь ты. В цехе можно собрать свой проект или взять готовый.":
                 "Открой приборы, выбери датчик и сними показания. Первые 12 записей поместятся в кабину. Для длинных серий добавь регистратор Q1.",
                 34,101,548,123,20);
             ui.Rule(empty,34,240,548);
@@ -379,7 +379,7 @@ namespace OrbitalApes.Demo
                 int closed=Research.Projects.Count(g=>g.Complete)-done;
                 showSeries=true;
                 unreadOnly=false;
-                seriesReport=$"Изучено   {added}     /     Завершено задач   {closed}     /     +{Research.Points-before} науки";
+                seriesReport=$"Изучено   {added}     /     Новых сравнений   {closed}     /     +{Research.Points-before} науки";
                 uiDirty=true;
             },false,"Scan",false,"Все принятые замеры этого прибора и цели за полёт, до 512 за раз");
         }

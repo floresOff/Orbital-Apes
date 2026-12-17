@@ -16,7 +16,8 @@ namespace OrbitalApes.Demo
         readonly HashSet<int> markedActions=new();
         int markRevision;
         float eventScroll;
-        bool collapsedEvents,detailStats,draggingEvent;
+        bool? collapsedEvents;
+        bool detailStats,draggingEvent;
         Action cancelEventDrag;
         string SequenceTitle(VehiclePart p)=>p.Spec.Motor?"Зажигание":
             p.kind==ModuleKind.Chute?"Автоматика купола":
@@ -71,7 +72,8 @@ namespace OrbitalApes.Demo
                 heights[i]=(full?103:74)+49*Math.Max(0,(group.Count-1)/2);
                 total+=heights[i];
             }
-            float panelHeight=full?Mathf.Min(limit,156+total):collapsedEvents?62:Mathf.Min(limit,156+total);
+            bool folded=!full && (collapsedEvents??FocusInterface);
+            float panelHeight=folded?62:Mathf.Min(limit,156+total);
             var panel=ui.Panel(page,x,108,width,panelHeight);
             if(full)
             {
@@ -82,8 +84,9 @@ namespace OrbitalApes.Demo
             {
                 ui.Button(panel,"Ступени",11,12,146,41,()=>OpenStageDesk(false),false,"Pencil",false,"Настроить программу    T");
                 ui.Button(panel,"Состав",164,12,124,41,()=>{CancelDrag();showTree=!showTree;uiDirty=true;},false,"ListTree",showTree);
-                ui.Tool(panel,collapsedEvents?"Plus":"Minus",319,32,()=>{collapsedEvents=!collapsedEvents;uiDirty=true;},"Свернуть или раскрыть");
-                if(collapsedEvents)return;
+                ui.Tool(panel,folded?"Plus":"Minus",319,32,()=>{collapsedEvents=!folded;uiDirty=true;},
+                    folded?"Раскрыть очередь запуска":"Свернуть очередь запуска");
+                if(folded)return;
             }
             string guide=full?"Тяни на строку   ·   На + для новой":"Пуск снизу   ·   тяни значок или номер";
             var help=ui.CaptionAt(panel,guide,19,76,width-34,16,Secondary);

@@ -19,6 +19,23 @@ namespace OrbitalApes.Demo
         CanvasGroup pageFade;
         float uiScale=1,fadeAge;
         bool legacyFlight;
+        const string FocusPreference="OA.UI.focus";
+        bool focusInterface=true;
+        public bool FocusInterface
+        {
+            get=>focusInterface;
+            set
+            {
+                if(value==focusInterface)return;
+                focusInterface=value;
+                collapsedEvents=null;
+                briefExpanded=false;
+                uiDirty=true;
+            }
+        }
+
+        // A temporary look at the other layout never overwrites the player's default.
+        void ToggleDetail()=>FocusInterface=!FocusInterface;
         bool compact,bigText,uiDirty=true,resumeSession,exitPending;
         bool overlay=>window!=Window.Play;
         int previousState,settingsTab,savedRate;
@@ -49,6 +66,7 @@ namespace OrbitalApes.Demo
         void InstallInterface()
         {
             options.Read();
+            FocusInterface=PlayerPrefs.GetInt(FocusPreference,1)!=0;
             StartVoice();
             ui=new OaControls{Feedback=ClickFeedback};
             uiScale=PlayerPrefs.GetFloat("OA.UI.size",1);
@@ -107,6 +125,12 @@ namespace OrbitalApes.Demo
         {
             if(ui==null) return false;
             if(k.f1Key.wasPressedThisFrame && !overlay){MainMenu();return true;}
+            if(!overlay && !hide && k.backquoteKey.wasPressedThisFrame && !BayTyping() &&
+                !draggingEvent && !planningScience && (LaunchLab || AtCenter || IsMap))
+            {
+                ToggleDetail();
+                return true;
+            }
             if(!overlay) return false;
             if(k.escapeKey.wasPressedThisFrame){Back();return true;}
             if(window==Window.Menu && EventSystem.current && !EventSystem.current.currentSelectedGameObject &&
@@ -138,7 +162,7 @@ namespace OrbitalApes.Demo
         {
             bool eligible=LaunchLab && Payload!=null && !IsMap && !overlay && !hide &&
                 !AtCenter && !stageDesk && !legacyFlight && !planningScience;
-            int key=HashCode.Combine(state,shot,uiScale,compact,bigText);
+            int key=HashCode.Combine(state,shot,uiScale,compact,bigText,FocusInterface);
             if(!eligible || key!=hudKey || hudFlight!=ContactFlight)
             {
                 if(parkedHud)Destroy(parkedHud.gameObject);
@@ -196,6 +220,7 @@ namespace OrbitalApes.Demo
                     refreshAt=0;
                     ui.Resize(uiScale*(compact && !overlay?.91f:1));
                     ui.TextBoost=bigText?3:0;
+                    ui.Quiet=FocusInterface;
                     page=ui.Layer(window.ToString());
                     pageFade=page.GetComponent<CanvasGroup>();
                     fadeAge=(scienceOpen || stageDesk || AtCenter && InRoom && Center.RoomId==0) && !overlay?1:0;
@@ -211,7 +236,7 @@ namespace OrbitalApes.Demo
                     {
                         if(IsMap && (!LabOpen || LaunchLab)) BuildChart();
                         if(LaunchLab && !legacyFlight) BuildFlight();
-                        if(Center!=null && IsMap) ui.Button(page,"Назад в «Венец»",W/2-110,H-132,220,48,ReturnToPort,false,"House");
+                        if(Center!=null && IsMap) ui.Button(page,"Назад в «Венец»",W/2-110,H-(FocusInterface?88:157),220,48,ReturnToPort,false,"House");
                     }
                 }
                 LayoutUs=(Watch.GetTimestamp()-t)*1e6/Watch.Frequency;

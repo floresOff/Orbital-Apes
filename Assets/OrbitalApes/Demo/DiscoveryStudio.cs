@@ -178,12 +178,12 @@ namespace OrbitalApes.Demo
             ui.Tool(tools,"Search",33,32,()=>ShowPopup(StudioPopup.Search),"Поиск внутри выборки    /");
             ui.Tool(tools,"SlidersHorizontal",84,32,()=>ShowPopup(StudioPopup.Filters),"Мир, дисциплина и состояние");
             if(selectionFilter.Active)ui.Image(tools,null,71,53,26,2,Success);
-            ui.Tool(tools,"Target",139,32,()=>ChangeSciencePage(LabPage.Projects),"Задания и награды");
+            ui.Tool(tools,"Target",139,32,()=>ChangeSciencePage(LabPage.Projects),"Идеи для сравнения");
             ui.Tool(tools,"Menu",187,32,()=>ShowPopup(StudioPopup.Help),"Как вести исследование");
             string title=studioTab switch
             {
                 StudioTab.Lab=>"Карта открытий",StudioTab.Board=>"Доска наблюдений",
-                StudioTab.Plan=>"Научная миссия",StudioTab.Worlds=>"Миры программы",_=>"Научный журнал"
+                StudioTab.Plan=>"План исследования",StudioTab.Worlds=>"Миры программы",_=>"Научный журнал"
             };
             ui.CaptionAt(root,title,43,149,1060,33,null,700);
             string sub=d==null?"Научный центр Венца":studioTab==StudioTab.Worlds?"Выбери мир, чтобы увидеть его находки":
