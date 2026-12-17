@@ -181,6 +181,12 @@ namespace OrbitalApes.Demo
                 if(state.ImpactImpulse>0) canopy*=1-math.smoothstep(0,1.2,state.Timer-state.ImpactTime);
                 target=s.Local.Position+up*canopy*11*math.saturate((Dolly-.2)/.8);
                 range=(7+(s.Vehicle!=null?54:45)*canopy)*Dolly;
+                if(s.Vehicle!=null)
+                {
+                    // Frame the cabin above its low buoyancy centre after the lines collapse.
+                    target+=axis*(.96*(1-canopy));
+                    range+=1.35*(1-canopy)*Dolly;
+                }
             }
             var offset=math.normalize(side+up*CameraPitch)*range;
             if(!baseline && !IsMap) FollowShot(s,axis,up,ref target,ref range,ref offset);

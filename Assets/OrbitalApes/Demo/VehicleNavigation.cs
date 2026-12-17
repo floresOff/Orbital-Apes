@@ -30,7 +30,8 @@ namespace OrbitalApes.Demo
         BuildTool buildTool;
         V bayTarget;
         float bayStep=.1f,bayAngle=15,sideAngle;
-        int copies=1,axisFilter=1,partGroup,slot;
+        const int DrawingSlots=5;
+        int copies=1,axisFilter=1,partGroup,slot,ownedSlot=-1,replaceSlot=-1;
         string search="",draftName="Вектор-01",lastWritten,notice;
         bool showMass,showThrust,showFiles,showTree,confirmPad;
         Mount nextMount=Mount.Bottom;
@@ -86,6 +87,7 @@ namespace OrbitalApes.Demo
         {
             var source=heavy?HeavyVehicle():ExampleVehicle();
             Workbench.Replace(source.Drawing,source.Selected);
+            StartDraft();
             draftName=heavy?"Стрела-02":"Вектор-01";
             showFiles=false;nextMount=Mount.Bottom;copies=1;
             catalogPage=partGroup=0;search="";
@@ -146,7 +148,7 @@ namespace OrbitalApes.Demo
         void EnterWorkshop(bool resume)
         {
             inspection=null;
-            Workbench??=ExampleVehicle();
+            if(Workbench==null){Workbench=ExampleVehicle();StartDraft();}
             buildTool=BuildTool.Select;showFiles=showTree=confirmPad=false;
             CancelDrag();
             RefreshDrawing(null,!resume);
@@ -225,13 +227,34 @@ namespace OrbitalApes.Demo
             Workbench.Replace(new VehicleDrawing());
             nextMount=Mount.Bottom;
             buildTool=BuildTool.Select;copies=1;sideAngle=0;
-            lastWritten=null;
+            StartDraft();
+            draftName="Проект-"+(slot+1).ToString("00");
             RefreshDrawing("Выбери первую деталь в каталоге",true);
         }
 
+        void StartDraft()
+        {
+            ownedSlot=replaceSlot=-1;lastWritten=null;
+            slot=0;
+            for(int i=0;i<DrawingSlots;i++)
+                if(!PlayerPrefs.HasKey(Slot(i))){slot=i;break;}
+        }
+
+        bool OwnsSlot=>ownedSlot==slot && lastWritten==PlayerPrefs.GetString(Slot(slot));
+        void Files(bool open)
+        {
+            showFiles=open;replaceSlot=-1;uiDirty=true;
+        }
         public void StoreDrawing()
         {
             string key=Slot(slot);
+            if(PlayerPrefs.HasKey(key) && !OwnsSlot && (!showFiles || replaceSlot!=slot))
+            {
+                Files(true);replaceSlot=slot;
+                return;
+            }
+            draftName=string.IsNullOrWhiteSpace(draftName)?"Проект-"+(slot+1).ToString("00"):draftName.Trim();
+            ownedSlot=slot;replaceSlot=-1;
             lastWritten=Drawing.Encode();
             PlayerPrefs.SetString(key,lastWritten);
             PlayerPrefs.SetString(key+".title",draftName);
@@ -248,7 +271,7 @@ namespace OrbitalApes.Demo
                 var drawing=VehicleDrawing.Decode(encoded);
                 var root=drawing.parts.Find(p=>p.parent==0);
                 Workbench.Replace(drawing,root?.id??0);
-                slot=index;lastWritten=encoded;
+                ownedSlot=slot=index;replaceSlot=-1;lastWritten=encoded;
                 draftName=PlayerPrefs.GetString(key+".title","Вектор");
                 showFiles=false;RefreshDrawing("Чертёж открыт",true);
                 return true;

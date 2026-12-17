@@ -56,6 +56,8 @@ namespace OrbitalApes.PlayTests
             var mouse=InputSystem.AddDevice<Mouse>();
             try
             {
+                PlayerPrefs.DeleteKey(file);
+                PlayerPrefs.DeleteKey(file+".title");
                 view.SelectFacility(0);view.EnterFacility();view.CompleteTransition();yield return null;
                 var w=view.Workbench;
                 Assert.AreEqual(8,w.Drawing.parts.Count);
@@ -78,6 +80,15 @@ namespace OrbitalApes.PlayTests
                 Assert.AreEqual(2,view.BuildPlan.Stages.Count);
                 Tap("Save");yield return null;
                 Assert.AreEqual(18,view.BuildPlan.Ablator);
+                string original=PlayerPrefs.GetString(file);
+                Assert.IsNotEmpty(original);
+                Tap("FolderOpen");yield return null;
+                Tap("Новый чертёж");yield return null;
+                Tap("FolderOpen");yield return null;
+                Tap("01     Проект-01");yield return null;
+                Tap("Сохранить");yield return null;
+                Assert.AreEqual(original,PlayerPrefs.GetString(file));
+                Assert.True(view.ReadDrawing(0));yield return null;
                 Tap("Copy");yield return null;
                 Assert.IsNull(view.BuildPlan);
                 Assert.True(view.ReadDrawing(0));yield return null;

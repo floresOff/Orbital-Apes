@@ -20,6 +20,12 @@ namespace OrbitalApes.Demo
             return ScreenPoint(bottom?p.Bottom:p.position);
         }
         internal string RecordKey;
+        internal void ResumeWorkshop(VehicleDrawing drawing)
+        {
+            Workbench.Replace(drawing,drawing.parts[0].id);
+            draftName="Проект-01";
+            RefreshDrawing(null,true);
+        }
         internal void ReviewOrbit(float turn,float elevation,float range,float centre,bool clean)
         {
             ReviewAngle(turn,elevation,range,clean);
@@ -161,8 +167,8 @@ namespace OrbitalApes.Demo
                     if(t>2)
                     {
                         var s=view.ContactFlight;
-                        if(At(8) || At(11))view.TriggerStage();
-                        if(At(14))view.TriggerStage(true);
+                        if(movieFrame==8*Fps+1 || movieFrame==11*Fps+1)view.TriggerStage();
+                        if(movieFrame==14*Fps+1)view.TriggerStage(true);
                         if(At(15) && (s.StageIndex!=2 || !s.Recovery.Detached))throw new Exception("Staging");
                         view.Clock.Seek(SimulationInstant.FromSeconds(ignition+(movieFrame-2*Fps)/(decimal)Fps));
                     }
@@ -170,9 +176,15 @@ namespace OrbitalApes.Demo
                 case 8:
                 case 9:
                     var sim=view.ContactFlight;
+                    if(index==9 && t>9)
+                    {
+                        float f=Mathf.SmoothStep(0,1,(t-9)/9);
+                        view.ArcTilt=.89f-.82f*f;
+                        view.Dolly=1+.64f*f;
+                    }
                     if(!sim.Recovery.Success)
                     {
-                        decimal step=index==8?.20m:.10m;
+                        decimal step=index==8?.225m:.10m;
                         view.Clock.Seek(SimulationInstant.FromSeconds(sim.State.Instant.Total+step));
                     }
                     break;
@@ -186,7 +198,9 @@ namespace OrbitalApes.Demo
             yield return Wait(index==0?83:3);
             if(index==0)yield break;
             view.SelectFacility(0);view.EnterFacility();view.CompleteTransition();
-            if(index>=5)view.ReviewHeavy();
+            if(index>=4 && Arg("-resumeCraft"))
+                view.ResumeWorkshop(VehicleDrawing.Decode(File.ReadAllText("incoming.json")));
+            else if(index>=5)view.ReviewHeavy();
             yield return Wait(12);
             if(index<7)yield break;
             if(!view.RollOut())throw new Exception(view.BuildIssue);
@@ -259,6 +273,13 @@ namespace OrbitalApes.Demo
                 }
                 if(index==9 && view.ContactFlight.Recovery.Phase!=ReturnPhase.Floating)
                     throw new Exception("No stable splashdown");
+                if(index>=3)
+                {
+                    var drawing=view.Workbench.Drawing;
+                    if(index>=4 && (drawing.parts.Count!=16 || view.BuildPlan?.Stages.Count!=3))
+                        throw new Exception("Invalid vehicle at end of chapter");
+                    File.WriteAllText("drawing.json",drawing.Encode());
+                }
                 Debug.Log($"Vehicle chapter {index} complete {movieFrame} frames");
             }
             finally

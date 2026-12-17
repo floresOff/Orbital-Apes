@@ -77,10 +77,10 @@ namespace OrbitalApes.Demo
             ui.Tool(title,"Map",350,34,PortMap,"Орбитальная карта    M");
 
             var file=ui.Panel(page,W*.5f-266,18,532,58,TileArt);
-            ui.Tool(file,"FolderOpen",35,29,()=>{showFiles=!showFiles;uiDirty=true;},"Чертежи");
+            ui.Tool(file,"FolderOpen",35,29,()=>Files(!showFiles),"Чертежи");
             ui.CaptionAt(file,draftName,70,30,189,20,null,700);
-            ui.Tool(file,"Pencil",266,29,()=>{showFiles=true;uiDirty=true;},"Имя и файлы");
-            bool saved=lastWritten==Drawing.Encode() && PlayerPrefs.GetString(Slot(slot)+".title")==draftName;
+            ui.Tool(file,"Pencil",266,29,()=>Files(true),"Имя и файлы");
+            bool saved=OwnsSlot && lastWritten==Drawing.Encode() && PlayerPrefs.GetString(Slot(slot)+".title")==draftName;
             ui.Icon(file,saved?"Check":"CircleDashed",311,29,18,saved?Success:Secondary);
             ui.CaptionAt(file,saved?"Сохранено":"Черновик",329,30,122,16,Secondary);
             ui.Tool(file,"Save",489,29,StoreDrawing,"Сохранить     Ctrl + S");
@@ -434,17 +434,18 @@ namespace OrbitalApes.Demo
             var name=ui.Field(panel,draftName,26,81,335,false);
             name.characterLimit=24;
             name.onValueChanged.AddListener(value=>draftName=value);
-            ui.Button(panel,"Сохранить",374,79,176,46,StoreDrawing,true,"Save");
-            for(int i=0;i<5;i++)
+            ui.Button(panel,replaceSlot==slot?"Заменить":"Сохранить",374,79,176,46,StoreDrawing,true,"Save");
+            for(int i=0;i<DrawingSlots;i++)
             {
                 int index=i;
                 string key=Slot(index);
                 bool present=PlayerPrefs.HasKey(key);
                 string title=PlayerPrefs.GetString(key+".title","Свободно");
-                ui.Button(panel,$"{i+1:00}     {title}",26,148+i*62,335,52,()=>{slot=index;uiDirty=true;},false,null,i==slot);
+                ui.Button(panel,$"{i+1:00}     {title}",26,148+i*62,335,52,()=>{slot=index;replaceSlot=-1;uiDirty=true;},false,null,i==slot);
                 ui.Button(panel,"Открыть",375,148+i*62,175,52,present?()=>ReadDrawing(index):null,false,"FolderOpen");
             }
-            ui.CaptionAt(panel,$"Сохранение в ячейку {slot+1:00} заменяет её содержимое",26,474,521,16,Secondary);
+            ui.CaptionAt(panel,replaceSlot==slot?$"Ячейка {slot+1:00} занята. Заменить существующий чертёж?":
+                $"Сохранение в ячейку {slot+1:00}",26,474,521,16,replaceSlot==slot?OaTheme.Focus:Secondary);
             ui.Button(panel,"Новый чертёж",26,506,185,58,()=>{showFiles=false;ClearVehicle();},false,"Plus");
             ui.Button(panel,"Вектор",218,506,155,58,()=>LoadExample(false),false,"Rocket",false,"Две ступени");
             ui.Button(panel,"Стрела",380,506,170,58,()=>LoadExample(true),false,"Rocket",false,"Два боковых ускорителя");
