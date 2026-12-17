@@ -50,6 +50,32 @@ namespace OrbitalApes.Tests
             Assert.AreEqual(8,w.Drawing.Branch(8).Count);
         }
 
+        [Test] public void UpperPropellantHasConsistentMomentsAcrossSeparation()
+        {
+            VehicleStage[] Profile(float upper)
+            {
+                var w=Ship();
+                w.Selected=4;
+                w.Edit(p=>p.fill=upper);
+                return VehiclePlan.Compile(w.Drawing).Stages.ToArray();
+            }
+            // Subtract two fill levels to eliminate all dry and lower-stage
+            // terms. Express both sets of inertias at the same fixed origin.
+            var half=Profile(.5f);
+            var full=Profile(1);
+            double3 Delta(int index)
+            {
+                double3 Moments(VehicleStage stage)
+                {
+                    var m=stage.MassAt(stage.Capacity);
+                    double height=stage.Base+m.Centre;
+                    return new double3(m.Mass*height,m.Side+m.Mass*height*height,m.Roll);
+                }
+                return Moments(full[index])-Moments(half[index]);
+            }
+            Assert.Less(math.distance(Delta(0),Delta(1)),.0001);
+        }
+
         [Test] public void InsertAndRemoveH1OnAnExistingStack()
         {
             var w=Ship(false,false);

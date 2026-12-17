@@ -73,7 +73,16 @@ namespace OrbitalApes.Celestial
                     Capacity+=p.Fuel;
                     fuelBalance+=radial*(float)p.Fuel;
                 }
-                else kg+=p.Fuel;
+                else if(p.Fuel>0)
+                {
+                    // A partly filled upper tank is already bottom-loaded before
+                    // ignition. Use the same column at both sides of the cut.
+                    double wet=p.Fuel;
+                    var m=FuelMoments(p,wet);
+                    fixedMass+=wet;
+                    dryBalance+=radial*(float)wet;
+                    first+=m.first;transverse+=m.side;axial+=m.roll;
+                }
                 fixedMass+=kg;
                 dryBalance+=radial*(float)kg;
                 first+=kg*offset.y;
@@ -93,6 +102,15 @@ namespace OrbitalApes.Celestial
                 dragScale:.42+.28*open/Area,pressureCentre:new double3(0,0,Height*.22));
         }
 
+        (double first,double side,double roll) FuelMoments(VehiclePart p,double kg)
+        {
+            double h=p.Spec.Height*kg/p.Spec.Capacity;
+            double y=p.Bottom.y-Base+h*.5;
+            double r=.9*p.Spec.Radius;
+            var arm=p.position-AxisOrigin;
+            double d2=arm.x*arm.x+arm.z*arm.z;
+            return (y*kg,kg*((3*r*r+h*h)/12+y*y+.5*d2),kg*(.5*r*r+d2));
+        }
         public MassProperties MassAt(double fuel)
         {
             if(!(fuel>=0 && fuel<=Capacity+.000001))throw new ArgumentOutOfRangeException(nameof(fuel));
@@ -103,14 +121,8 @@ namespace OrbitalApes.Celestial
                 var p=Parts[i];
                 if(!feed.Contains(p.id))continue;
                 double kg=p.Fuel*fuel/Capacity;
-                double h=p.Spec.Height*kg/p.Spec.Capacity;
-                double y=p.Bottom.y-Base+h*.5;
-                double r=.9*p.Spec.Radius;
-                var arm=p.position-AxisOrigin;
-                double d2=arm.x*arm.x+arm.z*arm.z;
-                moment+=y*kg;
-                side+=kg*((3*r*r+h*h)/12+y*y+.5*d2);
-                roll+=kg*(.5*r*r+d2);
+                var m=FuelMoments(p,kg);
+                moment+=m.first;side+=m.side;roll+=m.roll;
             }
             double centre=moment/total;
             return new MassProperties(total,centre,side-total*centre*centre,roll);

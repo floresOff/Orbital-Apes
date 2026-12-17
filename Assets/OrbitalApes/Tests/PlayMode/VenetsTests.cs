@@ -48,6 +48,30 @@ namespace OrbitalApes.PlayTests
             Assert.True(b.IsInteractable(),title);b.onClick.Invoke();
         }
 
+        [UnityTest] public IEnumerator TallStackFitsBetweenTheBayControls()
+        {
+            view.SelectFacility(0);view.EnterFacility();view.CompleteTransition();yield return null;
+            var w=view.Workbench;
+            w.Selected=7;
+            for(int i=0;i<11;i++)view.PlaceModule(ModuleKind.TankL);
+            view.FrameVehicle();
+            yield return null;yield return null;
+            Assert.IsNotNull(view.BuildPlan,view.BuildIssue);
+            Assert.AreEqual(107.21,view.BuildPlan.Stages[0].Height,.001);
+            var camera=view.GetComponent<Camera>();
+            var root=view.Center.Root.GetComponentsInChildren<Transform>().Single(x=>x.name=="Сборка");
+            foreach(var part in w.Drawing.parts)
+                foreach(var local in new[]{part.Bottom,part.Top})
+                {
+                    var screen=camera.WorldToViewportPoint(root.TransformPoint(local));
+                    Assert.Greater(screen.z,0);
+                    Assert.That(screen.y,Is.InRange(.10f,.90f),part.Spec.Code);
+                }
+            view.PlaceModule(ModuleKind.TankL);
+            Assert.IsNull(view.BuildPlan);
+            Assert.False(view.RollOut());
+        }
+
         [UnityTest] public IEnumerator VehicleFromCatalogToUpperStage()
         {
             const string file="OA.Workshop.Drawing.1.0";

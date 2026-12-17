@@ -73,6 +73,23 @@ namespace OrbitalApes.Demo
             var temp=ui.Value(air,"Обшивка",95,332);
             var horizontal=ui.Value(air,"Горизонт.",128,332);
 
+            if(capsule && ContactFlight.Vehicle!=null)
+            {
+                var water=ui.Panel(page,32,541,332,88,CardArt);
+                var depth=ui.Value(water,"Глубина воды",28,332);
+                var draft=ui.Value(water,"Осадка",60,332);
+                water.gameObject.SetActive(false);
+                onTelemetry+=()=>{
+                    var s=ContactFlight;
+                    var r=s.Recovery;
+                    if(water.gameObject.activeSelf!=r.Water)water.gameObject.SetActive(r.Water);
+                    if(!r.Water)return;
+                    double bed=Ground.BedHeight(math.normalize(s.Local.Position));
+                    depth.text=double.IsFinite(bed)?$"{math.max(0,-bed):F1} м":"—";
+                    depth.color=bed>-1.5?Warning:OaTheme.Text;
+                    draft.text=r.Depth>0?$"{r.Depth:F2} м":"—";
+                };
+            }
             if(!returning && ContactFlight.CanDrift) PlanPanel();
             if(!returning && ContactFlight.Vehicle!=null)
             {
@@ -189,7 +206,7 @@ namespace OrbitalApes.Demo
                 supply(r.Shield/18);
                 fuel.text=$"{r.Shield:F2} кг";
                 flow.text=$"{f.Flux/1000:F1} кВт/м²";
-                mass.text=r.Depth>0?$"Вода  {r.Depth:F2} м":$"{r.Feet} / 4";
+                mass.text=r.Depth>0?(s.Vehicle!=null?"На воде":$"Вода  {r.Depth:F2} м"):$"{r.Feet} / 4";
                 dv.text=$"{1-r.Hull.Damage:P1}";
                 remaining.text=r.ImpactImpulse>0?"Контакт":climb<-.1?$"≈ {s.Clearance/-climb:F0} с":"—";
                 power.text=$"{r.G:F1} g   /   пик {r.PeakG:F1} g";

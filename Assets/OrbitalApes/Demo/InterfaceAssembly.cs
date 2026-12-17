@@ -379,7 +379,10 @@ namespace OrbitalApes.Demo
                 var mass=Drawing.parts.Sum(p=>p.Spec.Dry+p.Fuel);
                 V com=V.zero;
                 foreach(var p in Drawing.parts)
-                    com+=(p.position+p.Axis*p.Spec.CentreOffset)*(float)((p.Spec.Dry+p.Fuel)/mass);
+                {
+                    com+=(p.position+p.Axis*p.Spec.CentreOffset)*(float)(p.Spec.Dry/mass);
+                    com+=(p.Bottom+p.Axis*(p.Spec.Height*p.fill*.5f))*(float)(p.Fuel/mass);
+                }
                 if(BuildPlan!=null)
                 {
                     var s=BuildPlan.Stages[0];

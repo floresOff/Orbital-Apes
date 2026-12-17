@@ -288,8 +288,11 @@ namespace OrbitalApes.Demo
                 eye=aim-Quaternion.Euler(pitchCenter,bearing,0)*V.forward*rangeCenter;
                 eye.y=Mathf.Max(eye.y,Venets.ClearCamera(eye));
             }
+            // Keep the eye inside the 120 m wall. Widen smoothly only on
+            // the last part of the track so a 110 m stack clears both HUD bars.
+            float bayFov=Mathf.SmoothStep(46,74,Mathf.InverseLerp(66,108,insideRange));
             SurveyPose(Center.Planet(eye),math.mul(Venets.Basis,(double3)(float3)(aim-eye)),
-                Venets.Up,InRoom?(Center.RoomId==0?46:62):Mathf.Lerp(46,34,Mathf.InverseLerp(155,350,rangeCenter)),InRoom?8:Mathf.Min(eye.y,70));
+                Venets.Up,InRoom?(Center.RoomId==0?bayFov:62):Mathf.Lerp(46,34,Mathf.InverseLerp(155,350,rangeCenter)),InRoom?8:Mathf.Min(eye.y,70));
         }
         void DrawPort()
         {

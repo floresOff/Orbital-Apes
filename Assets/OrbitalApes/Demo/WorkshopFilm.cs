@@ -38,7 +38,7 @@ namespace OrbitalApes.Demo
     public sealed partial class VenetsReview
     {
         readonly int[] duration={18,24,24,26,21,21,22,22,24,18};
-        Vector2 cursorPos;
+        Vector2 cursorPos; // bottom-left origin, Player pixels
         bool pressed;
         int movieFrame;
         Vector2 targetPos;
@@ -199,6 +199,7 @@ namespace OrbitalApes.Demo
             if(index==0)yield break;
             view.SelectFacility(0);view.EnterFacility();view.CompleteTransition();
             if(index>=4 && Arg("-resumeCraft"))
+                // A short Player session can resume the actual on-screen assembly.
                 view.ResumeWorkshop(VehicleDrawing.Decode(File.ReadAllText("incoming.json")));
             else if(index>=5)view.ReviewHeavy();
             yield return Wait(12);

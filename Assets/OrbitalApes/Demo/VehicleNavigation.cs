@@ -188,16 +188,17 @@ namespace OrbitalApes.Demo
         }
         public void PlaceModule(ModuleKind kind)
         {
-            var mode=kind==ModuleKind.Chute && Picked?.kind==ModuleKind.Cabin?Mount.Top:nextMount;
+            var mode=nextMount;
             if(Picked!=null && nextMount!=Mount.Free)
             {
+                if(kind==ModuleKind.Chute && Picked.kind==ModuleKind.Cabin)mode=Mount.Top;
                 if(kind==ModuleKind.Radial || Picked.kind==ModuleKind.Radial && PartSpec.Get(kind).Capacity>0)
                     mode=Mount.Side;
                 if(kind==ModuleKind.Nose && Picked.Spec.Capacity>0)mode=Mount.Top;
             }
             int parent=Workbench.Selected;
             Workbench.Add(kind,mode,copies,sideAngle,Drawing.parts.Count==0?V.zero:Drawing.Bounds().max+V.right*1.2f);
-            if(mode==Mount.Top && (kind==ModuleKind.Chute || kind==ModuleKind.Nose))Workbench.Selected=parent;
+            if(parent!=0 && mode==Mount.Top && (kind==ModuleKind.Chute || kind==ModuleKind.Nose))Workbench.Selected=parent;
             AfterMount(mode);
         }
         void AfterMount(Mount mode)
@@ -386,7 +387,7 @@ namespace OrbitalApes.Demo
         V BuildAxis=>axisFilter==0?V.right:axisFilter==1?V.up:V.forward;
         void PreviewDrop(Vector2 screen)
         {
-            if(!InRoom || Center.Workshop==null)return;
+            if(!dragged || !InRoom || Center.Workshop==null)return;
             var stage=Center.Workshop;
             V original=V.up*(.56f-Drawing.Bounds().min.y);
             stage.Root.localPosition=original;
@@ -424,7 +425,7 @@ namespace OrbitalApes.Demo
 
         void EndDrop(Vector2 screen)
         {
-            if(!InRoom || Center.Workshop==null){CancelDrag();return;}
+            if(!dragged || !InRoom || Center.Workshop==null){CancelDrag();return;}
             PreviewDrop(screen);
             if(trial!=null)
             {
