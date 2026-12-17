@@ -15,7 +15,7 @@ struct Zone
     float4 cover; // sand, permanent snow, woodland, grassland
     float4 ground; // volcanic, water, wet climate, mountain
     float elevation;
-    float3 trees; // fractions of coniferous, humid broadleaf and dry open woodland
+    float4 trees; // conifer, humid broadleaf, dry open woodland, steppe
 };
 
 Zone Climate(int2 p)
@@ -26,7 +26,7 @@ Zone Climate(int2 p)
     z.cover=float4(b==5,b==9,b==1||b==2||b==6||b==7,b==3||b==4||b==8);
     z.ground=float4(land==5,land==0||land==7,c==1||c==2||c==6||c==8,b==10);
     z.elevation=metres(d);
-    z.trees=float3(b==7?1:b==6?.39:0,b==1 || b==2,b==3 || b==4);
+    z.trees=float4(b==7?1:b==6?.39:0,b==1 || b==2,b==3 || b==4,b==4);
     return z;
 }
 
@@ -86,6 +86,52 @@ void Stratum(inout SurfaceMix m,float amount,float index,float3 p,float3 dx,floa
     m.ao+=shape.w*weight;
     m.f0+=weight*(index==11?.019:index==5?.025:.039);
     m.total+=weight;
+}
+
+// Project distant dry stands into the surface, using the same body-fixed
+// cell seeds as the outer instance band. Never build or retain a second mesh.
+// Geometry samples slope and the categorical atlas at its root. This footprint
+// approximation instead uses the receiver's blended habitat and coarse slope.
+void DryStands(float3 ray,float3 lamp,float strength,float steppe,float slope,
+               float footprint,float grain,inout float3 pigment,inout float shade)
+{
+    float3 mag=abs(ray);
+    int axis=mag.x>max(mag.y,mag.z)?0:mag.y>mag.z?1:2;
+    uint face=2*axis+(ray[axis]<0?1:0);
+    float major=mag[axis];
+    float3 cube=ray*(1200000/major);
+    float2 tile=axis==0?cube.yz:axis==1?cube.zx:cube.xy;
+    // A small clear margin rather than sampling foreign seeds at a cube edge.
+    strength*=smoothstep(0,20,1200000-max(abs(tile.x),abs(tile.y)));
+    float2 coord=tile/22.0;
+    int2 cell=(int2)floor(coord);
+    float3 light=lamp-ray*dot(lamp,ray);
+    float3 offset=light*min(11,7/max(.1,dot(lamp,ray)));
+    float area=major*major*major;
+    float aa=clamp(footprint*.63,.65,6);
+    float2 cover=0;
+    float tone=0;
+    [loop] for(uint k=0u;k<9u;k++){
+        int2 delta=int2(k%3u,k/3u)-1;
+        uint id=StandSeed(cell+delta,face,true);
+        float decision=PlantRoll(id+2);
+        if(decision>.32*area)continue;
+        float2 diff=(frac(coord)-delta-float2(PlantRoll(id),PlantRoll(id+1)))*22;
+        float3 v=axis==0?float3(0,diff):axis==1?float3(diff.y,0,diff.x):float3(diff,0);
+        float patches=StandPatch(cube-v);
+        float threshold=DryDensity(steppe,patches)*area*saturate(1.17-slope);
+        float keep=1-smoothstep(.71,1.24,decision/max(.0001,threshold));
+        float3 drift=(v-ray*dot(v,ray))*major;
+        float radius=lerp(4.7,8.8,PlantRoll(id+3))*(1+.43*grain);
+        float2 dist=float2(length(drift),length(drift+offset));
+        float2 mask=keep*(1-smoothstep(radius-aa,radius+aa,dist));
+        if(mask.x>cover.x)
+            tone=.14+.74*PlantRoll(id+5)+.78*dot(drift,light)/radius+.49*grain;
+        cover=max(cover,mask);
+    }
+    float3 stand=lerp(float3(.033,.057,.024),float3(.132,.169,.079),saturate(tone));
+    pigment=lerp(pigment,stand,cover.x*strength);
+    shade=1-.66*strength*cover.y*(1-cover.x);
 }
 
 float3 GroundRadiance(float3 ray,float3 normalWS,float3 world,float3 p,float2 xy,float3 macroColour,float elevation)
@@ -291,6 +337,7 @@ float3 GroundRadiance(float3 ray,float3 normalWS,float3 world,float3 p,float2 xy
         float edgeFade=1-smoothstep(16,31,abs(signedBeach));
         Swash(p,footprint,signedBeach,edgeFade,base,water,rough,waterRough);
     }
+    float dryShade=1;
     N=normalize(lerp(N,waveN,sea));
     rough=lerp(rough,waterRough,sea);
     f0=lerp(f0,.0204,sea);
@@ -322,6 +369,10 @@ float3 GroundRadiance(float3 ray,float3 normalWS,float3 world,float3 p,float2 xy
             float3 field=DryGrass(vigour)*mottling*(1.16+.38*band+.57*fleck);
             float3 veld=lerp(loam,field,saturate(.36+.77*sod));
             base=lerp(base,veld,dry*lerp(.58,.40,nearMix));
+            float distant=dry*smoothstep(520,1150,range)*(1-smoothstep(4,17,footprint));
+            [branch] if(_SurfaceTier>1.5 && distant>.005 && !Cut(1024))
+                DryStands(ray,TransformWorldToObjectDir(_SunWS.xyz),distant,
+                    saturate(z.trees.w/max(.01,z.trees.z)),slope,footprint,fleck,base,dryShade);
         }
         float distanceMix=smoothstep(36,300,range)*(1-smoothstep(35000,90000,range));
         float area=woods*distanceMix*(1-snow)*(1-rock)*(1-portWeight)*(1-beach)*(1-sea);
@@ -359,7 +410,7 @@ float3 GroundRadiance(float3 ray,float3 normalWS,float3 world,float3 p,float2 xy
     if(_SunWS.w<=0)
         return base*ao*(.28+1.03*saturate(dot(N,normalize(mul((float3x3)UNITY_MATRIX_I_V,float3(-.48,.65,.79))))));
     float shade=1;
-    if(_Chunk>.5) shade=localShadow(world,normalWS,normalWS)*PortShade(world,normalWS)*GroveVisibility(world);
+    if(_Chunk>.5) shade=localShadow(world,normalWS,normalWS)*PortShade(world,normalWS)*GroveVisibility(world)*dryShade;
     float3 L=_SunWS.xyz;
     float incidence=dot(radial,L);
     float window=stellarWindow(radial);

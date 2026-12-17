@@ -1,6 +1,27 @@
 #ifndef OA_PLANT_PIGMENTS
 #define OA_PLANT_PIGMENTS
 
+uint PlantHash(uint x)
+{
+    x=(x^(x>>16))*0x7feb352du;
+    x=(x^(x>>15))*0x846ca68bu;
+    return x^(x>>16);
+}
+float PlantRoll(uint x){return (PlantHash(x)>>8)*(1.0/16777216);}
+uint StandSeed(int2 cell,uint face,bool distant)
+{
+    uint id=PlantHash((uint)cell.x*0xb5297a4du^(uint)cell.y*0x68e31da4u^face*0x1b56c4e9u^0xE171A001u);
+    return distant?PlantHash(id^0x7d92142bu):id;
+}
+float StandPatch(float3 cube)
+{
+    return .5+.24*sin(dot(cube,float3(.159,.211,.081)))+.23*sin(dot(cube,float3(.43,-.14,.28)));
+}
+float DryDensity(float steppe,float patches)
+{
+    return lerp(lerp(.034,.32,patches),lerp(.006,.078,patches),steppe);
+}
+
 float StrataHash(int3 lattice,int mask)
 {
     uint3 p=(uint3)(lattice & mask);

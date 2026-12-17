@@ -269,13 +269,15 @@ namespace OrbitalApes.Demo
             log.WriteLine("tier,site,cut,index,ms,cpu,gpu,prepUs,select,gen,visible,pending,gc,used,driver");
             var timing=new FrameTiming[1];
             var rows=new Sample[180];
-            foreach(int k in (Arg("-canopy")?new[]{0,8,9,10}:new[]{1,0,2,12})){
+            bool dryCost=Arg("-dryCost");
+            foreach(int k in (dryCost?new[]{5}:Arg("-canopy")?new[]{0,8,9,10}:new[]{1,0,2,12})){
                 if(!ReviewSite(k))continue;
                 if(k==12)Ridge(.51);
+                else if(dryCost)Visit(k,1050,34);
                 else if(Arg("-canopy"))Visit(k,235,34);
                 else Visit(k);
-                foreach(int cut in new[]{0,1,2,3,4}){
-                    if(Arg("-brief") && cut!=0 && !(Arg("-shadowCost") && cut==3))continue;
+                foreach(int cut in (dryCost?new[]{0,5}:new[]{0,1,2,3,4})){
+                    if(!dryCost && Arg("-brief") && cut!=0 && !(Arg("-shadowCost") && cut==3))continue;
                     if(k==12 && cut>0 && cut<4)continue;
                     view.OriginalTerrain=cut==4;
                     if(Arg("-steady")){
@@ -287,7 +289,8 @@ namespace OrbitalApes.Demo
                         }
                         if(quiet<20)throw new TimeoutException("Quadtree not stationary at "+sceneNames[k]);
                     }else for(int i=0;i<150;i++)yield return null;
-                    view.living.DebugOmit=cut;
+                    if(dryCost)Shader.SetGlobalFloat("_SurveyCuts",cut==5?1024:0);
+                    else view.living.DebugOmit=cut;
                     for(int i=0;i<24;i++)yield return null;
                     double last=Time.realtimeSinceStartupAsDouble;
                     for(int j=0;j<rows.Length;j++){
@@ -310,6 +313,7 @@ namespace OrbitalApes.Demo
                     log.Flush();
                     if(cut==0 && k!=12)yield return Census(sceneNames[k]);
                     view.living.DebugOmit=0;
+                    if(dryCost)Shader.SetGlobalFloat("_SurveyCuts",0);
                 }
             }
         }
