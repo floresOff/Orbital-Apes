@@ -264,6 +264,10 @@ namespace OrbitalApes.Demo
             ui.CaptionAt(p,source,28,492,w-250,19,null,700);
             ui.CaptionAt(p,f.ReceivedPoints>0?"Доставка    +"+f.ReceivedPoints:"Тема известна",w-226,492,198,16,Success,700,TextAnchor.MiddleRight);
             Paragraph(p,f.Studied?Note.Insight(r,f.Material):Note.Hint(r.kind),28,526,w-56,144,19);
+            var related=Research.Graph.Relevant(r,inspected);
+            if(related!=null)
+                ui.Button(p,"К исследованию    /    "+related.Title,27,h-227,w-54,48,()=>InspectProgram(related),
+                    false,"Layers",false,StatusOf(related));
             int gain=Research.Possible(r,f.Returned,true);
             if(Research.Error!=null)ui.CaptionAt(p,Research.Error,28,h-122,w-56,17,Warning);
             else if(seriesReport!=null)ui.CaptionAt(p,seriesReport,28,h-122,w-56,17,Success);
@@ -297,7 +301,7 @@ namespace OrbitalApes.Demo
             ui.Button(q,"По высоте",35+(w-60)/2,111,(w-60)/2,45,()=>{plotTime=false;uiDirty=true;},false,"ArrowUpFromDot",!plotTime);
             float graphH=h-600;
             var plot=OaControls.Node(q,"Профиль измерений",122,184,w-152,graphH).gameObject.AddComponent<OaSciencePlot>();
-            var series=data.Where(a=>a.kind==r.kind && a.body==r.body && a.target==r.target && (!plotTime || a.flight==r.flight))
+            var series=data.Where(a=>r.SameChannel(a) && (!plotTime || a.flight==r.flight))
                 .OrderBy(a=>a.Instant.Total).ToList();
             int first=Math.Clamp(series.IndexOf(r)-128,0,Math.Max(0,series.Count-256));
             plot.Points.AddRange(series.Skip(first).Take(256));

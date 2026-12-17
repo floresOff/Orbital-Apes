@@ -248,7 +248,7 @@ namespace OrbitalApes.Celestial
         // series must not silently study observations that arrived afterwards.
         public const int PageLimit=512;
         public static bool Related(ScienceReading a,ScienceReading b)=>
-            a.flight==b.flight && a.kind==b.kind && a.target==b.target && a.body==b.body;
+            a.flight==b.flight && a.SameChannel(b);
 
         public int StudySeries(string id)
         {

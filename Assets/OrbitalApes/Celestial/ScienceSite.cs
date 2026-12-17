@@ -16,6 +16,7 @@ namespace OrbitalApes.Celestial
         public readonly AtmosphericSample Air;
         public readonly ThermalState? Heat;
         public readonly double HeatFlux;
+        public readonly bool EngineFiring;
         public readonly StellarLight Light;
         public readonly SiteMode Mode;
         public readonly double Gravity, Speed, Latitude, Longitude, SolarElevation;
@@ -25,13 +26,14 @@ namespace OrbitalApes.Celestial
         public double3 Observer=>Frame[Primary].Position+Local.Position;
 
         public ScienceSite(CelestialSnapshot frame,int primary,Cartesian relative,double3x3 attitude,SiteMode mode=SiteMode.Flight,
-            ThermalState? heat=null,double heatFlux=0)
+            ThermalState? heat=null,double heatFlux=0,bool engineFiring=false)
         {
             Frame=frame;
             Primary=primary;
             Local=relative;
             Heat=heat;
             HeatFlux=heatFlux;
+            EngineFiring=engineFiring;
             Attitude=attitude;
             Mode=mode;
             var centre=frame[primary];
@@ -55,7 +57,7 @@ namespace OrbitalApes.Celestial
             bool thermal=sim.Mode==PhysicsMode.Active && sim.Aircraft!=null;
             return new ScienceSite(date,sim.State.Primary,sim.Field.Multiple?
                 sim.State.RelativeTo(date,sim.State.Primary):sim.Working,sim.State.Attitude,mode,
-                thermal?sim.AirState.Heat:null,thermal?sim.Loads.Flux:0);
+                thermal?sim.AirState.Heat:null,thermal?sim.Loads.Flux:0,sim.Powered && sim.Motor.Spool>0);
         }
 
         // Do not pretend that a missing atmosphere model is an observation of vacuum.
@@ -109,6 +111,10 @@ namespace OrbitalApes.Celestial
         public bool surveyed;
         public K kind;
         public SiteMode mode;
+        // JsonUtility deserializes missing target strings as empty strings.
+        // Only the telescope points to a different object.
+        public bool SameChannel(ScienceReading other)=>other!=null && body==other.body &&
+            kind==other.kind && (kind!=K.Telescope || target==other.target);
         public SimulationInstant Instant=>new(seconds,nanos);
         public bool Physical=>kind==K.Sampler;
 

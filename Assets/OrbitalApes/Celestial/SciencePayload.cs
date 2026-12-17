@@ -53,6 +53,14 @@ namespace OrbitalApes.Celestial
         double clearance;
         double settled;
         public double MagneticClearance=>clearance;
+        // Quality is diagnostic. Never distort the sampled vector or advance the clock.
+        public double MagneticQuality=>100*math.min(1,clearance)*(settled<3?0:1)*
+            (site.EngineFiring?.2:1)*(RadioLoad>0?.35:1);
+        public string MagneticAdvice=>site.EngineFiring?"Тяга мешает B0. Дождись выключения двигателя":
+            RadioLoad>0?"Радиопомехи. Раздели съёмку и передачу":
+            clearance<.75?"Перенеси B0 дальше от двигателя и антенны":
+            settled<3?"Удерживай ориентацию 3 с для чистого замера":
+            "Условия для B0 стабильны. Проверь орбиту";
         public bool Broken=>log.broken;
         public int Lost=>log.lost;
         public int Sent=>log.transmissions;
@@ -152,7 +160,7 @@ namespace OrbitalApes.Celestial
             string reason=Blocked(k);
             if(reason!=null)return Notify(reason);
             var data=ScienceReading.Measure(k,site,Terrain(),Target);
-            if(k==K.Magnetometer)data.third=100*math.min(1,clearance)*math.min(1,settled/3)*(RadioLoad>0?.35:1);
+            if(k==K.Magnetometer)data.third=MagneticQuality;
             data.flight=log.flight;
             data.id=Guid.NewGuid().ToString("N");
             var item=new Specimen{data=data,carrier=Carrier(k).id,pending=Relay};
@@ -172,6 +180,17 @@ namespace OrbitalApes.Celestial
             if(seconds==0)return Notify("Серия остановлена",true);
             log.programs.Add(new Schedule{sensor=k,period=seconds,next=seconds});
             return Notify(PartSpec.Get(k).Code+"   ·   шаг "+seconds+" с",true);
+        }
+
+        // Start on the same accepted tick, leaving unrelated schedules unchanged.
+        // Energy, stage retention and availability still apply to each instrument.
+        public bool LoadSeries(int seconds)
+        {
+            if(seconds<=0 || seconds>3600 || Broken || Bus.First(K.Pyrometer)==null ||
+               Bus.First(K.ImpactProbe)==null)return Notify("Для синхронизации нужны D3 и T1");
+            Series(K.Pyrometer,seconds);
+            Series(K.ImpactProbe,seconds);
+            return Notify("D3 и T1    /    общий шаг "+seconds+" с",true);
         }
 
         public void StopAll()
@@ -329,7 +348,7 @@ namespace OrbitalApes.Celestial
             bool open=Bus.Deployed;
             Bus.Sample(site,station,Archive.Graph.Capabilities);
             if(open && !Bus.Deployed)Notify("Защита от напора   ·   S8 сложены");
-            if(dt<=0){RadioLoad=0;return;}
+            if(dt<=0)return;
             Radio(dt);
             if(!Automatic)return;
             foreach(var program in log.programs)

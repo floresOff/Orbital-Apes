@@ -34,7 +34,8 @@ namespace OrbitalApes.Demo
             if(Research.Graph.Active is {Resolved:false} mission)
             {
                 var wanted=PartSpec.Get(mission.Source.First.kind);
-                string cue=lab.Bus.First(wanted.Kind)==null?"Нужен "+wanted.Code:wanted.Code;
+                string cue=lab.Bus.First(wanted.Kind)==null?"Нужен "+wanted.Code:
+                    mission.Partner is { } mate?lab.Bus.First(mate)==null?"Нужен "+PartSpec.Get(mate).Code:"D3 + T1":wanted.Code;
                 shelf-=53;
                 ui.Button(left,cue+"    /    "+mission.Title,17,height-113,404,45,()=>InspectProgram(mission),false,"Target");
             }
@@ -83,6 +84,12 @@ namespace OrbitalApes.Demo
                     ()=>Turn(1,true),false,"Target",true,"Следующая видимая цель");
                 ui.Button(p,"›",480,112,54,56,()=>Turn(1));
             }
+            else if(instrument is K.Pyrometer or K.ImpactProbe && lab.Bus.First(K.Pyrometer)!=null && lab.Bus.First(K.ImpactProbe)!=null)
+                ui.Button(p,"Связать D3 и T1",28,112,506,56,()=>
+                {
+                    lab.LoadSeries(Cadence[intervalChoice]);
+                    uiDirty=true;
+                },false,"Layers",false,"Перезапустить обе серии с шагом выбранного прибора");
             else Paragraph(p,FieldNotes.Hint(instrument),28,98,514,77,18);
             ui.Rule(p,28,203,514);
             var latest=ui.CaptionAt(p,"",28,241,507,16,Lavender);
@@ -119,8 +126,8 @@ namespace OrbitalApes.Demo
                 var storage=lab.Carrier(instrument);
                 destination.text=storage==null?"Нет места":$"{storage.Spec.Code}     {lab.Used(storage.id)} / {ScienceSpec.For(storage.kind).Slots}";
                 string reason=lab.Blocked(instrument);
-                status.text=Research.Error??reason??lab.Message??"Готов к измерению";
-                status.color=reason==null && Research.Error==null?Success:Warning;
+                status.text=Research.Error??reason??(instrument==K.Magnetometer?lab.MagneticAdvice:lab.Message)??"Готов к измерению";
+                status.color=reason==null && Research.Error==null && (instrument!=K.Magnetometer || lab.MagneticQuality>=75)?Success:Warning;
                 if(version==lab.Revision)return;
                 version=lab.Revision;
                 chart.Points.Clear();

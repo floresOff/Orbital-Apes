@@ -22,7 +22,8 @@ namespace OrbitalApes.Celestial
     // Only keep representative evidence. Raw readings stay in ResearchArchive.
     public sealed class Evidence
     {
-        public readonly ScienceReading First;
+        public ScienceReading First {get;internal set;}
+        internal bool HasLead;
         internal FlightLoads Loads;
         internal HashSet<string> DensityFlights;
         internal Discovery Replication;
@@ -56,7 +57,8 @@ namespace OrbitalApes.Celestial
                 if(r.kind==K.Densimeter)(DensityFlights??=new()).Add(r.flight);
                 return;
             }
-            if(r.Physical && !f.Material)return;
+            if(r.Physical && (!r.surveyed || !f.Material))return;
+            if(r.kind==K.Gravimeter && (r.aux<=0 || r.value<=0))return;
             Material|=f.Material;
             Analyzed++;
             if(r.kind==K.Magnetometer && !r.UsableField)return;
@@ -152,6 +154,31 @@ namespace OrbitalApes.Celestial
         public EngineeringCapability Capabilities {get;private set;}
         public Discovery Find(string id)=>id!=null && index.TryGetValue(id,out var d)?d:null;
 
+        // A record can belong to several branches. Prefer the branch the
+        // player came from, then the active mission and the next open question.
+        public Discovery Relevant(ScienceReading reading,string previous=null)
+        {
+            if(reading==null)return null;
+            bool Uses(Discovery d)
+            {
+                if(d==null)return false;
+                var first=d.Source.First;
+                return first.body==reading.body && (d.Partner==reading.kind ||
+                    first.SameChannel(reading) && (!reading.Physical || first.mode==reading.mode));
+            }
+            var last=Find(previous);
+            if(Uses(last))return last;
+            if(Uses(Active) && !Active.Resolved)return Active;
+            Discovery fallback=null;
+            foreach(var d in programs)
+            {
+                if(!Uses(d))continue;
+                if(!d.Resolved && d.Grants==0)return d;
+                fallback??=d;
+            }
+            return fallback;
+        }
+
         public static string Key(ScienceReading r)=>r.body+"/"+r.kind+"/"+(r.Physical?r.mode.ToString():r.target??"");
 
         internal void Record(Finding f,bool study,bool upgrade=false)
@@ -161,7 +188,15 @@ namespace OrbitalApes.Celestial
             if(!buckets.TryGetValue(key,out var bucket))
             {
                 buckets[key]=bucket=new Evidence(r);
-                foreach(var kind in ScienceDefinitions.Leads(r))Add(kind,bucket);
+            }
+            if(!bucket.HasLead)
+            {
+                foreach(var kind in ScienceDefinitions.Leads(r))
+                {
+                    if(!bucket.HasLead)bucket.First=r;
+                    bucket.HasLead=true;
+                    Add(kind,bucket);
+                }
             }
             if(r.kind is K.Pyrometer or K.ImpactProbe)
             {

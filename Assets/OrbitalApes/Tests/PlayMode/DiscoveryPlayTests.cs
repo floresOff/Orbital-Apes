@@ -31,7 +31,8 @@ namespace OrbitalApes.PlayTests
             Tap("Перейти к анализу");yield return null;
             Tap("Провести анализ    +3 науки");yield return null;
             Assert.AreEqual(NodeKind.Hypothesis,view.Research.Graph.Active.State);
-            Tap("Открытия");yield return null;
+            Tap("К исследованию    /    Воздух по высоте");yield return null;
+            Assert.IsTrue(Object.FindObjectsByType<Text>().Any(t=>t.text=="Карта знаний"));
             Assert.AreEqual(0,view.Research.Graph.Reviewed);
         }
 
@@ -57,6 +58,43 @@ namespace OrbitalApes.PlayTests
             Assert.True(lab.Archive.Receive(shot,false));
             Assert.True(lab.Archive.Study(shot.id));
             Assert.AreEqual(0,lab.Archive.Graph.Programs.Single().Source.Coverage);
+        }
+
+        [UnityTest] public IEnumerator DiscoveryReturnsToSameFlightHudWithoutDuplicateControls()
+        {
+            yield return ResearchSetup();
+            Tap("X");yield return null;yield return null;
+            Button Control()=>Object.FindObjectsByType<Button>().Single(b=>b.name=="Наука    N");
+            var first=Control();
+            for(int i=0;i<3;i++)
+            {
+                Tap("Наука    N");yield return null;
+                Tap("Открытия");yield return null;
+                Assert.IsFalse(first.gameObject.activeInHierarchy);
+                var count=view.PageBuilds;
+                Tap("X");yield return null;yield return null;
+                Assert.AreEqual(first,Control());
+                Assert.AreEqual(count,view.PageBuilds);
+                Assert.False(view.ScienceOpen);
+            }
+        }
+
+        [UnityTest] public IEnumerator DiscoveryPairsStartTogetherAndResumeAfterSave()
+        {
+            yield return ResearchSetup();
+            var lab=view.Payload;
+            Assert.True(lab.Series(ModuleKind.Gravimeter,60));
+            Assert.True(lab.Series(ModuleKind.ImpactProbe,19));
+            Tap("Прибор T1");yield return null;
+            Tap("Связать D3 и T1");yield return null;
+            int seconds=lab.Interval(ModuleKind.Pyrometer);
+            Assert.Greater(seconds,0);
+            Assert.AreEqual(seconds,lab.Interval(ModuleKind.ImpactProbe));
+            Assert.AreEqual(60,lab.Interval(ModuleKind.Gravimeter));
+            Assert.True(view.RestoreFlight(view.CaptureFlight()));
+            yield return null;
+            Assert.AreEqual(seconds,view.Payload.Interval(ModuleKind.Pyrometer));
+            Assert.AreEqual(seconds,view.Payload.Interval(ModuleKind.ImpactProbe));
         }
     }
 }

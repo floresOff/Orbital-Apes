@@ -429,5 +429,76 @@ namespace OrbitalApes.Tests
             }
             finally{File.Delete(path);}
         }
+
+        [Test] public void IsolationUsesActualTransmissionThrustAndAcceptedTime()
+        {
+            var w=new VehicleWorkshop();
+            int cab=w.Add(K.Cabin);
+            w.Add(K.Chute,Mount.Top);
+            w.Selected=cab;
+            w.Add(K.Shield);
+            int truss=w.Add(K.Truss);
+            int tank=w.Add(K.TankS);
+            w.Add(K.MotorS);
+            w.Add(K.Decoupler);
+            w.Add(K.TankL);
+            w.Add(K.MotorL);
+            w.Selected=truss;w.Add(K.Magnetometer,Mount.Side,1,0,height:.47f);
+            w.Selected=truss;w.Add(K.Gravimeter,Mount.Side,1,180,height:.47f);
+            w.Selected=tank;w.Add(K.Battery,Mount.Side);
+            w.Selected=tank;w.Add(K.Recorder,Mount.Side,1,180);
+            w.Selected=tank;w.Add(K.Whip,Mount.Side,1,90);
+            var stage=VehiclePlan.Compile(w.Drawing).Stages[0];
+            ScienceSite Sample(int t,bool firing=false)
+            {
+                var place=Site(190000,t:t);
+                double3 pos=place.Local.Position;
+                var vel=math.normalize(math.cross(pos,new double3(0,1,0)))*math.sqrt(place.Body.Mu/math.length(pos));
+                return new ScienceSite(place.Frame,place.Primary,new Cartesian(pos,vel),double3x3.identity,engineFiring:firing);
+            }
+            var lab=new SciencePayload(new ResearchArchive(),Sample(0).FixedUp,null,Sample(0),stage);
+            void Step(int t,bool thrust=false)=>lab.Advance(Sample(t,thrust),stage,false,false,false);
+            Step(2);
+            Assert.Less(lab.MagneticQuality,75);
+            Step(3,true);
+            Assert.Less(lab.MagneticQuality,75);
+            Step(4);
+            Assert.True(lab.Capture(K.Magnetometer),lab.Message);
+            Assert.True(lab.Records.Last().data.UsableField);
+            lab.QueueAll();
+            Step(5);
+            Assert.Greater(lab.RadioLoad,0);
+            Assert.Less(lab.MagneticQuality,75);
+            Step(5);
+            Assert.Less(lab.MagneticQuality,75);
+            Assert.True(lab.Capture(K.Magnetometer));
+            Assert.False(lab.Records.Last().data.UsableField);
+            Assert.False(lab.LoadSeries(5));
+        }
+        [Test] public void IncompleteLegacyPacketCannotMaskLaterEvidenceOrConfuseSubjects()
+        {
+            var a=new ResearchArchive();
+            var legacy=ScienceReading.Measure(K.Sampler,Site(20,mode:SiteMode.Ground),default);
+            legacy.flight=mission;
+            legacy.id=Guid.NewGuid().ToString("N");
+            Assert.True(a.Receive(legacy,true));
+            Assert.True(a.Study(legacy.id));
+            Assert.IsNull(Program(a,Q.Sample));
+            var source=Record(a,K.Sampler,26,mode:SiteMode.Ground,returned:true);
+            var project=Program(a,Q.Sample);
+            Assert.AreEqual(source.id,project.Source.First.id);
+            Assert.AreSame(project,a.Graph.Relevant(source));
+            var other=source.Copy();
+            other.mode=SiteMode.Water;
+            Assert.IsNull(a.Graph.Relevant(other,project.Id));
+            Resolve(a,Q.Sample);
+            var prior=Record(a,K.Densimeter,200,analyze:false);
+            var current=prior.Copy();
+            current.target=string.IsNullOrEmpty(prior.target) && prior.target==null?"":null;
+            current.id=Guid.NewGuid().ToString("N");
+            Assert.True(a.Receive(current,false));
+            Assert.AreEqual(2,a.StudySeries(prior.id));
+            Assert.AreEqual(Q.Density,a.Graph.Relevant(prior,project.Id).Kind);
+        }
     }
 }

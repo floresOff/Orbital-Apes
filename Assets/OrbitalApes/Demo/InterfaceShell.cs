@@ -126,6 +126,53 @@ namespace OrbitalApes.Demo
             RefreshInterface();
         }
 
+        // Suspend at most one flight HUD while its onboard lab is open.
+        // Never reuse a page for another flight, camera mode, stage or UI layout.
+        RectTransform parkedHud;
+        Action hudTelemetry,hudInstrument;
+        bool flightPage;
+        ProbeFlight hudFlight;
+        int hudKey;
+
+        bool SwapLabHud(int state)
+        {
+            bool eligible=LaunchLab && Payload!=null && !IsMap && !overlay && !hide &&
+                !AtCenter && !stageDesk && !legacyFlight && !planningScience;
+            int key=HashCode.Combine(state,shot,uiScale,compact,bigText);
+            if(!eligible || key!=hudKey || hudFlight!=ContactFlight)
+            {
+                if(parkedHud)Destroy(parkedHud.gameObject);
+                parkedHud=null;
+                hudTelemetry=hudInstrument=null;
+                flightPage=false;
+                hudFlight=null;
+            }
+            if(flightPage && scienceOpen && page)
+            {
+                parkedHud=page;
+                parkedHud.gameObject.SetActive(false);
+                hudTelemetry=onTelemetry;
+                hudInstrument=onInstrument;
+                page=null;
+            }
+            flightPage=eligible && !scienceOpen;
+            if(!flightPage)return false;
+            hudKey=key;
+            hudFlight=ContactFlight;
+            if(!parkedHud)return false;
+            if(page){page.gameObject.SetActive(false);Destroy(page.gameObject);}
+            page=parkedHud;
+            parkedHud=null;
+            onTelemetry=hudTelemetry;
+            onInstrument=hudInstrument;
+            hudTelemetry=hudInstrument=null;
+            pageFade=page.GetComponent<CanvasGroup>();
+            pageFade.alpha=fadeAge=1;
+            page.gameObject.SetActive(true);
+            refreshAt=0;
+            return true;
+        }
+
         void RefreshInterface()
         {
             long t=Watch.GetTimestamp();
@@ -137,31 +184,34 @@ namespace OrbitalApes.Demo
             {
                 previousState=state;
                 uiDirty=false;
-                PageBuilds++;
                 ui.HideTip();
-                if(page){page.gameObject.SetActive(false);Destroy(page.gameObject);}
-                onTelemetry=onInstrument=null;
-                onPartSelection=null;
-                cancelEventDrag=null;
-                draggingEvent=false;
-                refreshAt=0;
-                ui.Resize(uiScale*(compact && !overlay?.91f:1));
-                ui.TextBoost=bigText?3:0;
-                page=ui.Layer(window.ToString());
-                pageFade=page.GetComponent<CanvasGroup>();
-                fadeAge=(scienceOpen || stageDesk || AtCenter && InRoom && Center.RoomId==0) && !overlay?1:0;
-                if(fadeAge==1)pageFade.alpha=1;
-                if(ui.Events) ui.Events.GetComponent<EventSystem>().sendNavigationEvents=overlay;
-                if(overlay) DrawWindow();
-                else if(planningScience)DrawManifest();
-            else if(scienceOpen)ScienceDesk();
-                else if(stageDesk)StageDesk();
-                else if(AtCenter){if(!hide) BuildPort();}
-                else if(!hide)
+                if(!SwapLabHud(state))
                 {
-                    if(IsMap && (!LabOpen || LaunchLab)) BuildChart();
-                    if(LaunchLab && !legacyFlight) BuildFlight();
-                    if(Center!=null && IsMap) ui.Button(page,"Назад в «Венец»",W/2-110,H-132,220,48,ReturnToPort,false,"House");
+                    PageBuilds++;
+                    if(page){page.gameObject.SetActive(false);Destroy(page.gameObject);}
+                    onTelemetry=onInstrument=null;
+                    onPartSelection=null;
+                    cancelEventDrag=null;
+                    draggingEvent=false;
+                    refreshAt=0;
+                    ui.Resize(uiScale*(compact && !overlay?.91f:1));
+                    ui.TextBoost=bigText?3:0;
+                    page=ui.Layer(window.ToString());
+                    pageFade=page.GetComponent<CanvasGroup>();
+                    fadeAge=(scienceOpen || stageDesk || AtCenter && InRoom && Center.RoomId==0) && !overlay?1:0;
+                    if(fadeAge==1)pageFade.alpha=1;
+                    if(ui.Events) ui.Events.GetComponent<EventSystem>().sendNavigationEvents=overlay;
+                    if(overlay) DrawWindow();
+                    else if(planningScience)DrawManifest();
+                    else if(scienceOpen)ScienceDesk();
+                    else if(stageDesk)StageDesk();
+                    else if(AtCenter){if(!hide) BuildPort();}
+                    else if(!hide)
+                    {
+                        if(IsMap && (!LabOpen || LaunchLab)) BuildChart();
+                        if(LaunchLab && !legacyFlight) BuildFlight();
+                        if(Center!=null && IsMap) ui.Button(page,"Назад в «Венец»",W/2-110,H-132,220,48,ReturnToPort,false,"House");
+                    }
                 }
                 LayoutUs=(Watch.GetTimestamp()-t)*1e6/Watch.Frequency;
             }
