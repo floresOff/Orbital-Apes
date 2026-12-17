@@ -22,6 +22,8 @@ namespace OrbitalApes.Demo
             var lab=Payload;
             var sensors=lab.Bus.Parts.Where(p=>p.Spec.Instrument).Select(p=>p.kind).Distinct().OrderBy(k=>k).ToArray();
             if(sensors.Length>0 && !sensors.Contains(instrument))instrument=sensors[0];
+            var personal=Journal.Pinned;
+            var wantedTools=personal?.Sensors;
             float height=H-376;
             var left=ui.Panel(page,32,126,440,height,CardArt);
             ui.CaptionAt(left,"Приборы   "+sensors.Length,24,35,194,21,null,700);
@@ -31,7 +33,16 @@ namespace OrbitalApes.Demo
                 ChangeSciencePage(LabPage.Programs);
             },false,"Layers");
             float shelf=height-135;
-            if(Research.Graph.Active is {Resolved:false} mission)
+            if(personal!=null)
+            {
+                shelf-=53;
+                ui.Button(left,NoteLabel(personal.Title,32),17,height-113,404,45,()=>
+                {
+                    noteId=personal.Id;
+                    OpenNotebook();
+                },false,"Pencil",false,"Моя экспедиция");
+            }
+            else if(Research.Graph.Active is {Resolved:false} mission)
             {
                 var wanted=PartSpec.Get(mission.Source.First.kind);
                 string cue=lab.Bus.First(wanted.Kind)==null?"Нужен "+wanted.Code:
@@ -53,7 +64,9 @@ namespace OrbitalApes.Demo
                 var b=ui.Hit(left,"Прибор "+spec.Code,14,y,412,row-5,
                     ()=>{instrument=k;uiDirty=true;},k==instrument?Active:FocusInterface?null:SecondaryButton);
                 float cy=(row-5)/2;
-                ui.CaptionAt(b.transform,spec.Code,17,cy,45,17,k==instrument?OaTheme.Text:FocusInterface?Secondary:Lavender,600);
+                bool chosen=wantedTools?.Contains(k)==true;
+                if(chosen)ui.Image(b.transform,null,5,cy-9,3,18,OaTheme.Focus);
+                ui.CaptionAt(b.transform,spec.Code,17,cy,45,17,k==instrument?OaTheme.Text:chosen?OaTheme.Focus:FocusInterface?Secondary:Lavender,600);
                 var label=ui.CaptionAt(b.transform,spec.Name,74,cy,238,18,null,k==instrument?700:600);
                 var state=ui.CaptionAt(b.transform,"",315,cy,80,14,Secondary,600,TextAnchor.MiddleRight);
                 onTelemetry+=()=>

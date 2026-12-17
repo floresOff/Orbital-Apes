@@ -54,7 +54,26 @@ namespace OrbitalApes.Demo
                 },true,"LayoutGrid");
                 return;
             }
-            ui.CaptionAt(root,"Выбери первый эксперимент",209,275,1504,32,null,700,Middle);
+            if(!starterIdeas && studioTab!=StudioTab.Plan)
+            {
+                var panel=ui.Panel(root,164,203,1592,662,CardArt);
+                PrintArt(panel,"probe",24,24,664,614,23);
+                ui.CaptionAt(panel,"НАУЧНЫЙ ЦЕНТР    /    ВЕНЕЦ",761,110,713,17,Secondary);
+                ui.CaptionAt(panel,"Свободная экспедиция",757,183,762,42,null,700);
+                Paragraph(panel,"Куда отправиться и что проверить, решаешь ты. В блокноте можно записать свой вопрос и подобрать приборы. Лететь можно и без плана.",
+                    762,249,687,159,24);
+                var own=Journal.Pinned;
+                if(own!=null)ui.CaptionAt(panel,"Закреплено    ·    "+NoteLabel(own.Title,37),762,427,713,18,Lavender);
+                string button=Journal.Pages.Count>0?"Мой блокнот":"Записать замысел";
+                ui.Button(panel,button,758,478,345,66,()=>OpenNotebook(),true,"Pencil");
+                ui.Button(panel,Workbench==null?"Собрать с нуля":"Мой чертёж",1118,478,335,66,FreeWorkshop,false,"Rocket");
+                ui.Icon(panel,"FlaskConical",773,596,21,Secondary);
+                ui.CaptionAt(panel,"Идеи для старта",801,596,371,18,Secondary);
+                ui.Hit(panel,"Идеи для старта",753,570,264,52,()=>{starterIdeas=true;uiDirty=true;});
+                return;
+            }
+            ui.Button(root,"К своим идеям",187,230,256,54,()=>Studio(StudioTab.Lab),false,"ArrowLeft");
+            ui.CaptionAt(root,"Идеи для старта",540,260,840,32,null,700,Middle);
             void Trip(int i,string title,string illustration,K k,string goal)
             {
                 var card=ui.Panel(root,188+i*521,337,502,538,CardArt);
@@ -64,7 +83,7 @@ namespace OrbitalApes.Demo
                 ui.CaptionAt(card,part.Code+"   /   "+part.Name,31,277,441,18,OaTheme.Focus,700);
                 Paragraph(card,goal,31,317,441,66,20);
                 Paragraph(card,StarterSteps(k),31,388,441,67,17);
-                ui.Button(card,part.Code+"    /    "+WorkshopLabel(k),24,459,454,56,()=>ToWorkshop(null,k),true,"Rocket");
+                ui.Button(card,part.Code+"    /    "+WorkshopLabel(k),24,459,454,56,()=>ToWorkshop(null,k),false,"Rocket");
             }
             Trip(0,"Слои воздуха","air",K.Densimeter,"Как быстро разрежается воздух при подъёме?");
             Trip(1,"Сила притяжения","probe",K.Gravimeter,"Постоянно ли ускорение свободного падения?");

@@ -90,8 +90,10 @@ namespace OrbitalApes.Demo
             ui.Tool(title,"Layers",299,34,ToggleDetail,FocusInterface?"Все панели    Ё":"Только главное    Ё");
             ui.Tool(title,"Map",350,34,PortMap,"Орбитальная карта    M");
 
-            var file=ui.Panel(page,W*.5f-266,18,532,58,TileArt);
+            var file=ui.Panel(page,W*.5f-300,18,600,58,TileArt);
             ui.Tool(file,"FolderOpen",35,29,()=>Files(!showFiles),"Чертежи");
+            ui.Image(file,null,522,13,1,32,Line);
+            ui.Tool(file,"ListTree",560,29,()=>{CancelDrag();OpenNotebook(direct:true);},"Блокнот экспедиций");
             ui.CaptionAt(file,draftName,70,30,189,20,null,700);
             ui.Tool(file,"Pencil",266,29,()=>Files(true),"Имя и файлы");
             bool saved=OwnsSlot && lastWritten==Drawing.Encode() && PlayerPrefs.GetString(Slot(slot)+".title")==draftName;
@@ -99,9 +101,9 @@ namespace OrbitalApes.Demo
             ui.CaptionAt(file,saved?"Сохранено":"Черновик",329,30,122,16,Secondary);
             ui.Tool(file,"Save",489,29,StoreDrawing,"Сохранить     Ctrl + S");
 
-            if(parts.Any(p=>p.Spec.Equipment))
+            if(parts.Any(p=>p.Spec.Equipment) || research?.Notebook.Pinned!=null)
             {
-                if(W>=1690)ui.Button(page,"Расчёт",W-573,35,153,53,()=>SciencePlan(true),false,"FlaskConical",false,"Проверить питание, приборы и передачу");
+                if(W>=1770)ui.Button(page,"Расчёт",W-573,35,153,53,()=>SciencePlan(true),false,"FlaskConical",false,"Проверить питание, приборы и передачу");
                 else ui.Button(page,"Расчёт",W*.5f-77,86,154,49,()=>SciencePlan(true),false,"FlaskConical");
             }
             var go=ui.Panel(page,W-408,28,376,68,BarArt);

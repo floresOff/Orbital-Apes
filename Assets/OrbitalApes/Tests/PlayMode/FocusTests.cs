@@ -29,6 +29,60 @@ namespace OrbitalApes.PlayTests
             yield return null;
         }
 
+
+        [UnityTest] public IEnumerator NotebookFreeExpeditionFromPageToFlightAndBack()
+        {
+            var a=new ResearchArchive();
+            view.ReviewArchive(a);
+            view.FocusInterface=true;
+            view.SelectFacility(2);view.EnterFacility();view.CompleteTransition();yield return null;
+            Tap("Лаборатория");
+            yield return InterfaceReview("Freedom");
+            Tap("Записать замысел");yield return null;
+            InputField Field(string name)=>Object.FindObjectsByType<InputField>().Single(f=>f.name==name);
+            const string title="Где начинается берег?";
+            Field("Название экспедиции").text=title;
+            Field("Заметки экспедиции").text="Пролететь над бухтой к востоку от Венца.\n\nСопоставить высоту над водой с показаниями при выходе на сушу. Изменится ли плотность воздуха на той же высоте?";
+            Tap("В комплект H2");Tap("В комплект M3");
+            yield return InterfaceReview("Writing");
+            Tap("Сохранить запись");yield return null;
+            Tap("Закрепить");yield return null;
+            Assert.AreEqual(title,a.Notebook.Pinned.Title);
+            Assert.AreEqual(2,a.Notebook.Pinned.Sensors.Count);
+            Assert.IsNull(a.Graph.Active);
+            Assert.Zero(a.Points);
+            Tap("Собрать с нуля");yield return null;
+            Assert.IsEmpty(view.Workbench.Drawing.parts);
+            Tap("Расчёт");yield return null;
+            Assert.True(Object.FindObjectsByType<Text>().Any(t=>t.text.StartsWith("Из моего списка на этом этапе нет")));
+            Tap("К чертежу");yield return null;
+            Tap("FolderOpen");yield return null;Tap("Спектр");yield return null;
+            Tap("На стартовую А");yield return null;yield return null;
+            Assert.True(view.Payload.Capture(ModuleKind.Densimeter));
+            Assert.AreEqual(1,view.Payload.QueueAll());
+            for(int i=0;i<8;i++)
+            {
+                view.Clock.Seek(SimulationInstant.FromSeconds(view.ContactFlight.State.Instant.Total+.25m));
+                yield return null;
+            }
+            Assert.AreEqual(1,a.Items.Count);
+            var shot=a.Items[0];
+            int points=a.Points;
+            Tap("Наука    N");yield return null;
+            Tap("Архив");yield return null;
+            Tap("В блокнот");yield return null;
+            Tap("Прикрепить замер");
+            yield return InterfaceReview("Evidence");
+            Assert.AreEqual(shot.Data.id,a.Notebook.Pinned.Links.Single());
+            Tap("Замер "+shot.Data.id);yield return null;
+            Assert.False(shot.Studied);
+            Assert.AreEqual(points,a.Points);
+            Assert.IsNull(a.Graph.Active);
+            Assert.IsTrue(view.LaunchLab);
+            Tap("X");yield return null;
+            Assert.False(view.ScienceOpen);
+        }
+
         [UnityTest] public IEnumerator FocusAcrossVenetsMapAssemblyFlightAndScience()
         {
             bool Has(string label)=>Object.FindObjectsByType<Text>().Any(t=>t.text==label);

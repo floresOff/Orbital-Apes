@@ -23,7 +23,10 @@ namespace OrbitalApes.PlayTests
             yield return null;
             Tap("Лаборатория");yield return null;
             bool Has(string label)=>Object.FindObjectsByType<Text>().Any(t=>t.text==label);
-            Assert.True(Has("Выбери первый эксперимент"));
+            Assert.True(Has("Свободная экспедиция"));
+            Assert.IsNull(a.Graph.Active);
+            Tap("Идеи для старта");yield return null;
+            Assert.True(Has("Слои воздуха"));
             var frame=view.Snapshot;
             foreach(double altitude in new[]{100d,4000})
             {

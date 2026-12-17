@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using OrbitalApes.Celestial;
 using UnityEngine;
 using K=OrbitalApes.Celestial.ModuleKind;
@@ -46,7 +47,8 @@ namespace OrbitalApes.Demo
             var root=ui.Panel(page,W*.5f-678,H*.5f-414,1356,828,CardArt);
             ui.Icon(root,"FlaskConical",47,48,29,Lavender);
             ui.CaptionAt(root,"План исследований",78,37,390,25,null,700);
-            ui.CaptionAt(root,draftName+"     /     Комплектация",79,66,407,16,Secondary);
+            var own=Journal.Pinned;
+            ui.CaptionAt(root,own==null?draftName+"     /     Комплектация":"Мой комплект    ·    "+NoteLabel(own.Title,29),79,66,407,16,Secondary);
             void Step(int side){scienceStep=(scienceStep+side+n+1)%(n+1);previewSensor=-1;uiDirty=true;}
             ui.Tool(root,"ChevronLeft",531,49,()=>Step(-1),"Назад на этап");
             string leg=plan==null?"Черновик":scienceStep==0?"Старт":scienceStep==n?"Возврат капсулы":$"После разделения {scienceStep}";
@@ -66,6 +68,7 @@ namespace OrbitalApes.Demo
             Stat(1054,"Вернётся с C1",kit.ReturningSlots+" зап.   /   "+(kit.Canisters>0?"1 проба":"без проб"),Success);
             ui.Rule(root,25,207,1306);
             ui.CaptionAt(root,"Приборы",35,245,254,21,null,700);
+            if(own!=null)ui.Tool(root,"Pencil",453,47,()=>{noteId=own.Id;SciencePlan(false);OpenNotebook(direct:true);},"Мой блокнот");
             ui.CaptionAt(root,"Монтаж",388,245,142,15,Secondary);
             ui.CaptionAt(root,"Энергия",548,245,108,15,Secondary);
             ui.CaptionAt(root,"Радио",672,245,93,15,Secondary);
@@ -83,6 +86,7 @@ namespace OrbitalApes.Demo
                 bool present=kit.Returns.Contains(kind);
                 var b=ui.Hit(root,"Расчёт "+part.Code,24,267+row*39,746,37,
                     ()=>{previewSensor=row;uiDirty=true;},previewSensor==row?Active:SecondaryButton);
+                if(own?.Sensors.Contains(kind)==true)ui.Image(b.transform,null,3,10,3,22,OaTheme.Focus);
                 ui.CaptionAt(b.transform,part.Code,14,21,48,17,Lavender,700);
                 ui.CaptionAt(b.transform,part.Name,71,21,273,17,null,600);
                 ui.CaptionAt(b.transform,present?"На капсуле":"На ступени",364,21,140,16,present?Success:Secondary);
@@ -136,7 +140,13 @@ namespace OrbitalApes.Demo
                     kit.Connected?"Связь прервётся за горизонтом. Передача продолжится, когда снова будет виден Венец.":"Без связи сохраняй записи в памяти капсулы. Верни её на Элирию без повреждений.";
                 Paragraph(p,caution,24,436,484,114,17);
             }
-            ui.CaptionAt(root,"Расчёт при прямой видимости. Панели развёрнуты к Аурелису у Элирии.",33,801,748,16,Secondary);
+            string explanation="Расчёт при прямой видимости. Панели развёрнуты к Аурелису у Элирии.";
+            if(own!=null && own.Sensors.Count>0)
+            {
+                string absent=string.Join("  ",own.Sensors.Where(s=>!kit.Sensors.Contains(s)).Select(s=>PartSpec.Get(s).Code));
+                explanation=absent.Length==0?"Все приборы из блокнота есть на этом этапе.":"Из моего списка на этом этапе нет    "+absent;
+            }
+            ui.CaptionAt(root,explanation,33,801,748,16,Secondary);
         }
     }
 }
