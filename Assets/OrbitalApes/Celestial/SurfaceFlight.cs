@@ -108,7 +108,7 @@ namespace OrbitalApes.Celestial
             var up=math.normalize(Local.Position);
             Clearance=Terrain.SurfaceDistance(Local.Position)-FootRadius;
             if(Recovery.Detached && Terrain is ISeaLevel sea && sea.Ocean(up))
-                Clearance=math.length(Local.Position)-primary.Radius-.7906;
+                Clearance=math.length(Local.Position)-primary.Radius-(Vehicle!=null?.62:.7906);
             else if(Recovery.Detached) Clearance-=.34;
             TimeToContact=ContactLaw.TimeToGround(Clearance,-math.dot(Local.Velocity,up),
                 primary.Mu/math.lengthsq(Local.Position));

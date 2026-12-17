@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using NUnit.Framework;
 using OrbitalApes.Celestial;
+using OrbitalApes.Planets;
 using Unity.Mathematics;
 using UnityEngine;
 
@@ -260,6 +261,90 @@ namespace OrbitalApes.Tests
             Assert.Less(y.Core,x.Core);
             Assert.Less(protectedPod.Shield,18);
             Assert.Greater(protectedPod.Shield,0);
+        }
+
+        [TestCase(0,12)][TestCase(3,12)][TestCase(-4,12)][TestCase(-2,115)][TestCase(1,173)]
+        public void ModularCapsuleFloatsAfterDriftingSplash(double drift,double tilt)
+        {
+            system??=CelestialSystem.Aurelis(Resources.Load<TextAsset>("Aurelis").text);
+            var p=ProbeFlight.OnPad(Date(0),system.Index("elyria"),new RecoveryTests.Sphere{Water=true},
+                new double3(1200008,0,0),vehicle:VehiclePlan.Compile(Ship().Drawing));
+            var m=new MotorState{Released=true};
+            var axes=p.State.Attitude;
+            var velocity=p.Working.Velocity-axes.c2*4.85+axes.c0*drift;
+            math.sincos(math.radians(tilt),out double sin,out double cos);
+            var pose=math.mul(axes,new double3x3(cos,0,sin,0,1,0,-sin,0,cos));
+            var point=p.Working.Position-axes.c2*(p.Motor.Mass.Centre+6.84);
+            var x=new AirNode(point,velocity,pose,p.AirState.Spin,ThermalState.Initial);
+            var r=new RecoveryState{DiscardMass=1700,Shield=18,Phase=ReturnPhase.Descent};
+            var orders=p.Orders;orders.Clamp=false;
+            p.ResumePowered(Date(0),default,0,1,PhysicsMode.Active,x,m,orders,ContactPhase.Free,default,r);
+            Assert.True(p.Advance(Date(24),1400));
+            Assert.AreEqual(ReturnPhase.Floating,p.Recovery.Phase,
+                $"depth {p.Recovery.Depth:F3} up {math.dot(p.State.Attitude.c2,math.normalize(p.Working.Position)):F4} v {math.length(p.Local.Velocity):F3} spin {math.length(p.AirState.Spin):F4} hull {p.Recovery.Hull.Damage:F4}");
+            Assert.Greater(p.Recovery.Depth,.1);
+            Assert.Less(p.Recovery.Depth,.8);
+            Assert.Less(math.length(p.Local.Velocity),.18);
+        }
+
+        // Same signed terrain profile and rotating launch reference as Venets.
+        // Fine PhysX on the real island is separately exercised by Player.
+        sealed class Coast:IContactSurface,ISeaLevel,ISeabed
+        {
+            public double BedHeight(double3 n)
+            {
+                var q=VenetsRelief.Project(math.normalize(n));
+                return VenetsRelief.Bed(q.x,q.y);
+            }
+            public bool Ocean(double3 n)=>BedHeight(n)<=0;
+            public double SurfaceHeight(double3 n)=>math.max(BedHeight(n),0);
+            public double SurfaceDistance(double3 p)=>math.length(p)-1200000-SurfaceHeight(p);
+            public double3 SurfaceNormal(double3 p)
+            {
+                var q=VenetsRelief.Project(math.normalize(p));
+                double B(double x,double y)=>VenetsRelief.Bed(q.x+x,q.y+y);
+                return math.normalize(p/math.length(p)-VenetsRelief.Basis.c0*(B(.5,0)-B(-.5,0))-
+                    VenetsRelief.Basis.c2*(B(0,.5)-B(0,-.5)));
+            }
+            public bool Prepare(double3 a,double3 b,double radius,bool fine)=>true;
+            public bool Raycast(double3 p,double3 direction,double length,out GroundHit hit)
+            {
+                hit=new GroundHit(SurfaceDistance(p),SurfaceNormal(p));
+                return hit.Distance>=0 && hit.Distance<=length;
+            }
+            public bool Sweep(double3 a,double3 b,double radius,out GroundHit hit){hit=default;return false;}
+        }
+
+        [TestCase(9)][TestCase(12)][TestCase(15)][TestCase(18)]
+        public void VenetsRecoveryProfile(int abort)
+        {
+            system??=CelestialSystem.Aurelis(Resources.Load<TextAsset>("Aurelis").text);
+            CelestialSnapshot At(decimal t)=>Date(-16068m+t);
+            var ground=new Coast();
+            var point=VenetsRelief.Up*1200027+math.mul(VenetsRelief.Basis,
+                new double3(316,(float)VenetsRelief.Local(316,344)+2.45f,344));
+            var p=ProbeFlight.OnPad(At(0),system.Index("elyria"),ground,point,
+                vehicle:VehiclePlan.Compile(RadialShip().Drawing));
+            p.Command(At(0),p.Orders,LaunchPhase.Climb);
+            Assert.True(p.Advance(At(6),400));Assert.True(p.Stage(At(6)));
+            if(abort>9){Assert.True(p.Advance(At(9),200));Assert.True(p.Stage(At(9)));}
+            Assert.True(p.Advance(At(abort),500));Assert.True(p.Stage(At(abort),true));
+            double first=double.NaN,peak=0;
+            for(int t=abort+1;t<=550 && !p.Recovery.Success;t++)
+            {
+                Assert.True(p.Advance(At(t),100));
+                peak=math.max(p.Clearance,peak);
+                if(p.Recovery.ImpactImpulse>0 && double.IsNaN(first))first=ground.BedHeight(p.Local.Position);
+                if(p.Recovery.Phase==ReturnPhase.Failed)break;
+            }
+            double bed=ground.BedHeight(p.Local.Position);
+            var proj=VenetsRelief.Project(math.normalize(p.Local.Position));
+            var info=$"abort={abort}, apex={peak:F2}, firstBed={first:F2}, bed={bed:F2}, x={proj.x:F2}, z={proj.y:F2}, elapsed={p.Elapsed}, phase={p.Recovery.Phase}, altitude={math.length(p.Local.Position)-1200000:F2}";
+            TestContext.WriteLine(info);
+            Assert.True(p.Recovery.Success,info);
+            Assert.AreEqual(ReturnPhase.Floating,p.Recovery.Phase);
+            Assert.Greater(math.length(p.Local.Position),1200000);
+            if(abort==12)Assert.Less(first,-10,info);
         }
 
         [Test] public void AbortToParachuteAndTouchDown()

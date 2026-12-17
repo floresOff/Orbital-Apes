@@ -22,6 +22,64 @@ namespace OrbitalApes.Celestial
 
         public static double3 Foot(int i,double travel=0)=>new((i<2?1:-1)*1.03,(i%2==0?1:-1)*1.03,-1.34+travel);
 
+        // Four stations, sampled in quadrants. Immersion is measured at
+        // their centres so the pointed end also displaces water after a roll.
+        static double3 FloatContact(double3x3 axes,double3 up,double3 w,Cartesian local,
+            double radius,double gravity,ref RecoveryState state,out double3 moment)
+        {
+            double3 total=default;
+            moment=default;
+            for(int j=0;j<4;j++)
+            {
+                // Lateral offset, axial centre, half-height and area per probe.
+                double4 section=j switch
+                {
+                    0=>new double4(.53,-.25,.37,.61), // service floor
+                    1=>new double4(.84,-.18,.19,.42), // flotation collar
+                    2=>new double4(.43,.51,.39,.57),  // pressurised cabin
+                    _=>new double4(.31,1.39,.49,.35)  // sealed apex
+                };
+                for(int i=0;i<4;i++)
+                {
+                    double3 arm=math.mul(axes,new double3((i&1)==0?section.x:-section.x,
+                        (i&2)==0?section.x:-section.x,section.y));
+                    double depth=math.clamp(radius-math.length(local.Position+arm)+section.z,0,2*section.z);
+                    if(depth<=0)continue;
+                    if(j!=1)state.Depth+=depth*.25;
+                    var velocity=local.Velocity+math.cross(w,arm);
+                    double wet=math.saturate(depth/section.z);
+                    var force=up*(1000*gravity*depth*section.w);
+                    var vertical=up*math.dot(up,velocity);
+                    var slip=velocity-vertical;
+                    force-=wet*(vertical*(470+260*math.length(vertical))+slip*(185+85*math.length(slip)));
+                    total+=force;
+                    moment+=math.cross(arm,force)-wet*w*(360+150*math.length(w));
+                }
+            }
+            return total;
+        }
+
+        // Two additional convex supports protect the cabin shoulder and
+        // apex if the legs no longer point toward the ground.
+        static double3 HullContact(double3x3 axes,double3 w,Cartesian local,
+            double3 normal,double height,out double3 moment)
+        {
+            moment=default;
+            double3 force=default;
+            for(int i=0;i<2;i++)
+            {
+                var arm=axes.c2*(i==0?.4:1.55)-normal*(i==0?.98:.58);
+                double depth=-height-math.dot(arm,normal);
+                if(depth<=0)continue;
+                var v=local.Velocity+math.cross(w,arm);
+                double inward=math.dot(v,normal);
+                var reaction=normal*math.max(0,200000*depth-19000*inward)-3000*(v-inward*normal);
+                force+=reaction;
+                moment+=math.cross(arm,reaction);
+            }
+            return force;
+        }
+
         bool CapsuleStep(SimulationInstant time,double h,out Cartesian result,out ContactPhase phase,out GroundImpact impact)
         {
             ref var s=ref trialRecovery;
@@ -105,7 +163,9 @@ namespace OrbitalApes.Celestial
                     double3 w=math.mul(math.transpose(at.Axes),x.Spin-at.Spin);
                     double3 force=default,moment=default;
                     double3 normal=up;
-                    for(int i=0;i<5;i++)
+                    if(water && Vehicle!=null)
+                        force=FloatContact(axes,up,w,local,primary.Radius,math.length(gravity),ref s,out moment);
+                    else for(int i=0;i<5;i++)
                     {
                         var arm=math.mul(axes,i==4?new double3(0,0,-.7):Foot(i));
                         double3 v=local.Velocity+math.cross(w,arm);
@@ -143,6 +203,20 @@ namespace OrbitalApes.Celestial
                         // Column pressure acts at the submerged centroid. Drag acts closer to the centre.
                         moment+=water?math.cross(arm,up*math.dot(reaction,up))-.25*w*math.min(1,s.Depth*5)*2500:
                             math.cross(arm,reaction);
+                    }
+                    if(Vehicle!=null)
+                    {
+                        // Rendered water is at zero. Use the actual signed bed
+                        // in the shallows instead of an infinitely deep pool.
+                        double height=water?Terrain is ISeabed seaFloor
+                            ?math.length(local.Position)-primary.Radius-seaFloor.BedHeight(up)
+                            :double.PositiveInfinity:Terrain.SurfaceDistance(local.Position);
+                        if(height<2.5)
+                        {
+                            var n=water?up:Terrain.SurfaceNormal(up);
+                            force+=HullContact(axes,w,local,n,height*math.dot(up,n),out var extra);
+                            moment+=extra;
+                        }
                     }
                     if(s.Depth>0 && s.Hull.Damage>.5) s.Flood=math.min(2700,s.Flood+dt*110*s.Hull.Damage);
                     RecoveryMeter.End(water?4:3);

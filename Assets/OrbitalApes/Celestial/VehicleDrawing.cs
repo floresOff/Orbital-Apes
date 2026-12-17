@@ -19,6 +19,7 @@ namespace OrbitalApes.Celestial
         public readonly int Seats;
         public readonly RocketEngine Engine;
         public bool Motor=>Engine.Flow>0;
+        public float CentreOffset=>Kind==ModuleKind.Cabin?-.82f:0;
         PartSpec(ModuleKind kind,string code,string name,float height,float radius,double dry,
             double capacity=0,int seats=0,RocketEngine engine=default)
         {

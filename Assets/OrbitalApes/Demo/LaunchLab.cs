@@ -37,6 +37,11 @@ namespace OrbitalApes.Demo
                 Destroy(item.GetComponent<MeshFilter>().sharedMesh);
                 Destroy(item.gameObject);
             }
+            if(collar)
+            {
+                Destroy(collar.GetComponent<MeshFilter>().sharedMesh);
+                collar=null; // Child of the C1, shares its material.
+            }
             for(int i=0;i<rig.Length;i++){Free(rig[i]);rig[i]=null;}
             ClearDiscard();
             flightKit?.Dispose();flightKit=null;
@@ -175,7 +180,7 @@ namespace OrbitalApes.Demo
                 double canopy=math.max(state.Main.Fill,state.Drogue.Fill*.21);
                 if(state.ImpactImpulse>0) canopy*=1-math.smoothstep(0,1.2,state.Timer-state.ImpactTime);
                 target=s.Local.Position+up*canopy*11*math.saturate((Dolly-.2)/.8);
-                range=(7+45*canopy)*Dolly;
+                range=(7+(s.Vehicle!=null?54:45)*canopy)*Dolly;
             }
             var offset=math.normalize(side+up*CameraPitch)*range;
             if(!baseline && !IsMap) FollowShot(s,axis,up,ref target,ref range,ref offset);

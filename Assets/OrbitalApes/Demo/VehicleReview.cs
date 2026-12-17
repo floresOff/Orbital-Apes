@@ -5,6 +5,7 @@ using System.Collections;
 using UnityEngine;
 using OrbitalApes.Celestial;
 using Unity.Mathematics;
+using OrbitalApes.Planets;
 
 namespace OrbitalApes.Demo
 {
@@ -28,6 +29,10 @@ namespace OrbitalApes.Demo
     {
         IEnumerator VehicleReview()
         {
+            var args=Environment.GetCommandLineArgs();
+            int chapter=Array.IndexOf(args,"-chapter");
+            if(chapter>=0){yield return WorkshopFilm(int.Parse(args[chapter+1]));yield break;}
+            if(Arg("-vebench")){yield return WorkshopBench();yield break;}
             yield return Wait(18);
             view.SelectFacility(0);view.EnterFacility();view.CompleteTransition();
             yield return Wait(15);
@@ -84,7 +89,7 @@ namespace OrbitalApes.Demo
             if(Arg("-descent"))
             {
                 using var log=new StreamWriter("return.csv");
-                log.WriteLine("elapsed,altitude,mass,phase,main,impact");
+                log.WriteLine("elapsed,clearance,mass,phase,main,impact,msl_m,bed_m,axis_up,water");
                 double canopy=0;
                 for(int i=1;i<=720 && !sim.Recovery.Success;i++)
                 {
@@ -95,7 +100,10 @@ namespace OrbitalApes.Demo
                     if(canopy<.93 && r.Main.Fill>=.93)Shot("Main");
                     if(i==90)Shot("Descent");
                     canopy=math.max(canopy,r.Main.Fill);
-                    log.WriteLine($"{sim.Elapsed},{sim.Clearance},{sim.State.Kilograms},{r.Phase},{r.Main.Fill},{r.ImpactEnergy}");
+                    var n=math.normalize(sim.Local.Position);
+                    var q=VenetsRelief.Project(n);
+                    var up=math.dot(math.normalize(sim.Working.Position),sim.State.Attitude.c2);
+                    log.WriteLine($"{sim.Elapsed},{sim.Clearance},{sim.State.Kilograms},{r.Phase},{r.Main.Fill},{r.ImpactEnergy},{math.length(sim.Local.Position)-1200000},{VenetsRelief.Bed(q.x,q.y)},{up},{r.Water}");
                     if(r.Phase==ReturnPhase.Failed || sim.SurfaceBlocked || sim.Elapsed<9+i*.25-.3)break;
                 }
                 yield return Wait(7);

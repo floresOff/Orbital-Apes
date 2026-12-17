@@ -36,7 +36,8 @@ namespace OrbitalApes.Celestial
             AxisOrigin=new Vector3(cabin.position.x,(float)Base,cabin.position.z);
             // The one-seat C1 carries its stores low in the service floor.
             // Keep the 0.16 m shield above the existing four 1.34 m legs.
-            PodCentre=cabin.position.y-Base-.35;
+            var pod=retained.FindAll(p=>p.kind==ModuleKind.Cabin || p.kind==ModuleKind.Chute || p.kind==ModuleKind.Shield);
+            PodCentre=pod.Sum(p=>p.Spec.Dry*(p.position.y-Base+p.Spec.CentreOffset))/pod.Sum(p=>p.Spec.Dry);
             double flow=0,vacuum=0,sea=0;
             Vector3 thrust=default;
             foreach(var p in engines)
@@ -65,7 +66,7 @@ namespace OrbitalApes.Celestial
                 int col=columns.FindIndex(c=>(c.point-radial).sqrMagnitude<.000025f);
                 if(col<0) columns.Add((radial,(float)r));
                 else if(r>columns[col].radius)columns[col]=(radial,(float)r);
-                if(p.kind==ModuleKind.Cabin)offset.y-=.35f;
+                offset.y+=p.Spec.CentreOffset;
                 double kg=p.Spec.Dry;
                 if(feed.Contains(p.id))
                 {

@@ -42,12 +42,40 @@ namespace OrbitalApes.Demo
                     break;
                 case ModuleKind.Chute:tool.Chute();break;
             }
-            var m=new Mesh{name="Венец · "+spec.Code,indexFormat=tool.positions.Count>65534?IndexFormat.UInt32:IndexFormat.UInt16};
-            m.SetVertices(tool.positions);
-            m.SetColors(tool.colors);m.SetNormals(tool.normals);m.SetUVs(0,tool.tex);
-            m.SetTriangles(tool.indices,0);
+            return tool.Finish("Венец · "+spec.Code);
+        }
+
+        Mesh Finish(string label)
+        {
+            var m=new Mesh{name=label,indexFormat=positions.Count>65534?IndexFormat.UInt32:IndexFormat.UInt16};
+            m.SetVertices(positions);
+            m.SetColors(colors);m.SetNormals(normals);m.SetUVs(0,tex);
+            m.SetTriangles(indices,0);
             m.RecalculateTangents();m.RecalculateBounds();
             return m;
+        }
+
+        public static Mesh Collar()
+        {
+            var tool=new VehicleTooling(PartSpec.Get(ModuleKind.Cabin));
+            for(int j=0;j<96;j++)
+            {
+                float a=j*3.75f,b=a+3.75f;
+                V Normal(float angle,float height)=>Rad(angle)*Mathf.Cos(height)+Y*Mathf.Sin(height);
+                V Point(float angle,float height)
+                {
+                    float seam=(angle%30==0)?.162f:.19f;
+                    return Y*(tool.part.Height*.5f)+Rad(angle)*1.188f+Normal(angle,height)*seam;
+                }
+                for(int k=0;k<14;k++)
+                {
+                    float h=k*Mathf.PI/7,l=(k+1)*Mathf.PI/7;
+                    var paint=j%8==0?Graphite:k==1 && j%4!=3?Pearl:j%24<8?Red:Amber;
+                    tool.Face(Point(a,h),Point(b,h),Point(b,l),Point(a,l),
+                        Normal(a,(h+l)*.5f),Normal(b,(h+l)*.5f),paint);
+                }
+            }
+            return tool.Finish("Спасательный поплавок");
         }
 
         void Face(V a,V b,V c,V d,V na,V nb,uint paint,float u=0,float v=0)

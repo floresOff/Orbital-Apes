@@ -1,0 +1,333 @@
+#if DEVELOPMENT_BUILD && !UNITY_EDITOR
+using System;
+using System.Collections;
+using System.IO;
+using OrbitalApes.Celestial;
+using OrbitalApes.Planets;
+using Unity.Profiling;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.UI;
+
+namespace OrbitalApes.Demo
+{
+    public sealed partial class AurelisView
+    {
+        internal Vector2 WorkshopPointer(int id,bool bottom)
+        {
+            var p=Drawing.Find(id);
+            if(p==null)throw new Exception("Missing workshop node "+id);
+            return ScreenPoint(bottom?p.Bottom:p.position);
+        }
+        internal string RecordKey;
+        internal void ReviewOrbit(float turn,float elevation,float range,float centre,bool clean)
+        {
+            ReviewAngle(turn,elevation,range,clean);
+            bayTarget=new Vector3(0,centre,0);
+        }
+    }
+
+    // Deterministic UI driver, only in development Players. The same uGUI,
+    // part library, snapshots and physical flight as a regular manual session.
+    public sealed partial class VenetsReview
+    {
+        readonly int[] duration={18,24,24,26,21,21,22,22,24,18};
+        Vector2 cursorPos;
+        bool pressed;
+        int movieFrame;
+        Vector2 targetPos;
+        void TapAt(float second,string label,int occurrence=0)
+        {
+            int age=movieFrame-Mathf.RoundToInt(second*Fps);
+            if(age==0)
+            {
+                if(occurrence==0)targetPos=Button(label);
+                else
+                {
+                    var choices=Array.FindAll(FindObjectsByType<UnityEngine.UI.Button>(),b=>b.name==label && b.interactable);
+                    Array.Sort(choices,(x,y)=>x.transform.position.x.CompareTo(y.transform.position.x));
+                    var r=(RectTransform)choices[occurrence-1].transform;
+                    targetPos=r.TransformPoint(r.rect.center);
+                }
+            }
+            PressAt(age,targetPos);
+        }
+
+        void PressAt(int age,Vector2 target)
+        {
+            if(age<0 || age>15)return;
+            if(age<7)cursorPos=age==0 && cursorPos.x<16?target:Vector2.Lerp(cursorPos,target,(age+1)/7f);
+            pressed=age>=7 && age<10;
+            if(age==15)cursorPos=new Vector2(8,8);
+        }
+
+        void SelectAt(int second,int id)
+        {
+            int age=movieFrame-second*Fps;
+            if(age>=0 && age<=15)PressAt(age,view.WorkshopPointer(id,false));
+        }
+        void DragAt(int second,string code,int id)
+        {
+            int age=movieFrame-second*Fps;
+            if(age<0 || age>=36)return;
+            if(age==0)cursorPos=targetPos=Button(code);
+            pressed=age>=4 && age<29;
+            if(age>=5 && age<29)
+                cursorPos=Vector2.Lerp(targetPos,view.WorkshopPointer(id,true),Mathf.SmoothStep(0,1,(age-5)/18f));
+            if(age>=34)cursorPos=new Vector2(8,8);
+        }
+
+
+        void Chapter(int index,float t)
+        {
+            bool At(int seconds)=>movieFrame==seconds*Fps;
+            switch(index)
+            {
+                case 0:
+                    if(t<5)
+                    {
+                        view.PortShot(true);
+                        view.PortOrbit(-12+4*t,21,385-10*t,new Vector3(15,9,38));
+                    }
+                    if(At(5)){view.PortShot(false);view.SelectFacility(0);}
+                    TapAt(8,"Войти");
+                    if(t>10 && view.InRoom)
+                    {
+                        float f=Mathf.SmoothStep(0,1,(t-10)/7);
+                        view.ReviewOrbit(-43+35*f,21-15*f,94-63*f,31-21*f,t<16);
+                    }
+                    break;
+                case 1:
+                case 2:
+                    var set=index==1?new[]{ModuleKind.Cabin,ModuleKind.Chute,ModuleKind.Shield,ModuleKind.Decoupler}:
+                        new[]{ModuleKind.TankS,ModuleKind.TankL,ModuleKind.MotorS,ModuleKind.MotorL};
+                    var kind=set[(int)t/6];
+                    if(movieFrame%(Fps*6)==0)view.ReviewInspect(PartSpec.Get(kind));
+                    float u=t%6/6;
+                    float angle=kind==ModuleKind.Shield?-27-35*u:
+                        kind==ModuleKind.MotorL || kind==ModuleKind.MotorS?16-48*u:18*Mathf.Cos(u*Mathf.PI);
+                    view.ReviewAngle(-29+122*u,angle,0,u>.56f);
+                    break;
+                case 3:
+                    TapAt(1,"FolderOpen");
+                    TapAt(3,"Новый чертёж");
+                    TapAt(5,"C1");
+                    TapAt(7,"P1");
+                    DragAt(9,"H1",1);
+                    TapAt(12,"T4");
+                    DragAt(14,"E9",4);
+                    TapAt(17,"D1");
+                    TapAt(19,"T16");
+                    TapAt(21,"E46");
+                    if(At(24) && (view.BuildPlan==null || view.BuildPlan.Ablator!=18))
+                        throw new Exception("Invalid recorded assembly "+view.BuildIssue);
+                    break;
+                case 4:
+                    SelectAt(1,7);
+                    TapAt(3,"ChevronRight",1);
+                    TapAt(5,"ChevronRight",2);
+                    TapAt(7,"D2");
+                    TapAt(9,"ChevronLeft",2);
+                    TapAt(11,"T16");
+                    TapAt(13,"ChevronRight",2);
+                    TapAt(14.5f,"N1");
+                    TapAt(16,"ChevronLeft",2);
+                    TapAt(17.5f,"E46");
+                    if(At(20) && view.BuildPlan?.Stages.Count!=3)throw new Exception("Boosters "+view.BuildIssue);
+                    break;
+                case 5:
+                    if(t<4)view.ReviewAngle(-36+t*14,9,32,true);
+                    if(At(4))view.ReviewAngle(-8,6,31,false);
+                    TapAt(5,"Центр масс");
+                    TapAt(7,"Центр тяги");
+                    TapAt(9,"Ступень 1");
+                    TapAt(11,"Вручную   /   по команде");
+                    TapAt(13,"Состав");
+                    TapAt(16,"X",2);
+                    TapAt(18,"Undo2");
+                    break;
+                case 6:
+                    TapAt(1,"Save");
+                    TapAt(3,"FolderOpen");
+                    TapAt(5,"Новый чертёж");
+                    TapAt(7,"FolderOpen");
+                    TapAt(9,"Открыть");
+                    TapAt(12,"На стартовую А");
+                    if(At(16) && view.ContactFlight?.Vehicle?.Stages.Count!=3)throw new Exception("No pad");
+                    break;
+
+                case 7:
+                    if(At(2)){view.AutoLaunch();view.Clock.SetRate(0);}
+                    if(t>2)
+                    {
+                        var s=view.ContactFlight;
+                        if(At(8) || At(11))view.TriggerStage();
+                        if(At(14))view.TriggerStage(true);
+                        if(At(15) && (s.StageIndex!=2 || !s.Recovery.Detached))throw new Exception("Staging");
+                        view.Clock.Seek(SimulationInstant.FromSeconds(ignition+(movieFrame-2*Fps)/(decimal)Fps));
+                    }
+                    break;
+                case 8:
+                case 9:
+                    var sim=view.ContactFlight;
+                    if(!sim.Recovery.Success)
+                    {
+                        decimal step=index==8?.20m:.10m;
+                        view.Clock.Seek(SimulationInstant.FromSeconds(sim.State.Instant.Total+step));
+                    }
+                    break;
+            }
+        }
+
+        IEnumerator Approach(int index)
+        {
+            yield return Wait(14);
+            view.Clock.Seek(SimulationInstant.FromSeconds(-16068m));
+            yield return Wait(index==0?83:3);
+            if(index==0)yield break;
+            view.SelectFacility(0);view.EnterFacility();view.CompleteTransition();
+            if(index>=5)view.ReviewHeavy();
+            yield return Wait(12);
+            if(index<7)yield break;
+            if(!view.RollOut())throw new Exception(view.BuildIssue);
+            yield return Wait(31);
+            ignition=view.Snapshot.Instant.Total;
+            if(index==7)yield break;
+            view.AutoLaunch();view.Clock.SetRate(0);
+            for(int i=1;i<=80;i++)
+            {
+                if(i==25 || i==37)view.TriggerStage();
+                if(i==49)view.TriggerStage(true);
+                view.Clock.Seek(SimulationInstant.FromSeconds(ignition+i*.25m));
+                yield return null;
+            }
+            if(index==9)
+            {
+                var sim=view.ContactFlight;
+                for(int i=0;i<620 && sim.Clearance>53 && !sim.Recovery.Success;i++)
+                {
+                    view.Clock.Seek(SimulationInstant.FromSeconds(sim.State.Instant.Total+.25m));
+                    yield return null;
+                }
+            }
+        }
+
+
+        IEnumerator WorkshopFilm(int index)
+        {
+            Time.captureFramerate=Fps;
+            string key="OA.Review."+Guid.NewGuid().ToString("N");
+            view.RecordKey=key;
+            yield return Approach(index);
+            var overlay=new GameObject("Input trace",typeof(RectTransform)).AddComponent<Canvas>();
+            overlay.renderMode=RenderMode.ScreenSpaceOverlay;overlay.sortingOrder=100;
+            var marker=new GameObject("Mouse point",typeof(RectTransform)).AddComponent<Image>();
+            marker.transform.SetParent(overlay.transform,false);
+            marker.sprite=OaKit.Shared.Art("Icons/Common/LocateFixed");marker.raycastTarget=false;
+            marker.rectTransform.sizeDelta=new Vector2(26,26);
+            var synth=new FlightSynth();
+            var block=new float[48000*2/Fps];
+            var bytes=new byte[block.Length*4];
+            using var audio=File.Create("mix.f32");
+            using var log=new StreamWriter("chapter.csv");
+            log.WriteLine("frame,x,y,down,parts,stage,t_s,clearance_m,main,phase,bed_m,msl_m,up,water");
+            bool stills=Arg("-stills");
+            try
+            {
+                for(movieFrame=0;movieFrame<Fps*duration[index];movieFrame++)
+                {
+                    Chapter(index,(float)movieFrame/Fps);
+                    Point(cursorPos,pressed);
+                    yield return null;
+                    marker.rectTransform.position=cursorPos;
+                    marker.color=pressed?OaTheme.Success:Color.white;
+                    marker.enabled=cursorPos.x>15;
+                    yield return end;
+                    var flight=view.ContactFlight;
+                    var recovery=flight?.Recovery;
+                    var q=flight==null?default:VenetsRelief.Project(Unity.Mathematics.math.normalize(flight.Local.Position));
+                    var axis=flight==null?0:Unity.Mathematics.math.dot(flight.State.Attitude.c2,Unity.Mathematics.math.normalize(flight.Working.Position));
+                    double bed=flight==null?0:VenetsRelief.Bed(q.x,q.y);
+                    double height=flight==null?0:Unity.Mathematics.math.length(flight.Local.Position)-1200000;
+                    if(index==9 && recovery?.ImpactImpulse>0 && bed>=-10)
+                        throw new Exception("Shallow water on recorded route");
+                    log.WriteLine($"{movieFrame},{cursorPos.x},{cursorPos.y},{pressed},{view.Workbench?.Drawing.parts.Count},{flight?.StageIndex},{flight?.Elapsed},{flight?.Clearance},{recovery?.Main.Fill},{recovery?.Phase},{bed},{height},{axis},{recovery?.Water}");
+                    synth.Render(block,48000,view.CurrentMix);
+                    Buffer.BlockCopy(block,0,bytes,0,bytes.Length);
+                    audio.Write(bytes,0,bytes.Length);
+                    if(!stills || movieFrame%Fps==Fps-1)Shot(movieFrame.ToString("D5"));
+                }
+                if(index==9 && view.ContactFlight.Recovery.Phase!=ReturnPhase.Floating)
+                    throw new Exception("No stable splashdown");
+                Debug.Log($"Vehicle chapter {index} complete {movieFrame} frames");
+            }
+            finally
+            {
+                PlayerPrefs.DeleteKey(key+"0");
+                PlayerPrefs.DeleteKey(key+"0.title");
+                PlayerPrefs.Save();
+            }
+        }
+
+
+        readonly struct VehicleFrame
+        {
+            public readonly float Frame;
+            public readonly double Cpu,Gpu,Canvas;
+            public readonly long Memory,Draws,Gc;
+            public VehicleFrame(FrameTiming t,double ui,long draws,long gc)
+            {
+                Frame=Time.unscaledDeltaTime*1000;
+                Cpu=t.cpuFrameTime;Gpu=t.gpuFrameTime;Canvas=ui;
+                Memory=UnityEngine.Profiling.Profiler.GetTotalAllocatedMemoryLong();
+                Draws=draws;Gc=gc;
+            }
+        }
+
+        IEnumerator WorkshopBench()
+        {
+            const int count=114;
+            var samples=new VehicleFrame[4*count];
+            var labels=new[]{"orbit","edit","pad","launch"};
+            yield return Approach(5);
+            using var gc=ProfilerRecorder.StartNew(ProfilerCategory.Memory,"GC Allocated In Frame");
+            using var draws=new DrawMetrics();
+            draws.Start();
+            var timing=new FrameTiming[1];
+            for(int j=0;j<4;j++)
+            {
+                if(j==2)
+                {
+                    if(!view.RollOut())throw new Exception(view.BuildIssue);
+                    yield return Wait(42);
+                }
+                if(j==3)
+                {
+                    view.AutoLaunch();view.Clock.SetRate(0);ignition=view.Snapshot.Instant.Total;
+                }
+                for(int i=0;i<count;i++)
+                {
+                    if(j==0)view.ReviewAngle(i*1.35f,12,34);
+                    if(j==1 && i%10==0)view.ReviewPick(1+i/10);
+                    if(j==3)
+                    {
+                        if(i==63)view.TriggerStage();
+                        view.Clock.Seek(SimulationInstant.FromSeconds(ignition+(i+1)*.1m));
+                    }
+                    FrameTimingManager.CaptureFrameTimings();
+                    yield return null;yield return end;
+                    FrameTimingManager.GetLatestTimings(1,timing);
+                    samples[j*count+i]=new VehicleFrame(timing[0],view.RetainedUs,draws.Count,gc.LastValue);
+                }
+            }
+            using var output=new StreamWriter("frames.csv");
+            output.WriteLine("phase,frame,frame_ms,cpu_ms,gpu_ms,ui_us,draws,managed_alloc_B,allocated_B,room_ms");
+            for(int i=0;i<samples.Length;i++)
+            {
+                var s=samples[i];
+                output.WriteLine($"{labels[i/count]},{i%count},{s.Frame},{s.Cpu},{s.Gpu},{s.Canvas},{s.Draws},{s.Gc},{s.Memory},{view.InteriorBuildMs}");
+            }
+        }
+    }
+}
+#endif

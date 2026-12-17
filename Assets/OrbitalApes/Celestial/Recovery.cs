@@ -124,6 +124,7 @@ namespace OrbitalApes.Celestial
         }
     }
 
+    public interface ISeabed { double BedHeight(double3 direction); }
     public interface ISeaLevel { bool Ocean(double3 direction); }
 
     public sealed partial class ProbeFlight

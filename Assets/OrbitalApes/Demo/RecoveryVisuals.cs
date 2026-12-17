@@ -23,6 +23,7 @@ namespace OrbitalApes.Demo
             m.bounds=new Bounds(default,Vector3.one*42);
             return m;
         }
+        Transform collar;
         void RenderC1(ProbeFlight sim)
         {
             long start=Watch.GetTimestamp();
@@ -42,6 +43,12 @@ namespace OrbitalApes.Demo
                 }
             }
             var s=sim.Recovery;
+            if(flightKit!=null && s.ImpactImpulse>0 && s.Water && !collar)
+            {
+                collar=Model("Поплавок C1",VehicleTooling.Collar(),rig[0].GetComponent<MeshRenderer>().sharedMaterial);
+                collar.SetParent(rig[0],false);
+                collar.localPosition=Vector3.down*.18f;
+            }
             var inv=Quaternion.Inverse(transform.rotation);
             var centre=inv*Float(Snapshot[earth].Position-Eye.Global+sim.Working.Position);
             var pose=inv*Orient(sim.State.Attitude);

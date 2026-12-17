@@ -46,7 +46,13 @@ namespace OrbitalApes.Demo
         VehicleWorkshop trial;
         ModuleKind? draggingPart;
         bool dragged;
-        string Slot(int index)=>BlueprintKey+index;
+        string Slot(int index)
+        {
+#if DEVELOPMENT_BUILD && !UNITY_EDITOR
+            if(RecordKey!=null)return RecordKey+index;
+#endif
+            return BlueprintKey+index;
+        }
         static T NextValue<T>(T[] values,T current,int step=1)=>values[(Array.IndexOf(values,current)+values.Length+step)%values.Length];
 
         public static VehicleWorkshop ExampleVehicle()
