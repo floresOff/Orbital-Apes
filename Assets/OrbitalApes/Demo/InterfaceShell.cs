@@ -140,6 +140,7 @@ namespace OrbitalApes.Demo
                 ui.HideTip();
                 if(page){page.gameObject.SetActive(false);Destroy(page.gameObject);}
                 onTelemetry=onInstrument=null;
+                onPartSelection=null;
                 refreshAt=0;
                 ui.Resize(uiScale*(compact && !overlay?.91f:1));
                 ui.TextBoost=bigText?3:0;

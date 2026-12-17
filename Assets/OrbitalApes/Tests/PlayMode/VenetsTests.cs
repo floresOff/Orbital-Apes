@@ -102,6 +102,14 @@ namespace OrbitalApes.PlayTests
                 }
                 Assert.IsNotNull(view.BuildPlan,view.BuildIssue);
                 Assert.AreEqual(2,view.BuildPlan.Stages.Count);
+                int builds=view.PageBuilds;
+                Tap("Ступень 1");yield return null;
+                Assert.AreEqual(ModuleKind.Decoupler,w.Active.kind);
+                Assert.AreEqual(builds,view.PageBuilds);
+                Tap("Вручную   /   по команде");yield return null;
+                Assert.True(view.BuildPlan.Stages[0].Automatic);
+                Tap("Авто   /   пустой бак");yield return null;
+                Assert.False(view.BuildPlan.Stages[0].Automatic);
                 Tap("Save");yield return null;
                 Assert.AreEqual(18,view.BuildPlan.Ablator);
                 string original=PlayerPrefs.GetString(file);

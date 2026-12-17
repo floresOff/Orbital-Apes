@@ -182,9 +182,14 @@ namespace OrbitalApes.Demo
         }
         void PickModule(int id)
         {
+            // The drawing and plan have not changed. Keep scroll, focus,
+            // catalog and socket objects alive on a plain selection.
+            bool reuse=!showTree && !showFiles && !confirmPad && notice==null &&
+                       Picked!=null && Drawing.parts.Count<=128 && Drawing.Find(id)!=null;
             Workbench.Selected=id;
             showTree=false;
-            RefreshDrawing();
+            if(reuse)Center.Workshop.Show(Drawing,id);
+            else RefreshDrawing();
         }
         public void PlaceModule(ModuleKind kind)
         {

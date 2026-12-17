@@ -64,6 +64,9 @@ namespace OrbitalApes.Demo
             ui.CaptionAt(tips,"H   Скрыть панели       Esc   К сборке",22,46,298,15,Secondary);
         }
 
+        // Scoped to the current page. Selection changes are applied in the
+        // regular UI pass so they do not rebuild the bay or steal the mouse.
+        Action<VehiclePart> onPartSelection;
         void BuildAssembly()
         {
             if(inspection!=null){InspectionPanel();return;}
@@ -92,6 +95,13 @@ namespace OrbitalApes.Demo
             ui.Button(go,confirmPad?"Заменить полёт":"На стартовую А",126,8,240,52,
                 ready?()=>RollOut():null,ready,"Rocket",false,ready?"Доставить на стартовый стол":BuildIssue??"Не хватает тяги");
 
+            onPartSelection=null;
+            int lastPart=w.Selected;
+            onInstrument+=()=>{
+                if(w.Selected==lastPart)return;
+                lastPart=w.Selected;
+                onPartSelection?.Invoke(w.Active);
+            };
             CatalogPanel();
             var tools=ui.Panel(page,437,116,64,555);
             void Tool(int i,string icon,Action click,string help,bool active=false)
@@ -159,7 +169,9 @@ namespace OrbitalApes.Demo
                 var kind=spec.Kind;
                 var row=OaControls.Node(panel,spec.Name,15,0,355,h);
                 rows.Add((row,spec));
-                if(Picked?.kind==kind)ui.Image(row,Active,0,2,355,h-4,new Color(1,1,1,.46f));
+                var highlight=ui.Image(row,Active,0,2,355,h-4,new Color(1,1,1,.46f));
+                highlight.enabled=Picked?.kind==kind;
+                onPartSelection+=p=>highlight.enabled=p?.kind==kind;
                 ui.Image(row,Cell,9,h/2-26,52,52);
                 var thumb=OaControls.Node(row,"Модель",8,h/2-27,54,54).gameObject.AddComponent<RawImage>();
                 thumb.texture=Center.Workshop.Kit.Icon(spec);thumb.raycastTarget=false;
@@ -248,8 +260,13 @@ namespace OrbitalApes.Demo
                     int key=i;
                     var text=stage.Engines[0].Spec.Code+"   ×"+stage.Engines.Count;
                     var row=OaControls.Node(list,"Ступень "+(i+1),list==stages?16:0,y+i*rowH,342,rowH-3);
-                    bool hot=stage.Separator!=0 && stage.Separator==Workbench.Selected || stage.Engines.Any(e=>e.id==Workbench.Selected);
-                    if(hot)ui.Image(row,Active,0,0,342,rowH-3,new Color(1,1,1,.48f));
+                    var highlight=ui.Image(row,Active,0,0,342,rowH-3,new Color(1,1,1,.48f));
+                    void Mark(VehiclePart selected)
+                    {
+                        highlight.enabled=selected!=null && (stage.Separator==selected.id || stage.Engines.Any(e=>e.id==selected.id));
+                    }
+                    Mark(Picked);
+                    onPartSelection+=Mark;
                     ui.Icon(row,"Flame",24,rowH*.5f,20,i==0?Warning:Lavender);
                     ui.CaptionAt(row,$"{key+1:00}   {text}",45,rowH*.5f,114,16,null,700);
                     ui.CaptionAt(row,stage.Separator==0?"Финиш":stage.Automatic?"Авто":"Ручная",151,rowH*.5f,74,14,Secondary);
@@ -280,48 +297,58 @@ namespace OrbitalApes.Demo
             ui.Value(stats,"Деталей",224,376).text=parts.Count.ToString();
 
             float y0=385+panelHeight;
-            var card=ui.Panel(page,x,y0,376,H-y0-188);
-            var p=Picked;
-            if(p!=null)
+            RectTransform card=null;
+            void Inspector(VehiclePart p)
             {
-                ui.CaptionAt(card,p.Spec.Code+"   /   "+p.Spec.Name,21,29,270,18,null,700);
-                ui.Tool(card,"LocateFixed",338,29,()=>FrameVehicle(true),"Приблизить деталь");
-                string joint=Workbench.Partners>1?"Группа × "+Workbench.Partners:p.parent==0?"Корень":"Связь   "+Drawing.Find(p.parent).Spec.Code;
-                ui.CaptionAt(card,$"№ {p.id}     ·     {joint}     ·     {p.Spec.Dry:N0} кг",21,56,334,15,Secondary);
-                void Increment(int sign)
+                if(card)
                 {
-                    bool rotate=buildTool==BuildTool.Rotate;
-                    float step=bayStep==0?.01f:bayStep;
-                    EditBranch(()=>Workbench.Move(rotate?V.zero:BuildAxis*(step*sign),
-                        rotate?Quaternion.AngleAxis(sign*bayAngle,BuildAxis):Quaternion.identity));
+                    card.gameObject.SetActive(false);
+                    Destroy(card.gameObject);
                 }
-                bool rotating=buildTool==BuildTool.Rotate;
-                ui.Button(card,rotating?"Угол":"Сдвиг",18,77,92,42,()=>{
-                    buildTool=rotating?BuildTool.Translate:BuildTool.Rotate;uiDirty=true;});
-                ui.Button(card,"XYZ"[axisFilter].ToString(),116,77,46,42,()=>{axisFilter=(axisFilter+1)%3;uiDirty=true;},false,null,true);
-                ui.Button(card,"−",169,77,44,42,()=>Increment(-1));
-                ui.Button(card,rotating?bayAngle+"°":bayStep==0?"Без шага":$"{bayStep:0.##} м",217,77,94,42,()=>{
-                    if(rotating)bayAngle=NextValue(angles,bayAngle);
-                    else bayStep=NextValue(distances,bayStep);
-                    uiDirty=true;
-                },false,null,false,"Изменить шаг");
-                ui.Button(card,"+",315,77,44,42,()=>Increment(1));
-                if(p.Spec.Capacity>0)
+                card=ui.Panel(page,x,y0,376,H-y0-188);
+                if(p!=null)
                 {
-                    void Fill(float change)=>EditBranch(()=>Workbench.SetFill(change));
-                    ui.Button(card,"−",18,132,46,44,()=>Fill(-.1f));
-                    ui.CaptionAt(card,$"Заправка   {p.fill:P0}",75,154,225,17,null,600,TextAnchor.MiddleCenter);
-                    ui.Button(card,"+",313,132,46,44,()=>Fill(.1f));
+                    ui.CaptionAt(card,p.Spec.Code+"   /   "+p.Spec.Name,21,29,270,18,null,700);
+                    ui.Tool(card,"LocateFixed",338,29,()=>FrameVehicle(true),"Приблизить деталь");
+                    string joint=Workbench.Partners>1?"Группа × "+Workbench.Partners:p.parent==0?"Корень":"Связь   "+Drawing.Find(p.parent).Spec.Code;
+                    ui.CaptionAt(card,$"№ {p.id}     ·     {joint}     ·     {p.Spec.Dry:N0} кг",21,56,334,15,Secondary);
+                    void Increment(int sign)
+                    {
+                        bool rotate=buildTool==BuildTool.Rotate;
+                        float step=bayStep==0?.01f:bayStep;
+                        EditBranch(()=>Workbench.Move(rotate?V.zero:BuildAxis*(step*sign),
+                            rotate?Quaternion.AngleAxis(sign*bayAngle,BuildAxis):Quaternion.identity));
+                    }
+                    bool rotating=buildTool==BuildTool.Rotate;
+                    ui.Button(card,rotating?"Угол":"Сдвиг",18,77,92,42,()=>{
+                        buildTool=rotating?BuildTool.Translate:BuildTool.Rotate;uiDirty=true;});
+                    ui.Button(card,"XYZ"[axisFilter].ToString(),116,77,46,42,()=>{axisFilter=(axisFilter+1)%3;uiDirty=true;},false,null,true);
+                    ui.Button(card,"−",169,77,44,42,()=>Increment(-1));
+                    ui.Button(card,rotating?bayAngle+"°":bayStep==0?"Без шага":$"{bayStep:0.##} м",217,77,94,42,()=>{
+                        if(rotating)bayAngle=NextValue(angles,bayAngle);
+                        else bayStep=NextValue(distances,bayStep);
+                        uiDirty=true;
+                    },false,null,false,"Изменить шаг");
+                    ui.Button(card,"+",315,77,44,42,()=>Increment(1));
+                    if(p.Spec.Capacity>0)
+                    {
+                        void Fill(float change)=>EditBranch(()=>Workbench.SetFill(change));
+                        ui.Button(card,"−",18,132,46,44,()=>Fill(-.1f));
+                        ui.CaptionAt(card,$"Заправка   {p.fill:P0}",75,154,225,17,null,600,TextAnchor.MiddleCenter);
+                        ui.Button(card,"+",313,132,46,44,()=>Fill(.1f));
+                    }
+                    else if(p.kind==ModuleKind.Decoupler || p.kind==ModuleKind.Radial)
+                        ui.Button(card,p.automatic?"Авто   /   пустой бак":"Вручную   /   по команде",18,132,340,44,
+                            ()=>EditBranch(Workbench.ToggleAutomatic),false,"Unplug",p.automatic);
+                    else ui.CaptionAt(card,p.Spec.Motor?$"УИ   {p.Spec.Engine.VacuumIsp:N0} с    ·    {p.Spec.Engine.Flow:N0} кг/с":
+                        p.kind==ModuleKind.Nose?"Уменьшает лобовое сопротивление":
+                        p.kind==ModuleKind.Adapter?"Диаметр   /   1,44 → 2 м":
+                        p.kind==ModuleKind.Shield?"18 кг аблятора   ·   снизу C1":p.Spec.Seats>0?"Система отделения капсулы":"Раскрытие при безопасном напоре",22,151,335,16,Lavender);
                 }
-                else if(p.kind==ModuleKind.Decoupler || p.kind==ModuleKind.Radial)
-                    ui.Button(card,p.automatic?"Авто   /   пустой бак":"Вручную   /   по команде",18,132,340,44,
-                        ()=>EditBranch(Workbench.ToggleAutomatic),false,"Unplug",p.automatic);
-                else ui.CaptionAt(card,p.Spec.Motor?$"УИ   {p.Spec.Engine.VacuumIsp:N0} с    ·    {p.Spec.Engine.Flow:N0} кг/с":
-                    p.kind==ModuleKind.Nose?"Уменьшает лобовое сопротивление":
-                    p.kind==ModuleKind.Adapter?"Диаметр   /   1,44 → 2 м":
-                    p.kind==ModuleKind.Shield?"18 кг аблятора   ·   снизу C1":p.Spec.Seats>0?"Система отделения капсулы":"Раскрытие при безопасном напоре",22,151,335,16,Lavender);
+                else ui.CaptionAt(card,"Выбери деталь или добавь новую",21,39,329,17,Secondary);
             }
-            else ui.CaptionAt(card,"Выбери деталь или добавь новую",21,39,329,17,Secondary);
+            Inspector(Picked);
+            onPartSelection+=Inspector;
             var verdict=ui.Panel(page,x,H-176,376,72,BarArt);
             string reason=BuildIssue??(BuildPlan.LaunchTwr<=1?"Тяга меньше веса":BuildPlan.Ablator==0?"Без щита H1 • риск перегрева":null);
             ui.Icon(verdict,reason==null?"CircleCheck":"CircleDashed",35,36,26,reason==null?Success:Warning);
@@ -397,9 +424,14 @@ namespace OrbitalApes.Demo
             }
             if(active==null)return;
             var callout=ui.Image(layerUi,TileArt,0,0,154,39);
-            ui.CaptionAt(callout.transform,active.Spec.Code+"   ·   № "+active.id,14,20,127,16,Lavender,700,TextAnchor.MiddleCenter);
+            var caption=ui.CaptionAt(callout.transform,active.Spec.Code+"   ·   № "+active.id,14,20,127,16,Lavender,700,TextAnchor.MiddleCenter);
+            onPartSelection+=p=>{
+                active=p;
+                if(p!=null)caption.text=p.Spec.Code+"   ·   № "+p.id;
+            };
             onInstrument+=()=>{
                 if(Center?.Workshop==null)return;
+                if(active==null){callout.gameObject.SetActive(false);return;}
                 var c=ScreenPoint(active.position);
                 float y=H-c.y*H/Screen.height;
                 float x=c.x*W/Screen.width+98;
