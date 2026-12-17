@@ -86,7 +86,12 @@ namespace OrbitalApes.Demo
             var title=ui.Panel(page,32,28,385,68,BarArt);
             ui.Tool(title,"ArrowLeft",36,34,PortBack,"Космодром «Венец»    Esc");
             ui.CaptionAt(title,"Сборочный цех",71,23,193,20,null,700);
-            ui.CaptionAt(title,FocusInterface?"Венец   /   Монтаж":"Венец   /   Полный вид",71,47,211,15,Secondary);
+            if(Career!=null)
+            {
+                ui.CaptionAt(title,Coins(Career.Balance),71,47,211,15,Lavender);
+                ui.Hit(title,"Бюджет",62,3,200,62,OpenBudget,null,"Бюджет и стоимость сборки");
+            }
+            else ui.CaptionAt(title,FocusInterface?"Венец   /   Монтаж":"Венец   /   Полный вид",71,47,211,15,Secondary);
             ui.Tool(title,"Layers",299,34,ToggleDetail,FocusInterface?"Все панели    Ё":"Только главное    Ё");
             ui.Tool(title,"Map",350,34,PortMap,"Орбитальная карта    M");
 
@@ -107,8 +112,18 @@ namespace OrbitalApes.Demo
                 else ui.Button(page,"Расчёт",W*.5f-77,86,154,49,()=>SciencePlan(true),false,"FlaskConical");
             }
             var go=ui.Panel(page,W-408,28,376,68,BarArt);
-            ui.Icon(go,"UsersRound",35,34,24);
-            ui.CaptionAt(go,seats+" мест.",59,35,65,17);
+            if(Career==null)
+            {
+                ui.Icon(go,"UsersRound",35,34,24);
+                ui.CaptionAt(go,seats+" мест.",59,35,65,17);
+            }
+            else
+            {
+                long cost=new LaunchQuote(Drawing).Total;
+                ui.CaptionAt(go,"Смета",13,21,111,14,Secondary,600,TextAnchor.MiddleCenter);
+                ui.CaptionAt(go,Coins(cost),8,45,117,16,cost>Career.Balance?Warning:OaTheme.Focus,700,TextAnchor.MiddleCenter);
+                ui.Hit(go,"Смета",4,2,121,64,OpenBudget);
+            }
             bool ready=BuildPlan!=null && BuildPlan.LaunchTwr>1;
             ui.Button(go,confirmPad?"Заменить полёт":"На стартовую А",126,8,240,52,
                 ready?()=>RollOut():null,ready,"Rocket",false,ready?"Доставить на стартовый стол":BuildIssue??"Не хватает тяги");

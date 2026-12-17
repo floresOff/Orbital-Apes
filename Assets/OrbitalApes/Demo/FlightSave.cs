@@ -155,13 +155,18 @@ namespace OrbitalApes.Demo
 
         public void SaveFlight()
         {
+            if(Career!=null)
+            {
+                if(!CheckpointProgram())flightNote=programMessage;
+                return;
+            }
             PlayerPrefs.SetString(FlightSlot,CaptureFlight());
             PlayerPrefs.Save();
         }
 
         public bool LoadFlight()
         {
-            bool ok=PlayerPrefs.HasKey(FlightSlot) && RestoreFlight(PlayerPrefs.GetString(FlightSlot));
+            bool ok=HasFlightSave && RestoreFlight(Career==null?PlayerPrefs.GetString(FlightSlot):Career.Probe);
             if(!ok) flightNote="Нет совместимого сохранения";
             return ok;
         }

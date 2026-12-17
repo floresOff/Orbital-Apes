@@ -41,6 +41,19 @@ namespace OrbitalApes.Demo
                 ui.Tool(tools,"Layers",222,30,ToggleDetail,FocusInterface?"Все подписи    Ё":"Только главное    Ё");
                 ui.Tool(tools,"Menu",275,30,MainMenu,"Меню   F1");
 
+                if(Career!=null && !buildingList)
+                {
+                    float x=W>=1550?354:32;
+                    float y=W>=1550?33:108;
+                    var funds=ui.Button(page,Coins(Career.Balance),x,y,199,57,OpenBudget,false,"ListTree",false,"Бюджет программы");
+                    funds.name="Бюджет";
+                    var current=funds.GetComponentInChildren<UnityEngine.UI.Text>();
+                    long balance=Career.Balance;
+                    onTelemetry+=()=>
+                    {
+                        if(Career!=null && balance!=Career.Balance)current.text=Coins(balance=Career.Balance);
+                    };
+                }
                 if(LaunchLab || !FocusInterface)
                 {
                     var mission=ui.Panel(page,32,H-184,386,152,CardArt);
