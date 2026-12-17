@@ -88,6 +88,33 @@ namespace OrbitalApes.PlayTests
             Assert.Greater(Width(235),800);
         }
 
+        [TestCase(1,14,5)]
+        [TestCase(2,10,3)]
+        public void PalmFrondsMeetAtEveryJoint(int lod,int blades,int steps)
+        {
+            var mesh=typeof(Venets).Assembly.GetType("OrbitalApes.Demo.VenetsMesh");
+            var flags=BindingFlags.Instance|BindingFlags.NonPublic;
+            foreach(bool coconut in new[]{false,true}){
+                var instance=mesh.GetConstructor(flags,null,new[]{typeof(bool)},null).Invoke(new object[]{false});
+                mesh.GetMethod("PalmTree",flags).Invoke(instance,new object[]{coconut,lod});
+                var points=(System.Collections.Generic.List<Vector3>)mesh.GetField("points",flags).GetValue(instance);
+                var uv=(System.Collections.Generic.List<Vector2>)mesh.GetField("uv",flags).GetValue(instance);
+                int start=uv.FindIndex(v=>v.x<0);
+                Assert.Greater(start,0);
+                Assert.AreEqual(blades*steps*8,points.Count-start);
+                for(int i=start;i<points.Count;i+=8){
+                    Assert.AreEqual(points[i],points[i+4]);
+                    Assert.AreEqual(points[i+3],points[i+7]);
+                    if(uv[i].y==0)continue;
+                    foreach(int j in new[]{i,i+4}){
+                        Assert.AreEqual(points[j-5],points[j]);
+                        Assert.AreEqual(points[j-6],points[j+1]);
+                        Assert.AreEqual(uv[j-6],uv[j+1]);
+                    }
+                }
+            }
+        }
+
         [TestCase("Fir")]
         [TestCase("FirStand")]
         [TestCase("Outcrop")]

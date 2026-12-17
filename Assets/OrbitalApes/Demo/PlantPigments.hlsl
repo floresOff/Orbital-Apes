@@ -67,6 +67,19 @@ float3 PortStand(float2 xz)
     float vigour=.5+.28*sin(dot(xz,float2(.089,.057)))+.22*cos(dot(xz,float2(.041,-.131)));
     return PatchTint(vigour)*lerp(.89,1.05,vigour);
 }
+// Only call in pixel passes. The large notches reach into the silhouette.
+// Filter subpixel leaflets before clipping in both colour and shadow maps.
+float Frond(float2 uv)
+{
+    float x=-uv.x-1;
+    float t=uv.y*17.0-x*.37+.17*sin(uv.y*19.0);
+    float resolved=1-smoothstep(.22,.91,fwidth(t));
+    float tooth=abs(frac(t)-.5)*2;
+    float notch=smoothstep(.71,.99,tooth)*(.39+.28*sin(6.7*t));
+    clip(.998-x-resolved*notch);
+    float vein=1-smoothstep(.018,.083,x);
+    return .69+.26*uv.y+resolved*(.32*vein+.16*tooth)+.14*x;
+}
 float3 HerbColour(float3 paint,float dry,float woodland)
 {
     float3 litter=lerp(float3(.105,.156,.061),float3(.236,.172,.074),dry);

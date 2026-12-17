@@ -92,8 +92,24 @@ namespace OrbitalApes.Demo
                             Blade(p,V.Cross(a,V.up)*(w*s)+a*.52f-V.up*.42f,.206f,.12f,tone,3);
                     }
                     else{
-                        var edge=V.Cross(a,V.up)*w;
-                        Quad(p-edge,p+edge,q+edge*.81f,q-edge*.81f,tone,V.up);
+                        // Both halves share the same curved rachis. Evaluate the
+                        // outer edge at the joint, independent of the segment.
+                        V side=V.Cross(a,V.up);
+                        float u=(j+1f)/ribs;
+                        V Edge(float v,int sign)
+                        {
+                            float spread=.032f+.78f*Mathf.Sin(Mathf.PI*v);
+                            float sag=.43f+.16f*Mathf.Sin(i*2.7f+v*3+sign);
+                            return Tip(v)+(side*sign+a*.38f-V.up*sag)*spread;
+                        }
+                        for(int sign=-1;sign<=1;sign+=2){
+                            int k=points.Count;
+                            Quad(p,Edge(t,sign),Edge(u,sign),q,tone,V.up+side*(sign*.44f));
+                            // -1 at the rib, -2 at the fringe. Ordinary blades
+                            // have positive U and retain their original finish.
+                            uv[k]=new Vector2(-1,t);uv[k+1]=new Vector2(-2,t);
+                            uv[k+2]=new Vector2(-2,u);uv[k+3]=new Vector2(-1,u);
+                        }
                     }
                 }
             }

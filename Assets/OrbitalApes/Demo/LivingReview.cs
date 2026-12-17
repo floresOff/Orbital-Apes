@@ -313,8 +313,7 @@ namespace OrbitalApes.Demo
                 }
             }
         }
-        // One shot per habitat, using the same atlas search and in-game rig.
-        // Fixed simulation instants make wind and lighting repeatable.
+        // Track the same habitat and camera at six instants.
         IEnumerator SunStudy()
         {
             // Fixed site and pose. Step the actual clock, never a shader light.

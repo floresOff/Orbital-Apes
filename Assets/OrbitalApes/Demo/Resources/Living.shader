@@ -186,6 +186,7 @@ Shader "Orbital Apes/Living"
                 clip(spray.a-.29);
                 value=clamp(spray.r/max(spray.a,.29)*1.22,.42,1.12);
             }
+            if(abs(i.shape.z-11)<.2 && i.shape.x<-.5)value=Frond(i.shape.xy);
             return value;
         }
         float grain(float2 p)
