@@ -26,6 +26,7 @@ namespace OrbitalApes.Demo
 
         public static Mesh Create(PartSpec spec,PartSpec above=null)
         {
+            if(spec.Kind==ModuleKind.Reflector)return TelescopeHardware.Stowed();
             if(OpticalTrain.Fits(spec.Kind) || spec.Kind==ModuleKind.FlightComputer)
             {
                 // Shared for every copy on this craft. VehicleAssets owns the

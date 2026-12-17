@@ -31,10 +31,10 @@ namespace OrbitalApes.Demo
             }
             else
             {
+                focus=w.Add(K.Reflector,Mount.Top);
                 int rack=w.Add(K.Truss,Mount.Top);
-                focus=rack;
-                // Two opposed reflectors balance the heavy mirror cells.
-                Install(rack,K.Reflector,0,n:2);
+                // Leave the +X rail corridor clear on the telescope deck.
+                Install(rack,K.SolarWing,0,.16f,n:2);
                 Install(rack,K.Telescope,90,.33f);
                 Install(rack,K.SurveyCamera,270,.33f);
                 Install(rack,K.PanCamera,90,-.46f);

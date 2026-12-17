@@ -101,69 +101,7 @@ def compact():
     plugs(g,(.169,0,-.276),.122)
     return g.build()
 
-def reflector():
-    g=Body('O4')
-    mount(g,.42,1.56)
-    g.section('Focal package')
-    g.spin(O,[(0,-.766),(.226,-.766,DARK),(.243,-.734,STEEL),(.248,-.63,BLUE),
-        (.332,-.608,GOLD),(.347,-.59,SILVER),(.347,-.386,WHITE),
-        (.369,-.363,COBALT),(.369,-.314,BLUE),(.348,-.303,AMBER),
-        (.343,-.257,STEEL),(.328,-.248,BLACK),(.291,-.248,SILVER),(.285,-.294,DARK)],32)
-    g.belt(.352,-.505,.025,AMBER)
-    slots(g,.249,-.691,20,.027,.071,SILVER)
-    for i in range(-2,3):
-        a=i*pi/4
-        rot=Matrix.Rotation(a,3,'Z')
-        g.box(rad(a)*.35-Z*.44,(.014,.175,.064),DARK,.005,rot)
-        for t in range(-3,4):
-            g.plate(rad(a)*.361+V((-sin(a),cos(a),0))*t*.021-Z*.44,(.012,.013,.055),SILVER,rot)
-    plugs(g,(.347,0,-.547),.167)
-    g.section('Segmented primary')
-    g.tube((0,0,-.30),(0,0,-.28),.291,BLACK,36)
-    # Offsets on a triangular lattice. The central aperture feeds the folded path.
-    s=.057
-    for i in range(-2,3):
-        for j in range(-2,3):
-            if abs(i+j)>2 or (i==0 and j==0):continue
-            u=V((1.5*s*i,math.sqrt(3)*s*(j+i*.5),0))*1.026
-            u.z=-.279+.24*u.length_squared
-            color=[GOLD,'ECA740CC',FOIL,'FFBB5578'][(i*3+j)%4]
-            g.spin(u,[(s,-.009),(s,.001,COPPER),(s*.96,.004,AMBER),
-                      (0,.004,color)],6,smooth=False)
-    g.spin(O,[(.05,-.28),(.032,-.10,DARK),(.029,-.10,STEEL),
-        (.028,-.22,BLACK),(0,-.22,INDIGO)],18)
-    g.section('Open graphite truss')
-    for j in range(8):
-        a=j*tau/8
-        u=rad(a)
-        v=rad(a+tau/8)
-        g.tube(u*.326-Z*.265,u*.315+Z*.483,.0125,STEEL,8,False)
-        g.tube(u*.326-Z*.235,v*.315+Z*.425,.009,DARK,8,False)
-        for z,r in ((-.254,.326),(.434,.315)):
-            g.tube(u*r+Z*(z-.017),u*r+Z*(z+.028),.022,GOLD,8)
-    for i in (-1,1):
-        a=pi*.50*i
-        rot=Matrix.Rotation(a,3,'Z')
-        g.box(rad(a)*.345+Z*.096,(.042,.095,.749),WHITE,.01,rot)
-        g.plate(rad(a)*.367+Z*.099,(.006,.052,.728),BLUE,rot)
-        g.plate(rad(a)*.37+Z*.332,(.009,.042,.063),AMBER,rot)
-    g.section('Secondary and stray light shield')
-    g.spin(O,[(.292,.447),(.326,.447,SILVER),(.356,.475,BLUE),
-        (.354,.497,DARK),(.366,.535,CREAM),(.369,.712,WHITE),
-        (.371,.735,AMBER),(.358,.761,SILVER),(.332,.761,DARK),
-        (.316,.723,BLACK),(.292,.447,BLACK)],36)
-    g.belt(.371,.698,.016,BLUE,36)
-    slots(g,.372,.61,18,.022,.104,STEEL)
-    g.tube((0,0,.487),(0,0,.581),.067,BLACK,24)
-    g.tube((0,0,.571),(0,0,.589),.061,SILVER,24)
-    g.tube((0,0,.589),(0,0,.602),.048,BLUE,24)
-    for j in range(3):
-        a=j*tau/3+pi*.5
-        g.plate(rad(a)*.19+Z*.534,(.258,.009,.041),DARK,Matrix.Rotation(a,3,'Z'))
-        g.plate(rad(a)*.19+Z*.554,(.258,.01,.003),GOLD,Matrix.Rotation(a,3,'Z'))
-    return g.build()
-
-parts=[wide(),camera(),compact(),reflector()]
+parts=[wide(),camera(),compact()]
 for i,o in enumerate(parts):
-    o.location.x=(-1.5,-.65,.32,1.49)[i]
-save_workbench(parts,'Optical bench','Aurelis-OpticalBench.blend',4.8)
+    o.location.x=(-.91,0,.91)[i]
+save_workbench(parts,'Optical bench','Aurelis-OpticalBench.blend',3.6)

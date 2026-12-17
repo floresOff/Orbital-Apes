@@ -305,8 +305,8 @@ namespace OrbitalApes.Demo
             var mode=nextMount;
             if(Picked!=null && nextMount!=Mount.Free)
             {
-                if(kind==ModuleKind.Observatory && Picked.Spec.Control || kind==ModuleKind.Observatory &&
-                    Picked.kind is ModuleKind.Rack or ModuleKind.Truss or ModuleKind.Adapter or ModuleKind.PowerBank)
+                if(kind is (ModuleKind.Reflector or ModuleKind.Observatory) &&
+                    (Picked.Spec.Control || Picked.kind is ModuleKind.Rack or ModuleKind.Truss or ModuleKind.Adapter or ModuleKind.PowerBank))
                     mode=Mount.Top;
                 if(kind==ModuleKind.Chute && (Picked.kind==ModuleKind.Cabin || Picked.kind==ModuleKind.Sampler))mode=Mount.Top;
                 if(kind==ModuleKind.Sampler && Picked.kind==ModuleKind.Cabin)mode=Mount.Top;

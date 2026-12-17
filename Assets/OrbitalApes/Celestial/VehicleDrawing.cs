@@ -25,7 +25,7 @@ namespace OrbitalApes.Celestial
         public bool Equipment=>Kind>=ModuleKind.Battery;
         public bool Control=>Kind is ModuleKind.Cabin or ModuleKind.FlightComputer;
         public bool SkinMount=>Equipment && Kind is not (ModuleKind.PowerBank or ModuleKind.Sampler or
-            ModuleKind.Observatory or ModuleKind.FlightComputer);
+            ModuleKind.Reflector or ModuleKind.Observatory or ModuleKind.FlightComputer);
         public bool Instrument=>Kind>=ModuleKind.Gravimeter && !Control;
         public bool RailHost=>Capacity>0 || Kind is ModuleKind.Truss or ModuleKind.Rack or ModuleKind.Sampler or ModuleKind.FlightComputer;
         public bool Accepts(PartSpec device)=>RailHost && device.SkinMount &&
@@ -80,7 +80,7 @@ namespace OrbitalApes.Celestial
             new PartSpec(ModuleKind.Magnetometer,"B0","Магнитометр · тест",.47f,.18f,2.4),
             new PartSpec(ModuleKind.PanCamera,"O2","Обзорная камера",.34f,.155f,1.8),
             new PartSpec(ModuleKind.SurveyCamera,"O3","Камера съёмки",.89f,.26f,8.2),
-            new PartSpec(ModuleKind.Reflector,"O4","Телескоп «Дозор»",1.56f,.42f,42.6),
+            new PartSpec(ModuleKind.Reflector,"O4","Отсек «Дозор»",2.46f,.72f,154),
             new PartSpec(ModuleKind.Observatory,"O5","Телескоп «Взор»",3.64f,.72f,318),
             new PartSpec(ModuleKind.FlightComputer,"C0","Бортовой компьютер",.92f,.72f,104)
         });

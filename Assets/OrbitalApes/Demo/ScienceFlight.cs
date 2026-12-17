@@ -102,18 +102,22 @@ namespace OrbitalApes.Demo
             selectedReading=referenceReading=null;
             foreach(var t in solarWings)if(t)Destroy(t.gameObject);
             solarWings.Clear();
+            ReleaseMechanisms();
             if(solarArray)Destroy(solarArray);
             solarArray=null;
         }
 
         void RenderPanels(VehicleStage stage)
         {
+            ProjectBays(stage);
             int used=0;
+            wingOwners.Clear();
             if(Payload!=null && Payload.Bus.Deployed)
             {
                 foreach(var p in Payload.Bus.Parts)
                 {
-                    if(p.kind!=ModuleKind.SolarWing)continue;
+                    if(p.kind!=ModuleKind.SolarWing || !Payload.Bus.Extended(p.id))continue;
+                    wingOwners.Add(p.id);
                     if(used==solarWings.Count)
                     {
                         if(!solarArray)solarArray=VehicleTooling.Wing();

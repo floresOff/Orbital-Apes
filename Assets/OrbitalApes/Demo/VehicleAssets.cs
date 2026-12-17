@@ -98,9 +98,12 @@ namespace OrbitalApes.Demo
             return output;
         }
 
-        public Mesh Combine(IEnumerable<VehiclePart> parts,V origin,IEnumerable<VehiclePart> original=null)
+        public Mesh InFlight(VehiclePart p,IEnumerable<VehiclePart> assembly)=>
+            p.kind==ModuleKind.Reflector?TelescopeHardware.Source():Fitted(p,assembly);
+
+        public Mesh Combine(IEnumerable<VehiclePart> parts,V origin,IEnumerable<VehiclePart> original=null,bool flight=false)
         {
-            var set=parts.Select(p=>new CombineInstance{mesh=Fitted(p,original??parts),
+            var set=parts.Select(p=>new CombineInstance{mesh=flight?InFlight(p,original??parts):Fitted(p,original??parts),
                 transform=Matrix4x4.TRS(p.position-origin,p.rotation,V.one)}).ToArray();
             var mesh=new Mesh{name="Венец • сборка",indexFormat=IndexFormat.UInt32};
             mesh.CombineMeshes(set);

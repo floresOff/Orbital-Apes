@@ -105,7 +105,7 @@ namespace OrbitalApes.Demo
             {
                 displayedStage=sim.StageIndex;
                 flightKit=new VehicleAssets(false);
-                hardware=flightKit.Combine(sim.Stack.Parts,sim.Stack.AxisOrigin);
+                hardware=flightKit.Combine(sim.Stack.Parts,sim.Stack.AxisOrigin,flight:true);
                 hull=new Material(flightKit.Paint);
             }
             satellite=Model(sim.Launch.Id,hardware,hull);

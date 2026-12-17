@@ -150,7 +150,7 @@ namespace OrbitalApes.Demo
                 }
                 displayedStage=sim.StageIndex;
                 Destroy(hardware);
-                hardware=flightKit.Combine(sim.Stack.Parts,sim.Stack.AxisOrigin);
+                hardware=flightKit.Combine(sim.Stack.Parts,sim.Stack.AxisOrigin,flight:true);
                 satellite.GetComponent<MeshFilter>().sharedMesh=hardware;
                 uiDirty=true;
             }

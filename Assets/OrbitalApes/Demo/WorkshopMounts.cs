@@ -76,6 +76,7 @@ namespace OrbitalApes.Demo
 
         static string MountAdvice(ModuleKind kind)=>kind switch
         {
+            ModuleKind.Reflector=>"Поставь отсек O4 между секциями аппарата. Оставь место у боковых створок",
             ModuleKind.Observatory=>"Наведи O5 на верхний торец компьютера C0, фермы или приборной секции",
             ModuleKind.FlightComputer=>"Сверху приборы, снизу носитель. На боках можно закрепить оборудование",
             ModuleKind.Sampler=>"Наведи K1 на стык кабины и парашюта",

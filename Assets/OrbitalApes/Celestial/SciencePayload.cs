@@ -17,7 +17,7 @@ namespace OrbitalApes.Celestial
     }
 
     // Only the payload travels with a save. The receiving archive belongs to the player.
-    public sealed class SciencePayload
+    public sealed partial class SciencePayload
     {
         [Serializable] sealed class Schedule
         {
@@ -30,7 +30,8 @@ namespace OrbitalApes.Celestial
         {
             public string flight=Guid.NewGuid().ToString("N");
             public int target=-1;
-            public int version=2,lost,transmissions,recovered;
+            public int version=3,lost,transmissions,recovered;
+            public ModuleSwitches devices=new();
             public List<ScienceCell> cells=new();
             public List<Specimen> records=new();
             public bool deployed,recorder,relay,broken;
@@ -131,7 +132,9 @@ namespace OrbitalApes.Celestial
             // The original delegate describes the home atlas only.
             if(geography!=null)this.worlds.WithSurface(PlanetScienceProfile.Home,geography);
             log=saved==null?new Log():Decode(saved);
-            Bus=new ScienceBus(log.cells);
+            bool legacy=log.version==2;
+            if(legacy)log.devices=new ModuleSwitches();
+            Bus=new ScienceBus(log.cells,log.devices);
             site=initial;
             stage=initialStage;
             detached=capsule;
@@ -140,7 +143,12 @@ namespace OrbitalApes.Celestial
             clearance=PlanetScienceProfile.Separation(Bus.Parts);
             if(saved!=null)Validate();
             else if(Bus.First(K.Telescope)!=null)Aim(1,true);
-            Bus.Deployed=log.deployed;
+            log.devices.Attach(Bus,saved!=null && !legacy);
+            if(legacy)
+            {
+                Bus.SetAll(log.deployed);
+                log.version=3;
+            }
             Bus.Sample(site,station,Archive.Graph.Capabilities);
         }
 
@@ -312,7 +320,7 @@ namespace OrbitalApes.Celestial
         {
             if(!Bus.HasWing)return false;
             if(value && site.DynamicPressure>ScienceBus.WingLimit)return Notify("Слишком большой напор");
-            Bus.Deployed=value;
+            Bus.SetAll(value);
             Bus.Sample(site,station,Archive.Graph.Capabilities);
             return Notify(value?"Крылья следят за светом":"Крылья сложены",true);
         }
@@ -323,6 +331,7 @@ namespace OrbitalApes.Celestial
             stage=current;
             detached=capsule;
             Bus.Connect(stage.Parts,detached,Broken,false,stage.ReturnRack);
+            log.devices.Attach(Bus,false);
             for(int i=log.records.Count-1;i>=0;i--)
             {
                 var p=log.records[i];
@@ -351,7 +360,7 @@ namespace OrbitalApes.Celestial
             if(count>0)Notify("Возвращено   "+count+"    +"+(Archive.Points-before)+" науки",true);
         }
 
-        void Radio(double seconds)
+        void Radio(double seconds,double generation)
         {
             var link=Bus.Link;
             double remaining=seconds;
@@ -360,7 +369,7 @@ namespace OrbitalApes.Celestial
             {
                 while(remaining>0 && Active is { } p)
                 {
-                    double draw=link.Watts-Bus.Generation;
+                    double draw=link.Watts-generation;
                     double duration=math.min(remaining,(p.Size-p.uploaded)/link.Rate);
                     if(draw>0)duration=math.min(duration,Bus.Charge/draw);
                     Bus.Flow(-draw*duration);
@@ -375,7 +384,7 @@ namespace OrbitalApes.Celestial
                     Notify("Венец принял "+PartSpec.Get(p.data.kind).Code+"    +"+(Archive.Points-before)+" науки",true);
                 }
             }
-            if(remaining>0)Bus.Flow(Bus.Generation*remaining);
+            if(remaining>0)Bus.Flow(generation*remaining);
             RadioLoad=seconds>0?link.Watts*on/seconds:0;
         }
 
@@ -392,7 +401,7 @@ namespace OrbitalApes.Celestial
             Bus.Sample(site,station,Archive.Graph.Capabilities);
             if(open && !Bus.Deployed)Notify("Защита от напора   ·   S8 сложены");
             if(dt<=0)return;
-            Radio(dt);
+            Radio(dt,Drive(dt));
             if(!Automatic)return;
             foreach(var program in log.programs)
             {
@@ -449,7 +458,7 @@ namespace OrbitalApes.Celestial
                encoded.Substring(0,64)!=CelestialSystem.Hash(encoded.Substring(65)))
                 throw new InvalidDataException("Science checksum");
             var state=JsonUtility.FromJson<Log>(encoded.Substring(65));
-            if(state==null || state.version!=2 || state.programs==null || state.cells==null || state.records==null ||
+            if(state==null || (state.version!=2 && (state.version!=3 || state.devices==null)) || state.programs==null || state.cells==null || state.records==null ||
                state.cells.Exists(c=>c==null))throw new InvalidDataException("Science schema");
             return state;
         }
