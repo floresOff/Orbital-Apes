@@ -35,7 +35,7 @@ namespace OrbitalApes.Celestial
                     continue;
                 }
                 // Automatically choose the fastest visible service, independent of assembly order.
-                double speed=radio.Rate/(1+3*math.pow(Distance/radio.Range,2));
+                double speed=radio.Throughput(Distance);
                 if(speed<=Rate)continue;
                 State=LinkState.Ready;Rate=speed;Watts=radio.Watts;Antenna=parts[i].kind;
             }

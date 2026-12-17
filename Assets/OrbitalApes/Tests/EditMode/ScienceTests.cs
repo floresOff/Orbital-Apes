@@ -52,6 +52,42 @@ namespace OrbitalApes.Tests
             return VehiclePlan.Compile(w.Drawing);
         }
 
+        [Test] public void PlannerRespectsPhysicalStagingAndActualRadioCurve()
+        {
+            var d=VehicleDrawing.Decode(plan.Blueprint);
+            var first=new ScienceManifest(d,plan,0,1000,12.5e6);
+            Assert.AreEqual(K.Dish,first.Radio);
+            Assert.AreEqual(2688,first.PeakWatts,1e-8);
+            Assert.AreEqual(68,first.BatteryWh);
+            Assert.AreEqual(140,first.Slots);
+            Assert.AreEqual(12,first.ReturningSlots);
+            Assert.AreEqual(180+96d/first.Rate*95,first.Cost(K.Densimeter),1e-8);
+            var next=new ScienceManifest(d,plan,1,1000,12.5e6);
+            Assert.False(next.Connected);
+            Assert.AreEqual(12,next.Slots);
+            var pod=new ScienceManifest(d,plan,plan.Stages.Count,1000,2e5);
+            Assert.AreEqual(K.Whip,pod.Radio);
+            Assert.AreEqual(8,pod.BatteryWh);
+            Assert.AreEqual(0,pod.PeakWatts);
+            Assert.AreEqual(1,pod.Canisters);
+            CollectionAssert.AreEquivalent(new[]{K.Sampler,K.Densimeter},pod.Sensors);
+        }
+
+        [Test] public void EquipmentSearchFindsAnotherBandWithoutEditingTheSelection()
+        {
+            var w=new VehicleWorkshop();
+            int host=w.Add(K.TankL);
+            w.Add(K.SolarWing,Mount.Side,12);
+            w.Selected=host;
+            var before=w.Drawing.Encode();
+            Assert.True(w.FindEquipmentSeat(PartSpec.Get(K.SolarWing),2,0,out var angle,out var y));
+            Assert.GreaterOrEqual(Math.Abs(y),1.375f);
+            Assert.AreEqual(before,w.Drawing.Encode());
+            Assert.AreEqual(0,angle);
+            Assert.AreEqual(host,w.Selected);
+            Assert.False(w.FindEquipmentSeat(PartSpec.Get(K.Decoupler),1,0,out _,out _));
+        }
+
         ScienceSite Site(int seconds=0,double h=100,double3? ray=null,string id="elyria",SiteMode mode=SiteMode.Flight)
         {
             var date=CelestialEphemeris.EvaluateAll(system,new SimulationInstant(seconds));

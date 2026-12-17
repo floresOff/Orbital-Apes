@@ -20,6 +20,9 @@ namespace OrbitalApes.PlayTests
             Tap("Спектр");yield return null;
             Assert.IsNotNull(view.BuildPlan,view.BuildIssue);
             Assert.AreEqual(29,view.Workbench.Drawing.parts.Count);
+            Tap("Расчёт");yield return null;
+            Assert.IsTrue(Object.FindObjectsByType<Text>().Any(t=>t.text=="План исследований"));
+            Tap("К чертежу");yield return null;
             Tap("На стартовую А");yield return null;yield return null;
             Assert.IsNotNull(view.Payload);
             Tap("Наука    N");yield return null;
@@ -62,6 +65,11 @@ namespace OrbitalApes.PlayTests
             Tap("Архив");yield return null;
             Tap("Провести анализ    +3 науки");yield return null;
             Assert.AreEqual(6,view.Research.Points);
+            Assert.IsTrue(Object.FindObjectsByType<Text>().Any(t=>t.text.Contains("кубометре")));
+            Tap("На карте");yield return null;
+            Assert.IsTrue(Object.FindObjectsByType<Text>().Any(t=>t.text=="Точка наблюдения"));
+            Assert.IsTrue(Object.FindObjectsByType<RawImage>().Any(t=>t.texture && t.texture.width==1024));
+            Tap("Открыть запись");yield return null;
             Assert.IsTrue(Object.FindObjectsByType<Text>().Any(t=>t.text.Contains("кубометре")));
             Assert.IsTrue(view.RestoreFlight(save));
             yield return null;

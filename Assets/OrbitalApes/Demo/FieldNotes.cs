@@ -12,7 +12,7 @@ namespace OrbitalApes.Demo
             "Пустыня","Умеренный лес","Тайга","Тундра","Ледник","Высокогорье"};
 
         public static string Coordinates(double lat,double lon)=>
-            $"{Math.Abs(lat):F3}° {(lat<0?"ю. ш.":"с. ш.")}    {Math.Abs(lon):F3}° {(lon<0?"з. д.":"в. д.")}";
+            $"{Math.Abs(lat):F3}° {(lat<0?"ю. ш.":"с. ш.")}    долг. {lon:+0.000;-0.000;0.000}°";
 
         public static string Height(double m)=>Math.Abs(m)>=10000?$"{m/1000:F2} км":$"{m:N1} м";
         public static string Number(double n)

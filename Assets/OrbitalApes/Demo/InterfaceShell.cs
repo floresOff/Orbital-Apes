@@ -153,7 +153,8 @@ namespace OrbitalApes.Demo
                 if(fadeAge==1)pageFade.alpha=1;
                 if(ui.Events) ui.Events.GetComponent<EventSystem>().sendNavigationEvents=overlay;
                 if(overlay) DrawWindow();
-                else if(scienceOpen)ScienceDesk();
+                else if(planningScience)DrawManifest();
+            else if(scienceOpen)ScienceDesk();
                 else if(stageDesk)StageDesk();
                 else if(AtCenter){if(!hide) BuildPort();}
                 else if(!hide)

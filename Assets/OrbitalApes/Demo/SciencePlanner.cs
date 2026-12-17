@@ -1,0 +1,117 @@
+using System;
+using OrbitalApes.Celestial;
+using UnityEngine;
+using K=OrbitalApes.Celestial.ModuleKind;
+using static OrbitalApes.Demo.OaTheme;
+
+namespace OrbitalApes.Demo
+{
+    public sealed partial class AurelisView
+    {
+        bool planningScience;
+        int scienceStep,linkTrial,previewSensor;
+        static readonly string[] Destinations={"Орбита   ·   200 км","Фобрис","Селена","Дальний космос   ·   1 ЭЕ"};
+
+        internal void SciencePlan(bool open)
+        {
+            if(open)
+            {
+                CancelDrag();
+                detailStats=snapMenu=showFiles=showTree=false;
+                buildTool=BuildTool.Select;
+                scienceStep=linkTrial=previewSensor=0;
+            }
+            planningScience=open;
+            uiDirty=true;
+        }
+
+        void DrawManifest()
+        {
+            if(!AtCenter || !InRoom || Center.RoomId!=0){SciencePlan(false);return;}
+            var plan=BuildPlan;
+            int n=plan?.Stages.Count??0;
+            scienceStep=Math.Min(n,scienceStep);
+            double distance=linkTrial switch
+            {
+                1=>Snapshot["phobris"].Body.Orbit.A,
+                2=>Snapshot["selena"].Body.Orbit.A,
+                3=>Snapshot["elyria"].Body.Orbit.A,
+                _=>200000
+            };
+            var light=new StellarLight(Snapshot,Snapshot["elyria"].Position,-1,false);
+            var kit=new ScienceManifest(Drawing,plan,scienceStep,light.Flux,distance);
+            var radio=ScienceSpec.For(kit.Radio);
+            ui.Image(page,null,0,0,W,H,new Color(Ink.r,Ink.g,Ink.b,.68f));
+            var root=ui.Panel(page,W*.5f-678,H*.5f-414,1356,828,CardArt);
+            ui.Icon(root,"FlaskConical",47,48,29,Lavender);
+            ui.CaptionAt(root,"План исследований",78,37,390,25,null,700);
+            ui.CaptionAt(root,draftName+"     /     Комплектация",79,66,407,16,Secondary);
+            void Step(int side){scienceStep=(scienceStep+side+n+1)%(n+1);previewSensor=0;uiDirty=true;}
+            ui.Tool(root,"ChevronLeft",531,49,()=>Step(-1),"Назад на этап");
+            string leg=plan==null?"Черновик":scienceStep==0?"Старт":scienceStep==n?"Возврат капсулы":$"После разделения {scienceStep}";
+            ui.CaptionAt(root,leg,567,48,310,21,null,700,TextAnchor.MiddleCenter);
+            ui.Tool(root,"ChevronRight",915,49,()=>Step(1),"Следующий этап");
+            ui.Button(root,"К чертежу",1133,23,195,52,()=>SciencePlan(false),false,"ArrowLeft",false,"Вернуться     Esc");
+            ui.Rule(root,25,97,1306);
+            void Stat(int x,string label,string value,Color color)
+            {
+                ui.CaptionAt(root,label,x,134,247,16,Secondary);
+                ui.CaptionAt(root,value,x,171,245,24,color,700);
+            }
+            Stat(36,"Оборудование",$"{kit.Mass:N1} кг",OaTheme.Text);
+            Stat(284,"Батареи",$"{kit.BatteryWh:N0} Вт·ч",kit.BatteryWh>0?OaTheme.Text:Warning);
+            Stat(537,"Панели   /   до",$"{kit.PeakWatts:N0} Вт",OaTheme.Text);
+            Stat(792,"Память на борту",kit.Slots+" зап.",OaTheme.Text);
+            Stat(1054,"Вернётся с C1",$"{kit.ReturningSlots} зап.   /   {kit.Canisters} проб",Success);
+            ui.Rule(root,25,207,1306);
+            ui.CaptionAt(root,"Приборы",35,245,254,21,null,700);
+            ui.CaptionAt(root,"Монтаж",388,245,142,15,Secondary);
+            ui.CaptionAt(root,"Энергия",548,245,108,15,Secondary);
+            ui.CaptionAt(root,"Радио",672,245,93,15,Secondary);
+            if(kit.Sensors.Length==0)
+                Paragraph(root,"Нет приборов. Для первого опыта установи на бак плотномер M3 и батарею B1. В полёте запусти серию замеров. Верни кабину или добавь антенну A2.",36,309,642,200,20);
+            int i=0;
+            previewSensor=Math.Min(previewSensor,Math.Max(0,kit.Sensors.Length-1));
+            foreach(var kind in kit.Sensors)
+            {
+                int row=i++;
+                var part=PartSpec.Get(kind);
+                var exp=OrbitalApes.Celestial.Experiment.For(kind);
+                bool present=kit.Returns.Contains(kind);
+                var b=ui.Hit(root,"Расчёт "+part.Code,24,272+row*47,746,42,
+                    ()=>{previewSensor=row;uiDirty=true;},previewSensor==row?Active:SecondaryButton);
+                ui.CaptionAt(b.transform,part.Code,14,21,48,17,Lavender,700);
+                ui.CaptionAt(b.transform,part.Name,71,21,273,17,null,600);
+                ui.CaptionAt(b.transform,present?"На капсуле":"На ступени",364,21,140,16,present?Success:Secondary);
+                ui.CaptionAt(b.transform,exp.Joules+" Дж",524,21,117,16);
+                ui.CaptionAt(b.transform,kit.Connected?$"{exp.KiB/kit.Rate:F1} с":"—",648,21,94,16);
+            }
+            var p=ui.Panel(root,798,235,532,564,TileArt);
+            ui.CaptionAt(p,"Линия до Венца",23,36,352,21,null,700);
+            ui.Button(p,Destinations[linkTrial],21,64,489,48,()=>
+            {
+                linkTrial=(linkTrial+1)%Destinations.Length;
+                uiDirty=true;
+            },false,"RadioTower",false,"Изменить расчётную дистанцию");
+            ui.CaptionAt(p,$"Расстояние    {distance*.001:N0} км",24,144,465,17,Secondary);
+            ui.CaptionAt(p,kit.Connected?$"{PartSpec.Get(kit.Radio).Code}     /     {kit.Rate:N1} КиБ/с     /     {radio.Watts} Вт":
+                "Нет антенны нужной дальности",24,179,480,19,kit.Connected?Success:Warning,700);
+            ui.Rule(p,22,209,486);
+            if(kit.Sensors.Length>0)
+            {
+                var kind=kit.Sensors[previewSensor];
+                var spec=PartSpec.Get(kind);
+                var r=OrbitalApes.Celestial.Experiment.For(kind);
+                ui.CaptionAt(p,spec.Code+"    /    "+spec.Name,23,245,490,20,null,700);
+                ui.CaptionAt(p,$"{r.KiB} КиБ    /    {kit.Cost(kind):N0} Дж "+(kit.Connected?"с передачей":"за замер"),24,283,486,17,Lavender);
+                Paragraph(p,FieldNotes.Hint(kind),24,312,482,109,17);
+                string caution=kit.BatteryWh*3600<r.Joules?"Нужна батарея. Даже на свету панелям необходимо хранилище энергии.":
+                    kind==K.Sampler?"По радио уйдёт только паспорт. Для полного анализа верни K1 с пробой на Элирию.":
+                    kit.ReturningSlots<kit.Slots?"До отделения проверь носитель каждой записи. Перенеси ценные данные в C1 или передай их по радио.":
+                    kit.Connected?"Связь прервётся за горизонтом. Передача продолжится, когда снова будет виден Венец.":"Без связи сохраняй записи в памяти капсулы. Верни её на Элирию без повреждений.";
+                Paragraph(p,caution,24,436,484,114,17);
+            }
+            ui.CaptionAt(root,"Расчёт при прямой видимости. Панели развёрнуты к Аурелису у Элирии.",33,801,748,16,Secondary);
+        }
+    }
+}

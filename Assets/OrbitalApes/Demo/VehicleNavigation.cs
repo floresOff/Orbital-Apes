@@ -273,14 +273,14 @@ namespace OrbitalApes.Demo
                 if(kind==ModuleKind.Nose && Picked.Spec.Capacity>0)mode=Mount.Top;
             }
             int parent=Workbench.Selected;
-            float bearing=sideAngle;
+            float bearing=sideAngle,lift=0;
             if(mode!=Mount.Free && PartSpec.Get(kind).SkinMount)
             {
                 if(Picked==null || !Picked.Spec.Accepts(PartSpec.Get(kind)))
                 {
                     RefreshDrawing(Picked?.kind==ModuleKind.Sampler?"На K1 помещаются только малые приборы":"Выбери бак, раму или приборную секцию");return;
                 }
-                if(!TryDeviceSocket(Picked,PartSpec.Get(kind),out bearing))
+                if(!Workbench.FindEquipmentSeat(PartSpec.Get(kind),copies,sideAngle,out bearing,out lift))
                 {
                     RefreshDrawing("Перетащи на свободное место");return;
                 }
@@ -290,35 +290,11 @@ namespace OrbitalApes.Demo
             {
                 RefreshDrawing("K1   ·   Один комплект над кабиной");return;
             }
-            Workbench.Add(kind,mode,copies,bearing,Drawing.parts.Count==0?V.zero:Drawing.Bounds().max+V.right*1.2f);
+            Workbench.Add(kind,mode,copies,bearing,Drawing.parts.Count==0?V.zero:Drawing.Bounds().max+V.right*1.2f,lift);
             if(parent!=0 && (mode==Mount.Top && (kind==ModuleKind.Chute || kind==ModuleKind.Nose ||
                 kind==ModuleKind.Sampler && Drawing.parts.Exists(p=>p.kind==ModuleKind.Chute)) ||
                 mode==Mount.Side && PartSpec.Get(kind).SkinMount))Workbench.Selected=parent;
             AfterMount(mode);
-        }
-        bool TryDeviceSocket(VehiclePart host,PartSpec spec,out float angle)
-        {
-            for(int i=0;i<24;i++)
-            {
-                angle=sideAngle+15*i;
-                var candidate=new VehicleWorkshop(Drawing,host.id);
-                int added=candidate.Add(spec.Kind,Mount.Side,copies,angle);
-                bool clear=true;
-                foreach(var p in candidate.Drawing.parts)
-                {
-                    if(p.id<added)continue;
-                    foreach(var q in candidate.Drawing.parts)
-                    {
-                        if(q.id>=p.id || Mathf.Min(p.Top.y,q.Top.y)-Mathf.Max(p.Bottom.y,q.Bottom.y)<.005f)continue;
-                        var d=p.position-q.position;
-                        var r=p.Spec.Radius+q.Spec.Radius-.005f;
-                        if(d.x*d.x+d.z*d.z<r*r){clear=false;break;}
-                    }
-                    if(!clear)break;
-                }
-                if(clear)return true;
-            }
-            angle=0;return false;
         }
         void AfterMount(Mount mode)
         {

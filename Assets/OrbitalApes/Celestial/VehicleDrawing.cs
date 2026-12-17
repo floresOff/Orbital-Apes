@@ -210,6 +210,53 @@ namespace OrbitalApes.Celestial
             if(mount==Mount.Side)offset=Quaternion.AngleAxis(angle,Vector3.up)*Vector3.right*(p.Spec.Radius+child.Radius)+Vector3.up*height;
             return p.position+p.rotation*(mount==Mount.Bottom?-offset:offset);
         }
+        // Quick add tries a complete symmetry bank before modifying the drawing.
+        // Look along the circumference first, then above and below. A drag still
+        // places the bank at the pilot's exact hit position.
+        public bool FindEquipmentSeat(PartSpec kit,int symmetry,float bearing,out float angle,out float height)
+        {
+            angle=bearing;height=0;
+            var host=Active;
+            if(host==null || !kit.SkinMount || !host.Spec.Accepts(kit))return false;
+            int n=symmetry==-1?2:Mathf.Clamp(symmetry,1,12);
+            float max=Mathf.Max(0,(host.Spec.Height-kit.Height)*.5f);
+            float step=Mathf.Max(.12f,kit.Height*.5f+.01f);
+            int rows=2*Mathf.CeilToInt(max/step);
+            Span<Vector3> offsets=stackalloc Vector3[n];
+            var cabin=Drawing.parts.Find(p=>p.kind==ModuleKind.Cabin);
+            for(int j=0;j<=rows;j++)
+            {
+                float y=Mathf.Min(max,((j+1)/2)*step)*(j%2==0?-1:1);
+                for(int trial=0;trial<24;trial++)
+                {
+                    float test=bearing+15*trial;
+                    bool clear=true;
+                    for(int i=0;i<n && clear;i++)
+                    {
+                        float a=symmetry==-1 && i==1?180-test:test+i*360f/n;
+                        var point=Snap(host,kit,Mount.Side,a,y);
+                        if(cabin!=null && host.kind!=ModuleKind.Sampler && point.y+kit.Height*.5f>cabin.Bottom.y+.005f)
+                        { clear=false;break; }
+                        for(int k=0;k<i;k++)
+                        {
+                            float r=2*kit.Radius-.005f;
+                            if((point-offsets[k]).sqrMagnitude<r*r){clear=false;break;}
+                        }
+                        if(!clear)break;
+                        offsets[i]=point;
+                        foreach(var p in Drawing.parts)
+                        {
+                            if(Mathf.Abs(point.y-p.position.y)>=(kit.Height+p.Spec.Height)*.5f-.005f)continue;
+                            float r=kit.Radius+p.Spec.Radius-.005f;
+                            var delta=point-p.position;
+                            if(delta.x*delta.x+delta.z*delta.z<r*r){clear=false;break;}
+                        }
+                    }
+                    if(clear){angle=test;height=y;return true;}
+                }
+            }
+            return false;
+        }
         public static Vector3 Grid(Vector3 point,float step)
         {
             if(step<=0)return point;

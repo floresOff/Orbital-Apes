@@ -11,6 +11,8 @@ namespace OrbitalApes.Celestial
         public readonly int Slots;
         public readonly string Brief, Mounting;
         public bool Antenna=>Range>0;
+        public double Throughput(double distance)=>!Antenna || distance>Range?0:
+            Rate/(1+3*(distance/Range)*(distance/Range));
 
         ScienceSpec(string brief,string mounting,double wh=0,double area=0,double efficiency=0,
             double watts=0,double range=0,double rate=0,int slots=0)

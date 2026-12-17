@@ -66,8 +66,13 @@ namespace OrbitalApes.Demo
                     filterWorld=i>=worlds.Count?null:worlds[i];
                     Filter();
                 },false,"Globe",filterWorld!=null,"Переключить мир");
-                ui.Button(left,unreadOnly?"Показать весь архив":"Только без анализа",18,125,404,42,
+                ui.Button(left,unreadOnly?"Весь архив":"Без анализа",18,125,216,42,
                     ()=>{unreadOnly=!unreadOnly;Filter();},false,null,unreadOnly);
+                ui.Button(left,"На карте",242,125,180,42,records.Count>0?()=>
+                {
+                    researchZoom=1;
+                    ChangeSciencePage(LabPage.Locations,selectedReading);
+                }:null,false,"Map",false,"Места наблюдений этим прибором");
             }
             else
             {
@@ -186,6 +191,7 @@ namespace OrbitalApes.Demo
             ui.CaptionAt(panel,carrier.Spec.Code+"    /    "+where,28,490,510,18,null,700);
             var state=ui.CaptionAt(panel,"",28,527,516,17,Secondary);
             var progress=ui.Meter(panel,28,555,514,6,Accent);
+            var feedback=ui.CaptionAt(panel,"",28,h-177,514,16,Warning,600);
             var note=Paragraph(panel,r.Physical?"Радио передаст только паспорт места отбора. Полная ценность доступна после доставки K1.":
                 "Для сохранения отправь данные или верни их в кабине. Сброс носителя уничтожит оставшиеся на нём записи.",28,581,515,h-746,17);
             bool done=p.sent;
@@ -204,7 +210,7 @@ namespace OrbitalApes.Demo
                     else{lab.Queue(p,!p.pending);uiDirty=true;}
                 },true,p.sent?"FolderOpen":"RadioTower");
             ui.Button(panel,carrier.kind==K.Cabin?"В регистратор Q1":"В кабину C1",27,h-79,252,48,
-                r.Physical?null:()=>{lab.Move(p);uiDirty=true;},false,"Copy");
+                r.Physical?null:()=>{if(lab.Move(p))uiDirty=true;else feedback.text=lab.Message;},false,"Copy");
             ui.Button(panel,confirmErase?"Удалить навсегда":"Освободить место",289,h-79,254,48,()=>
             {
                 if(confirmErase){lab.Discard(p);ReadPacket(null);}

@@ -76,7 +76,9 @@ namespace OrbitalApes.Demo
             var latest=ui.CaptionAt(p,"",28,241,507,16,Lavender);
             var value=ui.CaptionAt(p,"",28,293,516,39,null,700);
             var detail=ui.CaptionAt(p,"",28,344,515,17,Secondary);
-            var chart=OaControls.Node(p,"Динамика",24,378,522,h-675).gameObject.AddComponent<OaSciencePlot>();
+            var high=ui.CaptionAt(p,"",11,387,104,15,Secondary,600,TextAnchor.MiddleRight);
+            var low=ui.CaptionAt(p,"",11,h-306,104,15,Secondary,600,TextAnchor.MiddleRight);
+            var chart=OaControls.Node(p,"Динамика",120,378,426,h-675).gameObject.AddComponent<OaSciencePlot>();
             var note=ui.CaptionAt(p,"",28,h-273,514,16,Secondary);
             chart.Select=r=>ChangeSciencePage(LabPage.Cargo,r);
             ui.Rule(p,28,h-248,514);
@@ -106,7 +108,7 @@ namespace OrbitalApes.Demo
                 destination.text=storage==null?"Нет места":$"{storage.Spec.Code}     {lab.Used(storage.id)} / {ScienceSpec.For(storage.kind).Slots}";
                 string reason=lab.Blocked(instrument);
                 status.text=Research.Error??reason??lab.Message??"Готов к измерению";
-                status.color=reason==null?Success:Warning;
+                status.color=reason==null && Research.Error==null?Success:Warning;
                 if(version==lab.Revision)return;
                 version=lab.Revision;
                 chart.Points.Clear();
@@ -115,6 +117,8 @@ namespace OrbitalApes.Demo
                 var r=chart.Points.LastOrDefault();
                 chart.Focus=r;
                 chart.Plot(true);
+                high.text=r==null?"":FieldNotes.Number(chart.High);
+                low.text=r==null || chart.Low==chart.High?"":FieldNotes.Number(chart.Low);
                 latest.text=r==null?"ОЖИДАНИЕ ЗАМЕРА":$"ПОСЛЕДНИЙ ЗАМЕР    /    {FieldNotes.Height(r.altitude)}";
                 value.text=r==null?rule.Channel:FieldNotes.Value(r);
                 detail.text=r==null?"Единица измерения    "+rule.Unit:

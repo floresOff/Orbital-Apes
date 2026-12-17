@@ -56,6 +56,15 @@ namespace OrbitalApes.Demo
                 ui.CaptionAt(stats,lines[1],24,230,314,16,Secondary);
             }
             ui.Button(stats,"Добавить в сборку",19,259,325,51,()=>{Inspect(null);PlaceModule(p.Kind);},true,"Plus");
+            if(p.Instrument)
+            {
+                var exp=OrbitalApes.Celestial.Experiment.For(p.Kind);
+                var sheet=ui.Panel(page,W-456,126,422,243,CardArt);
+                ui.CaptionAt(sheet,exp.Channel+"   /   "+exp.Unit,24,36,380,19,null,700);
+                Paragraph(sheet,FieldNotes.Hint(p.Kind),24,68,372,104,17);
+                ui.Rule(sheet,24,174,372);
+                ui.CaptionAt(sheet,$"Один замер     {exp.Joules} Дж     /     {exp.KiB} КиБ",24,206,378,17,Lavender);
+            }
             var pager=ui.Panel(page,W*.5f-188,H-98,376,62,TileArt);
             ui.Tool(pager,"ChevronLeft",39,31,()=>StepInspect(-1),"Назад   ←");
             ui.CaptionAt(pager,$"Деталь   {(int)p.Kind+1:00}   /   {PartSpec.All.Count:00}",81,31,213,18,null,600,TextAnchor.MiddleCenter);
@@ -89,6 +98,11 @@ namespace OrbitalApes.Demo
             ui.CaptionAt(file,saved?"Сохранено":"Черновик",329,30,122,16,Secondary);
             ui.Tool(file,"Save",489,29,StoreDrawing,"Сохранить     Ctrl + S");
 
+            if(parts.Any(p=>p.Spec.Equipment))
+            {
+                if(W>=1690)ui.Button(page,"Расчёт",W-573,35,153,53,()=>SciencePlan(true),false,"FlaskConical",false,"Проверить питание, приборы и передачу");
+                else ui.Button(page,"Расчёт",W*.5f-77,86,154,49,()=>SciencePlan(true),false,"FlaskConical");
+            }
             var go=ui.Panel(page,W-408,28,376,68,BarArt);
             ui.Icon(go,"UsersRound",35,34,24);
             ui.CaptionAt(go,seats+" мест.",59,35,65,17);

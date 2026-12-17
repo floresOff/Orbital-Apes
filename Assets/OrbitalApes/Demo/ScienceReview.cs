@@ -117,6 +117,8 @@ namespace OrbitalApes.Demo
             var night=lab.Archive.Items.First(f=>f.Data.kind==K.Radiometer && f.Data.value==0);
             view.ResearchPage(2,night.Data);
             yield return Wait(7);Shot("Illumination");
+            view.ResearchPage(4,night.Data);
+            yield return Wait(7);Shot("Locations");
             var dens=lab.Archive.Items.Last(f=>f.Data.kind==K.Densimeter);
             view.ResearchPage(2,dens.Data);
             yield return Wait(7);Shot("Atmosphere");
@@ -138,6 +140,9 @@ namespace OrbitalApes.Demo
             view.SelectFacility(0);view.EnterFacility();view.CompleteTransition();
             view.ScienceExample();
             yield return Wait(22);Shot("Workshop");
+            view.SciencePlan(true);
+            yield return Wait(7);Shot("Manifest");
+            view.SciencePlan(false);yield return Wait(3);
             if(!view.RollOut())throw new InvalidOperationException(view.BuildIssue);
             yield return Wait(29);Shot("Pad");
             var sim=view.ContactFlight;

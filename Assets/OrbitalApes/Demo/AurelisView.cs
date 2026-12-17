@@ -409,6 +409,11 @@ namespace OrbitalApes.Demo
         {
             var k=Keyboard.current;
             if (k==null) return;
+            if(planningScience && !overlay)
+            {
+                if(k.escapeKey.wasPressedThisFrame)SciencePlan(false);
+                return;
+            }
             if(scienceOpen && !overlay){ScienceInput(k);return;}
             if(stageDesk && !overlay){DeskInput(k);return;}
             if (WindowInput(k)) return;
@@ -553,6 +558,7 @@ namespace OrbitalApes.Demo
                 elyria.enabled=false;
                 elyria.BodyAxes=null;
             }
+            if(researchRelief)Destroy(researchRelief);
             if(surveyAtlas) Destroy(surveyAtlas);
             ReleaseProbes();
             ReleaseVisuals();

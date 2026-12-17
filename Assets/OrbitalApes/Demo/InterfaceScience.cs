@@ -9,7 +9,7 @@ namespace OrbitalApes.Demo
 {
     public sealed partial class AurelisView
     {
-        enum LabPage { Sensors, Cargo, Archive, Projects }
+        enum LabPage { Sensors, Cargo, Archive, Projects, Locations }
         LabPage labPage;
         bool atLaboratory,plotTime=true,confirmErase;
         K instrument=K.Densimeter;
@@ -76,7 +76,7 @@ namespace OrbitalApes.Demo
         void ScienceDesk()
         {
             if(!atLaboratory && Payload==null){CloseScience();return;}
-            bool library=labPage is LabPage.Archive or LabPage.Projects;
+            bool library=labPage is LabPage.Archive or LabPage.Projects or LabPage.Locations;
             if(library)ui.Image(page,null,0,0,W,H,new Color(Ink.r,Ink.g,Ink.b,.68f));
             var top=ui.Panel(page,32,24,W-64,82,CardArt);
             ui.Icon(top,"FlaskConical",43,41,31);
@@ -113,7 +113,8 @@ namespace OrbitalApes.Demo
             var score=ui.CaptionAt(top,"",W-285,41,142,19,Success,700,Middle);
             onTelemetry+=()=>score.text=$"Наука    {Research.Points:N0}";
             ui.Tool(top,"X",W-105,41,CloseScience,"Закрыть    Esc");
-            if(labPage==LabPage.Sensors)SensorShelf();
+            if(labPage==LabPage.Locations)DrawLocations();
+            else if(labPage==LabPage.Sensors)SensorShelf();
             else if(labPage==LabPage.Projects)StudyQuestions();
             else LogBook(library);
             if(!library)PowerPanel();
@@ -134,6 +135,7 @@ namespace OrbitalApes.Demo
             if(link.State==LinkState.NoAntenna)return "Нет антенны";
             if(link.State==LinkState.Range)return "Вне дальности";
             if(link.State==LinkState.Occulted)return "Заслоняет "+link.Obstacle;
+            if(Payload.Bus.Capacity<=0)return "Нет батареи";
             if(Payload.Bus.Charge<=0 && Payload.Bus.Generation<link.Watts)return "Нужна энергия";
             if(Payload.Active!=null && Clock.Paused)return "Время остановлено";
             return PartSpec.Get(link.Antenna).Code+$"   /   {link.Rate:F0} КиБ/с";
