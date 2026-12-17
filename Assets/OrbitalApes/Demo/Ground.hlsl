@@ -259,7 +259,7 @@ float3 GroundRadiance(float3 ray,float3 normalWS,float3 world,float3 p,float2 xy
         float crag=Field3(port.yzx+17,1024)+.43*Field3(port,2048);
         float3 rockTone=float3(.12,.103,.08)*(.93+crag*.8);
         float3 jungle=lerp(float3(.017,.048,.019),float3(.103,.203,.068),saturate(.48+noise+.32*crag));
-        turf=lerp(turf,jungle,smoothstep(165,330,length(port.xz)));
+        turf=lerp(turf,jungle,smoothstep(165,330,length(port.xz)))*PortStand(port.xz);
         turf=lerp(turf,rockTone,smoothstep(.19,.62,1-dot(radial,normalWS)+.23*crag+.0005*siteElevation));
         turf=lerp(turf,float3(.66,.5,.295),1-smoothstep(.35,2.4,bed));
         float fineLeaf=Field3(port*4,2048)+.53*Field3(port*11,2048);
@@ -330,22 +330,25 @@ float3 GroundRadiance(float3 ray,float3 normalWS,float3 world,float3 p,float2 xy
             // three keeps all Cartesian seams periodic without an axis-aligned
             // row of highlights. Transform its differential back to body space.
             const float3x3 warpBasis=float3x3(2,-2,1,1,2,2,-2,-1,2);
-            float4 mass=ReliefField(mul(warpBasis,p)+65,64);
+            // Bend the lattice with the existing coarse, continuous fields.
+            // Avoid warping by the fine band, which is view-filtered.
+            float3 drift=float3(mesa,large,band)*24;
+            float4 mass=ReliefField(mul(warpBasis,p+drift)+65,64);
             float4 crown=ReliefField(p+121,512);
             float broad=1-smoothstep(7,25,footprint);
             float fineCover=1-smoothstep(2.5,9,footprint);
             float stands=mass.w*broad;
             float crowns=crown.w*fineCover;
-            float leaf=saturate(.49+1.46*stands+1.05*crowns+.26*outcrop);
+            float leaf=saturate(.49+1.21*stands+1.12*crowns+.28*outcrop+.22*mesa);
             float closed=saturate(.85+.40*stands+.16*mesa+.08*band);
-            float3 slopeField=mul(mass.xyz,warpBasis)*(broad/3)+crown.xyz*(.64*fineCover);
+            float3 slopeField=mul(mass.xyz,warpBasis)*(.77*broad/3)+crown.xyz*(.68*fineCover);
             float3 gradient=slopeField-ray*dot(ray,slopeField);
             float blend=area*closed*smoothstep(160,830,range);
             if(_SurfaceTier>.5)
                 N=normalize(N-TransformObjectToWorldDir(gradient,false)*(.78*blend));
             float top=smoothstep(.04,.96,leaf);
             float3 canopy=PatchTint(vigour)*StandColour(traits.x,traits.y)*
-                lerp(float3(.45,.55,.49),float3(2.11,2.02,1.77),top);
+                lerp(float3(.48,.62,.56),float3(1.86,1.96,1.77),top);
             float3 floorTint=lerp(base,canopy,.56);
             base=lerp(base,lerp(floorTint,canopy,closed),area);
             ao*=1-.22*area*(1-top);

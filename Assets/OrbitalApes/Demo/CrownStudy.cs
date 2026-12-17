@@ -60,6 +60,20 @@ namespace OrbitalApes.Demo
             Debug.Log("Crown "+target);
             if(target==V.zero)throw new System.Exception("No audit tree");
             var ray=new V(.34f,.9f,.13f).normalized;
+            if(Arg("-coastflight")){
+                Time.captureFramerate=24;
+                Survey(target+Quaternion.AngleAxis(-28,V.up)*ray*165,target,43);
+                yield return SettlePort("Start");
+                for(int j=0;j<288;j++){
+                    float t=j/287f;
+                    float a=Mathf.Lerp(-28,33,Mathf.SmoothStep(0,1,t));
+                    Survey(target+Quaternion.AngleAxis(a,V.up)*ray*165,target,43);
+                    view.Clock.Seek(SimulationInstant.FromSeconds(-16068m+j/24m));
+                    yield return Wait(1);
+                    Shot(j.ToString("D5"));
+                }
+                yield break;
+            }
             if(Arg("-shore")){
                 yield return ShoreStudy(target,ray);
                 yield break;

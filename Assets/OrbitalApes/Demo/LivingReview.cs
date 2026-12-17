@@ -109,7 +109,8 @@ namespace OrbitalApes.Demo
             view.SetGroundQuality((SpaceQuality)tier);
             view.SetSpaceQuality((SpaceQuality)tier);
             Habitats();
-            if(Arg("-residency"))yield return Residency();
+            if(Arg("-sunstudy"))yield return SunStudy();
+            else if(Arg("-residency"))yield return Residency();
             else if(Arg("-transect"))yield return Transect();
             else if(Arg("-explore"))yield return Explore();
             else if(Arg("-lookout"))yield return Lookout();
@@ -314,6 +315,26 @@ namespace OrbitalApes.Demo
         }
         // One shot per habitat, using the same atlas search and in-game rig.
         // Fixed simulation instants make wind and lighting repeatable.
+        IEnumerator SunStudy()
+        {
+            // Fixed site and pose. Step the actual clock, never a shader light.
+            using var log=new StreamWriter("sun.csv");
+            log.WriteLine("key,seconds,elevation");
+            foreach(int k in new[]{0,5,8,9,10}){
+                if(!ReviewSite(k))continue;
+                Visit(k,36,23);
+                foreach(int seconds in new[]{0,3600,-3600,10800,-10800,21600}){
+                    view.Clock.Seek(SimulationInstant.FromSeconds(seconds));
+                    string key=sceneNames[k]+"Sun"+seconds;
+                    yield return Still(key,28);
+                    var world=view.Snapshot["elyria"];
+                    double3 light=math.normalize(view.Snapshot[0].Position-world.Position);
+                    double sin=math.dot(light,math.mul(world.Rotation.Axes,places[k]));
+                    log.WriteLine($"{key},{seconds},{math.degrees(math.asin(math.clamp(sin,-1,1))):F4}");
+                }
+            }
+        }
+
         IEnumerator Explore()
         {
             Time.captureFramerate=24;
@@ -321,6 +342,7 @@ namespace OrbitalApes.Demo
             using var log=new StreamWriter("flight.csv");
             log.WriteLine("frame,site,height,visible,pending,generationMs");
             foreach(int k in new[]{12,9,0,8,10,1,5,3,4,2,6,7,-1,-2}){
+                if(!ReviewSite(k))continue;
                 if(k>=0 && math.lengthsq(places[k])<.9)throw new InvalidOperationException(sceneNames[k]);
                 string shot=k==-1?"Tide":k==-2?"Ascent":sceneNames[k];
                 view.Weather=k==12?WeatherLayers.Air:WeatherLayers.All;
@@ -340,8 +362,12 @@ namespace OrbitalApes.Demo
                         yaw=(s-.5)*(eye>25?.84:1.55);
                         offset=(s-.5)*(eye>25?66:2.1);
                     }
+                    if(Arg("-lift") && k>=0){
+                        Visit(k,25*math.pow(43,s),math.lerp(28,48,s));
+                        yaw=.47*(s-.5);
+                    }
                     view.Clock.Seek(SimulationInstant.FromSeconds((decimal)(j/24d)));
-                    if(j==0)yield return Still("start-"+shot,145);
+                    if(j==0)yield return Still("start-"+shot,Arg("-brief")?28:145);
                     yield return null;
                     yield return end;
                     Capture(frame.ToString("D5"));

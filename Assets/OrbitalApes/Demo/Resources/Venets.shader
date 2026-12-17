@@ -54,6 +54,8 @@ Shader "Orbital Apes/Venets"
                 o.n=TransformObjectToWorldNormal(i.normal);
                 if(_Grove>.5)o.n=mul((float3x3)_PortModel,o.n);
                 o.local=i.pos;o.tint=i.tint;o.uv=i.uv;
+                if(_Grove>.5 && (abs(i.tint.a*255-8)<.2 || i.tint.a*255>10.5))
+                    o.tint.rgb*=PortStand(TransformObjectToWorld(float3(0,0,0)).xz);
                 return o;
             }
             half4 Frag(Data i):SV_Target
@@ -278,6 +280,8 @@ Shader "Orbital Apes/Venets"
                 o.p.y=-o.p.y;
                 #endif
                 o.uv=i.uv;o.tint=i.tint;
+                if(_Grove>.5 && (abs(i.tint.a*255-8)<.2 || i.tint.a*255>10.5))
+                    o.tint.rgb*=PortStand(TransformObjectToWorld(float3(0,0,0)).xz);
                 return o;
             }
             float4 PS(O i):SV_Target

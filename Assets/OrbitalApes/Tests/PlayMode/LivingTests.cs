@@ -13,6 +13,39 @@ namespace OrbitalApes.PlayTests
 {
     public sealed class LivingTests
     {
+        // Optional one-shot pacing for local editor reviews on laptops.
+        // Set the session key just before starting the PlayMode suite.
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        static void PaceEditorReview()
+        {
+            const string key="OrbitalApes.NextReviewFps";
+            int fps=UnityEditor.SessionState.GetInt(key,0);
+            if(fps<=0)return;
+            UnityEditor.SessionState.EraseInt(key);
+            int sync=QualitySettings.vSyncCount,rate=Application.targetFrameRate;
+            QualitySettings.vSyncCount=0;
+            Application.targetFrameRate=Mathf.Clamp(fps,10,60);
+            Debug.Log($"Editor review cap {Application.targetFrameRate} FPS");
+            Application.quitting+=()=>{
+                QualitySettings.vSyncCount=sync;
+                Application.targetFrameRate=rate;
+            };
+        }
+
+        [Test]
+        public void PlantHeightReusesTheExactSignedBed()
+        {
+            for(int i=-18;i<=18;i++)
+            for(int j=-12;j<=12;j++){
+                double x=i*56.375,z=j*49.125;
+                double local=OrbitalApes.Planets.VenetsRelief.Local(x,z,out double bed);
+                Assert.AreEqual(OrbitalApes.Planets.VenetsRelief.Bed(x,z),bed);
+                double curved=System.Math.Max(0,bed)-OrbitalApes.Planets.VenetsRelief.Datum
+                    -(x*x+z*z)/(2*OrbitalApes.Planets.PlanetAtlas.ReferenceRadius);
+                Assert.AreEqual(curved,local);
+            }
+        }
+
         static readonly System.Type SystemType=typeof(Venets).Assembly.GetType("OrbitalApes.Demo.PlanetaryVegetationSystem");
         [Test]
         public void ExclusionMapUsesActualPlan()
@@ -143,11 +176,16 @@ namespace OrbitalApes.PlayTests
             var flags=BindingFlags.Instance|BindingFlags.NonPublic;
             var needles=(Texture2D)SystemType.GetField("needles",flags).GetValue(owner);
             var far=(RenderTexture)SystemType.GetField("distant",flags).GetValue(owner);
+            var field=(RenderTexture)SystemType.GetField("instances",flags).GetValue(owner);
+            var meshes=(Mesh[])SystemType.GetField("meshes",flags).GetValue(owner);
+            Assert.AreEqual(11,meshes.Length);
+            Assert.IsTrue(meshes[10] && meshes[10].vertexCount>0);
+            Assert.AreEqual(2*(3*65536+(meshes.Length-3)*32768),field.width*field.height);
             Assert.IsTrue(needles && needles.mipmapCount>1);
             Assert.IsTrue(far && far.IsCreated());
             Object.Destroy(view.gameObject);
             yield return null;yield return null;
-            Assert.IsTrue(!needles && !far);
+            Assert.IsTrue(!needles && !far && !field);
             Assert.IsFalse(Resources.FindObjectsOfTypeAll<Mesh>().Any(m=>m.name.StartsWith("Wild ")));
         }
         static void CheckRoad(Venets port,int i,byte[] data)

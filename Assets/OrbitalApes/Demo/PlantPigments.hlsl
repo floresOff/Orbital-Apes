@@ -60,6 +60,13 @@ float3 FoliageColour(float3 paint,float boreal,float wet)
     return pigment*lerp(float3(.93,1.01,1.06),float3(.54,.69,.96),exposure);
 }
 
+// The port model uses local metre coordinates, including in its indirect
+// pass. Sun and wind can change without moving these stand boundaries.
+float3 PortStand(float2 xz)
+{
+    float vigour=.5+.28*sin(dot(xz,float2(.089,.057)))+.22*cos(dot(xz,float2(.041,-.131)));
+    return PatchTint(vigour)*lerp(.89,1.05,vigour);
+}
 float3 HerbColour(float3 paint,float dry,float woodland)
 {
     float3 litter=lerp(float3(.105,.156,.061),float3(.236,.172,.074),dry);
