@@ -61,6 +61,7 @@ namespace OrbitalApes.Celestial
         // Do not pretend that a missing atmosphere model is an observation of vacuum.
         public string Blocked(K k,bool surveyed)=>k switch
         {
+            K.Magnetometer when !new PlanetScienceProfile(Body).TestDipole=>"Нет тестовой модели поля",
             K.Pyrometer when Heat==null=>"Нужна активная тепловая модель",
             K.Barometer or K.Thermometer or K.Densimeter or K.Anemometer or K.ImpactProbe or K.VacuumGauge
                 when !KnownGas=>"Нет модели газа для этого мира",
@@ -98,7 +99,7 @@ namespace OrbitalApes.Celestial
         public string id,flight,revision,body,name,target,targetName;
         public double range,rangeRate;
         public long seconds;
-        public int nanos,region,biome,water,climate,relief;
+        public int model,nanos,region,biome,water,climate,relief;
         public double latitude,longitude,altitude,solarElevation,value,aux,third,waterDepth;
         public bool surveyed;
         public K kind;
@@ -113,7 +114,7 @@ namespace OrbitalApes.Celestial
             var gas=site.Air;
             var light=site.Light;
             var r=new ScienceReading{
-                revision=site.Frame.Revision,body=site.Body.Id,name=site.Body.Name,
+                model=PlanetScienceProfile.Model,revision=site.Frame.Revision,body=site.Body.Id,name=site.Body.Name,
                 seconds=site.Frame.Instant.Seconds,nanos=site.Frame.Instant.Nanos,
                 latitude=site.Latitude,longitude=site.Longitude,altitude=gas.Altitude,
                 solarElevation=site.SolarElevation,mode=site.Mode,kind=k,
@@ -122,6 +123,12 @@ namespace OrbitalApes.Celestial
             };
             switch(k)
             {
+                case K.Magnetometer:
+                    var profile=new PlanetScienceProfile(site.Body);
+                    var field=profile.Field(site.FixedUp,gas.Altitude);
+                    r.value=math.length(field);
+                    r.aux=math.dot(field,site.FixedUp);
+                    break;
                 case K.Gravimeter:
                     r.value=site.Gravity;
                     r.aux=math.length(site.Local.Position);

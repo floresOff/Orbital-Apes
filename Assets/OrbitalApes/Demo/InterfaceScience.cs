@@ -9,7 +9,7 @@ namespace OrbitalApes.Demo
 {
     public sealed partial class AurelisView
     {
-        enum LabPage { Sensors, Cargo, Archive, Projects, Locations, Programs }
+        enum LabPage { Sensors, Cargo, Archive, Projects, Locations, Programs, Knowledge }
         LabPage labPage;
         bool atLaboratory,plotTime=true,confirmErase;
         K instrument=K.Densimeter;
@@ -78,7 +78,7 @@ namespace OrbitalApes.Demo
         void ScienceDesk()
         {
             if(!atLaboratory && Payload==null){CloseScience();return;}
-            bool library=labPage is LabPage.Archive or LabPage.Projects or LabPage.Locations or LabPage.Programs;
+            bool library=labPage is LabPage.Archive or LabPage.Projects or LabPage.Locations or LabPage.Programs or LabPage.Knowledge;
             if(library)ui.Image(page,null,0,0,W,H,new Color(Ink.r,Ink.g,Ink.b,.68f));
             var top=ui.Panel(page,32,24,W-64,82,CardArt);
             ui.Icon(top,"FlaskConical",43,41,31);
@@ -86,12 +86,13 @@ namespace OrbitalApes.Demo
             var context=ui.CaptionAt(top,"",76,56,335,15,Secondary);
             if(!atLaboratory)
             {
-                void Tab(LabPage tab,string text,string icon,int x)=>ui.Button(top,text,x,17,153,48,
+                void Tab(LabPage tab,string text,string icon,int x)=>ui.Button(top,text,x,17,137,48,
                     ()=>ChangeSciencePage(tab),false,icon,labPage==tab);
-                Tab(LabPage.Sensors,"Приборы","Scan",382);
-                Tab(LabPage.Cargo,"На борту","Layers",543);
-                Tab(LabPage.Archive,"Архив","FolderOpen",704);
-                Tab(LabPage.Projects,"Задачи","Target",865);
+                Tab(LabPage.Sensors,"Приборы","Scan",330);
+                Tab(LabPage.Cargo,"На борту","Layers",475);
+                Tab(LabPage.Archive,"Архив","FolderOpen",620);
+                Tab(LabPage.Projects,"Задачи","Target",765);
+                Tab(LabPage.Knowledge,"Открытия","FlaskConical",910);
                 var warp=ui.CaptionAt(top,"",W-687,41,234,17,Lavender,700,TextAnchor.MiddleRight);
                 ui.Tool(top,"Minus",W-422,41,()=>Clock.Step(-1),"Замедлить");
                 var clock=ui.Icon(top,"Pause",W-373,41);
@@ -111,12 +112,14 @@ namespace OrbitalApes.Demo
                 context.text="Венец     /     Аравея";
                 ui.Button(top,"Архив",400,15,203,52,()=>ChangeSciencePage(LabPage.Archive),false,"FolderOpen",labPage==LabPage.Archive);
                 ui.Button(top,"Исследования",614,15,240,52,()=>ChangeSciencePage(LabPage.Projects),false,"Target",labPage==LabPage.Projects);
+                ui.Button(top,"Открытия",865,15,228,52,()=>ChangeSciencePage(LabPage.Knowledge),false,"FlaskConical",labPage==LabPage.Knowledge);
             }
             var score=ui.CaptionAt(top,"",W-285,41,142,19,Success,700,Middle);
             onTelemetry+=()=>score.text=$"Наука    {Research.Points:N0}";
             ui.Tool(top,"X",W-105,41,CloseScience,"Закрыть    Esc");
             recordLayer=locationLayer=null;
-            if(labPage is LabPage.Locations or LabPage.Archive)
+            if(labPage==LabPage.Knowledge)KnowledgeDesk();
+            else if(labPage is LabPage.Locations or LabPage.Archive)
             {
                 recordLayer=OaControls.Node(page,"Журнал исследований",0,0,W,H);
                 LogBook(true);

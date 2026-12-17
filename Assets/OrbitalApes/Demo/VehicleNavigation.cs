@@ -122,12 +122,36 @@ namespace OrbitalApes.Demo
             return new VehicleWorkshop(w.Drawing,cab);
         }
 
-        void LoadResearch()
+        // Small survey payload with a quiet forward mount. No sample container.
+        public static VehicleWorkshop CompassVehicle()
         {
-            var source=ResearchVehicle();
+            var w=ExampleVehicle();
+            int cab=w.Selected;
+            w.Selected=w.Drawing.parts.Find(p=>p.kind==ModuleKind.Shield).id;
+            int truss=w.Add(ModuleKind.Truss);
+            int tank=w.Drawing.parts.Find(p=>p.kind==ModuleKind.TankS).id;
+            void Fit(int id,ModuleKind kind,float bearing,float y)
+            {
+                w.Selected=id;
+                w.Add(kind,Mount.Side,1,bearing,height:y);
+            }
+            Fit(truss,ModuleKind.Magnetometer,0,.47f);
+            Fit(truss,ModuleKind.Gravimeter,180,.47f);
+            Fit(truss,ModuleKind.SolarTile,90,0);
+            Fit(truss,ModuleKind.SolarTile,270,0);
+            Fit(tank,ModuleKind.Battery,0,0);
+            Fit(tank,ModuleKind.Recorder,180,0);
+            Fit(tank,ModuleKind.Whip,90,0);
+            return new VehicleWorkshop(w.Drawing,cab);
+        }
+
+        void LoadResearch()=>LoadLab(false);
+        void LoadLab(bool compass)
+        {
+            var source=compass?CompassVehicle():ResearchVehicle();
             Workbench.Replace(source.Drawing,source.Selected);
             StartDraft();
-            draftName="Спектр-03";
+            draftName=compass?"Компас-01":"Спектр-03";
             showFiles=false;nextMount=Mount.Bottom;copies=1;
             listOffset=0;partGroup=7;search="";
             RefreshDrawing("На орбите и в полёте   ·   N    Наука",true);

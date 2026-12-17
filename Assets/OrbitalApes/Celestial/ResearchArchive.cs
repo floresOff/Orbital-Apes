@@ -26,6 +26,7 @@ namespace OrbitalApes.Celestial
             K.Radiometer=>new(150,160,6,"Прямой поток","Вт/м²","Без затенения, Вт/м²","Открыто диска, %"),
             K.Radar=>new(820,352,8,"Высота над точкой","м","Отметка, м","Уклон, °"),
             K.ImpactProbe=>new(80,64,6,"Скоростной напор","Па","Скорость потока, м/с","Число Маха"),
+            K.Magnetometer=>new(310,144,6,"Тестовое поле","мкТл","Радиально, мкТл","Изоляция, %"),
             K.Pyrometer=>new(74,48,6,"Температура обшивки","К","Внутри, К","Тепловой поток, Вт/м²"),
             K.Telescope=>new(540,480,12,"Диаметр диска","°","Высота, °","Азимут, °"),
             K.Sampler=>new(3600,256,32,"Поле в точке отбора","м/с²","Отметка прибора, м","Уклон в точке, °"),
@@ -61,7 +62,9 @@ namespace OrbitalApes.Celestial
         public static bool Valid(ScienceReading r)=>
             r!=null && Guid.TryParseExact(r.id,"N",out _) && Guid.TryParseExact(r.flight,"N",out _) && !string.IsNullOrEmpty(r.body) &&
             r.revision==CelestialSystem.AurelisRevision && (uint)r.nanos<1000000000 &&
-            r.kind>=K.Gravimeter && r.kind<=K.Pyrometer && (uint)r.mode<=3 &&
+            r.kind>=K.Gravimeter && r.kind<=K.Magnetometer &&
+            (r.kind!=K.Magnetometer || r.model==PlanetScienceProfile.Model && r.body=="elyria" &&
+             r.value>0 && Math.Abs(r.aux)<=r.value+1e-8 && r.third>=0 && r.third<=100) && (uint)r.mode<=3 &&
             (!r.Physical || r.mode is SiteMode.Ground or SiteMode.Water) &&
             Math.Abs(r.latitude)<=90 && Math.Abs(r.longitude)<=180 && Math.Abs(r.altitude)<1e16 &&
             Math.Abs(r.value)<1e32 && Math.Abs(r.aux)<1e32 && Math.Abs(r.third)<1e32 &&
@@ -88,13 +91,15 @@ namespace OrbitalApes.Celestial
     // never from a saved balance. Separate recording and study ledgers allow later sample returns.
     public sealed class ResearchArchive
     {
-        enum ActionKind { Radio, Recovery, Study, Series }
+        enum ActionKind { Radio, Recovery, Study, Series, Select, Test }
         [Serializable] sealed class Entry
         {
             public int version=1;
             public ActionKind action;
             public ScienceReading data;
             public string[] ids;
+            public string program;
+            public int rules;
         }
 
         readonly Dictionary<string,Finding> seen=new();
@@ -103,6 +108,7 @@ namespace OrbitalApes.Celestial
         readonly string file;
         public IReadOnlyList<Finding> Items=>list;
         public IReadOnlyList<Investigation> Projects {get;}=Investigation.Campaign();
+        public ScienceKnowledgeGraph Graph {get;}=new();
         public int Points {get;private set;}
         public int Topics=>delivered.Count;
         public string Error {get;private set;}
@@ -120,7 +126,17 @@ namespace OrbitalApes.Celestial
                     if(line.Length<66 || line[64]!=' ' || CelestialSystem.Hash(line.Substring(65))!=line.Substring(0,64))
                         throw new InvalidDataException();
                     var entry=JsonUtility.FromJson<Entry>(line.Substring(65));
-                    if(entry==null || entry.version!=1 || (uint)entry.action>3)throw new InvalidDataException();
+                    if(entry==null)throw new InvalidDataException();
+                    if(entry.version==2)
+                    {
+                        var node=Graph.Find(entry.program);
+                        if(entry.rules!=PlanetScienceProfile.Rules || node==null ||
+                           entry.action!=ActionKind.Select && entry.action!=ActionKind.Test ||
+                           entry.action==ActionKind.Test && !node.Ready)throw new InvalidDataException();
+                        Apply(entry);
+                        continue;
+                    }
+                    if(entry.version!=1 || (uint)entry.action>3)throw new InvalidDataException();
                     if(entry.action==ActionKind.Series)
                     {
                         if(entry.ids==null || entry.ids.Length==0 || entry.ids.Length>PageLimit ||
@@ -177,6 +193,14 @@ namespace OrbitalApes.Celestial
             return ids.Count>0 && Record(new Entry{action=ActionKind.Series,ids=ids.ToArray()})?ids.Count:0;
         }
 
+        // Append decisions alongside the evidence they depend on. Replay validates
+        // prerequisites at the original point in history, including negative outcomes.
+        public bool Choose(string program)=>Graph.Find(program) is { } d && d!=Graph.Active &&
+            Record(new Entry{version=2,rules=PlanetScienceProfile.Rules,action=ActionKind.Select,program=program});
+
+        public bool Test(string program)=>Graph.Find(program)?.Ready==true &&
+            Record(new Entry{version=2,rules=PlanetScienceProfile.Rules,action=ActionKind.Test,program=program});
+
         bool Record(Entry e)
         {
             if(Error!=null)return false;
@@ -199,12 +223,15 @@ namespace OrbitalApes.Celestial
 
         void Apply(Entry e)
         {
+            if(e.action==ActionKind.Select){Graph.Choose(Graph.Find(e.program));return;}
+            if(e.action==ActionKind.Test){Graph.Test(Graph.Find(e.program));return;}
             if(e.action==ActionKind.Series)
             {
                 foreach(string id in e.ids)Analyze(Lookup(id));
                 return;
             }
             var item=Lookup(e.data.id);
+            bool upgrade=item!=null;
             if(item==null)
             {
                 item=new Finding(e.data);
@@ -217,6 +244,7 @@ namespace OrbitalApes.Celestial
                 if(item.Data.Physical)item.Studied=false;
             }
             if(e.action==ActionKind.Study){Analyze(item);return;}
+            Graph.Record(item,false,upgrade);
             int award=Credit(item,false);
             item.ReceivedPoints+=award;
         }
@@ -235,6 +263,7 @@ namespace OrbitalApes.Celestial
         {
             if(item.Studied)return;
             item.Studied=true;
+            Graph.Record(item,true);
             item.StudyPoints+=Credit(item,true);
             foreach(var project in Projects)
             {

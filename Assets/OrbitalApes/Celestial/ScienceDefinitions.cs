@@ -1,0 +1,181 @@
+using System;
+using K=OrbitalApes.Celestial.ModuleKind;
+using D=OrbitalApes.Celestial.Discipline;
+using Q=OrbitalApes.Celestial.Inquiry;
+using E=OrbitalApes.Celestial.EngineeringCapability;
+
+namespace OrbitalApes.Celestial
+{
+    // Statements and predicates have no special cases for particular planets.
+    public static class ScienceDefinitions
+    {
+        internal static Inquiry[] Leads(ScienceReading r)=>r.kind switch
+        {
+            K.Densimeter when r.value>0=>new[]{Q.Density,Q.Uniform},
+            K.Gravimeter when r.aux>0=>new[]{Q.Gravity},
+            K.Telescope when r.range>0=>new[]{Q.Disk},
+            K.Sampler when r.surveyed=>new[]{Q.Sample},
+            K.Magnetometer when r.model==PlanetScienceProfile.Model=>new[]{Q.Field},
+            _=>Array.Empty<Q>()
+        };
+
+        internal static (D,string,string,string,E) Describe(Q kind,ScienceReading r)=>kind switch
+        {
+            Q.Density=>(D.Physics|D.Planetology,"Воздух по высоте",
+                "Верхняя проба менее плотная, чем нижняя?","Сними профиль при наборе высоты. Разнеси замеры хотя бы на 2 км.",0),
+            Q.Uniform=>(D.Physics,"Однородная оболочка",
+                "Достаточно ли одной плотности для расчёта всего слоя с точностью 5 %?","Сопоставь плотность в двух точках с перепадом от 2 км.",0),
+            Q.Scale=>(D.Planetology|D.Computing,"Высота спада",
+                "На каком перепаде высоты плотность падает в e раз по средней логарифмической модели?",
+                "Нужны три километровых слоя с общим перепадом не менее 5 км.",0),
+            Q.Gas=>(D.Chemistry|D.Physics,"Газовая постоянная",
+                "Сохраняется ли отношение давления к произведению плотности и температуры в пределах 2 %?",
+                "Сравни три слоя. M3 записывает все три величины одновременно.",0),
+            Q.Habitat=>(D.Biology|D.Chemistry,"Тепловое окно",
+                "Есть ли в пробах среда с 273–310 К и давлением от 60 кПа? Это поиск условий, а не жизни.",
+                "Проверь нижние 500 м и слой выше 2 км. Химический состав пока неизвестен.",0),
+            Q.Gravity=>(D.Physics|D.Astronomy,"Поле тяготения",
+                "Сохраняется ли произведение g на квадрат расстояния до центра с точностью 1 %?",
+                "Отнеси вторую точку минимум на 30 км выше первой.",0),
+            Q.Disk=>(D.Astronomy,"Переменный диск",
+                "Растёт ли угловой диаметр при сближении с целью?",
+                "Одна цель в двух ракурсах. Разница дальности от 0,5 %. Следи за горизонтом.",0),
+            Q.Diameter=>(D.Astronomy|D.Computing,"Истинный радиус",
+                "Дают ли независимые угловые замеры один радиус с разбросом до 1 %?",
+                "Запиши три разные дальности с общим изменением не менее 1 %.",0),
+            Q.Sample when r.mode==SiteMode.Water=>(D.Geology|D.Physics,"Проба воды",
+                "Какова масса литра возвращённой воды в модели плавучести?",
+                "Мягко приводнись, отбери воду и верни контейнер K1 целиком. Паспорт не заменяет материал.",0),
+            Q.Sample=>(D.Geology|D.Planetology,"Сито · тестовая проба",
+                "Превышает ли мелкая фракция половину условной пробы? Тестовая модель по уклону участка.",
+                "Мягко сядь на грунт. Отбери и верни целый K1. Реальной минералогии пока нет.",0),
+            Q.Transect=>(D.Geology|D.Planetology,"Второй участок",
+                "Меняется ли отметка или глубина более чем на 5 м между участками?",
+                "Верни тот же тип материала из второй ячейки 5° × 5°. Для воды нужна известная глубина.",0),
+            Q.Field=>(D.Physics|D.Planetology,"Карта поля · тест",
+                "Меняется ли величина тестового поля от сектора к сектору более чем на 1 %?",
+                "Орбита 90–450 км. Три сектора по 30°. Выключи передачу и держи ориентацию 3 с.",0),
+            Q.Polarity=>(D.Planetology|D.Physics,"Два полюса · тест",
+                "Меняет ли радиальная компонента тестового поля знак на протяжении витка?",
+                "Собери пригодные замеры хотя бы в шести долготных секторах.",0),
+            Q.Telemetry=>(D.Engineering|D.Computing,"Пакетная передача",
+                "Сэкономит ли укрупнение пакетов не менее 10 % времени передачи?",
+                "Стенд A2. Сравни исходный и компактный протокол на принятой серии.",E.PacketCoding),
+            Q.Economy=>(D.Engineering|D.Physics,"Питание передатчика",
+                "Хватит ли экономичного режима, чтобы сберечь 10 % энергии на двух сериях?",
+                "Стенд A9. Совместное испытание двух методик с разными приборами.",E.LowPower),
+            _=>throw new ArgumentOutOfRangeException(nameof(kind))
+        };
+
+        static double Relative(Evidence e)=>e.Low==null?0:e.Span/e.Low.range;
+
+        internal static bool Ready(Discovery d)
+        {
+            var e=d.Source;
+            if(e.Low==null)return false;
+            return d.Kind switch
+            {
+                Q.Density or Q.Uniform=>e.Span>=2000,
+                Q.Scale=>e.Span>=5000 && e.Coverage>=3,
+                Q.Gas=>e.Coverage>=3,
+                Q.Habitat=>e.Low.altitude<=500 && e.High.altitude>=2000,
+                Q.Gravity=>e.Span>=30000,
+                Q.Disk=>Relative(e)>=.005,
+                Q.Diameter=>Relative(e)>=.01 && e.Coverage>=3,
+                Q.Sample=>e.Material,
+                Q.Transect=>Pair(e,out _,out _),
+                Q.Field=>e.Coverage>=3,
+                Q.Polarity=>e.Coverage>=6,
+                Q.Telemetry=>e.Coverage>=2,
+                Q.Economy=>d.Other!=null && e.Coverage>=2 && d.Other.Source.Coverage>=2,
+                _=>false
+            };
+        }
+
+        static bool Pair(Evidence e,out ScienceReading first,out ScienceReading last)
+        {
+            first=last=null;
+            foreach(var r in e.Samples)
+            {
+                if(r.mode==SiteMode.Water && r.waterDepth<0)continue;
+                if(first==null){first=r;continue;}
+                last=r;
+                return true;
+            }
+            return false;
+        }
+
+        internal static string Progress(Discovery d)
+        {
+            var e=d.Source;
+            if(e.First.Physical && !e.Material)return "Нужна доставленная и изученная проба";
+            if(e.Analyzed==0)return $"Получено {e.Received}   /   нужен анализ";
+            return e.First.kind switch
+            {
+                K.Magnetometer=>$"Секторы   {e.Coverage} из 12   /   изоляция от 75 %",
+                K.Telescope=>$"Дальности   {e.Coverage}   /   Δ {Relative(e):P2}",
+                K.Sampler=>$"Районы отбора   {e.Coverage}",
+                _=>$"Слои   {e.Coverage}    /    перепад {e.Span/1000:F2} км"
+            };
+        }
+
+        static double DiskRadius(ScienceReading r)=>r.range*Math.Sin(r.value*Math.PI/360);
+        static double Spread(double a,double b)=>Math.Abs(a-b)/Math.Max(1e-20,Math.Max(a,b));
+        static double Level(ScienceReading r)=>r.mode==SiteMode.Water?r.waterDepth:r.aux;
+
+        internal static (bool,string) Test(Discovery d)
+        {
+            var e=d.Source;
+            var a=e.Low;
+            var b=e.High;
+            double lo=double.MaxValue,hi=double.MinValue;
+            void Add(double x){lo=Math.Min(lo,x);hi=Math.Max(hi,x);}
+            switch(d.Kind)
+            {
+                case Q.Density:
+                    return (a.value>b.value,$"На высотах {a.altitude:F0} и {b.altitude:F0} м плотности составили {a.value:G4} и {b.value:G4} кг/м³. Вывод ограничен этим интервалом.");
+                case Q.Uniform:
+                    return (Spread(a.value,b.value)<=.05,$"Между краями профиля отличие {Spread(a.value,b.value):P1} при допуске 5 %.");
+                case Q.Scale:
+                    double height=e.Span/Math.Log(a.value/b.value);
+                    if(!(height>0 && height<double.MaxValue))return (false,"Нет конечного положительного масштаба спада.");
+                    double worst=0;
+                    foreach(var r in e.Samples)
+                        worst=Math.Max(worst,Spread(r.value,a.value*Math.Exp((a.altitude-r.altitude)/height)));
+                    return (true,$"Масштаб спада {height:F0} м. На контрольных слоях наибольшее отличие от экспоненты {worst:P1}. Для других высот нужна новая проверка.");
+                case Q.Gas:
+                    foreach(var r in e.Samples)Add(r.aux/(r.value*r.third));
+                    return (Spread(lo,hi)<=.02,$"Удельная газовая постоянная {lo:F2}–{hi:F2} Дж/(кг·К). Эти измерения не разделяют компоненты смеси.");
+                case Q.Habitat:
+                    foreach(var r in e.Samples)
+                        if(r.third>=273 && r.third<=310 && r.aux>=60000)
+                            return (true,$"На высоте {r.altitude:F0} м получены {r.third:F1} К и {r.aux/1000:F1} кПа. Сведений о наличии жизни нет.");
+                    return (false,"Ни одна изученная проба не попала в заданное окно. За его пределами условия не проверены.");
+                case Q.Gravity:
+                    foreach(var r in e.Samples)Add(r.value*r.aux*r.aux);
+                    return (Spread(lo,hi)<=.01,$"По крайним оценкам μ от {lo:G5} до {hi:G5} м³/с². Разброс {Spread(lo,hi):P3}.");
+                case Q.Disk:
+                    return (a.value>b.value,$"При сближении с {b.range/1000:G5} до {a.range/1000:G5} км диск изменился с {b.value:G5}° до {a.value:G5}°.");
+                case Q.Diameter:
+                    foreach(var r in e.Samples)Add(DiskRadius(r));
+                    return (Spread(lo,hi)<=.01,$"Радиус по дальности и половине угла от {lo/1000:G6} до {hi/1000:G6} км. Предполагаем сферу.");
+                case Q.Sample:
+                    if(a.mode==SiteMode.Water)return (true,$"По модели плавучести масса литра {ProbeFlight.WaterDensity*.001:F3} кг. Солёность и состав не определены.");
+                    double coarse=PlanetScienceProfile.TestCoarsePercent(a);
+                    return (coarse<50,$"Тестовое сито v1 при уклоне {a.third:F1}° даёт {100-coarse:F1} % мелкой фракции. Это учебная проба.");
+                case Q.Transect:
+                    Pair(e,out var x,out var y);
+                    return (Math.Abs(Level(x)-Level(y))>5,$"В двух районах значения {Level(x):F1} и {Level(y):F1} м. Сравнение относится только к этим точкам.");
+                case Q.Field:
+                    foreach(var r in e.Samples)Add(r.value);
+                    return (Spread(lo,hi)>.01,$"Тестовый диполь. Диапазон {lo:F2}–{hi:F2} мкТл. Вклад меняющейся высоты не исключён.");
+                case Q.Polarity:
+                    return (e.Minimum.aux<0 && e.Maximum.aux>0,$"Радиальное поле от {e.Minimum.aux:F2} до {e.Maximum.aux:F2} мкТл. Знак отсчитан наружу.");
+                case Q.Telemetry:
+                case Q.Economy:
+                    return RadioEngineering.Trial(d);
+                default:throw new ArgumentOutOfRangeException();
+            }
+        }
+    }
+}
