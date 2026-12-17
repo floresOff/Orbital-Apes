@@ -24,6 +24,7 @@ namespace OrbitalApes.Celestial
             public K sensor;
             public int period;
             public double next;
+            public bool mapping;
         }
         [Serializable] sealed class Log
         {
@@ -66,6 +67,40 @@ namespace OrbitalApes.Celestial
         public int Sent=>log.transmissions;
         public int Recovered=>log.recovered;
         public bool Automatic=>log.programs.Count>0;
+        SurveyGrid.Received received;
+        internal const int MapCadence=2;
+
+        public bool Mapping(K k)
+        {
+            foreach(var p in log.programs)if(p.sensor==k)return p.mapping;
+            return false;
+        }
+
+        public bool MapNewAreas(K k,bool enable)
+        {
+            if(!SurveyGrid.Supports(k) || Broken || Bus.First(k)==null)return false;
+            if(Mapping(k)==enable)return true;
+            if(!enable)return Series(k,0);
+            if(Interval(k)>0)return Notify("Для этого прибора уже идёт серия по времени");
+            log.programs.Add(new Schedule{sensor=k,period=MapCadence,next=MapCadence,mapping=true});
+            return Notify(PartSpec.Get(k).Code+"   ·   съёмка новых районов",true);
+        }
+
+        public bool Visited(K k)
+        {
+            int sector=SurveyGrid.Index(site.Latitude,site.Longitude);
+            received??=new SurveyGrid.Received();
+            if(received.Has(Archive,site.Body.Id,k,sector))return true;
+            // Keep the ship side live. Losing the recorder or discarding an unsent
+            // packet must release its sector, even after reloading the flight.
+            foreach(var item in log.records)
+            {
+                var r=item.data;
+                if(r.kind==k && r.body==site.Body.Id && sector==SurveyGrid.Index(r.latitude,r.longitude))return true;
+            }
+            return false;
+        }
+
         public int Interval(K k)
         {
             foreach(var p in log.programs)if(p.sensor==k)return p.period;
@@ -357,6 +392,7 @@ namespace OrbitalApes.Celestial
                 if(program.next>1e-8)continue;
                 // Move to the next grid point. A long jump must not duplicate a single measurement.
                 program.next+=program.period*Math.Max(1,1+Math.Floor(-program.next/program.period));
+                if(program.mapping && Visited(program.sensor))continue;
                 if(Blocked(program.sensor)==null)Capture(program.sensor);
             }
         }
@@ -420,6 +456,7 @@ namespace OrbitalApes.Celestial
             foreach(var q in log.programs)
                 if(q==null || !programmed.Add(q.sensor) || q.period<1 || q.period>3600 ||
                     q.sensor<K.Gravimeter || q.sensor==K.Sampler || q.sensor>K.Magnetometer ||
+                    q.mapping && (q.period!=MapCadence || !SurveyGrid.Supports(q.sensor)) ||
                     Bus.First(q.sensor)==null || !(q.next>0 && q.next<=q.period+1e-7))
                     throw new InvalidDataException("Invalid acquisition schedule");
             var ids=new HashSet<string>();

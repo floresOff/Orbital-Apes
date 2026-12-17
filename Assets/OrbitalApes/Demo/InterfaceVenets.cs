@@ -167,7 +167,7 @@ namespace OrbitalApes.Demo
                 row.text=$"В архиве   {Research.Items.Count}     /     Наука   {Research.Points}";
                 ui.Button(box,"Лаборатория",22,148,344,52,OpenStudio,true,"FlaskConical");
                 ui.Button(box,"Научный архив",22,218,176,56,()=>OpenScience(true),false,"Cylinder");
-                ui.Button(box,"Карта Элирии",207,218,159,56,PortMap,false,"Map");
+                ui.Button(box,"Съёмка",207,218,159,56,OpenPlanetSurvey,false,"Globe");
             }
             else
             {
