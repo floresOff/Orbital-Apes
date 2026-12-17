@@ -124,9 +124,9 @@ namespace OrbitalApes.Demo
                 ui.CaptionAt(go,Coins(cost),8,45,117,16,cost>Career.Balance?Warning:OaTheme.Focus,700,TextAnchor.MiddleCenter);
                 ui.Hit(go,"Смета",4,2,121,64,OpenBudget);
             }
-            bool ready=BuildPlan!=null && BuildPlan.LaunchTwr>1;
+            bool ready=BuildPlan!=null;
             ui.Button(go,confirmPad?"Заменить полёт":"На стартовую А",126,8,240,52,
-                ready?()=>RollOut():null,ready,"Rocket",false,ready?"Доставить на стартовый стол":BuildIssue??"Не хватает тяги");
+                ready?()=>RollOut():null,ready,"Rocket",false,BuildIssue??"Доставить на стартовый стол");
 
             onPartSelection=null;
             int lastPart=w.Selected;
@@ -346,8 +346,8 @@ namespace OrbitalApes.Demo
             var parts=Drawing.parts;
             var plan=BuildPlan;
             var panel=ui.Panel(page,x,H-169,352,145);
-            bool good=plan!=null && plan.LaunchTwr>1 && plan.Ablator>0;
-            string reason=BuildIssue??(plan.LaunchTwr<=1?"Тяга меньше веса":plan.Ablator==0?"Нет теплового щита H1":"К запуску готово");
+            bool good=plan!=null && BuildIssue==null;
+            string reason=BuildIssue??"К запуску готово";
             var tint=good?(FocusInterface?Secondary:Success):Warning;
             ui.Icon(panel,good?"CircleCheck":"CircleDashed",27,29,22,tint);
             var status=ui.CaptionAt(panel,reason,48,29,248,17,tint,600);
@@ -532,7 +532,7 @@ namespace OrbitalApes.Demo
         void FilePanel()
         {
             ui.Hit(page,"Закрыть чертежи",0,0,W,H,()=>{showFiles=false;uiDirty=true;});
-            var panel=ui.Panel(page,W/2-288,H/2-296,576,592);
+            var panel=ui.Panel(page,W/2-288,H/2-326,576,652);
             ui.CaptionAt(panel,"Чертежи",27,39,248,23,null,700);
             ui.Button(panel,"Компас",166,15,157,48,()=>LoadLab(true),false,"Target",false,"Магнитный обзор · тест");
             ui.Button(panel,"Спектр",334,15,158,48,LoadResearch,false,"FlaskConical",false,"Научная ракета");
@@ -552,6 +552,9 @@ namespace OrbitalApes.Demo
             }
             ui.CaptionAt(panel,replaceSlot==slot?$"Ячейка {slot+1:00} занята. Заменить существующий чертёж?":
                 $"Сохранение в ячейку {slot+1:00}",26,474,521,16,replaceSlot==slot?OaTheme.Focus:Secondary);
+            ui.Rule(panel,26,578,524);
+            ui.Button(panel,"Обсерватория",26,589,257,48,()=>LoadObservatory(true),false,"Target",false,"Осевой O5   ·   Спутник с C0");
+            ui.Button(panel,"Меридиан",292,589,258,48,()=>LoadObservatory(false),false,"Scan",false,"Комплект из четырёх типов оптики");
             ui.Button(panel,"Новый чертёж",26,506,185,58,()=>{showFiles=false;ClearVehicle();},false,"Plus");
             ui.Button(panel,"Вектор",218,506,155,58,()=>LoadExample(false),false,"Rocket",false,"Две ступени");
             ui.Button(panel,"Стрела",380,506,170,58,()=>LoadExample(true),false,"Rocket",false,"Два боковых ускорителя");

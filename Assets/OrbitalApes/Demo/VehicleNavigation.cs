@@ -254,8 +254,17 @@ namespace OrbitalApes.Demo
         internal void RefreshDrawing(string message=null,bool fit=false)
         {
             ClearActionMarks();
-            VehiclePlan.TryCompile(Drawing,out var plan,out var problem,out problemRow);
-            BuildPlan=plan;BuildIssue=problem;notice=message;
+            problemRow=-1;
+            try
+            {
+                BuildPlan=VehiclePlan.Prepare(Drawing);
+                BuildIssue=BuildPlan.Advisory;
+            }
+            catch(FormatException error)
+            {
+                BuildPlan=null;BuildIssue=error.Message;
+            }
+            notice=message;
             Center.Workshop.Show(Drawing,Workbench.Selected);
             // The camera is anchored to the drawing, never to its changing
             // bounding box. Keep clearance for new engines below the stack.
@@ -296,6 +305,9 @@ namespace OrbitalApes.Demo
             var mode=nextMount;
             if(Picked!=null && nextMount!=Mount.Free)
             {
+                if(kind==ModuleKind.Observatory && Picked.Spec.Control || kind==ModuleKind.Observatory &&
+                    Picked.kind is ModuleKind.Rack or ModuleKind.Truss or ModuleKind.Adapter or ModuleKind.PowerBank)
+                    mode=Mount.Top;
                 if(kind==ModuleKind.Chute && (Picked.kind==ModuleKind.Cabin || Picked.kind==ModuleKind.Sampler))mode=Mount.Top;
                 if(kind==ModuleKind.Sampler && Picked.kind==ModuleKind.Cabin)mode=Mount.Top;
                 if(PartSpec.Get(kind).SkinMount)mode=Mount.Side;
@@ -309,7 +321,7 @@ namespace OrbitalApes.Demo
             {
                 if(Picked==null || !Picked.Spec.Accepts(PartSpec.Get(kind)))
                 {
-                    RefreshDrawing(Picked?.kind==ModuleKind.Sampler?"На K1 помещаются только малые приборы":"Выбери бак, раму или приборную секцию");return;
+                    RefreshDrawing(Picked?.kind==ModuleKind.Sampler?"На K1 помещаются только малые приборы":"Выбери C0, бак, раму или секцию");return;
                 }
                 if(!Workbench.FindEquipmentSeat(PartSpec.Get(kind),copies,sideAngle,out bearing,out lift))
                 {
@@ -322,7 +334,7 @@ namespace OrbitalApes.Demo
                 RefreshDrawing("K1   ·   Один комплект над кабиной");return;
             }
             Workbench.Add(kind,mode,copies,bearing,Drawing.parts.Count==0?V.zero:Drawing.Bounds().max+V.right*1.2f,lift);
-            if(parent!=0 && (mode==Mount.Top && (kind==ModuleKind.Chute || kind==ModuleKind.Nose ||
+            if(parent!=0 && (mode==Mount.Top && (kind is ModuleKind.Chute or ModuleKind.Nose or ModuleKind.Observatory ||
                 kind==ModuleKind.Sampler && Drawing.parts.Exists(p=>p.kind==ModuleKind.Chute)) ||
                 mode==Mount.Side && PartSpec.Get(kind).SkinMount))Workbench.Selected=parent;
             AfterMount(mode);
@@ -415,7 +427,7 @@ namespace OrbitalApes.Demo
         public bool RollOut()
         {
             CancelDrag();
-            if(!InRoom || Center.RoomId!=0 || BuildPlan==null || BuildPlan.LaunchTwr<=1)return false;
+            if(!InRoom || Center.RoomId!=0 || BuildPlan==null)return false;
             if(LaunchLab && !confirmPad)
             {
                 confirmPad=true;notice="Замена активного полёта. Нажми ещё раз для подтверждения";

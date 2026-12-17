@@ -1,0 +1,169 @@
+using System;
+using System.Linq;
+using NUnit.Framework;
+using OrbitalApes.Celestial;
+using Unity.Mathematics;
+using UnityEngine;
+using K=OrbitalApes.Celestial.ModuleKind;
+
+namespace OrbitalApes.Tests
+{
+    public sealed class SandboxLaunchTests
+    {
+        CelestialSystem system;
+        CelestialSnapshot Date(decimal t)=>CelestialEphemeris.EvaluateAll(system,SimulationInstant.FromSeconds(t));
+
+        [OneTimeSetUp] public void Catalogue()=>system=CelestialSystem.Aurelis(Resources.Load<TextAsset>("Aurelis").text);
+
+        ProbeFlight Launch(VehiclePlan plan,decimal t=7)
+        {
+            var sim=ProbeFlight.OnPad(Date(0),system.Index("elyria"),new RecoveryTests.Sphere(),
+                new double3(1201308,0,0),vehicle:plan);
+            var order=sim.Orders;
+            order.Ignition=true;
+            sim.Command(Date(0),order);
+            Assert.True(sim.Advance(Date(t),500));
+            Assert.True(math.all(math.isfinite(sim.Local.Position)));
+            return sim;
+        }
+
+        static VehicleWorkshop Sat()
+        {
+            var w=new VehicleWorkshop();
+            int id=w.Add(K.FlightComputer);
+            w.Add(K.Observatory,Mount.Top);
+            w.Selected=id;
+            w.Add(K.Decoupler);
+            w.Add(K.TankS);
+            w.Add(K.MotorS);
+            return w;
+        }
+
+        [Test] public void AxialGeometryAndControls()
+        {
+            var w=Sat();
+            var computer=w.Drawing.Find(1);
+            Assert.True(computer.Spec.Control);
+            Assert.Zero(computer.Spec.Seats);
+            Assert.False(computer.Spec.Instrument);
+            Assert.True(computer.Spec.Accepts(PartSpec.Get(K.PanCamera)));
+            Assert.False(computer.Spec.Accepts(PartSpec.Get(K.Observatory)));
+            Assert.Less(Vector3.Distance(computer.Top,w.Drawing.Find(2).Bottom),1e-5);
+            w.Selected=2;
+            w.Root();
+            var plan=VehiclePlan.Prepare(w.Drawing);
+            Assert.IsFalse(plan.Crewed);
+            Assert.AreEqual(2,plan.Sequence.Count);
+            Assert.AreEqual(2,plan.Stages.Count);
+            Assert.AreEqual(422,plan.Budgets.Last().StartMass,1e-8);
+            Assert.Zero(plan.Budgets.Last().Vacuum);
+            Assert.Zero(plan.Stages.Last().Engines.Count);
+            Assert.AreEqual(24,ScienceSpec.For(K.FlightComputer).Slots);
+            Assert.AreEqual(72*3600,ScienceSpec.For(K.FlightComputer).BatteryJ);
+        }
+
+        [Test] public void DetachSatelliteAndKeepOnlyTheRealHardware()
+        {
+            var plan=VehiclePlan.Prepare(Sat().Drawing);
+            var sim=Launch(plan);
+            Assert.True(sim.Motor.Released);
+            Assert.False(sim.Stage(Date(7),true));
+            Assert.False(sim.BeginReturn(Date(7)));
+            var prior=sim.Motor.Mass.Mass;
+            var momentum=sim.Working.Velocity*prior;
+            Assert.True(sim.ExecuteEvent(Date(7)));
+            Assert.True(sim.IsSatellite);
+            Assert.Zero(sim.Thrust);
+            Assert.False(sim.Orders.Ignition);
+            Assert.AreEqual(-1,sim.NextEvent);
+            Assert.AreEqual(422,sim.Motor.Mass.Mass,1e-8);
+            Assert.AreEqual(prior,sim.Motor.Mass.Mass+sim.DiscardedKg,1e-8);
+            Assert.Less(math.length(momentum-sim.Working.Velocity*422-sim.Discard.Velocity*sim.DiscardedKg),1e-6);
+            Assert.False(sim.ExecuteEvent(Date(7)));
+            var order=sim.Orders;
+            order.Throttle=1;order.Ignition=true;
+            sim.Command(Date(7),order);
+            Assert.True(sim.Advance(Date(8),75));
+            Assert.Zero(sim.Thrust);
+            Assert.False(sim.Orders.Ignition);
+            Assert.AreEqual(422,sim.State.Kilograms,1e-8);
+            Assert.True(math.all(math.isfinite(sim.State.Attitude.c2)));
+        }
+
+        [TestCase(K.Cabin)] [TestCase(K.FlightComputer)] [TestCase(K.TankS)]
+        [TestCase(K.MotorS)] [TestCase(K.PanCamera)] [TestCase(K.Chute)]
+        public void SinglePartIsAValidTestStand(K kind)
+        {
+            var w=new VehicleWorkshop();
+            w.Add(kind);
+            var p=VehiclePlan.Prepare(w.Drawing);
+            Assert.AreEqual(0,p.LaunchTwr);
+            Assert.Zero(p.DeltaV);
+            var sim=Launch(p,.5m);
+            Assert.False(sim.Motor.Released);
+            Assert.Zero(sim.Thrust);
+            Assert.AreEqual(w.Active.Fuel+w.Active.Spec.Dry,sim.Motor.Mass.Mass,1e-6);
+            Assert.AreEqual(-1,sim.NextEvent);
+        }
+
+        [Test] public void WeakMotorFiresWithoutMagicLift()
+        {
+            var w=new VehicleWorkshop();
+            w.Add(K.Cabin);w.Add(K.TankL);w.Add(K.MotorS);
+            var p=VehiclePlan.Prepare(w.Drawing);
+            Assert.That(p.LaunchTwr,Is.InRange(.1,.99));
+            var sim=Launch(p);
+            Assert.False(sim.Motor.Released);
+            Assert.Greater(sim.Thrust,0);
+            Assert.Less(sim.Motor.Fuel,p.Stages[0].Capacity);
+            Assert.IsNotEmpty(p.Advisory);
+        }
+
+        [Test] public void MissingChuteAndShieldStayMissingAfterAbort()
+        {
+            var w=new VehicleWorkshop();
+            w.Add(K.Cabin);w.Add(K.TankS);w.Add(K.MotorS);
+            var sim=Launch(VehiclePlan.Prepare(w.Drawing));
+            Assert.True(sim.Motor.Released);
+            Assert.True(sim.Stage(Date(7),true));
+            Assert.True(sim.Recovery.Detached);
+            Assert.Zero(sim.Recovery.Shield);
+            Assert.AreEqual(1142,sim.Recovery.Mass,1e-9);
+            Assert.AreEqual(-1,sim.NextEvent);
+            sim.ChuteCommand(true,true);
+            Assert.False(sim.Recovery.Request);
+            Assert.True(sim.Advance(Date(8),80));
+            Assert.False(sim.Recovery.Main.Active || sim.Recovery.Drogue.Active);
+        }
+
+        [Test] public void NoAutomaticPairOrFuelInventionForRadialMotor()
+        {
+            var w=new VehicleWorkshop();
+            w.Add(K.Cabin);
+            int tank=w.Add(K.TankS);
+            w.Add(K.MotorS);
+            w.Selected=tank;
+            w.Add(K.Radial,Mount.Side);
+            w.Add(K.TankS,Mount.Side);
+            w.Add(K.MotorS);
+            var plan=VehiclePlan.Prepare(w.Drawing);
+            Assert.AreEqual(6,plan.Stages[0].Parts.Count);
+            Assert.AreEqual(2,plan.Stages.Count);
+            Assert.AreEqual(3850,plan.InitialFeed.Capacity,1e-8);
+            Assert.AreEqual(3850,plan.InitialFeed.Remaining(tank,plan.InitialFeed.Capacity),1e-8);
+            Assert.IsNotEmpty(plan.Advisory);
+            Assert.IsTrue(math.isfinite(plan.DeltaV));
+        }
+
+        [Test] public void WarningsDoNotEditTheDrawingOrDisableIntegrityChecks()
+        {
+            var w=Sat();
+            var json=w.Drawing.Encode();
+            VehiclePlan.Prepare(w.Drawing);
+            Assert.AreEqual(json,w.Drawing.Encode());
+            w.Drawing.Find(1).parent=2;
+            Assert.Throws<FormatException>(()=>VehiclePlan.Prepare(w.Drawing));
+            Assert.Throws<FormatException>(()=>VehiclePlan.Prepare(new VehicleDrawing()));
+        }
+    }
+}

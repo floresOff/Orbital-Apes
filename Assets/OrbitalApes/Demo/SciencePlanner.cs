@@ -31,7 +31,8 @@ namespace OrbitalApes.Demo
         {
             if(!AtCenter || !InRoom || Center.RoomId!=0){SciencePlan(false);return;}
             var plan=BuildPlan;
-            int n=plan?.Stages.Count??0;
+            bool probe=plan!=null && plan.PodRow<0;
+            int n=(plan?.Stages.Count??0)-(probe?1:0);
             scienceStep=Math.Min(n,scienceStep);
             double distance=linkTrial switch
             {
@@ -51,7 +52,7 @@ namespace OrbitalApes.Demo
             ui.CaptionAt(root,own==null?draftName+"     /     Комплектация":"Мой комплект    ·    "+NoteLabel(own.Title,29),79,66,407,16,Secondary);
             void Step(int side){scienceStep=(scienceStep+side+n+1)%(n+1);previewSensor=-1;uiDirty=true;}
             ui.Tool(root,"ChevronLeft",531,49,()=>Step(-1),"Назад на этап");
-            string leg=plan==null?"Черновик":scienceStep==0?"Старт":scienceStep==n?"Возврат капсулы":$"После разделения {scienceStep}";
+            string leg=plan==null?"Черновик":scienceStep==0?"Старт":scienceStep==n?probe?"На аппарате":"Возврат капсулы":$"После разделения {scienceStep}";
             ui.CaptionAt(root,leg,567,48,310,21,null,700,TextAnchor.MiddleCenter);
             ui.Tool(root,"ChevronRight",915,49,()=>Step(1),"Следующий этап");
             ui.Button(root,"К чертежу",1133,23,195,52,()=>SciencePlan(false),false,"ArrowLeft",false,"Вернуться     Esc");
@@ -65,7 +66,8 @@ namespace OrbitalApes.Demo
             Stat(284,"Батареи",$"{kit.BatteryWh:N0} Вт·ч",kit.BatteryWh>0?OaTheme.Text:Warning);
             Stat(537,"Панели   /   до",$"{kit.PeakWatts:F0} Вт",OaTheme.Text);
             Stat(792,"Память на борту",kit.Slots+" зап.",OaTheme.Text);
-            Stat(1054,"Вернётся с C1",kit.ReturningSlots+" зап.   /   "+(kit.Canisters>0?"1 проба":"без проб"),Success);
+            if(probe)Stat(1054,"Доставка",kit.Connected?"По радио":"Нет связи",kit.Connected?Success:Warning);
+            else Stat(1054,"Вернётся с C1",kit.ReturningSlots+" зап.   /   "+(kit.Canisters>0?"1 проба":"без проб"),Success);
             ui.Rule(root,25,207,1306);
             ui.CaptionAt(root,"Приборы",35,245,254,21,null,700);
             if(own!=null)ui.Tool(root,"Pencil",453,47,()=>{noteId=own.Id;SciencePlan(false);OpenNotebook(direct:true);},"Мой блокнот");
@@ -136,6 +138,7 @@ namespace OrbitalApes.Demo
                 Paragraph(p,FieldNotes.Hint(kind),24,312,482,109,17);
                 string caution=kit.BatteryWh*3600<r.Joules?"Нужна батарея. Даже на свету панелям необходимо хранилище энергии.":
                     kind==K.Sampler?"По радио уйдёт только паспорт. Для полного анализа верни K1 с пробой на Элирию.":
+                    probe?"У спутника нет возвращаемой капсулы. Чтобы получить данные, подбери антенну и запас энергии для связи с Венцом.":
                     kit.ReturningSlots<kit.Slots?"До отделения проверь носитель каждой записи. Перенеси ценные данные в C1 или передай их по радио.":
                     kit.Connected?"Связь прервётся за горизонтом. Передача продолжится, когда снова будет виден Венец.":"Без связи сохраняй записи в памяти капсулы. Верни её на Элирию без повреждений.";
                 Paragraph(p,caution,24,436,484,114,17);

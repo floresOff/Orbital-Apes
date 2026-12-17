@@ -15,6 +15,13 @@ namespace OrbitalApes.Demo
         void FlightStack(ProbeFlight sim)
         {
             bool released=sim.Motor.Released;
+            if(sim.IsSatellite || sim.Vehicle.TestStand)
+            {
+                var guide=ui.Panel(page,32,FocusInterface?181:541,332,96,CardArt);
+                ui.CaptionAt(guide,sim.IsSatellite?"Свободный полёт":"Испытания на столе",18,30,296,19,null,700);
+                ui.CaptionAt(guide,Payload!=null?"N   ·   Связь, питание и приборы":"Двигатель не установлен",18,64,296,16,Secondary);
+                return;
+            }
             var sequence=sim.Vehicle.Sequence;
             int next=sim.NextEvent;
             float height=FocusInterface?(released?188:142):Mathf.Clamp(H-800,192,270);
@@ -36,16 +43,17 @@ namespace OrbitalApes.Demo
                 trigger.GetComponentInChildren<Label>().text=name+"    Пробел";
             }
             var status=ui.CaptionAt(stage,"",17,116,304,16,Secondary,600);
-            int after=sequence.After(next);
+            int after=next<0?-1:sequence.After(next);
             if(height>=242 && after>=0)
                 ui.CaptionAt(stage,$"Затем    {sequence.Number(after):00}    /    {Code(after)}",18,height-74,298,16,Secondary);
-            if(released || !FocusInterface)
+            if(sim.CanRecover && (released || !FocusInterface))
                 ui.Button(stage,"Отделить кабину    Shift + J",13,height-50,306,39,released?()=>TriggerStage(true):null,false,"Umbrella");
             int count=Mathf.Clamp((int)((height-210)/30),0,2);
             for(int i=0;i<count && i+sim.StageIndex<sim.Vehicle.Stages.Count;i++)
             {
                 int bank=sim.StageIndex+i;
                 var hardware=sim.Vehicle.Stages[bank];
+                if(hardware.Passive || hardware.Capacity<=0)continue;
                 var engines=hardware.Parts.Where(p=>p.Spec.Motor && !sim.Vehicle.Stages.Skip(bank+1)
                     .Any(q=>q.Parts.Contains(p))).ToList();
                 bool mixed=engines.Any(p=>p.kind!=engines[0].kind);
@@ -101,7 +109,9 @@ namespace OrbitalApes.Demo
             float x=W-364;
             bool capsule=ContactFlight.Recovery.Detached;
             bool returning=ContactFlight.Recovery.Phase!=ReturnPhase.None;
-            string vessel=capsule?"OA-C1":ContactFlight.Launch.Id;
+            bool bus=ContactFlight.Vehicle?.SatelliteBus==true && !ContactFlight.Vehicle.Crewed;
+            bool passive=ContactFlight.Stack?.Passive==true;
+            string vessel=capsule?"OA-C1":bus?"Борт C0":ContactFlight.Launch.Id;
             double radius=Snapshot[earth].Body.Radius;
             bool brief=FocusInterface && !IsMap;
             if(!brief)OrbitReadouts(vessel);
@@ -110,7 +120,7 @@ namespace OrbitalApes.Demo
                 ui.Button(page,"Следить за "+vessel+"    F",32,322,332,51,()=>ChooseProbe(choice,true),true,"LocateFixed");
                 ui.Button(page,capsule?"К капсуле    M":"К ракете    M",32,382,332,51,WatchProbe);
                 ui.Button(page,"Выйти из опыта",32,442,332,51,EndTrial);
-                if(!returning && ContactFlight.CanDrift)
+                if(!returning && ContactFlight.CanRecover && ContactFlight.CanDrift)
                     ui.CaptionAt(page,"Золотая дуга   /   до входа",36,526,318,17,null,700);
                 return;
             }
@@ -118,7 +128,8 @@ namespace OrbitalApes.Demo
             if(Payload!=null)ResearchButton();
             if(ContactFlight.Vehicle!=null)FieldBearing();
             var mission=ui.Panel(page,32,28,256,68,"Panels/Panel-256x68-r34-747481-1");
-            ui.Image(mission,"Characters/Pilot",10,9,50,50);
+            if(ContactFlight.Vehicle?.Crewed==false)ui.Icon(mission,"Orbit",34,34,32,Lavender);
+            else ui.Image(mission,"Characters/Pilot",10,9,50,50);
             ui.CaptionAt(mission,vessel,72,23,146,19,null,700);
             var phase=ui.CaptionAt(mission,"",72,47,146,14,Secondary);
             if(brief)
@@ -177,13 +188,14 @@ namespace OrbitalApes.Demo
                     draft.text=r.Depth>0?$"{r.Depth:F2} м":"—";
                 };
             }
-            if(!returning && ContactFlight.CanDrift)PlanPanel();
+            if(!returning && ContactFlight.CanRecover && ContactFlight.CanDrift)PlanPanel();
             if(!returning && ContactFlight.Vehicle!=null)FlightStack(ContactFlight);
             if(!brief && !returning && !ContactFlight.Motor.Released && ContactFlight.Vehicle==null)
                 ui.Button(page,"Полная миссия   /   AE0",x,114,332,50,RunRecoveryMission,true,"Orbit");
             bool smallEngine=brief && !capsule;
             var motor=ui.Panel(page,x,H-(smallEngine?284:334),332,smallEngine?134:184,
                 brief?CardArt:"Panels/Panel-332x184-r20-9191FF-1.5");
+            if(passive)motor.gameObject.SetActive(false);
             ui.Icon(motor,"Icons/Flight/Engine",33,30);
             var thrust=ui.CaptionAt(motor,"",59,30,258,17,null,700);
             ui.Rule(motor,20,57,292);
@@ -197,9 +209,15 @@ namespace OrbitalApes.Demo
                 mass=ui.Value(motor,capsule?"Опоры":"Масса / TWR",138,332);
                 dv=ui.Value(motor,capsule?"Корпус":"Запас Δv",164,332);
                 var burn=ui.Panel(page,x,H-398,332,54,Strip);
+                if(passive)burn.gameObject.SetActive(false);
                 remaining=ui.Value(burn,capsule?"До контакта":"До выработки",27,332);
             }
-            if(capsule)
+            if(passive || capsule && ContactFlight.Recovery.PackMissing)
+            {
+                if(passive && Payload!=null)ui.Button(page,"Наука    N",x,H-136,332,50,()=>OpenScience(false),true,"FlaskConical");
+                ui.Button(page,"Новый старт",x+169,H-78,163,46,Relaunch);
+            }
+            else if(capsule)
             {
                 if(ContactFlight.NextEvent>=0)
                     ui.Button(page,stagingLocked?"Закрыто    Alt + L":"Автоматика P1    Пробел",x,H-136,332,50,
@@ -262,7 +280,7 @@ namespace OrbitalApes.Demo
                 double pitch=math.degrees(math.asin(math.clamp(zenith.z,-1,1)));
                 var v=s.Working.Velocity;
                 double climb=math.dot(v,up);
-                phase.text=returning?Stages[(int)s.Recovery.Phase]:Missions[(int)m.Phase];
+                phase.text=passive?m.Released?"Спутник":"На столе":returning?Stages[(int)s.Recovery.Phase]:Missions[(int)m.Phase];
                 elapsed.text=$"T+ {s.Elapsed:F1} с";
                 warp.text=ReplayRate??$"×{Clock.Rate}";
                 pause.sprite=ui.Kit.Art(Clock.Paused?"Icons/Common/Play-Bold":"Icons/Common/Pause");
@@ -291,7 +309,7 @@ namespace OrbitalApes.Demo
                 speedText.text=$"{math.length(surfaceSpeed?s.Local.Velocity:v):N1} м/с";
                 double bank=math.abs(zenith.z)>.99999999?0:math.degrees(math.atan2(zenith.x,zenith.y));
                 attitude.text=$"К {heading:000}°   Т {pitch:F0}°   Кр {bank:F0}°";
-                power.text=$"РУД {s.Orders.Throttle:P0}    Тяга {m.Spool:P0}";
+                power.text=passive?$"Масса {m.Mass.Mass:N1} кг":$"РУД {s.Orders.Throttle:P0}    Тяга {m.Spool:P0}";
                 throttle(m.Spool);
                 sas.text="SAS  /  "+(m.Phase==LaunchPhase.Hand?s.Orders.Assist.ToString():"AUTO");
                 var recovery=s.Recovery;
@@ -309,7 +327,7 @@ namespace OrbitalApes.Demo
                 }
                 if(!capsule) return;
                 var r=s.Recovery;
-                thrust.text=$"{Silk[(int)r.Drogue.Stage]}   /   {Silk[(int)r.Main.Stage]}";
+                thrust.text=r.PackMissing?"Без парашюта":$"{Silk[(int)r.Drogue.Stage]}   /   {Silk[(int)r.Main.Stage]}";
                 supply(r.Shield/18);
                 fuel.text=$"{r.Shield:F2} кг";
                 flow.text=$"{f.Flux/1000:F1} кВт/м²";

@@ -235,8 +235,13 @@ namespace OrbitalApes.PlayTests
                     Assert.That(screen.y,Is.InRange(.10f,.90f),part.Spec.Code);
                 }
             view.PlaceModule(ModuleKind.TankL);
-            Assert.IsNull(view.BuildPlan);
-            Assert.False(view.RollOut());
+            Assert.IsFalse(VehiclePlan.TryCompile(w.Drawing,out _,out _),"Legacy report still warns above 110 m");
+            Assert.NotNull(view.BuildPlan);
+            Assert.IsNotEmpty(view.BuildIssue);
+            Assert.IsTrue(view.RollOut(),"An advisory must not prevent roll-out in the sandbox");
+            yield return null;
+            Assert.IsTrue(view.LaunchLab);
+            Assert.Greater(view.ContactFlight.Stack.Height,110);
         }
 
         [UnityTest] public IEnumerator DropOnPlusCreatesSeparateRowInOneGesture()

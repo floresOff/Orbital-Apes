@@ -257,7 +257,7 @@ namespace OrbitalApes.Celestial
             return count;
         }
 
-        public bool AtRisk(Specimen item)=>!item.sent && Bus.Find(item.carrier) is { } p && !stage.IsReturned(p);
+        public bool AtRisk(Specimen item)=>!item.sent && Bus.Find(item.carrier) is { } p && !stage.StaysAboard(p);
 
         public int Exposed
         {
@@ -280,16 +280,16 @@ namespace OrbitalApes.Celestial
                 VehiclePart target=null;
                 foreach(var slot in Bus.Parts)
                 {
-                    if(slot.kind is not (K.Cabin or K.Recorder) || !stage.IsReturned(slot))continue;
+                    if(slot.kind is not (K.Cabin or K.FlightComputer or K.Recorder) || !stage.StaysAboard(slot))continue;
                     if(Used(slot.id)>=ScienceSpec.For(slot.kind).Slots)continue;
                     target=slot;
-                    if(slot.kind==K.Cabin)break;
+                    if(slot.kind==Memory)break;
                 }
                 if(target==null)break;
                 p.carrier=target.id;
                 moved++;
             }
-            Notify("На капсулу перенесено   "+moved+"    /    Под риском   "+Exposed,true);
+            Notify("Перенесено   "+moved+"    /    Под риском   "+Exposed,true);
             return moved;
         }
 

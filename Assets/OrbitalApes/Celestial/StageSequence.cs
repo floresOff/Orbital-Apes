@@ -29,6 +29,22 @@ namespace OrbitalApes.Celestial
             return -1;
         }
 
+        // Work on this compiled command list only. The player's drawing
+        // and row numbers stay intact even for an incomplete test stand.
+        internal int Retain(HashSet<int> selected)
+        {
+            int removed=0;
+            foreach(var row in rows)
+                for(int i=row.Count-1;i>=0;i--)
+                {
+                    if(selected.Contains(row[i].id))continue;
+                    index.Remove(row[i].id);
+                    row.RemoveAt(i);
+                    removed++;
+                }
+            return removed;
+        }
+
         public static bool Commandable(VehiclePart p)=>p.Spec.Motor ||
             p.kind==ModuleKind.Radial || p.kind==ModuleKind.Decoupler ||
             p.kind==ModuleKind.Cabin || p.kind==ModuleKind.Chute;

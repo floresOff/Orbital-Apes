@@ -7,7 +7,9 @@ namespace OrbitalApes.Celestial
     {
         RocketEngine defaultEngine;
         public RocketEngine Engine=>Motor.Feed?.Engine??defaultEngine;
-        public bool Powered=>Engine.Flow>0;
+        // Keep the mass, surface integrator and save route of a modular
+        // vehicle even when there is no motor on the current stage.
+        public bool Powered=>Motor.Feed!=null || Engine.Flow>0;
         public MotorState Motor {get;private set;}
         public MotorState MotorKnot=>motorKnot;
         public FlightOrders Orders;
@@ -62,7 +64,7 @@ namespace OrbitalApes.Celestial
             DiscardedKg=0;
             Recovery=recoveryKnot=default;
             Aircraft=launcher;
-            Orders=new FlightOrders{Assist=Sas.Vertical,Hold=Launch.Attitude,Throttle=1};
+            Orders=new FlightOrders{Assist=Sas.Vertical,Hold=Launch.Attitude,Throttle=Stack?.Passive==true?0:1};
             motorKnot=new MotorState{Fuel=loaded,Stage=Stack};
             if(Vehicle!=null)motorKnot.Connect(Vehicle.InitialFeed);
             Motor=motorKnot;
@@ -75,6 +77,11 @@ namespace OrbitalApes.Celestial
                 (uint)orders.Assist>6 || (uint)phase>5 || !(orders.Throttle>=0 && orders.Throttle<=1) ||
                 !math.all(math.abs(orders.Stick)<=1) || orders.Clamp && Motor.Released)
                 throw new ArgumentException();
+            if(Stack?.Passive==true)
+            {
+                orders.Ignition=false;orders.Throttle=0;
+                phase=LaunchPhase.Hand;
+            }
             if(Mode==PhysicsMode.Rails && !Switch(PhysicsMode.Active,date)) throw new InvalidOperationException();
             if(phase==LaunchPhase.Climb && (Motor.Fuel<=0 || Motor.Released || orders.Clamp ||
                 math.dot(AirState.Axes.c2,math.normalize(Working.Position))<.995 ||
@@ -105,12 +112,15 @@ namespace OrbitalApes.Celestial
                 !recovery.Manual || recovery.Request || stageIndex!=Vehicle.Stages.Count-1))
                 throw new ArgumentException("Неверная команда парашюта");
             ConfigureStack(stageIndex);
+            if(recovery.Phase!=ReturnPhase.None && (!CanRecover || recovery.PackMissing!=(Vehicle?.HasCanopy==false)) ||
+                Stack?.Passive==true && (orders.Ignition || motor.Spool>0 || motor.Phase!=LaunchPhase.Hand))
+                throw new ArgumentException("Состав аппарата не соответствует сохранённым командам");
             motor.Stage=Stack;
             if(Stack!=null)
             {
                 motor.Feed??=PropellantInterval.Begin(Vehicle,stageIndex,motor.Waiting?Stack.EnterRow:Stack.BurnRow);
                 if(motor.Feed.Hardware!=Stack || motor.Feed.Waiting!=motor.Waiting && !recovery.Detached ||
-                    !motor.Released && (stageIndex!=0 || motor.Feed.Row!=Vehicle.Sequence.First))throw new ArgumentException();
+                    !motor.Released && (stageIndex!=0 || motor.Feed.Row!=Vehicle.InitialFeed.Row))throw new ArgumentException();
                 loaded=motor.Feed.Capacity;
             }
             if(motor.Waiting && (Stack==null || !Stack.WaitForIgnition || motor.Spool>0 || !motor.Released))throw new ArgumentException();

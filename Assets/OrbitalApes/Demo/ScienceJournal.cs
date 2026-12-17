@@ -82,7 +82,7 @@ namespace OrbitalApes.Demo
             else
             {
                 ui.Button(left,"Отправить все",242,71,180,44,()=>{Payload.QueueAll();uiDirty=true;},false,"RadioTower");
-                ui.Button(left,Payload.PreferRecorder?"Писать сначала на Q1":"Писать сначала в C1",18,125,404,42,
+                ui.Button(left,Payload.PreferRecorder?"Писать сначала на Q1":"Писать сначала в "+PartSpec.Get(Payload.Memory).Code,18,125,404,42,
                     Payload.Bus.First(K.Recorder)==null?null:()=>{Payload.PreferRecorder=!Payload.PreferRecorder;uiDirty=true;},
                     false,"Save",Payload.PreferRecorder,"Если место закончилось, используется другой носитель");
             }
@@ -164,7 +164,7 @@ namespace OrbitalApes.Demo
             ui.CaptionAt(empty,ground?"Как получить первые данные":"Как сохранить замер",85,51,487,25,null,700);
             Paragraph(empty,ground?
                 "В архив поступают записи с твоих аппаратов. Что измерять, где и каким способом — решаешь ты. В цехе можно собрать свой проект или взять готовый.":
-                "Открой приборы, выбери датчик и сними показания. Первые 12 записей поместятся в кабину. Для длинных серий добавь регистратор Q1.",
+                "Открой приборы и сними показания. У C1 есть место для 12 записей, у C0 — для 24. Для длинных серий можно поставить регистратор Q1.",
                 34,101,548,123,20);
             ui.Rule(empty,34,240,548);
             Paragraph(empty,"Передай записи через антенну или верни их в целой кабине на Элирию. В архиве можно сравнить показания, построить профиль и получить очки за анализ.",34,269,548,120,19);
@@ -214,19 +214,21 @@ namespace OrbitalApes.Demo
                 var alert=ui.Panel(page,W*.5f-338,126,546,109,CardArt);
                 ui.CaptionAt(alert,"На сбрасываемой ступени   "+risk,18,31,293,17,Warning,700);
                 var hint=ui.CaptionAt(alert,"",18,73,507,16,Secondary);
-                ui.Button(alert,"На капсулу",335,9,193,44,()=>
+                ui.Button(alert,ContactFlight.CanRecover?"На капсулу":"На спутник",335,9,193,44,()=>
                 {
                     if(lab.Secure()>0)uiDirty=true;
                     else hint.text="Нет места. Передай данные в Венец или освободи память.";
-                },false,"Save",false,"Перенести неотправленные записи на свободные места капсулы");
+                },false,"Save",false,"Перенести неотправленные записи на свободные места сохраняемого блока");
                 hint.text="Передай записи или перенеси их до сброса.";
             }
-            string where=ContactFlight.Stack.IsReturned(carrier)?"Возвращается с кабиной":"Останется на ступени";
+            string where=!ContactFlight.Stack.StaysAboard(carrier)?"Уйдёт со ступенью":
+                ContactFlight.CanRecover?"Возвращается с кабиной":"Останется на борту";
             ui.CaptionAt(panel,carrier.Spec.Code+"    /    "+where,28,490,510,18,null,700);
             var state=ui.CaptionAt(panel,"",28,527,516,17,Secondary);
             var progress=ui.Meter(panel,28,555,514,6,Accent);
             var feedback=ui.CaptionAt(panel,"",28,h-177,514,16,Warning,600);
             var note=Paragraph(panel,r.Physical?"Радио передаст только паспорт места отбора. Полная ценность доступна после доставки K1.":
+                !ContactFlight.CanRecover?"Отправь запись в Венец по радио. До передачи она хранится только на борту.":
                 "Для сохранения отправь данные или верни их в кабине. Сброс носителя уничтожит оставшиеся на нём записи.",28,581,515,h-746,17);
             bool done=p.sent;
             onTelemetry+=()=>
@@ -245,7 +247,7 @@ namespace OrbitalApes.Demo
                     if(p.sent)ChangeSciencePage(LabPage.Archive,r);
                     else{lab.Queue(p,!p.pending);uiDirty=true;}
                 },true,p.sent?"FolderOpen":"RadioTower");
-            ui.Button(panel,carrier.kind==K.Cabin?"В регистратор Q1":"В кабину C1",27,h-79,252,48,
+            ui.Button(panel,carrier.kind!=K.Recorder?"В регистратор Q1":lab.Memory==K.Cabin?"В кабину C1":"В компьютер C0",27,h-79,252,48,
                 r.Physical?null:()=>{if(lab.Move(p))uiDirty=true;else feedback.text=lab.Message;},false,"Copy");
             ui.Button(panel,confirmErase?"Удалить навсегда":"Освободить место",289,h-79,254,48,()=>
             {

@@ -187,7 +187,7 @@ namespace OrbitalApes.Demo
             var ground=new TerrainColliders(elyria.Atlas);
             try
             {
-                var vehicle=modular?VehiclePlan.Compile(VehicleDrawing.Decode(r.blueprint)):null;
+                var vehicle=modular?VehiclePlan.Prepare(VehicleDrawing.Decode(r.blueprint)):null;
                 if(modular && !(r.recovery.Shield>=0 && r.recovery.Shield<=vehicle.Ablator))return false;
                 var sim=ProbeFlight.OnPad(origin,earth,ground,r.stand,vehicle:vehicle);
                 double3 h=q.temperatures,m=r.motor;
