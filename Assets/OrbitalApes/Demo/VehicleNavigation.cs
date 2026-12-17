@@ -1,0 +1,744 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using OrbitalApes.Celestial;
+using OrbitalApes.Planets;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+using V=UnityEngine.Vector3;
+
+namespace OrbitalApes.Demo
+{
+    internal sealed class CatalogDrag : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler, IPointerClickHandler
+    {
+        public Action<Vector2> begin,drag,drop;
+        public Action inspect;
+        public void OnPointerClick(PointerEventData e){if(e.button==PointerEventData.InputButton.Right)inspect?.Invoke();}
+        public void OnBeginDrag(PointerEventData e){e.eligibleForClick=false;if(e.button==PointerEventData.InputButton.Left)begin(e.pressPosition);}
+        public void OnDrag(PointerEventData e){if(e.button==PointerEventData.InputButton.Left)drag(e.position);}
+        public void OnEndDrag(PointerEventData e){if(e.button==PointerEventData.InputButton.Left)drop(e.position);}
+    }
+
+    public sealed partial class AurelisView
+    {
+        enum BuildTool { Select, Translate, Rotate }
+        public VehicleWorkshop Workbench {get;private set;}
+        public VehiclePlan BuildPlan {get;private set;}
+        int problemRow=-1;
+        public string BuildIssue {get;private set;}
+        VehicleDrawing Drawing=>Workbench.Drawing;
+        VehiclePart Picked=>Workbench.Active;
+        BuildTool buildTool;
+        V bayTarget;
+        float bayStep=0,bayAngle=15,sideAngle;
+        const int DrawingSlots=5;
+        int copies=1,axisFilter=1,partGroup,slot,ownedSlot=-1,replaceSlot=-1;
+        string search="",draftName="Вектор-01",lastWritten,notice;
+        bool showMass,showThrust,showFiles,showTree,confirmPad;
+        Mount nextMount=Mount.Bottom;
+        const string BlueprintKey="OA.Workshop.Drawing.1.";
+        static readonly int[] symmetries={1,2,3,4,6,8,-1};
+        static readonly float[] distances={.01f,.05f,.1f,.25f,.5f,1,0};
+        static readonly float[] angles={1,5,15,30,45,90};
+        int dragId,sourceId,joinHost;
+        Mount joinFace;
+        float joinAzimuth;
+        Vector2 startPointer;
+        V localStart;
+        VehicleWorkshop trial;
+        ModuleKind? draggingPart;
+        bool dragged;
+        string Slot(int index)
+        {
+#if DEVELOPMENT_BUILD && !UNITY_EDITOR
+            if(RecordKey!=null)return RecordKey+index;
+#endif
+            return BlueprintKey+index;
+        }
+        static T NextValue<T>(T[] values,T current,int step=1)=>values[(Array.IndexOf(values,current)+values.Length+step)%values.Length];
+
+        public static VehicleWorkshop ExampleVehicle()
+        {
+            var w=new VehicleWorkshop();
+            int cab=w.Add(ModuleKind.Cabin);
+            w.Add(ModuleKind.Chute,Mount.Top);
+            w.Selected=cab;
+            w.Add(ModuleKind.Shield);
+            w.Add(ModuleKind.TankS);
+            w.Add(ModuleKind.MotorS);
+            w.Add(ModuleKind.Decoupler);
+            w.Edit(p=>p.automatic=true);
+            w.Add(ModuleKind.TankL);
+            w.Add(ModuleKind.MotorL);
+            return new VehicleWorkshop(w.Drawing,cab);
+        }
+        public static VehicleWorkshop HeavyVehicle()
+        {
+            var w=ExampleVehicle();
+            w.Selected=w.Drawing.parts.Find(p=>p.kind==ModuleKind.TankL).id;
+            int mount=w.Add(ModuleKind.Radial,Mount.Side,2);
+            int booster=w.Add(ModuleKind.TankL,Mount.Side);
+            w.Add(ModuleKind.Nose,Mount.Top);
+            w.Selected=booster;
+            w.Add(ModuleKind.MotorL);
+            return new VehicleWorkshop(w.Drawing,mount);
+        }
+
+        void LoadExample(bool heavy)
+        {
+            var source=heavy?HeavyVehicle():ExampleVehicle();
+            Workbench.Replace(source.Drawing,source.Selected);
+            StartDraft();
+            draftName=heavy?"Стрела-02":"Вектор-01";
+            showFiles=false;nextMount=Mount.Bottom;copies=1;
+            listOffset=partGroup=0;search="";
+            RefreshDrawing(null,true);
+        }
+
+        PartSpec inspection;
+        V savedTarget,savedAngles;
+        void Inspect(PartSpec spec)
+        {
+            if(spec==null)
+            {
+                if(inspection==null)return;
+                Center.Workshop.Inspect(null);
+                bayTarget=savedTarget;
+                insideYaw=savedAngles.x;insidePitch=savedAngles.y;insideRange=savedAngles.z;
+            }
+            else
+            {
+                if(inspection==null)
+                {
+                    CancelDrag();
+                    savedTarget=bayTarget;
+                    savedAngles=new V(insideYaw,insidePitch,insideRange);
+                }
+                Center.Workshop.Inspect(spec);
+                bayTarget=VehicleDisplay.Showcase;
+                insidePitch=spec.Kind==ModuleKind.Shield?-34:spec.Motor?-12:16;
+                insideYaw=28;
+                insideRange=Mathf.Max(spec.Height,spec.Radius*2)*1.84f;
+            }
+            inspection=spec;uiDirty=true;
+        }
+
+        void InspectInput(Keyboard k)
+        {
+            if(k.escapeKey.wasPressedThisFrame){Inspect(null);return;}
+            if(k.hKey.wasPressedThisFrame){hide=!hide;uiDirty=true;}
+            if(k.leftArrowKey.wasPressedThisFrame)StepInspect(-1);
+            if(k.rightArrowKey.wasPressedThisFrame)StepInspect(1);
+            var mouse=Mouse.current;
+            if(mouse==null || EventSystem.current && EventSystem.current.IsPointerOverGameObject())return;
+            if(mouse.rightButton.isPressed || mouse.leftButton.isPressed)
+            {
+                var delta=mouse.delta.ReadValue();
+                insideYaw+=delta.x*.29f;
+                insidePitch=Mathf.Clamp(insidePitch-delta.y*.27f,-89,89);
+            }
+            float wheel=mouse.scroll.ReadValue().y;
+            if(Mathf.Abs(wheel)<10)wheel*=120;
+            insideRange=Mathf.Clamp(insideRange*Mathf.Exp(-wheel*.00115f),1.2f,40);
+        }
+        void StepInspect(int sign)
+        {
+            int n=PartSpec.All.Count;
+            Inspect(PartSpec.All[((int)inspection.Kind+n+sign)%n]);
+        }
+        void EnterWorkshop(bool resume)
+        {
+            inspection=null;orbitHeld=panHeld=false;
+            if(Workbench==null){Workbench=ExampleVehicle();StartDraft();}
+            buildTool=BuildTool.Select;showFiles=showTree=confirmPad=false;
+            CancelDrag();
+            RefreshDrawing(null,!resume);
+            if(resume)bayTarget=BayCentre();
+        }
+        V BayCentre()
+        {
+            var b=Drawing.Bounds();
+            return b.center+Center.Workshop.Root.localPosition;
+        }
+        public void FrameVehicle(bool part=false)
+        {
+            var b=Drawing.Bounds();
+            bayTarget=BayCentre();
+            float size=Mathf.Max(b.size.y+Mathf.Max(b.size.x,b.size.z)*.18f,b.size.x,b.size.z);
+            if(part && Picked!=null)
+            {
+                bayTarget=Picked.position+Center.Workshop.Root.localPosition;
+                size=Mathf.Max(Picked.Spec.Height,Picked.Spec.Radius*2);
+            }
+            insideRange=Mathf.Clamp(size<.01f?14:size*(part?1.95f:1.55f),2,108);
+        }
+        internal void RefreshDrawing(string message=null,bool fit=false)
+        {
+            ClearActionMarks();
+            VehiclePlan.TryCompile(Drawing,out var plan,out var problem,out problemRow);
+            BuildPlan=plan;BuildIssue=problem;notice=message;
+            Center.Workshop.Show(Drawing,Workbench.Selected);
+            // The camera is anchored to the drawing, never to its changing
+            // bounding box. Keep clearance for new engines below the stack.
+            var root=Center.Workshop.Root;
+            var bounds=Drawing.Bounds();
+            if(fit || root.localPosition.y==0)
+            {
+                root.localPosition=V.up*(Drawing.parts.Count==0?24:Mathf.Min(8,Mathf.Max(.56f,130-bounds.size.y))-bounds.min.y);
+                if(fit && Drawing.parts.Count==0)
+                {
+                    insideRange=34;bayTarget=V.up*16;
+                }
+                else if(fit)FrameVehicle();
+            }
+            else if(bounds.min.y+root.localPosition.y<.56f)
+            {
+                var lift=V.up*(8-bounds.min.y-root.localPosition.y);
+                root.localPosition+=lift;
+                bayTarget+=lift;
+            }
+            confirmPad=false;
+            uiDirty=true;
+        }
+        void PickModule(int id)
+        {
+            // The drawing and plan have not changed. Keep scroll, focus,
+            // catalog and socket objects alive on a plain selection.
+            bool reuse=!detailStats && !showTree && !showFiles && !confirmPad &&
+                       Picked!=null && Drawing.parts.Count<=128 && Drawing.Find(id)!=null;
+            Workbench.Selected=id;notice=null;
+            detailStats=false;showTree=false;
+            if(reuse)Center.Workshop.Show(Drawing,id);
+            else RefreshDrawing();
+        }
+        public void PlaceModule(ModuleKind kind)
+        {
+            CancelDrag();
+            var mode=nextMount;
+            if(Picked!=null && nextMount!=Mount.Free)
+            {
+                if(kind==ModuleKind.Chute && Picked.kind==ModuleKind.Cabin)mode=Mount.Top;
+                if(kind==ModuleKind.Radial || Picked.kind==ModuleKind.Radial && PartSpec.Get(kind).Capacity>0)
+                    mode=Mount.Side;
+                if(kind==ModuleKind.Nose && Picked.Spec.Capacity>0)mode=Mount.Top;
+            }
+            int parent=Workbench.Selected;
+            Workbench.Add(kind,mode,copies,sideAngle,Drawing.parts.Count==0?V.zero:Drawing.Bounds().max+V.right*1.2f);
+            if(parent!=0 && mode==Mount.Top && (kind==ModuleKind.Chute || kind==ModuleKind.Nose))Workbench.Selected=parent;
+            AfterMount(mode);
+        }
+        void AfterMount(Mount mode)
+        {
+            if(mode==Mount.Side && Workbench.Partners>1)nextMount=Mount.Bottom;
+            string help=Workbench.Partners>1?"Связано   × "+Workbench.Partners+"   ·   Продолжи сборку снизу":null;
+            if(Picked?.kind==ModuleKind.Radial)
+                help=Drawing.parts.Exists(p=>p.parent==Picked.id)?
+                    "Блок установлен   ·   T    Настроить ступени":"Теперь выбери боковой бак";
+            RefreshDrawing(help);
+        }
+        void ExtractModule()
+        {
+            RefreshDrawing(Workbench.Extract()?"Деталь снята, соседние узлы состыкованы":"Можно снять только деталь между двумя узлами");
+        }
+        V Side(VehiclePart p,float angle)=>p.position+p.rotation*Quaternion.AngleAxis(angle,V.up)*V.right*p.Spec.Radius;
+        void SetSideAngle(float step)
+        {
+            sideAngle=Mathf.Repeat(sideAngle+step,360);
+            nextMount=Mount.Side;
+            uiDirty=true;
+        }
+        void EditBranch(Action action)
+        {
+            CancelDrag();action();RefreshDrawing();
+        }
+        void ClearVehicle()
+        {
+            Workbench.Replace(new VehicleDrawing());
+            nextMount=Mount.Bottom;
+            buildTool=BuildTool.Select;copies=1;sideAngle=0;
+            StartDraft();
+            draftName="Проект-"+(slot+1).ToString("00");
+            RefreshDrawing("Выбери первую деталь в каталоге",true);
+        }
+
+        void StartDraft()
+        {
+            ownedSlot=replaceSlot=-1;lastWritten=null;
+            slot=0;
+            for(int i=0;i<DrawingSlots;i++)
+                if(!PlayerPrefs.HasKey(Slot(i))){slot=i;break;}
+        }
+
+        bool OwnsSlot=>ownedSlot==slot && lastWritten==PlayerPrefs.GetString(Slot(slot));
+        void Files(bool open)
+        {
+            CancelDrag();
+            showFiles=open;replaceSlot=-1;uiDirty=true;
+        }
+        public void StoreDrawing()
+        {
+            string key=Slot(slot);
+            if(PlayerPrefs.HasKey(key) && !OwnsSlot && (!showFiles || replaceSlot!=slot))
+            {
+                Files(true);replaceSlot=slot;
+                return;
+            }
+            draftName=string.IsNullOrWhiteSpace(draftName)?"Проект-"+(slot+1).ToString("00"):draftName.Trim();
+            ownedSlot=slot;replaceSlot=-1;
+            lastWritten=Drawing.Encode();
+            PlayerPrefs.SetString(key,lastWritten);
+            PlayerPrefs.SetString(key+".title",draftName);
+            PlayerPrefs.Save();
+            showFiles=false;RefreshDrawing("Сохранено   /   "+draftName);
+        }
+        public bool ReadDrawing(int index)
+        {
+            string key=Slot(index);
+            if(!PlayerPrefs.HasKey(key))return false;
+            try
+            {
+                var encoded=PlayerPrefs.GetString(key);
+                var drawing=VehicleDrawing.Decode(encoded);
+                var root=drawing.parts.Find(p=>p.parent==0);
+                Workbench.Replace(drawing,root?.id??0);
+                ownedSlot=slot=index;replaceSlot=-1;lastWritten=encoded;
+                draftName=PlayerPrefs.GetString(key+".title","Вектор");
+                showFiles=false;RefreshDrawing("Чертёж открыт",true);
+                return true;
+            }
+            catch(Exception e) when(e is FormatException || e is ArgumentException)
+            {
+                notice="Файл повреждён или несовместим";uiDirty=true;return false;
+            }
+        }
+
+        public bool RollOut()
+        {
+            CancelDrag();
+            if(!InRoom || Center.RoomId!=0 || BuildPlan==null || BuildPlan.LaunchTwr<=1)return false;
+            if(LaunchLab && !confirmPad)
+            {
+                confirmPad=true;notice="Замена активного полёта. Нажми ещё раз для подтверждения";
+                uiDirty=true;return false;
+            }
+            var terrain=new TerrainColliders(elyria.Atlas);
+            ProbeFlight sim;
+            try {sim=ProbeFlight.OnPad(Snapshot,earth,terrain,Center.Pad,vehicle:BuildPlan);}
+            catch(ArgumentException)
+            {
+                terrain.Dispose();RefreshDrawing("Не готово основание площадки");return false;
+            }
+            if(LaunchLab)ReleaseProbes();
+            Ground=terrain;
+            PortState.selected=5;
+            Center.Exit();
+            PortState.mode=Place.Flight;uiDirty=true;transition=0;
+            Clock.SetRate(0);Clock.Seek(Snapshot.Instant);
+            StartRocket(sim);
+            return true;
+        }
+
+        bool BayTyping()
+        {
+            var selected=EventSystem.current?EventSystem.current.currentSelectedGameObject:null;
+            return selected && selected.TryGetComponent<InputField>(out var input) && input.isFocused;
+        }
+        // Selection is not an edit. Both a held part and a drag use exactly
+        // the same tentative drawing and commit it once on confirmation.
+        bool carrying;
+        VehicleDrawing inBundle;
+        int pickupFrame;
+        Quaternion handRotation=Quaternion.identity;
+        Vector2 lastPreview;
+        bool previewValid,refreshMount;
+        bool returnToSelect;
+
+        void SyncPlacement()
+        {
+            if(!refreshMount)return;
+            refreshMount=false;
+            if(!InHand || buildTool!=BuildTool.Select || !InRoom || Mouse.current==null)return;
+            previewValid=false;
+            PreviewDrop(Mouse.current.position.ReadValue());
+        }
+        bool HintInvalid;
+        string hintReason;
+        VehiclePart Ghost=>trial?.Active;
+        bool CanPlace=>trial!=null && !HintInvalid;
+        bool freeMode=>nextMount==Mount.Free;
+        bool InHand=>draggingPart.HasValue || dragId!=0 && dragged;
+        bool orbitHeld,panHeld;
+        Vector2 panStart,orbitStart;
+        bool wasOrbit,wasPan;
+        readonly List<RaycastResult> uiObjects=new();
+        PointerEventData pointer;
+        int previousCopies=2;
+        void CancelDrag()
+        {
+            if(returnToSelect){uiDirty=true;returnToSelect=false;}
+            onHandle=false;dragId=joinHost=sourceId=0;draggingPart=null;trial=null;dragged=false;
+            previewValid=carrying=HintInvalid=false;inBundle=null;
+            handRotation=Quaternion.identity;hintReason=null;
+            draggedIds.Clear();
+            if(Workbench!=null && InRoom && Center?.Workshop!=null)
+                Center.Workshop.Show(Drawing,Workbench.Selected);
+        }
+
+        Vector2 ScreenPoint(V local)=>lens.WorldToScreenPoint(Center.Workshop.Root.TransformPoint(local));
+        V LocalPoint(Vector2 screen,V anchor)
+        {
+            var root=Center.Workshop.Root;
+            var ray=lens.ScreenPointToRay(screen);
+            var plane=new Plane(lens.transform.forward,root.TransformPoint(anchor));
+            return plane.Raycast(ray,out var distance)?root.InverseTransformPoint(ray.GetPoint(distance)):anchor;
+        }
+        void BeginPart(ModuleKind kind,Vector2 screen)
+        {
+            CancelDrag();
+            returnToSelect=buildTool!=BuildTool.Select;
+            draggingPart=kind;dragged=true;startPointer=screen;
+            buildTool=BuildTool.Select;
+            ui.HideTip();
+        }
+        void TakePart(ModuleKind kind)
+        {
+            if(carrying && draggingPart==kind){CancelDrag();return;}
+            BeginPart(kind,Mouse.current?.position.ReadValue()??default);
+            pickupFrame=Time.frameCount;
+            carrying=true;
+        }
+        bool OverWorkbench(Vector2 screen)
+        {
+            if(screen.x<0 || screen.y<0 || screen.x>=Screen.width || screen.y>=Screen.height)return false;
+            if(hide)return true;
+            if(showFiles || showTree)return false;
+            var events=EventSystem.current;
+            if(!events)return true;
+            pointer??=new PointerEventData(events);
+            pointer.Reset();pointer.position=screen;
+            events.RaycastAll(pointer,uiObjects);
+            return uiObjects.Count==0;
+        }
+
+        V BuildAxis=>Axis(axisFilter);
+        void CheckDrop(VehiclePart moving)
+        {
+            hintReason=null;
+            bool docking=draggingPart.HasValue || buildTool==BuildTool.Select;
+            if(docking && Drawing.parts.Count>0 && joinHost==0 && !freeMode &&
+                (draggingPart.HasValue || moving?.parent>0))
+                hintReason=(draggingPart??moving.kind)==ModuleKind.Radial?
+                    "Наведи D2 на стенку бака":MountAdvice(draggingPart??moving.kind);
+            else if(joinHost!=0)
+            {
+                var parts=trial.Drawing.parts;
+                foreach(var added in parts)
+                {
+                    if(!draggedIds.Contains(added.id) && Drawing.Find(added.id)!=null)continue;
+                    if(added.Axis.y<.99999f)continue;
+                    foreach(var q in parts)
+                    {
+                        if(q==added || q.Axis.y<.99999f ||
+                            Mathf.Min(added.Top.y,q.Top.y)-Mathf.Max(added.Bottom.y,q.Bottom.y)<.005f)continue;
+                        var r=added.Spec.Radius+q.Spec.Radius-.005f;
+                        var diff=added.position-q.position;
+                        if(diff.x*diff.x+diff.z*diff.z<r*r)
+                        {
+                            hintReason="Пересечение "+added.Spec.Code+" и "+q.Spec.Code;
+                            return;
+                        }
+                    }
+                }
+            }
+        }
+
+        void PreviewDrop(Vector2 screen)
+        {
+            if(!dragged || !InRoom || Center.Workshop==null)return;
+            if(previewValid && lastPreview==screen)return;
+            previewValid=true;lastPreview=screen;
+            var stage=Center.Workshop;
+            if(!onHandle && !OverWorkbench(screen))
+            {
+                trial=null;joinHost=0;stage.Show(Drawing,Workbench.Selected);return;
+            }
+            var moving=draggingPart.HasValue?null:Drawing.Find(sourceId);
+            if(moving==null && !draggingPart.HasValue)return;
+            trial=new VehicleWorkshop(Drawing,sourceId);
+            if((draggingPart.HasValue || buildTool==BuildTool.Select) && !freeMode)
+                FindMount(screen,moving);
+            else joinHost=0;
+            var point=LocalPoint(screen,moving?.position??Drawing.Bounds().center);
+            bool fine=Keyboard.current!=null && Keyboard.current.shiftKey.isPressed;
+            float grid=fine?0:bayStep;
+            bool connected=true;
+            if(draggingPart.HasValue)
+            {
+                trial.Selected=joinHost;
+                if(inBundle!=null)trial.PlaceBranch(inBundle,joinHost==0?Mount.Free:joinFace,copies,joinAzimuth,
+                    VehicleWorkshop.Grid(point,grid),joinHeight);
+                else trial.Add(draggingPart.Value,joinHost==0?Mount.Free:joinFace,copies,joinAzimuth,
+                    VehicleWorkshop.Grid(point,grid),joinHeight);
+            }
+            else
+            {
+                if(buildTool==BuildTool.Rotate)
+                {
+                    float step=fine?1:bayAngle;
+                    float turn=Rotation(screen,step);
+                    RotateBranch(trial,Quaternion.AngleAxis(turn,BuildAxis));
+                }
+                else if(joinHost!=0)
+                {
+                    connected=trial.Reconnect(joinHost,joinFace,joinAzimuth,joinHeight);
+                }
+                else if(buildTool==BuildTool.Translate)
+                {
+                    float amount=Translation(screen,grid);
+                    TranslateBranch(trial,BuildAxis*amount);
+                }
+                else
+                {
+                    trial.Edit(p=>p.parent=0);
+                    var goal=moving.position+VehicleWorkshop.Grid(point-localStart,grid);
+                    trial.Move(goal-trial.Active.position,Quaternion.identity);
+                }
+            }
+            if(handRotation!=Quaternion.identity)trial.TurnBank(handRotation);
+            if(!connected)hintReason="Для группы нужны парные узлы. Отвяжи деталь";
+            else CheckDrop(moving);
+            HintInvalid=hintReason!=null;
+            stage.Show(trial.Drawing,trial.Selected);
+            stage.Preview(draggedIds,Drawing,joinHost,HintInvalid);
+        }
+
+        static void RotateBranch(VehicleWorkshop w,Quaternion delta)
+        {
+            if(w.TurnAroundTank(delta))return;
+            var r=w.Active.rotation;
+            w.TurnBank(Quaternion.Inverse(r)*delta*r);
+        }
+
+        void TranslateBranch(VehicleWorkshop w,V delta)
+        {
+            if(w.Partners>1)w.OffsetBank(Quaternion.Inverse(w.Active.rotation)*delta);
+            else w.Move(delta,Quaternion.identity);
+        }
+
+        void EndDrop(Vector2 screen)
+        {
+            if(!dragged || !InRoom || Center.Workshop==null){CancelDrag();return;}
+            previewValid=false;
+            PreviewDrop(screen);
+            if(!CanPlace)
+            {
+                if(carrying)return;
+                if(draggingPart.HasValue && trial!=null)
+                {
+                    carrying=true;
+                    return;
+                }
+                CancelDrag();
+                return;
+            }
+            Workbench.Replace(trial.Drawing,trial.Selected);
+            bool attached=joinHost!=0;
+            var part=Workbench.Active;
+            if(attached && joinFace==Mount.Top && (part.kind==ModuleKind.Chute || part.kind==ModuleKind.Nose))
+                Workbench.Selected=joinHost;
+            CancelDrag();
+            if(attached)AfterMount(joinFace);
+            else RefreshDrawing();
+        }
+
+        void ChangeCopies(int value)
+        {
+            copies=value;
+            if(value>1)previousCopies=value;
+            previewValid=false;
+        }
+
+        void FocusSelection(int id)
+        {
+            var p=Drawing.Find(id);
+            if(p!=null)bayTarget=p.position+Center.Workshop.Root.localPosition;
+            else bayTarget=BayCentre();
+            refreshMount=true;
+        }
+
+        void BayCamera(Mouse m,Vector2 screen,bool canvas)
+        {
+            var delta=m.delta.ReadValue();
+            if(canvas && m.rightButton.wasPressedThisFrame){orbitHeld=true;wasOrbit=false;orbitStart=screen;}
+            if(canvas && m.middleButton.wasPressedThisFrame){panHeld=true;wasPan=false;panStart=screen;}
+            if(canvas)
+            {
+                float wheel=m.scroll.ReadValue().y;
+                if(Mathf.Abs(wheel)<10)wheel*=120;
+                if(wheel!=0)
+                {
+                    float scale=Mathf.Exp(Mathf.Clamp(-wheel*.0011f,-.45f,.45f));
+                    float next=Mathf.Clamp(insideRange*scale,1.2f,108);
+                    // Preserve the point under the cursor in the focus plane.
+                    var origin=Center.Workshop.Root.localPosition;
+                    var point=LocalPoint(screen,bayTarget-origin)+origin;
+                    bayTarget+=(point-bayTarget)*(1-next/insideRange);
+                    insideRange=next;refreshMount=true;
+                }
+            }
+            if(orbitHeld)
+            {
+                wasOrbit|=(screen-orbitStart).sqrMagnitude>16;
+                if(m.rightButton.isPressed && wasOrbit)
+                {
+                    insideYaw+=delta.x*.27f;
+                    insidePitch=Mathf.Clamp(insidePitch-delta.y*.19f,-78,78);
+                    refreshMount=true;
+                }
+                if(!m.rightButton.isPressed)
+                {
+                    if(!wasOrbit && InHand)CancelDrag();
+                    else if(!wasOrbit && canvas)
+                    {
+                        var id=PickAt(screen);
+                        if(id!=0)PickModule(id);
+                    }
+                    orbitHeld=false;
+                }
+            }
+            if(panHeld)
+            {
+                wasPan|=(screen-panStart).sqrMagnitude>16;
+                if(m.middleButton.isPressed && wasPan)
+                {
+                    var shift=Quaternion.Euler(insidePitch,insideYaw,0)*new V(-delta.x,-delta.y,0);
+                    bayTarget+=shift*(insideRange*2*Mathf.Tan(lens.fieldOfView*Mathf.Deg2Rad*.5f)/Screen.height);
+                    refreshMount=true;
+                }
+                if(!m.middleButton.isPressed)
+                {
+                    if(!wasPan && canvas)FocusSelection(PickAt(screen));
+                    panHeld=false;
+                }
+            }
+            bayTarget.x=Mathf.Clamp(bayTarget.x,-16,16);
+            bayTarget.z=Mathf.Clamp(bayTarget.z,-16,16);
+            bayTarget.y=Mathf.Clamp(bayTarget.y,.5f,136);
+        }
+
+        void SetBuildTool(BuildTool mode)
+        {
+            CancelDrag();buildTool=mode;uiDirty=true;
+        }
+
+        void BayInput(Keyboard k)
+        {
+            if(inspection!=null){InspectInput(k);return;}
+            if(BayTyping())return;
+            if(draggingEvent)
+            {
+                if(k.escapeKey.wasPressedThisFrame)cancelEventDrag?.Invoke();
+                return;
+            }
+            if(k.escapeKey.wasPressedThisFrame)
+            {
+                if(dragged || dragId!=0)CancelDrag();
+                else if(snapMenu){snapMenu=false;uiDirty=true;}
+                else if(showFiles || showTree){showTree=showFiles=false;uiDirty=true;}
+                else if(buildTool!=BuildTool.Select)SetBuildTool(BuildTool.Select);
+                else PortBack();
+                return;
+            }
+            if(onHandle || showFiles || showTree)return;
+            if(k.tKey.wasPressedThisFrame && !dragged){OpenStageDesk(false);return;}
+            if(k.mKey.wasPressedThisFrame){CancelDrag();PortMap();return;}
+            if(k.hKey.wasPressedThisFrame && !dragged){hide=!hide;uiDirty=true;}
+            if(k.fKey.wasPressedThisFrame){FrameVehicle(k.shiftKey.isPressed);refreshMount=true;}
+            if(k.ctrlKey.isPressed)
+            {
+                if(k.sKey.wasPressedThisFrame){CancelDrag();StoreDrawing();}
+                if(k.zKey.wasPressedThisFrame)EditBranch(()=>Workbench.History(k.shiftKey.isPressed));
+                if(k.yKey.wasPressedThisFrame)EditBranch(()=>Workbench.History(true));
+                if(k.dKey.wasPressedThisFrame && Picked!=null)TakeBundle(Workbench.CaptureBranch());
+                if(k.cKey.wasPressedThisFrame && Picked!=null){clipboard=Workbench.CaptureBranch();notice="Скопировано   ·   Ctrl + V    Вставить";}
+                if(k.vKey.wasPressedThisFrame && clipboard!=null)TakeBundle(clipboard);
+            }
+            else
+            {
+                if(k.xKey.wasPressedThisFrame)ChangeCopies(NextValue(symmetries,copies,k.shiftKey.isPressed?-1:1));
+                if(k.rKey.wasPressedThisFrame)ChangeCopies(copies<0?previousCopies:-1);
+                if(k.cKey.wasPressedThisFrame){angleLock=!angleLock;previewValid=false;}
+                if(k.vKey.wasPressedThisFrame){nextMount=freeMode?Mount.Bottom:Mount.Free;previewValid=false;}
+                if(k.digit1Key.wasPressedThisFrame)SetBuildTool(BuildTool.Select);
+                if(k.digit2Key.wasPressedThisFrame)SetBuildTool(BuildTool.Translate);
+                if(k.digit3Key.wasPressedThisFrame)SetBuildTool(BuildTool.Rotate);
+                if(k.digit4Key.wasPressedThisFrame)EditBranch(Workbench.Root);
+            }
+            if(k.deleteKey.wasPressedThisFrame)
+            {
+                if(InHand)CancelDrag();
+                else EditBranch(()=>Workbench.Delete(!k.shiftKey.isPressed));
+            }
+            var m=Mouse.current;
+            if(m==null)return;
+            var screen=m.position.ReadValue();
+            bool canvas=OverWorkbench(screen);
+            BayCamera(m,screen,canvas);
+            if(dragged && buildTool==BuildTool.Select && !k.ctrlKey.isPressed)
+            {
+                float angle=k.shiftKey.isPressed?5:90;
+                if(k.spaceKey.wasPressedThisFrame){handRotation=Quaternion.identity;previewValid=false;}
+                void Turn(bool forward,bool back,V axis)
+                {
+                    if(!forward && !back)return;
+                    handRotation*=Quaternion.AngleAxis(forward?angle:-angle,axis);
+                    previewValid=false;
+                }
+                Turn(k.eKey.wasPressedThisFrame,k.qKey.wasPressedThisFrame,V.up);
+                Turn(k.wKey.wasPressedThisFrame,k.sKey.wasPressedThisFrame,V.right);
+                Turn(k.dKey.wasPressedThisFrame,k.aKey.wasPressedThisFrame,V.forward);
+                if(k.shiftKey.wasPressedThisFrame || k.shiftKey.wasReleasedThisFrame)previewValid=false;
+            }
+            if(carrying)
+            {
+                if(canvas && !orbitHeld && !panHeld && m.leftButton.wasPressedThisFrame && Time.frameCount!=pickupFrame)
+                    EndDrop(screen);
+                else PreviewDrop(screen);
+                return;
+            }
+            if(draggingPart.HasValue)
+            {
+                if(!previewValid)PreviewDrop(screen);
+                return;
+            }
+            if(dragId!=0)
+            {
+                if(m.leftButton.isPressed)
+                {
+                    if(Vector2.Distance(startPointer,screen)>Mathf.Max(6,Screen.height*.007f))dragged=true;
+                    if(dragged)PreviewDrop(screen);
+                }
+                else if(dragged)EndDrop(screen);
+                else CancelDrag();
+                return;
+            }
+            if(!canvas || orbitHeld || panHeld || !m.leftButton.wasPressedThisFrame)return;
+            int id=PickAt(screen);
+            if(id==0)return;
+            bool same=id==Workbench.Selected;
+            PickModule(id);
+            if(same && m.clickCount.ReadValue()>1 && !k.altKey.isPressed){FrameVehicle(true);return;}
+            startPointer=screen;
+            sourceId=dragId=id;
+            localStart=LocalPoint(screen,Picked.position);
+            if(buildTool!=BuildTool.Select)StartAdjustment(screen);
+            if(k.altKey.isPressed)
+            {
+                TakeBundle(Workbench.CaptureBranch());
+            }
+            else ExcludeFamily(Picked);
+        }
+    }
+}

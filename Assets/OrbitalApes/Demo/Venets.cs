@@ -17,7 +17,7 @@ namespace OrbitalApes.Demo
         public static readonly double3x3 Basis=VenetsRelief.Basis;
         public readonly double3 Origin;
         public double3 Planet(V p)=>Origin+math.mul(Basis,(double3)(float3)p);
-        public double3 Pad=>Planet(Sites[5].At+V.up*.56f);
+        public double3 Pad=>Planet(Sites[5].At+V.up*2.45f);
 
         public readonly struct Building
         {
@@ -27,7 +27,7 @@ namespace OrbitalApes.Demo
             {Name=name;Icon=icon;Action=action;At=new V(x,(float)VenetsRelief.Local(x,z),z);Span=new V(w,h,d);}
         }
         public static readonly Building[] Sites={
-            new("Цех вертикальной сборки","Warehouse","Осмотр OA-R1",0,0,88,74,56),
+            new("Цех вертикальной сборки","Warehouse","Сборка аппарата",0,0,88,74,56),
             new("Центр управления","RadioTower","Миссии и карта",-132,14,68,31,50),
             new("Научный центр","FlaskConical","Лаборатория",112,-93,55,30,44),
             new("Ангар","Plane","Каталог аппаратов",-57,-126,70,23,48),
@@ -46,6 +46,7 @@ namespace OrbitalApes.Demo
 
         Transform room,model;
         TextMesh screen;
+        internal VehicleDisplay Workshop {get;private set;}
         public int RoomId {get;private set;}=-1;
         public int Hover {get;set;}=-1;
         public int Colliders=>boxes.Length;
@@ -182,7 +183,7 @@ namespace OrbitalApes.Demo
             dish=Part(buildings[1],"Канал связи",antenna.Finish("Dish"),exterior,owned,new V(3,17,-10)).transform;
             var car=new VenetsMesh();car.Shuttle();
             truck=Part(grounds,"Транспорт",car.Finish("Van"),exterior,owned).transform;
-            pad=Part(buildings[5],"Стол А",ProbeHull.Build(launch:2),vehicle,owned,V.up*.56f).transform;
+            pad=Part(buildings[5],"Стол А",ProbeHull.Build(launch:2),vehicle,owned,V.up*2.45f).transform;
 #if DEVELOPMENT_BUILD && !UNITY_EDITOR
             Mark("architecture");
 #endif
@@ -221,16 +222,22 @@ namespace OrbitalApes.Demo
             return floor;
         }
 
+        // The large, instanced bay extends beyond the graded exterior lot.
+        // Its slab must clear the highest adjacent terrace, including the
+        // snapped near terrain. Keep the entrance, pad and planet untouched.
+        internal static V InteriorOrigin(int id)=>Sites[id].At+(id==0?V.up*16:V.zero);
+
         public void Enter(int id,bool capsule)
         {
             Exit();
             if(id<0 || id>4) return;
             RoomId=id;
             grounds.gameObject.SetActive(false);
-            room=Group(Root,"Интерьер · "+Sites[id].Name,Sites[id].At);
+            room=Group(Root,"Интерьер · "+Sites[id].Name,InteriorOrigin(id));
             var b=new VenetsMesh();b.Room(id);
             Part(room,"Зал",b.Finish("Room"),interior,transient);
-            if(id==0 || id==3)
+            if(id==0) Workshop=new VehicleDisplay(room,interior);
+            else if(id==3)
             {
                 model=Part(room,capsule?"OA-C1":"OA-R1",ProbeHull.Build(launch:capsule?3:1),vehicle,transient,
                     V.up*(capsule?1.69f:.53f)).transform;
@@ -241,6 +248,7 @@ namespace OrbitalApes.Demo
         public void Exit()
         {
             if(room){room.gameObject.SetActive(false);Object.Destroy(room.gameObject);}
+            Workshop?.Dispose();Workshop=null;
             room=model=null;screen=null;
             foreach(var asset in transient) Object.Destroy(asset);
             transient.Clear();RoomId=-1;
@@ -267,6 +275,7 @@ namespace OrbitalApes.Demo
             UpdateFinish(exterior,0,0);UpdateFinish(grove,0,0);
             UpdateFinish(interior,0,1);
             for(int i=0;i<Sites.Length;i++) UpdateFinish(paint[i],selected==i?.61f:Hover==i?.36f:0,0);
+            Workshop?.Kit.Light(Root.TransformDirection(new V(-.52f,.54f,-.67f)));
             V l=model?new V(.45f,.8f,-.5f):local;
             vehicle.SetVector("_LightDir",new Vector4(l.x,l.y,l.z,model?1:Mathf.Clamp01(local.y*5)));
             pad.gameObject.SetActive(!activePad);

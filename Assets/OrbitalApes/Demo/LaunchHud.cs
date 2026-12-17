@@ -67,7 +67,7 @@ namespace OrbitalApes.Demo
             if(IsMap && probes[0].Prediction!=null && probes[0].Prediction.Ready) ProbePins();
             Box(new Rect(20,y,284,255),Panel);
             Fill(new Rect(20,y,4,62),Mint);
-            Text(37,y+8,253,"OA-R1    /    "+Missions[(int)m.Phase],17,Mint,true);
+            Text(37,y+8,253,s.Launch.Id+"    /    "+Missions[(int)m.Phase],17,Mint,true);
             Text(37,y+34,250,$"T + {s.Elapsed:F1} с     {s.Mode}    {ReplayRate??(Clock.Rate+"×")}",15,White);
             void Row(float left,float top,string key,string value)
             {
@@ -90,7 +90,7 @@ namespace OrbitalApes.Demo
             Row(x+17,y+80,"Масса / сухая",$"{m.Mass.Mass*.001:F2} / 3 т");
             Row(x+17,y+105,"Расход",$"{m.Spool*s.Engine.Flow:F1} кг/с");
             Row(x+17,y+130,"TWR",$"{s.Thrust/s.Weight:F2}");
-            Row(x+17,y+155,"Δv при P",$"{s.Engine.DeltaV(m.Fuel,f.Air.Pressure):F0} м/с");
+            Row(x+17,y+155,"Δv при P",$"{s.AvailableDeltaV(f.Air.Pressure):F0} м/с");
             Row(x+17,y+180,"До выработки",m.Spool<.001?"—":$"{m.Fuel/(m.Spool*s.Engine.Flow):F1} с");
             Row(x+17,y+205,"SAS",m.Phase==LaunchPhase.Hand?s.Orders.Assist.ToString():"AUTO");
             Row(x+17,y+230,"Режим",s.Orders.Clamp?"Стенд":s.CanDrift?"Можно Rails":m.Released?"Полёт":"На опоре");

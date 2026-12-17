@@ -21,8 +21,21 @@ namespace OrbitalApes.PlayTests
         const string Key="OA.Venets.Session.1";
         string previous;
         AurelisView view;
+        InputSettings runtimeInput,sourceInput;
+        Mouse[] nativePointers;
         [UnitySetUp] public IEnumerator Load()
         {
+            // The test runner can be behind another window. Keep synthetic
+            // pointer events in the player without dirtying the input asset.
+            sourceInput=InputSystem.settings;
+            runtimeInput=Object.Instantiate(sourceInput);
+            runtimeInput.backgroundBehavior=InputSettings.BackgroundBehavior.IgnoreFocus;
+            runtimeInput.editorInputBehaviorInPlayMode=InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+            InputSystem.settings=runtimeInput;
+            // Do not let an actual movement of the desktop pointer replace
+            // the virtual test device mid-gesture. Only filter Unity input.
+            nativePointers=InputSystem.devices.OfType<Mouse>().Where(m=>m.native && m.enabled).ToArray();
+            foreach(var m in nativePointers)InputSystem.DisableDevice(m,keepSendingEvents:true);
             previous=PlayerPrefs.HasKey(Key)?PlayerPrefs.GetString(Key):null;
             yield return EditorSceneManager.LoadSceneAsyncInPlayMode("Assets/Scenes/Aurelis.unity",
                 new LoadSceneParameters(LoadSceneMode.Single));
@@ -39,6 +52,9 @@ namespace OrbitalApes.PlayTests
         }
         [TearDown] public void Restore()
         {
+            if(nativePointers!=null)foreach(var m in nativePointers)if(m.added)InputSystem.EnableDevice(m);
+            if(sourceInput)InputSystem.settings=sourceInput;
+            if(runtimeInput)Object.Destroy(runtimeInput);
             if(previous==null) PlayerPrefs.DeleteKey(Key); else PlayerPrefs.SetString(Key,previous);
             PlayerPrefs.Save();
         }
@@ -46,6 +62,426 @@ namespace OrbitalApes.PlayTests
         {
             var b=Object.FindObjectsByType<Button>().Single(x=>x.name==title);
             Assert.True(b.IsInteractable(),title);b.onClick.Invoke();
+        }
+
+        [UnityTest] public IEnumerator PlaceRailOffCentreAndKeepCamera()
+        {
+            view.SelectFacility(0);view.EnterFacility();view.CompleteTransition();yield return null;
+            var w=view.Workbench;
+            var lens=view.GetComponent<Camera>();
+            var root=view.Center.Root.GetComponentsInChildren<Transform>().Single(x=>x.name=="Сборка");
+            var mouse=InputSystem.AddDevice<Mouse>();
+            var keys=InputSystem.AddDevice<Keyboard>();
+            try
+            {
+                var tank=w.Drawing.Find(7);
+                Vector2 OnScreen(Vector3 p)=>lens.WorldToScreenPoint(root.TransformPoint(p));
+                var reference=OnScreen(w.Drawing.Find(1).position);
+                Vector2 pixel=OnScreen(tank.position+Vector3.up*1.72f+Vector3.forward*.4f+Vector3.right*.3f);
+                void Move(Vector2 p,short button=0)=>InputSystem.QueueStateEvent(mouse,new MouseState{position=p,buttons=(ushort)button});
+                void KeyPress(params Key[] key)=>InputSystem.QueueStateEvent(keys,new KeyboardState(key));
+                Move(pixel);KeyPress(UnityEngine.InputSystem.Key.X);yield return null;KeyPress();yield return null;
+                Tap("Взять D2");yield return null;
+                Move(pixel);yield return null;
+                Assert.AreEqual(8,w.Drawing.parts.Count,"preview must not mutate the drawing");
+                Move(pixel,1);yield return null;Move(pixel);yield return null;
+                var rail=w.Active;
+                Assert.AreEqual(10,w.Drawing.parts.Count);
+                Assert.AreEqual(tank.id,rail.parent);
+                Assert.That(rail.position.y-tank.position.y,Is.InRange(1.35f,2.1f));
+                Assert.Greater(Mathf.Abs(rail.position.z-tank.position.z),.15f);
+                Assert.AreEqual(2,w.Partners);
+                Assert.Less(Vector2.Distance(reference,OnScreen(w.Drawing.Find(1).position)),.2f);
+                Tap("Взять T4");yield return null;
+                Vector2 socket=OnScreen(rail.position+rail.rotation*Vector3.right*.16f);
+                Move(socket);yield return null;
+                Move(socket,1);yield return null;Move(socket);yield return null;
+                Assert.AreEqual(12,w.Drawing.parts.Count);
+                Assert.AreEqual(rail.id,w.Active.parent);
+                Assert.AreEqual(2,w.Partners);
+                Tap("E9");yield return null;
+                Assert.AreEqual(14,w.Drawing.parts.Count);
+                Assert.IsNotNull(view.BuildPlan,view.BuildIssue);
+                Assert.AreEqual(3,view.BuildPlan.Stages.Count);
+                string original=w.Drawing.Encode();
+                Tap("Взять D2");yield return null;
+                Move(pixel+Vector2.right*Screen.width*.11f);yield return null;
+                KeyPress(UnityEngine.InputSystem.Key.Escape);yield return null;KeyPress();yield return null;
+                Assert.AreEqual(original,w.Drawing.Encode());
+                KeyPress(UnityEngine.InputSystem.Key.LeftCtrl,UnityEngine.InputSystem.Key.Z);yield return null;KeyPress();yield return null;
+                Assert.AreEqual(12,w.Drawing.parts.Count);
+                KeyPress(UnityEngine.InputSystem.Key.LeftCtrl,UnityEngine.InputSystem.Key.Y);yield return null;KeyPress();yield return null;
+                Assert.AreEqual(original,w.Drawing.Encode());
+                Assert.Less(Vector2.Distance(reference,OnScreen(w.Drawing.Find(1).position)),.2f);
+            }
+            finally{InputSystem.RemoveDevice(mouse);InputSystem.RemoveDevice(keys);}
+        }
+
+        [UnityTest] public IEnumerator AxisGestureEditsOnceAndEscRestoresBranch()
+        {
+            view.SelectFacility(0);view.EnterFacility();view.CompleteTransition();yield return null;
+            var w=view.Workbench;
+            var mouse=InputSystem.AddDevice<Mouse>();
+            var keys=InputSystem.AddDevice<Keyboard>();
+            try
+            {
+                void Press(params Key[] key)=>InputSystem.QueueStateEvent(keys,new KeyboardState(key));
+                void Move(Vector2 at,ushort b)=>InputSystem.QueueStateEvent(mouse,new MouseState{position=at,buttons=b});
+                w.Selected=7;
+                string original=w.Drawing.Encode();
+                var engine=w.Drawing.Find(8).position;
+                Press(UnityEngine.InputSystem.Key.Digit2);yield return null;Press();yield return null;
+                Vector2 Tip(string axis)
+                {
+                    var r=(RectTransform)Object.FindObjectsByType<Button>().Single(b=>b.name=="Ось "+axis).transform;
+                    return r.TransformPoint(r.rect.center);
+                }
+                var from=Tip("Y");
+                var end=from+Vector2.up*(Screen.height*.04f);
+                Move(from,0);yield return null;Move(from,1);yield return null;
+                Move(end,1);yield return null;yield return null;
+                Assert.AreEqual(original,w.Drawing.Encode(),"preview only");
+                Move(end,0);yield return null;yield return null;
+                var delta=w.Drawing.Find(8).position-engine;
+                Assert.Greater(delta.y,.01f,"move entire subtree");
+                Assert.That(delta.x,Is.Zero.Within(.0001));
+                Assert.That(delta.z,Is.Zero.Within(.0001));
+                Tap("Undo2");yield return null;
+                Assert.AreEqual(original,w.Drawing.Encode());
+                w.Selected=7;
+                Press(UnityEngine.InputSystem.Key.Digit3);yield return null;Press();yield return null;
+                from=Tip("X");
+                Move(from,0);yield return null;Move(from,1);yield return null;
+                Move(end,1);yield return null;Press(UnityEngine.InputSystem.Key.Escape);yield return null;
+                Press();Move(end,0);yield return null;
+                Assert.AreEqual(original,w.Drawing.Encode(),"releasing after cancel must not edit");
+            }
+            finally{InputSystem.RemoveDevice(mouse);InputSystem.RemoveDevice(keys);}
+        }
+
+        [UnityTest] public IEnumerator StoreAndPlaceBoosterInOneUndoStep()
+        {
+            const string file="OA.Workshop.Drawing.1.0.subassembly.1";
+            string backup=PlayerPrefs.HasKey(file)?PlayerPrefs.GetString(file):null;
+            var mouse=InputSystem.AddDevice<Mouse>();
+            var keys=InputSystem.AddDevice<Keyboard>();
+            try
+            {
+                PlayerPrefs.DeleteKey(file);
+                view.SelectFacility(0);view.EnterFacility();view.CompleteTransition();yield return null;
+                var w=view.Workbench;
+                var lens=view.GetComponent<Camera>();
+                var root=view.Center.Root.GetComponentsInChildren<Transform>().Single(x=>x.name=="Сборка");
+                Vector2 pixel=lens.WorldToScreenPoint(root.TransformPoint(w.Drawing.Find(7).position+Vector3.right*.42f));
+                void Move(ushort b)=>InputSystem.QueueStateEvent(mouse,new MouseState{position=pixel,buttons=b});
+                Move(0);InputSystem.QueueStateEvent(keys,new KeyboardState(UnityEngine.InputSystem.Key.X));yield return null;
+                InputSystem.QueueStateEvent(keys,new KeyboardState());yield return null;
+                Tap("Сборки");yield return null;
+                Tap("Большой блок");yield return null;
+                Move(1);yield return null;Move(0);yield return null;
+                Assert.AreEqual(16,w.Drawing.parts.Count);
+                Assert.IsNotNull(view.BuildPlan,view.BuildIssue);
+                Assert.AreEqual(ModuleKind.Radial,w.Active.kind);
+                Tap("01    Сохранить ветвь");yield return null;
+                var saved=VehicleWorkshop.ReadBranch(PlayerPrefs.GetString(file));
+                Assert.AreEqual(4,saved.parts.Count);
+                Tap("Undo2");yield return null;
+                Assert.AreEqual(8,w.Drawing.parts.Count);
+                Tap("01   Боковой разделитель");yield return null;
+                Move(1);yield return null;Move(0);yield return null;
+                Assert.AreEqual(16,w.Drawing.parts.Count);
+                Assert.IsNotNull(view.BuildPlan,view.BuildIssue);
+                Assert.AreEqual(2,w.Partners);
+            }
+            finally
+            {
+                InputSystem.RemoveDevice(mouse);InputSystem.RemoveDevice(keys);
+                if(backup==null)PlayerPrefs.DeleteKey(file);else PlayerPrefs.SetString(file,backup);
+                PlayerPrefs.Save();
+            }
+        }
+
+        [UnityTest] public IEnumerator TallStackFitsBetweenTheBayControls()
+        {
+            view.SelectFacility(0);view.EnterFacility();view.CompleteTransition();yield return null;
+            var w=view.Workbench;
+            w.Selected=7;
+            for(int i=0;i<11;i++)view.PlaceModule(ModuleKind.TankL);
+            view.FrameVehicle();
+            yield return null;yield return null;
+            Assert.IsNotNull(view.BuildPlan,view.BuildIssue);
+            Assert.AreEqual(107.21,view.BuildPlan.Stages[0].Height,.001);
+            var camera=view.GetComponent<Camera>();
+            var root=view.Center.Root.GetComponentsInChildren<Transform>().Single(x=>x.name=="Сборка");
+            foreach(var part in w.Drawing.parts)
+                foreach(var local in new[]{part.Bottom,part.Top})
+                {
+                    var screen=camera.WorldToViewportPoint(root.TransformPoint(local));
+                    Assert.Greater(screen.z,0);
+                    Assert.That(screen.y,Is.InRange(.10f,.90f),part.Spec.Code);
+                }
+            view.PlaceModule(ModuleKind.TankL);
+            Assert.IsNull(view.BuildPlan);
+            Assert.False(view.RollOut());
+        }
+
+        [UnityTest] public IEnumerator DropOnPlusCreatesSeparateRowInOneGesture()
+        {
+            view.SelectFacility(0);view.EnterFacility();view.CompleteTransition();yield return null;
+            var w=view.Workbench;
+            var mouse=InputSystem.AddDevice<Mouse>();
+            try
+            {
+                Tap("Ступени");yield return null;
+                string original=w.Drawing.Encode();
+                Vector2 Centre(string label)
+                {
+                    var r=(RectTransform)Object.FindObjectsByType<Button>().Single(b=>b.name==label).transform;
+                    return r.TransformPoint(r.rect.center);
+                }
+                var from=Centre("Действие 5");
+                var to=Centre("Вставить перед 0");
+                void Drag(Vector2 at,ushort b)=>InputSystem.QueueStateEvent(mouse,new MouseState{position=at,buttons=b});
+                Drag(from,0);yield return null;Drag(from,1);yield return null;
+                Drag(Vector2.Lerp(from,to,.5f),1);yield return null;
+                Drag(to,1);yield return null;Drag(to,0);yield return null;yield return null;
+                Assert.AreEqual(4,w.Drawing.sequenceSize);
+                Assert.AreEqual(2,new StageSequence(w.Drawing).At(5));
+                Assert.AreEqual(5,w.Selected);
+                Assert.True(view.BuildPlan.Stages[1].WaitForIgnition);
+                Tap("Undo2");yield return null;
+                Assert.AreEqual(original,w.Drawing.Encode());
+            }
+            finally{InputSystem.RemoveDevice(mouse);}
+        }
+
+        [UnityTest] public IEnumerator DragIgnitionToNewEventThenCoastAndRestore()
+        {
+            view.SelectFacility(0);view.EnterFacility();view.CompleteTransition();yield return null;
+            var w=view.Workbench;
+            var mouse=InputSystem.AddDevice<Mouse>();
+            try
+            {
+                Tap("Вставить перед 0");yield return null;
+                Assert.AreEqual(4,w.Drawing.sequenceSize);
+                Assert.IsNotNull(view.BuildPlan);
+                Vector2 Centre(string label)
+                {
+                    var r=Object.FindObjectsByType<Button>().Single(b=>b.name==label).transform as RectTransform;
+                    return r.TransformPoint(r.rect.center);
+                }
+                var from=Centre("Действие 5");
+                var to=Centre("Ступень 1");
+                void Drag(Vector2 at,short buttons)=>InputSystem.QueueStateEvent(mouse,new MouseState{position=at,buttons=(ushort)buttons});
+                Drag(from,0);yield return null;Drag(from,1);yield return null;
+                Drag(Vector2.Lerp(from,to,.5f),1);yield return null;
+                Drag(to,1);yield return null;Drag(to,0);yield return null;yield return null;
+                Assert.AreEqual(2,new StageSequence(w.Drawing).At(5),"dragged motor");
+                Assert.IsNotNull(view.BuildPlan,view.BuildIssue);
+                Assert.True(view.BuildPlan.Stages[1].WaitForIgnition);
+                Tap("Undo2");yield return null;
+                Assert.False(view.BuildPlan.Stages[1].WaitForIgnition);
+                Tap("Redo2");yield return null;
+                Assert.True(view.BuildPlan.Stages[1].WaitForIgnition);
+                Tap("На стартовую А");yield return null;yield return null;
+                var start=view.Snapshot.Instant.Total;
+                Tap("Автостарт");view.Clock.SetRate(0);
+                for(int i=1;i<=26;i++){view.Clock.Seek(SimulationInstant.FromSeconds(start+i*.2m));yield return null;}
+                Tap("D1    J");yield return null;
+                Assert.True(view.ContactFlight.Motor.Waiting);
+                var save=view.CaptureFlight();
+                Assert.True(view.RestoreFlight(save));yield return null;
+                Assert.True(view.ContactFlight.Motor.Waiting);
+                view.Clock.Seek(SimulationInstant.FromSeconds(start+5.4m));yield return null;
+                Assert.Zero(view.ContactFlight.Thrust);
+                Tap("E9    J");yield return null;
+                view.Clock.Seek(SimulationInstant.FromSeconds(start+5.6m));yield return null;
+                Assert.Greater(view.ContactFlight.Thrust,0);
+            }
+            finally{InputSystem.RemoveDevice(mouse);}
+        }
+
+        [UnityTest] public IEnumerator ProgramFromDeskAndEditWhileAirborne()
+        {
+            view.SelectFacility(0);view.EnterFacility();view.CompleteTransition();yield return null;
+            var w=view.Workbench;
+            Tap("Ступени");yield return null;
+            Tap("Действие 5");yield return null;
+            Tap("Отдельно");yield return null;
+            Assert.True(view.BuildPlan.Stages[1].WaitForIgnition);
+            Tap("По схеме");yield return null;
+            Assert.False(view.BuildPlan.Stages[1].WaitForIgnition);
+            Tap("К сборке");yield return null;
+            Tap("На стартовую А");yield return null;yield return null;
+            decimal start=view.Snapshot.Instant.Total;
+            Tap("Автостарт");view.Clock.SetRate(0);
+            for(int i=1;i<=26;i++){view.Clock.Seek(SimulationInstant.FromSeconds(start+i*.2m));yield return null;}
+            var sim=view.ContactFlight;
+            Assert.True(sim.Motor.Released);
+            double kg=sim.Motor.Fuel;
+            Tap("Ступень   01");yield return null;
+            Assert.True(view.Clock.Paused);
+            Tap("Действие 5");yield return null;
+            Tap("Отдельно");yield return null;
+            Assert.False(sim.Vehicle.Stages[1].WaitForIgnition,"editing is provisional");
+            Tap("Применить");yield return null;
+            Assert.True(sim.Vehicle.Stages[1].WaitForIgnition);
+            Assert.AreEqual(kg,sim.Motor.Fuel,1e-6);
+            Tap("D1    J");yield return null;
+            Assert.True(sim.Motor.Waiting);
+            Assert.True(view.RestoreFlight(view.CaptureFlight()));yield return null;
+            Assert.True(view.ContactFlight.Motor.Waiting);
+            Tap("E9    J");yield return null;
+            Assert.False(view.ContactFlight.Motor.Waiting);
+        }
+
+        [UnityTest] public IEnumerator RehearsalDoesNotDetachHardwareAndLockProtectsManualStage()
+        {
+            view.SelectFacility(0);view.EnterFacility();view.CompleteTransition();yield return null;
+            var w=view.Workbench;
+            var original=w.Drawing.Encode();
+            var root=view.Center.Root.GetComponentsInChildren<Transform>().Single(x=>x.name=="Сборка");
+            int Visible()=>root.GetComponentsInChildren<MeshRenderer>().Count(r=>r.enabled);
+            Assert.AreEqual(8,Visible());
+            Tap("Ступени");yield return null;
+            Tap("Проверить по шагам");yield return null;
+            Tap("Далее");yield return null;
+            Tap("Далее");yield return null;
+            Assert.AreEqual(5,Visible());
+            Tap("Готово");yield return null;
+            Assert.AreEqual(8,Visible());
+            Tap("К сборке");yield return null;
+            Assert.AreEqual(original,w.Drawing.Encode());
+            Tap("На стартовую А");yield return null;yield return null;
+            var keys=InputSystem.AddDevice<Keyboard>();
+            try
+            {
+                var sim=view.ContactFlight;
+                void Press(params UnityEngine.InputSystem.Key[] codes)=>InputSystem.QueueStateEvent(keys,new KeyboardState(codes));
+                Press(UnityEngine.InputSystem.Key.LeftAlt,UnityEngine.InputSystem.Key.L);yield return null;Press();yield return null;
+                Press(UnityEngine.InputSystem.Key.Space);yield return null;Press();yield return null;
+                Assert.False(sim.Orders.Ignition);
+                Assert.True(view.RestoreFlight(view.CaptureFlight()));yield return null;yield return null;
+                sim=view.ContactFlight;
+                Press(UnityEngine.InputSystem.Key.Space);yield return null;Press();yield return null;
+                Assert.False(sim.Orders.Ignition,"lock must survive save");
+                Press(UnityEngine.InputSystem.Key.LeftCtrl,UnityEngine.InputSystem.Key.Space);yield return null;Press();yield return null;
+                Assert.False(view.Clock.Paused);
+                Assert.False(sim.Orders.Ignition);
+                Press(UnityEngine.InputSystem.Key.LeftCtrl,UnityEngine.InputSystem.Key.Space);yield return null;Press();yield return null;
+                Assert.True(view.Clock.Paused);
+                Press(UnityEngine.InputSystem.Key.LeftAlt,UnityEngine.InputSystem.Key.L);yield return null;Press();yield return null;
+                Press(UnityEngine.InputSystem.Key.Space);yield return null;
+                Assert.True(sim.Orders.Ignition);
+                view.Clock.SetRate(0);
+                var t=view.Snapshot.Instant.Total;
+                for(int i=1;i<=23;i++){view.Clock.Seek(SimulationInstant.FromSeconds(t+i*.2m));yield return null;}
+                Assert.True(sim.Motor.Released);
+                Assert.AreEqual(0,sim.StageIndex,"holding Space must not fire two actions");
+                Press();yield return null;
+                Press(UnityEngine.InputSystem.Key.Space);yield return null;Press();yield return null;
+                Assert.AreEqual(1,sim.StageIndex);
+                Assert.False(sim.Recovery.Detached);
+            }
+            finally{InputSystem.RemoveDevice(keys);}
+        }
+
+        [UnityTest] public IEnumerator VehicleFromCatalogToUpperStage()
+        {
+            const string file="OA.Workshop.Drawing.1.0";
+            string backup=PlayerPrefs.HasKey(file)?PlayerPrefs.GetString(file):null;
+            string title=PlayerPrefs.HasKey(file+".title")?PlayerPrefs.GetString(file+".title"):null;
+            var mouse=InputSystem.AddDevice<Mouse>();
+            try
+            {
+                PlayerPrefs.DeleteKey(file);
+                PlayerPrefs.DeleteKey(file+".title");
+                view.SelectFacility(0);view.EnterFacility();view.CompleteTransition();yield return null;
+                var w=view.Workbench;
+                Assert.AreEqual(8,w.Drawing.parts.Count);
+                var mesh=view.Center.Root.GetComponentsInChildren<MeshFilter>().First(r=>r.sharedMesh.name=="Венец · C1").sharedMesh;
+                Assert.Greater(mesh.vertexCount,500);
+                var camera=view.GetComponent<Camera>();
+                var before=camera.transform.rotation;
+                float mouseX=Screen.width/2f;
+                void MouseFrame(short keys,float dx)=>InputSystem.QueueStateEvent(mouse,new MouseState{
+                    position=new Vector2(mouseX+=dx,Screen.height/2f),delta=new Vector2(dx,0),buttons=(ushort)keys});
+                MouseFrame(0,0);yield return null;MouseFrame(2,31);yield return null;
+                MouseFrame(2,31);yield return null;MouseFrame(0,0);yield return null;
+                Assert.Greater(Quaternion.Angle(before,camera.transform.rotation),1);
+                Tap("FolderOpen");yield return null;Tap("Новый чертёж");yield return null;
+                Assert.IsEmpty(w.Drawing.parts);
+                foreach(var id in new[]{"C1","P1","H1","T4","E9","D1","T16","E46"})
+                {
+                    Tap(id);yield return null;
+                }
+                Assert.IsNotNull(view.BuildPlan,view.BuildIssue);
+                Assert.AreEqual(2,view.BuildPlan.Stages.Count);
+                int builds=view.PageBuilds;
+                Tap("Ступень 1");yield return null;
+                Assert.AreEqual(ModuleKind.Decoupler,w.Active.kind);
+                Assert.AreEqual(builds,view.PageBuilds);
+                Tap("Вручную   /   по команде");yield return null;
+                Assert.True(view.BuildPlan.Stages[0].Automatic);
+                Tap("Авто   /   пустой бак");yield return null;
+                Assert.False(view.BuildPlan.Stages[0].Automatic);
+                Tap("Save");yield return null;
+                Assert.AreEqual(18,view.BuildPlan.Ablator);
+                string original=PlayerPrefs.GetString(file);
+                Assert.IsNotEmpty(original);
+                Tap("FolderOpen");yield return null;
+                Tap("Новый чертёж");yield return null;
+                Tap("FolderOpen");yield return null;
+                Tap("01     Проект-01");yield return null;
+                Tap("Сохранить");yield return null;
+                Assert.AreEqual(original,PlayerPrefs.GetString(file));
+                Assert.True(view.ReadDrawing(0));yield return null;
+                Tap("Menu");yield return null;
+                Tap("Copy");yield return null;
+                Assert.IsNotNull(view.BuildPlan,"the copy should still be held");
+                Assert.AreEqual(8,w.Drawing.parts.Count);
+                Assert.True(view.ReadDrawing(0));yield return null;
+                Assert.AreEqual(8,w.Drawing.parts.Count);
+                Tap("На стартовую А");yield return null;yield return null;
+                Assert.False(mesh);
+                var s=view.ContactFlight;
+                Assert.AreEqual(15750,s.Motor.Fuel);
+                Assert.AreEqual(2,s.Vehicle.Stages.Count);
+                Assert.Less(math.distance(view.Center.Pad,s.Stand),.001);
+                decimal start=view.Snapshot.Instant.Total;
+                Tap("Автостарт");view.Clock.SetRate(0);
+                for(int i=1;i<=21;i++)
+                {
+                    view.Clock.Seek(SimulationInstant.FromSeconds(start+i*.2m));yield return null;
+                }
+                Assert.True(s.Motor.Released);
+                Tap("D1 + E9    J");yield return null;
+                Assert.AreEqual(1,s.StageIndex);
+                view.Clock.Seek(SimulationInstant.FromSeconds(start+4.41m));yield return null;
+                var saved=view.CaptureFlight();
+                var current=s.Working;
+                Assert.Greater(s.Thrust,0);
+                Assert.False(view.RestoreFlight(saved.Replace("OA-VE.1","OA-VE.0")));
+                Assert.True(view.RestoreFlight(saved));yield return null;
+                var restored=view.ContactFlight;
+                Assert.AreEqual(1,restored.StageIndex);
+                Assert.Less(math.distance(current.Position,restored.Working.Position),.0001);
+                Assert.AreEqual(s.Motor.Fuel,restored.Motor.Fuel,.0001);
+                view.TriggerStage(true);yield return null;
+                Assert.True(restored.Recovery.Detached);
+                Assert.True(view.RestoreFlight(view.CaptureFlight()));yield return null;
+                Assert.True(view.ContactFlight.Recovery.Detached);
+            }
+            finally
+            {
+                InputSystem.RemoveDevice(mouse);
+                void RestoreValue(string key,string value)
+                {
+                    if(value==null)PlayerPrefs.DeleteKey(key);else PlayerPrefs.SetString(key,value);
+                }
+                RestoreValue(file,backup);RestoreValue(file+".title",title);
+                PlayerPrefs.Save();
+            }
         }
 
         [UnityTest] public IEnumerator SurveyAndOrigin()

@@ -12,7 +12,7 @@ namespace OrbitalApes.Demo
 {
     // Query-only PhysX scene. Tiles have disjoint local slots. Cast endpoints are
     // translated by the same anchor as vertices, independently of Render Space.
-    public sealed class TerrainColliders : IContactSurface, ISeaLevel, IDisposable
+    public sealed class TerrainColliders : IContactSurface, ISeaLevel, ISeabed, IDisposable
     {
         public const int Level=17, Capacity=192;
         const double R=PlanetAtlas.ReferenceRadius;
@@ -52,6 +52,12 @@ namespace OrbitalApes.Demo
             physics=scene.GetPhysicsScene();
         }
 
+        public double BedHeight(double3 n)
+        {
+            if(!Atlas.HasVenets || math.distancesq(n,VenetsRelief.Up)>6e-6)return double.NegativeInfinity;
+            var q=VenetsRelief.Project(n);
+            return math.lengthsq(q)<=2750*2750?VenetsRelief.Bed(q.x,q.y):double.NegativeInfinity;
+        }
         public bool Ocean(double3 direction)=>Atlas.Ocean(direction);
         public double SurfaceHeight(double3 direction)=>Atlas.Sample(math.normalize(direction),R,out _);
         public double3 SurfaceNormal(double3 direction)

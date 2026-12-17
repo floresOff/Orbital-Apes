@@ -17,8 +17,9 @@ namespace OrbitalApes.Demo
         }
         public void Room(int type)
         {
-            bool big=type==0 || type==3;
-            float w=big?22:14,d=big?24:12,h=type==3?24:big?38:10;
+            if(type==0){HighBay();return;}
+            bool big=type==3;
+            float w=big?22:14,d=big?24:12,h=big?24:10;
             Box(0,-.32f,0,w*2,.64f,2*d,Steel);
             Box(0,h,0,w*2,.5f,2*d,Navy);
             for(int s=-1;s<=1;s+=2)
@@ -66,32 +67,6 @@ namespace OrbitalApes.Demo
                         Ring(x,4,13,.6f,1.06f,1.06f,Trim);
                     }
                 }
-                return;
-            }
-            if(big){
-                Box(0,.25f,0,7,.5f,7,Navy);
-                for(int s=-1;s<=1;s+=2)
-                {
-                    float x=s*8;
-                    Tower(x,1,7,3,Gold);
-                    for(int j=1;j<=6;j++){
-                        float y=j*5;
-                        Box(x,y,0,5,.3f,6,Steel);
-                        for(int k=-3;k<=3;k++) Box(x+k*.75f,y+.6f,-3,.075f,1.2f,.075f,Gold);
-                        Box(x,y+1.18f,-3,5,.1f,.1f,Gold);
-                        Box(x,y-.22f,-2.9f,2,.12f,.14f,Lamp);
-                        Box(s*16,y,7,11,.4f,3,Steel);
-                        Box(s*16,y+1,5.6f,11,.12f,.15f,Gold);
-                        Beam(new V(x,y,0),new V(s*14,y+5,7),.33f,Gold);
-                    }
-                    Box(s*10,34,0,1.2f,1.4f,44,Trim);
-                    Box(0,32,s*4,40,1.1f,1.3f,Gold);
-                    Box(s*1.3f,27,4,.09f,10,.09f,Steel);
-                    Box(s*8,1,9,5,2,3,Blue);
-                    Box(s*7,15,23,13.8f,30,.4f,Steel);
-                    for(int j=0;j<19;j++) Box(s*7,j*1.5f,22.64f,13.8f,.15f,.2f,Navy);
-                }
-                Box(0,22,4,3,1,.65f,Gold);
                 return;
             }
             Box(0,5,11,21,7,.7f,Steel);Box(0,5,10.5f,20,6,.4f,Navy);

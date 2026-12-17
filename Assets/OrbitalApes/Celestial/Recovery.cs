@@ -87,6 +87,8 @@ namespace OrbitalApes.Celestial
         public double3 DiscardPosition,DiscardVelocity;
         public int Feet;
         public bool Bare,NoMain,Manual,Request,Water;
+        // A scheduled arming event is distinct from choosing manual control.
+        public bool AwaitingCanopy;
         public bool Detached=>DiscardMass>0;
         public bool Success=>Phase==ReturnPhase.Landed || Phase==ReturnPhase.Floating;
         public double Mass=>1232+Shield+Flood;
@@ -124,6 +126,7 @@ namespace OrbitalApes.Celestial
         }
     }
 
+    public interface ISeabed { double BedHeight(double3 direction); }
     public interface ISeaLevel { bool Ocean(double3 direction); }
 
     public sealed partial class ProbeFlight
@@ -145,15 +148,22 @@ namespace OrbitalApes.Celestial
             return math.length(Working.Velocity)-math.sqrt(2*primary.Mu*(1/p-1/r)/(math.pow(r*sine/p,2)-1));
         }
 
+        RecoveryState PrepareRecovery(double fuel,bool bare=false)
+        {
+            double shield=bare?0:Vehicle?.Ablator??18;
+            return new RecoveryState{FuelAtStart=fuel,Shield=shield,Bare=shield==0};
+        }
+
         public bool BeginReturn(CelestialSnapshot date,double peri=20000,bool bare=false,bool noMain=false)
         {
             if(!CanDrift || Recovery.Phase!=ReturnPhase.None || !(peri>=-80000 && peri<=50000) ||
-                !(BrakeDelta(peri)+2<Engine.DeltaV(Motor.Fuel,0))) return false;
+                !(BrakeDelta(peri)+2<AvailableDeltaV(0))) return false;
             var o=Orders;
             o.Ignition=false;o.Assist=Sas.Retrograde;o.Stick=default;
             Command(date,o);
-            Recovery=recoveryKnot=new RecoveryState{Target=peri,Phase=ReturnPhase.Turn,
-                FuelAtStart=Motor.Fuel,Shield=18,Bare=bare,NoMain=noMain};
+            var recovery=PrepareRecovery(Motor.Fuel,bare);
+            recovery.Target=peri;recovery.Phase=ReturnPhase.Turn;recovery.NoMain=noMain;
+            Recovery=recoveryKnot=recovery;
             return true;
         }
 
@@ -161,6 +171,7 @@ namespace OrbitalApes.Celestial
         {
             if(!Recovery.Detached || Mode!=PhysicsMode.Active) return;
             var s=Recovery;
+            s.AwaitingCanopy=recoveryKnot.AwaitingCanopy=false;
             s.Manual=recoveryKnot.Manual=manual;
             s.Request=recoveryKnot.Request=request;
             Recovery=s;
@@ -187,10 +198,9 @@ namespace OrbitalApes.Celestial
         {
             ref var s=ref trialRecovery;
             var m=trialMotor.Mass;
-            double payload=s.Bare?1232:1250;
-            if(s.Bare) s.Shield=0;
+            double payload=s.Mass;
             s.DiscardMass=m.Mass-payload;
-            var arm=x.Axes.c2*(16-m.Centre);
+            var arm=x.Axes.c2*((Stack?.PodCentre??16)-m.Centre);
             var dv=math.cross(x.Spin,arm)+x.Axes.c2*(600/payload);
             s.DiscardPosition=x.Position-arm*(payload/s.DiscardMass);
             s.DiscardVelocity=x.Velocity-dv*(payload/s.DiscardMass);

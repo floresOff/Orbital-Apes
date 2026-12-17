@@ -1,0 +1,303 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using OrbitalApes.Celestial;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.UI;
+using static OrbitalApes.Demo.OaTheme;
+
+namespace OrbitalApes.Demo
+{
+    // One retained stack per drawing revision. Dragging only moves the chip
+    // and updates the candidate outline. Drop is a single undoable command.
+    public sealed partial class AurelisView
+    {
+        readonly HashSet<int> markedActions=new();
+        int markRevision;
+        float eventScroll;
+        bool collapsedEvents,detailStats,draggingEvent;
+        Action cancelEventDrag;
+        string SequenceTitle(VehiclePart p)=>p.Spec.Motor?"Зажигание":
+            p.kind==ModuleKind.Chute?"Автоматика купола":
+            p.kind==ModuleKind.Cabin?"Отделение кабины":
+            p.kind==ModuleKind.Radial?"Сброс ускорителей":"Сброс ступени";
+
+        void ClearActionMarks()
+        {
+            markedActions.Clear();markRevision++;
+            Center?.Workshop?.Hover(null);
+        }
+        void EventEdit(Action change)
+        {
+            EndRehearsal();
+            ClearActionMarks();
+            if(flightEdit==null)EditBranch(change);
+            else {change();uiDirty=true;}
+        }
+
+        static string SequenceIcon(VehiclePart p)=>p.Spec.Motor?"Flame":
+            p.kind==ModuleKind.Cabin?"ScanFace":p.kind==ModuleKind.Chute?"Umbrella":"Unplug";
+
+        void EventStack(float x,float limit,int error=-1)
+        {
+            var book=OrderBook;
+            var model=book.Drawing;
+            var sequence=new StageSequence(model);
+            bool full=stageDesk,expanded=full && expandCommands;
+            int frozen=FrozenRow;
+            float width=full?394:352,span=full?131:110;
+            void Select(int id)
+            {
+                EndRehearsal();
+                if(flightEdit==null)PickModule(id);
+                else book.Selected=id;
+                if(full)uiDirty=true;
+            }
+            var groups=new List<List<int>>[sequence.Count];
+            int total=0;
+            var heights=new int[sequence.Count];
+            for(int i=0;i<sequence.Count;i++)
+            {
+                var ids=new HashSet<int>();
+                var group=groups[i]=new List<List<int>>();
+                foreach(var p in sequence[i])
+                {
+                    if(!ids.Add(p.id))continue;
+                    var linked=expanded?new List<int>{p.id}:sequence.Group(p.id);
+                    ids.UnionWith(linked);
+                    group.Add(linked);
+                }
+                heights[i]=(full?103:74)+49*Math.Max(0,(group.Count-1)/2);
+                total+=heights[i];
+            }
+            float panelHeight=full?Mathf.Min(limit,156+total):collapsedEvents?62:Mathf.Min(limit,156+total);
+            var panel=ui.Panel(page,x,108,width,panelHeight);
+            if(full)
+            {
+                ui.CaptionAt(panel,"Ступени",19,32,175,22,null,700);
+                ui.Button(panel,"Без пустых",207,12,168,41,frozen<0?()=>EventEdit(()=>book.CompactEvents()):null);
+            }
+            else
+            {
+                ui.Button(panel,"Ступени",11,12,146,41,()=>OpenStageDesk(false),false,"Pencil",false,"Настроить программу    T");
+                ui.Button(panel,"Состав",164,12,124,41,()=>{CancelDrag();showTree=!showTree;uiDirty=true;},false,"ListTree",showTree);
+                ui.Tool(panel,collapsedEvents?"Plus":"Minus",319,32,()=>{collapsedEvents=!collapsedEvents;uiDirty=true;},"Свернуть или раскрыть");
+                if(collapsedEvents)return;
+            }
+            string guide=full?"Тяни на строку   ·   На + для новой":"Пуск снизу   ·   тяни значок или номер";
+            var help=ui.CaptionAt(panel,guide,19,76,width-34,16,Secondary);
+            float slotHeight=panelHeight-156;
+            var content=ui.Scroll(panel,7,92,width-14,slotHeight+12,total);
+            var scroll=content.GetComponentInParent<ScrollRect>();
+            scroll.inertia=false;
+            scroll.scrollSensitivity=55;
+            float max=Mathf.Max(0,total-slotHeight);
+            // Store distance from launch, so inserting a new final step
+            // above the viewport does not pull the first action away.
+            float initial=Mathf.Clamp(max-(full?deskScroll:eventScroll),0,max);
+            int focus=sequence.At(revealId);
+            if(focus>=0)
+            {
+                float y0=total-heights.Take(focus+1).Sum();
+                if(y0<initial || y0+heights[focus]>initial+slotHeight)
+                    initial=Mathf.Clamp(y0-slotHeight*.42f,0,max);
+                revealId=0;
+            }
+            content.anchoredPosition=new Vector2(0,initial);
+            scroll.onValueChanged.AddListener(_=>{
+                float saved=Mathf.Max(0,max-content.anchoredPosition.y);
+                if(full)deskScroll=saved;else eventScroll=saved;
+            });
+
+            var cards=new RectTransform[sequence.Count];
+            var selection=new Image[sequence.Count];
+            var inserts=new RectTransform[sequence.Count];
+            var stripes=new Image[sequence.Count];
+            var ghost=OaControls.Node(page,"Перенос команды",0,0,173,47);
+            ui.Image(ghost,Active,0,0,173,47);
+            var message=ui.CaptionAt(ghost,"",8,23,157,17,null,700,TextAnchor.MiddleCenter);
+            ghost.gameObject.SetActive(false);
+            int from=-1,target=-1;
+            bool whole=false,insert=false;
+            int[] payload=null;
+            void Target(int to,bool split=false)
+            {
+                if(to==target && split==insert)return;
+                if(target>=0)
+                {
+                    selection[target].enabled=false;
+                    stripes[target].enabled=false;
+                }
+                insert=split;
+                target=to;
+                if(to>=0)
+                {
+                    selection[to].enabled=!insert;
+                    stripes[to].enabled=insert;
+                }
+                if(!draggingEvent)return;
+                help.text=to<0?"Вне списка   ·   Отмена":insert?"В новую ступень под номером":
+                    whole?"Изменить порядок строк":"Вместе с этой ступенью";
+                if(to>=0)help.text+=$"   {sequence.Number(to):00}";
+            }
+            void Point(Vector2 pos)
+            {
+                if(!draggingEvent)return;
+                ghost.anchoredPosition=new Vector2(Mathf.Min(W-176,pos.x*W/Screen.width+14),pos.y*H/Screen.height-H+54);
+                int to=-1;
+                if(RectTransformUtility.RectangleContainsScreenPoint(scroll.viewport,pos))
+                    for(int i=frozen+1;i<cards.Length;i++)
+                        if(RectTransformUtility.RectangleContainsScreenPoint(cards[i],pos)){to=i;break;}
+                Target(to,!whole && to>=0 && RectTransformUtility.RectangleContainsScreenPoint(inserts[to],pos));
+            }
+            cancelEventDrag=()=>{
+                draggingEvent=false;
+                Target(-1);
+                ghost.gameObject.SetActive(false);
+                Center?.Workshop?.Hover(null);
+                help.text=guide;
+            };
+            onInstrument+=()=>{
+                if(!draggingEvent || Mouse.current==null)return;
+                var pos=Mouse.current.position.ReadValue();
+                if(max>0 && RectTransformUtility.ScreenPointToLocalPointInRectangle(scroll.viewport,pos,null,out var q) &&
+                    q.x>=0 && q.x<=scroll.viewport.rect.width)
+                {
+                    float speed=q.y>-28?-1:q.y<28-slotHeight?1:0;
+                    if(speed!=0)
+                        content.anchoredPosition=new Vector2(0,Mathf.Clamp(content.anchoredPosition.y+
+                            speed*Time.unscaledDeltaTime*282,0,max));
+                }
+                Point(pos);
+            };
+
+            void Bind(Button button,int source,List<int> ids,VehiclePart module)
+            {
+                var drag=button.gameObject.AddComponent<CatalogDrag>();
+                var hover=button.gameObject.AddComponent<OaHint>();
+                hover.show=()=>{if(!InHand && !draggingEvent)Center?.Workshop?.Hover(ids);};
+                hover.hide=()=>{if(!InHand && !draggingEvent)Center?.Workshop?.Hover(null);};
+                drag.inspect=()=>{
+                    if(module!=null){Select(module.id);if(flightEdit==null)FocusSelection(module.id);}
+                };
+                drag.begin=pos=>{
+                    if(source<=frozen)return;
+                    if(flightEdit==null)CancelDrag();
+                    ui.HideTip();
+                    whole=module==null;from=source;draggingEvent=true;
+                    payload=(!whole && markedActions.Contains(module.id)?markedActions.ToArray():ids.ToArray());
+                    ghost.gameObject.SetActive(true);
+                    ghost.SetAsLastSibling();
+                    message.text=whole?$"Ступень {sequence.Number(source):00}":payload.Length==1?
+                        SequenceTitle(module):$"Команд   × {payload.Length}";
+                    help.text="Отпусти на строке   ·   Esc отмена";
+                    Center?.Workshop?.Hover(payload);
+                    Point(pos);
+                };
+                drag.drag=Point;
+                drag.drop=pos=>{
+                    if(!draggingEvent)return;
+                    Point(pos);
+                    int to=target;
+                    bool split=insert;
+                    cancelEventDrag();
+                    if(to<0 || whole && from==to)return;
+                    EventEdit(()=>{
+                        if(whole)book.MoveEvent(from,to);
+                        else if(book.MoveActions(payload,to,split))
+                        {
+                            book.Selected=module.id;
+                            RevealAction(module.id);
+                        }
+                    });
+                };
+            }
+
+            float y=0;
+            for(int i=sequence.Count-1;i>=0;i--)
+            {
+                int row=i;
+                int number=sequence.Number(i);
+                int h=heights[i];
+                var items=sequence[i];
+                bool locked=row<=frozen;
+                bool bad=row==(full?error:problemRow);
+                var card=cards[i]=OaControls.Node(content,"Команда "+number,0,y,width-24,h);
+                var line=selection[i]=ui.Image(card,Active,1,1,width-26,h-2,new Color(1,1,1,.6f));
+                line.enabled=false;
+                var stripe=stripes[row]=ui.Image(card,null,7,h-4,width-39,4,Success);
+                stripe.enabled=false;
+                ui.Icon(card,locked?"Check":"GripVertical",13,h*.5f,15,locked?Success:Secondary);
+                ui.CaptionAt(card,$"{number:00}",22,h*.5f,37,18,bad?Warning:locked?Secondary:row==(rehearsal>=0?rehearsal:sequence.After(frozen))?Success:Lavender,700);
+                var preferred=items.FirstOrDefault(StageSequence.IsCut)??items.FirstOrDefault();
+                var numberHit=ui.Hit(card,"Ступень "+number,0,0,60,h,()=>{
+                    ClearActionMarks();
+                    if(full && flightEdit==null && BuildPlan!=null && items.Count>0)Rehearse(row);
+                    else if(preferred!=null)Select(preferred.id);
+                },null,"Перенести ступень целиком");
+                Bind(numberHit,row,items.Select(p=>p.id).ToList(),null);
+                int j=0;
+                foreach(var group in groups[i])
+                {
+                    var p=model.Find(group[0]);
+                    float left=61+span*(j%2),top=(full?39:13)+49*(j/2);
+                    var chip=ui.Image(card,Cell,left,top,span-5,47);
+                    var active=ui.Image(card,Active,left,top,span-5,47);
+                    ui.Icon(card,SequenceIcon(p),left+17,top+23,18,p.Spec.Motor?Warning:Lavender);
+                    string suffix=group.Count==1?full?" №"+p.id:"":" ×"+group.Count;
+                    ui.CaptionAt(card,p.Spec.Code+suffix,left+33,top+23,span-40,17,locked?Secondary:OaTheme.Text,700);
+                    int last=-1,part=-1;
+                    onInstrument+=()=>{
+                        if(last==markRevision && part==book.Selected)return;
+                        part=book.Selected;last=markRevision;
+                        active.enabled=rehearsal>=0?row==rehearsal:markedActions.Count>0?group.Exists(markedActions.Contains):group.Contains(part);
+                        chip.enabled=!active.enabled;
+                    };
+                    var button=ui.Hit(card,"Действие "+p.id,left,top,span-5,47,()=>{
+                        bool multi=!locked && Keyboard.current!=null && Keyboard.current.ctrlKey.isPressed;
+                        if(!multi)ClearActionMarks();
+                        if(multi)
+                        {
+                            if(markedActions.Contains(p.id))markedActions.ExceptWith(group);
+                            else markedActions.UnionWith(group);
+                            markRevision++;
+                        }
+                        Select(p.id);
+                    },null,SequenceTitle(p)+"   ·   Ctrl выбор");
+                    Bind(button,row,group,p);
+                    j++;
+                }
+                if(full)
+                {
+                    bool cut=items.Any(StageSequence.IsCut);
+                    bool fire=items.Any(p=>p.Spec.Motor);
+                    string effect=cut?fire?"Сброс и запуск":"Сброс":fire?"Зажигание":
+                        items.Any(p=>p.kind==ModuleKind.Cabin)?"Отделение кабины":items.Count>0?"Парашют":"Свободно";
+                    if(cut && items.Where(StageSequence.IsCut).All(p=>p.automatic))effect+="   /   авто";
+                    ui.CaptionAt(card,locked?"Выполнено":bad?"Проверь порядок":row==rehearsal?"Показ   ·   "+effect:effect,65,21,276,16,
+                        bad?Warning:row==(rehearsal>=0?rehearsal:sequence.After(frozen))?Success:Secondary,600);
+                }
+                if(items.Count==0 && !locked)
+                {
+                    ui.CaptionAt(card,"Перенеси сюда",73,full?64:36,151,16,Secondary);
+                    ui.Tool(card,"Minus",width-103,full?64:37,()=>EventEdit(()=>book.RemoveEmpty(row)),"Убрать пустую ступень");
+                }
+                if(!locked)
+                {
+                    ui.Icon(card,"Plus",width-49,h*.5f,21,Lavender);
+                    inserts[row]=(RectTransform)ui.Hit(card,"Вставить перед "+number,width-71,0,46,h,
+                        ()=>EventEdit(()=>book.InsertEvent(row)),null,"Вставить ниже   ·   Перетащи сюда действие для новой ступени").transform;
+                }
+                ui.Rule(card,9,h-1,width-46);
+                y+=h;
+            }
+            ui.Button(panel,"Добавить",14,panelHeight-50,162,40,()=>EventEdit(()=>book.InsertEvent(sequence.Count)),false,"Plus",false,"Добавить в конец полёта");
+            if(full)
+                ui.Button(panel,"После выбранной",184,panelHeight-50,196,40,sequence.At(book.Selected)>=frozen?
+                    ()=>EventEdit(()=>book.InsertEvent(sequence.At(book.Selected)+1)):null);
+            else ui.Button(panel,"По схеме",184,panelHeight-50,154,40,
+                model.sequenceSize>0?()=>EventEdit(book.ResetEvents):null,false,"Undo2",false,"Вернуть порядок по конструкции");
+        }
+    }
+}

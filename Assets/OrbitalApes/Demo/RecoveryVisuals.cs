@@ -23,6 +23,7 @@ namespace OrbitalApes.Demo
             m.bounds=new Bounds(default,Vector3.one*42);
             return m;
         }
+        Transform collar;
         void RenderC1(ProbeFlight sim)
         {
             long start=Watch.GetTimestamp();
@@ -30,12 +31,24 @@ namespace OrbitalApes.Demo
             {
                 for(int i=0;i<rig.Length;i++)
                 {
+                    if(i==0 && flightKit!=null)
+                    {
+                        rig[0]=Model("Заря • возвращение",PodMesh(sim.Stack),new Material(flightKit.Paint));
+                        rig[0].GetComponent<MeshRenderer>().sharedMaterial.SetVector("_Motor",Vector4.zero);
+                        continue;
+                    }
                     var mat=new Material(Resources.Load<Shader>(i==8?"ReturnSpray":i==7?"AirWake":"ProbeHull"));
                     rig[i]=Model("OA-C1 / "+i,i==8?Spray():i==7?WakeMesh():
                         ProbeHull.Build(launch:i==0?3:i<=4?4:5),mat);
                 }
             }
             var s=sim.Recovery;
+            if(flightKit!=null && s.ImpactImpulse>0 && s.Water && !collar)
+            {
+                collar=Model("Поплавок C1",VehicleTooling.Collar(),rig[0].GetComponent<MeshRenderer>().sharedMaterial);
+                collar.SetParent(rig[0],false);
+                collar.localPosition=Vector3.down*.18f;
+            }
             var inv=Quaternion.Inverse(transform.rotation);
             var centre=inv*Float(Snapshot[earth].Position-Eye.Global+sim.Working.Position);
             var pose=inv*Orient(sim.State.Attitude);
@@ -91,7 +104,7 @@ namespace OrbitalApes.Demo
                 }
                 if(i<=6)
                 {
-                    var l=Quaternion.Inverse(item.localRotation)*light;
+                    var l=i==0 && flightKit!=null?Float(sun.Direction):Quaternion.Inverse(item.localRotation)*light;
                     mat.SetVector("_LightDir",new Vector4(l.x,l.y,l.z,(float)sun.Visibility));
                 }
                 item.gameObject.SetActive(show);

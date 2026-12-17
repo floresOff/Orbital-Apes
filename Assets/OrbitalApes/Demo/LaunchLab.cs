@@ -37,9 +37,17 @@ namespace OrbitalApes.Demo
                 Destroy(item.GetComponent<MeshFilter>().sharedMesh);
                 Destroy(item.gameObject);
             }
+            if(collar)
+            {
+                Destroy(collar.GetComponent<MeshFilter>().sharedMesh);
+                collar=null; // Child of the C1, shares its material.
+            }
             for(int i=0;i<rig.Length;i++){Free(rig[i]);rig[i]=null;}
+            ClearDiscard();
+            flightKit?.Dispose();flightKit=null;
             recoveryMission=false;
             Free(proposed);proposed=null;
+            extraJets.Clear();
             Free(deck);Free(jet);Free(wash);wash=null;
             deck=jet=null;
             LaunchCaption=null;
@@ -78,16 +86,27 @@ namespace OrbitalApes.Demo
         void StartRocket(ProbeFlight sim)
         {
             Experiment=Trial.Landing;
+            stagingLocked=false;
             flightNote=null;autoReference=MultiCheck=false;
             choice=0;reference=earth;
             LandingSite=sim.Rack.c2;
             forward=sim.Rack.c0;
-            probes=new[]{new Track{Physics=sim,Position=sim.State.Barycentric.Position,Caption="OA-R1",
+            probes=new[]{new Track{Physics=sim,Position=sim.State.Barycentric.Position,Caption=sim.Launch.Id,
                 Ink=TrackPaint(Mint,2.1f),Tint=Mint}};
             var shader=Resources.Load<Shader>("ProbeHull");
-            hardware=ProbeHull.Build(launch:1);
-            hull=new Material(shader);
-            satellite=Model("OA-R1",hardware,hull);
+            if(sim.Vehicle==null)
+            {
+                hardware=ProbeHull.Build(launch:1);
+                hull=new Material(shader);
+            }
+            else
+            {
+                displayedStage=sim.StageIndex;
+                flightKit=new VehicleAssets(false);
+                hardware=flightKit.Combine(sim.Stack.Parts,sim.Stack.AxisOrigin);
+                hull=new Material(flightKit.Paint);
+            }
+            satellite=Model(sim.Launch.Id,hardware,hull);
             deck=Model("East platform",ProbeHull.Build(launch:2),new Material(shader));
             PrepareEffects();
             forecastTime=-1;
@@ -113,6 +132,19 @@ namespace OrbitalApes.Demo
         bool RocketInput(Keyboard k)
         {
             if(CloseProbe && k.cKey.wasPressedThisFrame){CycleShot();return true;}
+            if(ContactFlight.Vehicle!=null)
+            {
+                if(k.ctrlKey.isPressed && k.spaceKey.wasPressedThisFrame){Clock.Toggle();return true;}
+                if(k.altKey.isPressed && k.lKey.wasPressedThisFrame){ToggleStagingLock();return true;}
+                if(k.tKey.wasPressedThisFrame && !IsMap){OpenStageDesk(true);return true;}
+                if(k.jKey.wasPressedThisFrame && k.shiftKey.isPressed){TriggerStage(true);return true;}
+                if(k.jKey.wasPressedThisFrame || !IsMap && CloseProbe && k.spaceKey.wasPressedThisFrame && !k.ctrlKey.isPressed)
+                {
+                    AdvanceSequence();
+                    return true;
+                }
+                if(ContactFlight.Motor.Waiting && k.zKey.wasPressedThisFrame){AdvanceSequence();return true;}
+            }
             if(k.bKey.wasPressedThisFrame){StartReturn();return true;}
             if(ContactFlight.Recovery.Phase!=ReturnPhase.None) return false;
             if(k.enterKey.wasPressedThisFrame){AutoLaunch();return true;}
@@ -152,15 +184,21 @@ namespace OrbitalApes.Demo
             var east=math.normalizesafe(math.cross(new double3(0,1,0),up),forward);
             var side=east*math.cos(ArcTilt)+math.cross(up,east)*math.sin(ArcTilt);
             var axis=math.mul(math.transpose(Snapshot[earth].Rotation.Axes),s.State.Attitude.c2);
-            var target=s.Local.Position+axis*(8.4-s.Motor.Mass.Centre);
-            double range=36*Dolly;
+            var target=s.Local.Position+axis*((s.Stack?.Height*.5??8.4)-s.Motor.Mass.Centre);
+            double range=(s.Stack!=null?math.max(10,s.Stack.Height*1.94):36)*Dolly;
             var state=s.Recovery;
             if(state.Detached)
             {
                 double canopy=math.max(state.Main.Fill,state.Drogue.Fill*.21);
                 if(state.ImpactImpulse>0) canopy*=1-math.smoothstep(0,1.2,state.Timer-state.ImpactTime);
                 target=s.Local.Position+up*canopy*11*math.saturate((Dolly-.2)/.8);
-                range=(7+45*canopy)*Dolly;
+                range=(7+(s.Vehicle!=null?54:45)*canopy)*Dolly;
+                if(s.Vehicle!=null)
+                {
+                    // Frame the cabin above its low buoyancy centre after the lines collapse.
+                    target+=axis*(.96*(1-canopy));
+                    range+=1.35*(1-canopy)*Dolly;
+                }
             }
             var offset=math.normalize(side+up*CameraPitch)*range;
             if(!baseline && !IsMap) FollowShot(s,axis,up,ref target,ref range,ref offset);
@@ -221,6 +259,7 @@ namespace OrbitalApes.Demo
         {
             RocketTrack();
             var s=ContactFlight;
+            if(flightKit!=null) PresentStages(s);
             satellite.gameObject.SetActive(CloseProbe && !s.Recovery.Detached);
             foreach(var item in rig) if(item && (!CloseProbe || !s.Recovery.Detached)) item.gameObject.SetActive(false);
             deck.gameObject.SetActive(false);
@@ -246,6 +285,12 @@ namespace OrbitalApes.Demo
                 paint.SetVector("_Motor",new Vector4(fire,pad?1:0,(float)math.distance(site,basePoint),(float)s.Elapsed));
             }
             Place(satellite,basePoint,Orient(s.State.Attitude)*aligned,false);
+            if(flightKit!=null)
+            {
+                var worldLight=Float(sun.Direction);
+                hull.SetVector("_LightDir",new Vector4(worldLight.x,worldLight.y,worldLight.z,(float)sun.Visibility));
+                flightKit.Light(worldLight,(float)sun.Visibility);
+            }
             if(math.distance(site,basePoint)<5000)
             {
                 deck.gameObject.SetActive(true);
@@ -256,6 +301,7 @@ namespace OrbitalApes.Demo
             jet.gameObject.SetActive(true);
             jet.localPosition=nozzle;
             jet.localRotation=inv*Orient(s.State.Attitude)*Quaternion.Euler(0,180,0);
+            if(s.Vehicle!=null)ProjectJets(s.Stack,s.Motor);
             if(baseline) jet.GetComponent<MeshRenderer>().sharedMaterial.SetVector("_Burn",
                 new Vector4(fire,(float)s.Elapsed,(float)(s.Loads.Air.Pressure/101325),(float)math.distance(site,basePoint)));
         }

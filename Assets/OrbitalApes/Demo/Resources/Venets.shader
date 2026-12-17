@@ -3,6 +3,7 @@ Shader "Orbital Apes/Venets"
     Properties
     {
         _Grove("Local instance",Float)=0
+        _BayFoot("Footprint",Vector)=(0,0,0,0)
         _Grain("Finish",2DArray)="" {}
         _Day("Direction to Aurelis and altitude",Vector)=(0,1,0,1)
         _Anim("Time, selection, interior, humidity",Vector)=(0,0,0,0)
@@ -27,7 +28,7 @@ Shader "Orbital Apes/Venets"
             float _PortBounce;
             TEXTURE2D_ARRAY(_Grain); SAMPLER(sampler_Grain);
             CBUFFER_START(UnityPerMaterial)
-                float4 _Day,_Anim;
+                float4 _Day,_Anim,_BayFoot;
                 float _Grove;
             CBUFFER_END
             // Development probes change global state without touching shared material layouts.
@@ -60,6 +61,19 @@ Shader "Orbital Apes/Venets"
             }
             half4 Frag(Data i):SV_Target
             {
+                // Section cut through foreground service galleries when orbiting a tall stack.
+                if(_Anim.z>.5 && _PortConditions.w==0 && i.local.y>.07 && i.local.y<143)
+                {
+                    float2 eye=TransformWorldToObject(GetCameraPositionWS()).xz;
+                    // Roller gates span the entire service lane. Cut away
+                    // the front gate as one unit instead of bisecting panels.
+                    if(abs(abs(i.local.z)-43)<1.3 && abs(i.local.x)<36.5 &&
+                       i.local.z*eye.y>0 && abs(eye.y)>40) discard;
+                    float dist=length(i.local.xz);
+                    float along=dot(eye,i.local.xz)/max(.001,length(eye));
+                    float across=abs(eye.x*i.local.z-eye.y*i.local.x)/max(.001,length(eye));
+                    if(dist>10 && dist<105 && along>1 && across<9+along*.22) discard;
+                }
                 float kind=round(i.tint.a*255);
                 float3 colour=SRGBToLinear(i.tint.rgb);
                 if(_Grove>.5 && (kind==8 || kind==11))colour=FoliageColour(colour,0,1);
@@ -104,7 +118,7 @@ Shader "Orbital Apes/Venets"
                 float3 l=normalize(_Day.xyz);
                 float3 localNormal=mul((float3x3)_PortLocal,n);
                 if(_Anim.z>.5){
-                    float rail=_PortConditions.w==0?37:_PortConditions.w==3?23:9;
+                    float rail=_PortConditions.w==0?45:_PortConditions.w==3?23:9;
                     float3 lamp=float3(sign(i.local.x)*rail*.45,rail,round(i.local.z*.25)*4);
                     l=normalize(mul((float3x3)_PortModel,lamp-i.local+float3(0,.01,0)));
                 }
@@ -139,8 +153,8 @@ Shader "Orbital Apes/Venets"
                 float3 indirect=sky*(.048+.72*sun)*ao*(room?1:PortSky(p));
                 if(room){
                     bool bay=_PortConditions.w==0 || _PortConditions.w==3;
-                    float width=bay?22:14;
-                    float height=_PortConditions.w==0?38:_PortConditions.w==3?24:10;
+                    float width=_PortConditions.w==0?120:bay?22:14;
+                    float height=_PortConditions.w==0?148:_PortConditions.w==3?24:10;
                     float window=saturate(abs(i.local.x)/width)*smoothstep(.15,.64,i.local.y/height);
                     float door=saturate(1-abs(i.local.x)*.063)*smoothstep(4,23,abs(i.local.z));
                     float screen=exp(-length(i.local-float3(0,4,10))*.19);
@@ -152,6 +166,47 @@ Shader "Orbital Apes/Venets"
                     float fixture=exp(-abs(i.local.y-height)*.14-abs(abs(i.local.x)-width*.52)*.26);
                     indirect+=work*fixture*(1.8-2.7*strip)+screen*float3(.048,.36,.68);
                     indirect*=lerp(.58,1,smoothstep(0,height*.22,i.local.y));
+                    if(_PortConditions.w==0)
+                    {
+                        float2 floorXZ=i.local.xz;
+                        float r=length(floorXZ);
+                        float low=exp(-abs(i.local.y)*.65);
+                        float stage=exp(-r*.056);
+                        float task=pow(saturate(.5+.5*cos(i.local.y*.83776)),5);
+                        float lamps=task*exp(-abs(abs(i.local.x)-14)*.24);
+                        float3 cool=float3(.54,.71,1);
+                        float3 warm=float3(1,.70,.38);
+                        direct=(.36+stage*.81)*work+cool*(.37+lamps);
+                        indirect=cool*(.108+.23*hemi)+warm*(lamps*.41+.14*stage);
+                        // Overhead light pools, darker bays and open sky through the gantry.
+                        float2 raster=abs(frac(floorXZ/float2(23,18)+.5)-.5);
+                        float pools=exp(-dot(raster,raster)*16);
+                        indirect+=low*cool*(.07+pools*.34)*hemi;
+                        indirect+=warm*low*exp(-abs(abs(i.local.x)-9)*.35)*.24;
+                        if(kind==7)albedo*=float3(.51,.56,.64);
+                        if(i.local.y<.56)
+                        {
+                            float2 delta=abs(floorXZ-float2(0,14));
+                            float tower=length(max(float2(abs(delta.x-13.8),delta.y)-float2(2.2,2.1),0));
+                            float plate=1-smoothstep(7.25,8.05,r);
+                            float cart=length(max(abs(float2(abs(i.local.x)-12,i.local.z-10.2))-float2(.7,5.2),0));
+                            float2 stack=floorXZ-_BayFoot.xy;
+                            float under=length(stack)/max(.18,_BayFoot.z);
+                            float fall=saturate(dot(stack,float2(.55,.835))/max(.1,_BayFoot.w));
+                            float stripe=length(stack-fall*_BayFoot.w*float2(.55,.835));
+                            float shade=(1-fall)*exp(-stripe*stripe/(.98+fall*4))*.65;
+                            float shadow=max(exp(-tower*.72),exp(-cart*1.52));
+                            shadow=max(shadow,max(shade,exp(-under*under*.69))*saturate(_BayFoot.z*4));
+                            shadow=max(shadow,plate*step(i.local.y,.18));
+                            indirect*=1-.76*shadow;direct*=1-.94*shadow;
+                        }
+                        if(kind==1)
+                        {
+                            float cellID=floor(i.local.x*.38)+floor(i.local.z*.5)*7;
+                            float glass=step(.51,frac(cellID*.61803));
+                            indirect+=lerp(cool*1.4,warm*4.8,glass);
+                        }
+                    }
                 }
                 if(_PortOptions.y<2)indirect=0;
                 if(_PortOptions.y>=3){
@@ -171,7 +226,7 @@ Shader "Orbital Apes/Venets"
                 lit+=albedo*(indirect+pools*1.52);
                 float3 reflected=reflect(-v,n);
                 float3 ray=mul((float3x3)_PortLocal,reflected);
-                if(_PortOptions.w>.5 && (kind<=2 || wet>.01)){
+                if(!(room && _PortConditions.w==0) && _PortOptions.w>.5 && (kind<=2 || wet>.01)){
                     float3 env=PortReflect(p+localNormal*.42,ray,rough);
                     float fresnel=pow(1-ndv,5);
                     float weight=kind==1?.39:kind==2?.31:kind==0?.058:.036+wet*.38;
@@ -198,6 +253,11 @@ Shader "Orbital Apes/Venets"
                 if(!room && _PortOptions.y>=6 && (_Grove<.5 || _LegacyGroves>.5)){
                     float haze=1-exp(-length(_WorldSpaceCameraPos-i.world)*.000205);
                     lit=lerp(lit,float3(.24,.418,.63)*sun,haze);
+                }
+                if(room && _PortConditions.w==0)
+                {
+                    float fade=exp(-max(0,length(i.world-_WorldSpaceCameraPos)-21)*.006);
+                    lit=lerp(float3(.063,.093,.132),lit,fade);
                 }
                 return half4(lit+_Anim.y*float3(.09,.12,.19),1);
             }

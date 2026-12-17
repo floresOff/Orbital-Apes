@@ -11,7 +11,7 @@ namespace OrbitalApes.Demo
         const string CardArt="Panels/Panel-414x212-r28-747481-1";
         const string TileArt="Panels/Panel-302x56-r18-747481-1";
         string MissionStatus=>LaunchLab?(ContactFlight.Recovery.Detached?"OA-C1    /    "+ContactFlight.Recovery.Phase:
-            "OA-R1    /    "+(ContactFlight.Motor.Released?ContactFlight.Motor.Phase.ToString():"На старте")):"Нет активных полётов";
+            ContactFlight.Launch.Id+"    /    "+(ContactFlight.Motor.Released?ContactFlight.Motor.Phase.ToString():"На старте")):"Нет активных полётов";
 
         void BuildPort()
         {
@@ -127,6 +127,7 @@ namespace OrbitalApes.Demo
         void BuildRoom()
         {
             int id=Center.RoomId;
+            if(id==0){BuildAssembly();return;}
             ui.Button(page,"Венец   /   "+Venets.Sites[id].Name,32,28,385,68,PortBack,false,"ChevronLeft");
             ui.Button(page,"Карта",W-265,120,105,46,PortMap,false,"Map");
             ui.Button(page,"Запись",W-150,120,118,46,SaveCenter,false,"Save",false,"Сохранить сеанс");
@@ -134,36 +135,6 @@ namespace OrbitalApes.Demo
             ui.Icon(help,"Rotate3D",33,28,23,Lavender);
             ui.CaptionAt(help,"ПКМ   Обзор     ·     Колесо   Масштаб     ·     Esc",61,28,381);
             void InspectPad()=>SelectFacility(5);
-            if(id==0)
-            {
-                ui.Button(page,"OA-R1     /     Чертежи   ·   скоро",W/2-266,32,532,56,null,false,"Layers");
-                ui.Button(page,"На стартовую А",W-408,28,376,68,InspectPad,true,"Rocket");
-                float height=H-273;
-                var parts=ui.Panel(page,32,116,385,height);
-                ui.CaptionAt(parts,"Каталог деталей",26,40,325,24,null,700);
-                ui.Rule(parts,25,76,331);
-                int i=0;
-                foreach(string part in new[]{"Управление","Топливные баки","Двигатели","Аэродинамика","Конструкции","Возвращение"})
-                    ui.Button(parts,part,22,101+i++*73,340,62,null,false,"Layers");
-                ui.CaptionAt(parts,"Категории   /   только просмотр",26,height-42,330,17,Secondary);
-                ui.Button(page,"Осмотреть в ангаре",32,H-135,385,103,()=>{SelectFacility(3);EnterFacility();},false,"Plane");
-                var stages=ui.Panel(page,W-408,184,376,249,CardArt);
-                ui.CaptionAt(stages,"Ступени",24,38,328,23);
-                ui.Rule(stages,24,71,328);
-                ui.Icon(stages,"Rocket",47,120,29,Lavender);
-                ui.CaptionAt(stages,"01    OA-R1",85,119,252,22);
-                ui.CaptionAt(stages,"Одна ступень   ·   OA-C1",24,199,324,18,Secondary);
-                var specs=ui.Panel(page,W-408,454,376,290,CardArt);
-                ui.CaptionAt(specs,"Характеристики",24,38,328,22);
-                ui.Rule(specs,24,70,328);
-                double fuel=MassProperties.Capacity;
-                ui.CaptionAt(specs,$"Стартовая масса      {(fuel+MassProperties.Dry)*.001:F1} т",24,108,326,19);
-                ui.CaptionAt(specs,$"Топливо                    {fuel*.001:F1} т",24,156,326,19);
-                ui.CaptionAt(specs,$"Высота                       18 м",24,204,326,19);
-                ui.CaptionAt(specs,$"УИ в вакууме             {RocketEngine.R1.VacuumIsp:F0} с",24,252,326,19);
-                ui.Button(page,"Космодром",W-408,H-95,376,63,PortBack,false,"House");
-                return;
-            }
             var box=ui.Panel(page,32,H-332,390,300,CardArt);
             ui.CaptionAt(box,new[]{"","Полётная смена","Исследования","Ангар аппаратов","Подготовка к пуску"}[id],24,41,340,23,null,700);
             ui.Rule(box,24,74,340);
