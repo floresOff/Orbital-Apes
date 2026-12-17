@@ -1,5 +1,7 @@
 # OA-VE-001 · Конструктор аппаратов «Венец»
 
+**[Актуальная ревизия R1 · Сборка, программа ступеней и полёт](R1/README.md)** · [План](R1/StagingPlan.md). Ниже сохранены отчёт, видео и исходные измерения первой версии.
+
 [Видео из Windows Player · 3 мин 40 с](Flight.mp4) · [Чертёж полёта](Vehicle.json) · [Как собрать и запустить](../../Technical/VehicleConstruction.md) · [Изменения поверх графики #28](https://github.com/floresOff/Orbital-Apes/compare/b72811ba285a66d673d87a018d53f60bfa0f7a77...feature/oa-ve-001)
 
 ![Конструктор в цехе Венца](Workshop.jpg)
