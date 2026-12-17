@@ -8,6 +8,7 @@ namespace OrbitalApes.Celestial
     public enum SiteMode { Flight, Stand, Ground, Water }
     public readonly struct ScienceSite
     {
+        public const double RadarRange=250000;
         public readonly CelestialSnapshot Frame;
         public readonly int Primary;
         public readonly Cartesian Local;
@@ -39,14 +40,19 @@ namespace OrbitalApes.Celestial
             var centre=frame[primary];
             var up=math.normalize(relative.Position);
             FixedUp=math.mul(math.transpose(centre.Rotation.Axes),up);
-            double horizontal=math.length(FixedUp.xz);
-            Latitude=math.degrees(math.atan2(FixedUp.y,horizontal));
-            Longitude=horizontal<1e-14?0:math.degrees(math.atan2(FixedUp.x,-FixedUp.z));
+            Coordinates(FixedUp,out Latitude,out Longitude);
             Air=PhysicalAir.Relative(centre.Body,relative.Position,frame.Instant);
             Speed=Air.Vacuum?0:math.length(relative.Velocity-Air.Velocity);
             Gravity=math.length(GravityField.Relative(centre.Body,relative.Position));
             Light=new StellarLight(frame,centre.Position+relative.Position);
             SolarElevation=math.degrees(math.asin(math.clamp(math.dot(up,Light.Direction),-1,1)));
+        }
+
+        public static void Coordinates(double3 up,out double latitude,out double longitude)
+        {
+            double horizontal=math.length(up.xz);
+            latitude=math.degrees(math.atan2(up.y,horizontal));
+            longitude=horizontal<1e-14?0:math.degrees(math.atan2(up.x,-up.z));
         }
 
         public static ScienceSite Accepted(CelestialSnapshot date,ProbeFlight sim)
@@ -69,10 +75,10 @@ namespace OrbitalApes.Celestial
                 when !KnownGas=>"Нет модели газа для этого мира",
             K.Barometer or K.Thermometer or K.Densimeter or K.Anemometer or K.ImpactProbe
                 when Air.Vacuum=>"Нет газа. Нужен вакуумметр",
-            K.Anemometer when Body.Id!="elyria"=>"Нет модели ветра",
+            K.Anemometer when !new PlanetScienceProfile(Body).WindModel=>"Нет модели ветра",
             K.VacuumGauge when Air.Pressure>1000=>"Давление выше 1 000 Па",
             K.Radar when !surveyed=>"Нет отражающей поверхности",
-            K.Radar when Air.Altitude>250000=>"Вне дальности 250 км",
+            K.Radar when Air.Altitude>RadarRange=>"Вне дальности 250 км",
             K.Sampler when Mode==SiteMode.Flight=>"Нужна мягкая посадка",
             K.Sampler when Mode==SiteMode.Stand=>"Стартовый стол закрывает грунт",
             _=>null

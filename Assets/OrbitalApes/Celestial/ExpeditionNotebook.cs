@@ -45,7 +45,7 @@ namespace OrbitalApes.Celestial
         [Serializable] sealed class Edition
         {
             public int format;
-            public string pinned;
+            public string pinned,waypoint;
             public Page[] pages;
         }
 
@@ -54,6 +54,7 @@ namespace OrbitalApes.Celestial
         string original;
         Page[] pages=Array.Empty<Page>();
         public Page Pinned {get;private set;}
+        public ScienceReading Waypoint {get;private set;}
         public IReadOnlyList<Page> Pages=>Array.AsReadOnly(pages);
         public string Error {get;private set;}
         public bool ReadOnly {get;private set;}
@@ -77,6 +78,9 @@ namespace OrbitalApes.Celestial
                     !string.IsNullOrEmpty(v.pinned) && !v.pages.Any(p=>p.Id==v.pinned))throw new InvalidDataException();
                 pages=v.pages;
                 Pinned=Find(v.pinned);
+                // Old profiles omit this field. A missing measurement must not invalidate any pages.
+                var mark=owner.Lookup(v.waypoint)?.Data;
+                if(RadarSurvey.Accepts(mark))Waypoint=mark;
             }
             catch(Exception e) when(e is IOException or InvalidDataException or UnauthorizedAccessException or ArgumentException)
             {
@@ -94,7 +98,17 @@ namespace OrbitalApes.Celestial
         bool Fail(string why){Error=why;return false;}
 
         // Save first, publish to the live UI only on success. Never overwrite another session's edit.
-        bool Commit(Page[] next,string active)
+        public bool Mark(string id)
+        {
+            if(ReadOnly)return false;
+            var target=owner.Lookup(id)?.Data;
+            if(id!=null && !RadarSurvey.Accepts(target))return Fail("Нужен принятый замер H2 с поверхности.");
+            return Commit(pages,Pinned?.Id,target);
+        }
+
+        bool Commit(Page[] next,string active)=>Commit(next,active,Waypoint);
+
+        bool Commit(Page[] next,string active,ScienceReading target)
         {
             if(ReadOnly)return false;
             if(file!=null)
@@ -107,7 +121,7 @@ namespace OrbitalApes.Celestial
                         ReadOnly=true;
                         return Fail("Блокнот изменён в другой сессии. Открой программу заново.");
                     }
-                    var json=JsonUtility.ToJson(new Edition{format=1,pages=next,pinned=active??""});
+                    var json=JsonUtility.ToJson(new Edition{format=1,pages=next,pinned=active??"",waypoint=target?.id??""});
                     string data=CelestialSystem.Hash(json)+" "+json;
                     var bytes=new UTF8Encoding(false,true).GetBytes(data);
                     if(bytes.Length>MaxBytes)return Fail("Блокнот заполнен.");
@@ -134,6 +148,7 @@ namespace OrbitalApes.Celestial
             }
             pages=next;
             Pinned=Find(active);
+            Waypoint=target;
             Error=null;
             return true;
         }

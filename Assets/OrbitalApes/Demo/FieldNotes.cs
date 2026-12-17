@@ -28,8 +28,10 @@ namespace OrbitalApes.Demo
         public static string Area(ScienceReading r)
         {
             if(!r.surveyed)return r.name;
+            if(r.body!=PlanetScienceProfile.Home)return r.name+"   /   "+(r.water==1?"Суша":"Вода");
             if(r.water==2)return "Внутренние воды";
             if(r.water==0)return r.waterDepth>=0?"Побережье Венца   /   Океан":Regions[0];
+            if(r.region==0 || r.biome==0)return "Побережье Венца   /   Суша";
             return Regions[r.region]+"   /   "+Biomes[r.biome];
         }
         public static string Layer(ScienceReading r)

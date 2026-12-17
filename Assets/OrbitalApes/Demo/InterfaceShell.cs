@@ -163,7 +163,8 @@ namespace OrbitalApes.Demo
         {
             bool eligible=LaunchLab && Payload!=null && !IsMap && !overlay && !hide &&
                 !AtCenter && !stageDesk && !legacyFlight && !planningScience;
-            int key=HashCode.Combine(state,shot,uiScale,compact,bigText,FocusInterface);
+            int key=HashCode.Combine(state,shot,uiScale,compact,bigText,FocusInterface,
+                eligible?Journal.Waypoint?.id:null);
             if(!eligible || key!=hudKey || hudFlight!=ContactFlight)
             {
                 if(parkedHud)Destroy(parkedHud.gameObject);

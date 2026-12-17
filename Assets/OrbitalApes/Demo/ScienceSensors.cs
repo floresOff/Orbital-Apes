@@ -26,7 +26,7 @@ namespace OrbitalApes.Demo
             var wantedTools=personal?.Sensors;
             float height=H-376;
             var left=ui.Panel(page,32,126,440,height,CardArt);
-            ui.CaptionAt(left,"Приборы   "+sensors.Length,24,35,194,21,null,700);
+            ui.Button(left,"Съёмка",17,11,201,44,OpenPlanetSurvey,false,"Globe",false,"Сканировать планету по пути");
             ui.Button(left,"Программы",229,11,194,44,()=>
             {
                 planTransmit=lab.Relay;
@@ -73,7 +73,7 @@ namespace OrbitalApes.Demo
                 {
                     bool running=lab.Interval(k)>0;
                     bool available=lab.Blocked(k)==null;
-                    state.text=running?(available?"Серия":"Ожидание"):available?FocusInterface?"":"Готов":"—";
+                    state.text=running?(available?lab.Mapping(k)?"Съёмка":"Серия":"Ожидание"):available?FocusInterface?"":"Готов":"—";
                     if(FocusInterface)label.color=k==instrument || available?OaTheme.Text:Secondary;
                     state.color=running?(available?Success:Warning):available?OaTheme.Text:Secondary;
                 };
@@ -133,11 +133,12 @@ namespace OrbitalApes.Demo
                 ()=>{lab.Relay=!lab.Relay;uiDirty=true;},false,"RadioTower",lab.Relay,"Передавать новые записи при первой возможности");
             int period=lab.Interval(instrument);
             bool active=period>0;
-            if(active)intervalChoice=Math.Max(0,Array.IndexOf(Cadence,period));
-            ui.Button(p,active?"Остановить серию":"Запустить серию",28,h-79,284,49,
+            bool mapping=lab.Mapping(instrument);
+            if(active && !mapping)intervalChoice=Math.Max(0,Array.IndexOf(Cadence,period));
+            ui.Button(p,mapping?"Остановить съёмку":active?"Остановить серию":"Запустить серию",28,h-79,284,49,
                 instrument==K.Sampler?null:()=>{lab.Series(instrument,active?0:Cadence[intervalChoice]);uiDirty=true;},
                 false,active?"Pause":"Play-Bold",active,"Серия работает и при закрытой панели");
-            ui.Button(p,$"Шаг   {Cadence[intervalChoice]} с",322,h-79,219,49,instrument==K.Sampler?null:()=>
+            ui.Button(p,mapping?"Новые районы":$"Шаг   {Cadence[intervalChoice]} с",322,h-79,219,49,mapping || instrument==K.Sampler?null:()=>
             {
                 intervalChoice=(intervalChoice+1)%Cadence.Length;
                 if(active)lab.Series(instrument,Cadence[intervalChoice]);

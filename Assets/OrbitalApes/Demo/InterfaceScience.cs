@@ -9,7 +9,7 @@ namespace OrbitalApes.Demo
 {
     public sealed partial class AurelisView
     {
-        enum LabPage { Sensors, Cargo, Archive, Projects, Locations, Programs, Knowledge, Studio, Notebook }
+        enum LabPage { Sensors, Cargo, Archive, Projects, Locations, Programs, Knowledge, Studio, Notebook, Radar, Globe }
         LabPage labPage;
         bool atLaboratory,plotTime=true,confirmErase;
         K instrument=K.Densimeter;
@@ -66,6 +66,8 @@ namespace OrbitalApes.Demo
 
         void CloseScience()
         {
+            radar=null;
+            globeTrial=null;
             scienceOpen=false;
             selectedReading=referenceReading=null;
             uiDirty=true;
@@ -73,6 +75,8 @@ namespace OrbitalApes.Demo
 
         void ScienceInput(Keyboard k)
         {
+            if(labPage==LabPage.Globe){GlobeKeys(k);return;}
+            if(labPage==LabPage.Radar){RadarKeys(k);return;}
             if(labPage==LabPage.Notebook){NotebookKeys(k);return;}
             if(labPage==LabPage.Studio){StudioInput(k);return;}
             if(k.escapeKey.wasPressedThisFrame && labPage==LabPage.Programs){ChangeSciencePage(LabPage.Sensors);return;}
@@ -97,8 +101,10 @@ namespace OrbitalApes.Demo
 
         void ScienceDesk()
         {
-            if(!atLaboratory && Payload==null){CloseScience();return;}
             recordLayer=locationLayer=null;
+            if(labPage==LabPage.Radar){FieldDesk();return;}
+            if(!atLaboratory && Payload==null){CloseScience();return;}
+            if(labPage==LabPage.Globe){PlanetDesk();return;}
             if(labPage==LabPage.Notebook){NotebookScreen();return;}
             if(atLaboratory && labPage==LabPage.Studio){DrawStudio();return;}
             if(atLaboratory)SkyBackdrop();
@@ -144,7 +150,8 @@ namespace OrbitalApes.Demo
                         selectedReading==null?null:Research.Graph.Relevant(selectedReading,studioId);
                     if(d!=null)StudioItem(d);else Studio(StudioTab.Lab);
                 },false,"ListTree");
-                ui.Tool(top,"Pencil",1384,41,()=>OpenNotebook(),"Мои экспедиции");
+                ui.Button(top,"Съёмка",1409,15,168,52,OpenPlanetSurvey,false,"Globe");
+                ui.Tool(top,"Pencil",1375,41,()=>OpenNotebook(),"Мои экспедиции");
             }
             var score=ui.CaptionAt(top,"",W-285,41,142,19,FocusInterface?Secondary:Success,600,Middle);
             onTelemetry+=()=>score.text=$"Наука    {Research.Points:N0}";

@@ -168,13 +168,8 @@ namespace OrbitalApes.Demo
             }
             Tab("Лаборатория","FlaskConical",196,()=>Studio(StudioTab.Lab),studioTab==StudioTab.Lab);
             Tab("Доска","LayoutGrid",127,()=>Studio(StudioTab.Board),studioTab==StudioTab.Board);
-            void Read(bool map)
-            {
-                var r=d?.Source.First??Research.Items.LastOrDefault()?.Data;
-                ChangeSciencePage(map && r!=null?LabPage.Locations:LabPage.Archive,r);
-            }
-            Tab("Карта","Globe",125,()=>Read(true));
-            Tab("Архив","Cylinder",135,()=>Read(false));
+            Tab("Глобус","Globe",125,OpenPlanetSurvey);
+            Tab("Архив","Cylinder",135,()=>ChangeSciencePage(LabPage.Archive,d?.Source.First??Research.Items.LastOrDefault()?.Data));
             Tab("План","Rocket",122,()=>Studio(StudioTab.Plan),studioTab==StudioTab.Plan);
             Tab("Журнал","FolderOpen",157,()=>Studio(StudioTab.Journal),studioTab==StudioTab.Journal);
             Tab("Блокнот","Pencil",139,()=>OpenNotebook());

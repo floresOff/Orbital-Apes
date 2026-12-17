@@ -24,6 +24,7 @@ namespace OrbitalApes.Celestial
             public K sensor;
             public int period;
             public double next;
+            public bool mapping;
         }
         [Serializable] sealed class Log
         {
@@ -36,7 +37,7 @@ namespace OrbitalApes.Celestial
             public List<Schedule> programs=new();
         }
         readonly Log log;
-        readonly Func<double3,Survey> surface;
+        readonly SurveyWorlds worlds;
         readonly double3 station;
         VehicleStage stage;
         bool detached;
@@ -66,6 +67,40 @@ namespace OrbitalApes.Celestial
         public int Sent=>log.transmissions;
         public int Recovered=>log.recovered;
         public bool Automatic=>log.programs.Count>0;
+        SurveyGrid.Received received;
+        internal const int MapCadence=2;
+
+        public bool Mapping(K k)
+        {
+            foreach(var p in log.programs)if(p.sensor==k)return p.mapping;
+            return false;
+        }
+
+        public bool MapNewAreas(K k,bool enable)
+        {
+            if(!SurveyGrid.Supports(k) || Broken || Bus.First(k)==null)return false;
+            if(Mapping(k)==enable)return true;
+            if(!enable)return Series(k,0);
+            if(Interval(k)>0)return Notify("Для этого прибора уже идёт серия по времени");
+            log.programs.Add(new Schedule{sensor=k,period=MapCadence,next=MapCadence,mapping=true});
+            return Notify(PartSpec.Get(k).Code+"   ·   съёмка новых районов",true);
+        }
+
+        public bool Visited(K k)
+        {
+            int sector=SurveyGrid.Index(site.Latitude,site.Longitude);
+            received??=new SurveyGrid.Received();
+            if(received.Has(Archive,site.Body.Id,k,sector))return true;
+            // Keep the ship side live. Losing the recorder or discarding an unsent
+            // packet must release its sector, even after reloading the flight.
+            foreach(var item in log.records)
+            {
+                var r=item.data;
+                if(r.kind==k && r.body==site.Body.Id && sector==SurveyGrid.Index(r.latitude,r.longitude))return true;
+            }
+            return false;
+        }
+
         public int Interval(K k)
         {
             foreach(var p in log.programs)if(p.sensor==k)return p.period;
@@ -87,11 +122,14 @@ namespace OrbitalApes.Celestial
         }
 
         public SciencePayload(ResearchArchive archive,double3 stationUp,Func<double3,Survey> geography,
-            in ScienceSite initial,VehicleStage initialStage,bool capsule=false,bool destroyed=false,string saved=null)
+            in ScienceSite initial,VehicleStage initialStage,bool capsule=false,bool destroyed=false,string saved=null,SurveyWorlds worlds=null)
         {
             Archive=archive;
             station=stationUp;
-            surface=geography;
+            if(worlds!=null && geography!=null)throw new ArgumentException("Supply only one terrain adapter");
+            this.worlds=worlds??new SurveyWorlds();
+            // The original delegate describes the home atlas only.
+            if(geography!=null)this.worlds.WithSurface(PlanetScienceProfile.Home,geography);
             log=saved==null?new Log():Decode(saved);
             Bus=new ScienceBus(log.cells);
             site=initial;
@@ -112,12 +150,12 @@ namespace OrbitalApes.Celestial
             return false;
         }
 
-        public Survey Terrain()=>site.Body.Id=="elyria" && surface!=null?surface(site.FixedUp):default;
+        public Survey Terrain()=>worlds.Terrain(site);
         public string Blocked(K k)
         {
             if(Broken)return "Груз утрачен";
             if(Bus.First(k)==null)return "Прибор отсутствует";
-            string why=site.Blocked(k,surface!=null && site.Body.Id=="elyria");
+            string why=site.Blocked(k,worlds.Mapped(site.Body.Id));
             if(why!=null)return why;
             if(k==K.Telescope && new ScienceSky(site,Target).Obstacle is { } obstacle)return "Цель закрыта   /   "+obstacle;
             if(Bus.Charge<Experiment.For(k).Joules)return Bus.Capacity==0?"Нет батареи":"Недостаточно энергии";
@@ -159,7 +197,9 @@ namespace OrbitalApes.Celestial
         {
             string reason=Blocked(k);
             if(reason!=null)return Notify(reason);
-            var data=ScienceReading.Measure(k,site,Terrain(),Target);
+            var terrain=Terrain();
+            if(k==K.Radar && !terrain.Valid)return Notify("Нет отражения в этой точке");
+            var data=ScienceReading.Measure(k,site,terrain,Target);
             if(k==K.Magnetometer)data.third=MagneticQuality;
             data.flight=log.flight;
             data.id=Guid.NewGuid().ToString("N");
@@ -295,7 +335,7 @@ namespace OrbitalApes.Celestial
 
         void Recover()
         {
-            if(site.Body.Id!="elyria" || site.Mode is not (SiteMode.Ground or SiteMode.Water) || Broken ||
+            if(site.Body.Id!=PlanetScienceProfile.Home || site.Mode is not (SiteMode.Ground or SiteMode.Water) || Broken ||
                Archive.Error!=null)return;
             int before=Archive.Points,count=0;
             foreach(var p in log.records)
@@ -357,6 +397,7 @@ namespace OrbitalApes.Celestial
                 if(program.next>1e-8)continue;
                 // Move to the next grid point. A long jump must not duplicate a single measurement.
                 program.next+=program.period*Math.Max(1,1+Math.Floor(-program.next/program.period));
+                if(program.mapping && Visited(program.sensor))continue;
                 if(Blocked(program.sensor)==null)Capture(program.sensor);
             }
         }
@@ -420,6 +461,7 @@ namespace OrbitalApes.Celestial
             foreach(var q in log.programs)
                 if(q==null || !programmed.Add(q.sensor) || q.period<1 || q.period>3600 ||
                     q.sensor<K.Gravimeter || q.sensor==K.Sampler || q.sensor>K.Magnetometer ||
+                    q.mapping && (q.period!=MapCadence || !SurveyGrid.Supports(q.sensor)) ||
                     Bus.First(q.sensor)==null || !(q.next>0 && q.next<=q.period+1e-7))
                     throw new InvalidDataException("Invalid acquisition schedule");
             var ids=new HashSet<string>();

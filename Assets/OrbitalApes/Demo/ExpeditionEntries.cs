@@ -88,7 +88,13 @@ namespace OrbitalApes.Demo
                         uiDirty=true;
                     },!saved,"Plus");
             }
-            else ui.Button(p,"Архив измерений",27,114,500,58,()=>ChangeSciencePage(LabPage.Archive),false,"FolderOpen");
+            else
+            {
+                var point=links.Select(x=>Research.Lookup(x)?.Data).LastOrDefault(RadarSurvey.Accepts);
+                ui.Button(p,"Архив измерений",27,114,point==null?500:249,58,()=>ChangeSciencePage(LabPage.Archive),false,"FolderOpen");
+                if(point!=null)ui.Button(p,"Сравнить H2",286,114,240,58,()=>OpenRadar(point,entry.Id),false,"LocateFixed",false,
+                    "Только замеры с этой страницы");
+            }
             ui.Rule(p,29,222,498);
             if(links.Count==0)
             {
