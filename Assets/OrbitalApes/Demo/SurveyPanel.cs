@@ -77,6 +77,7 @@ namespace OrbitalApes.Demo
                 book=Book.Parse(PlayerPrefs.GetString(MarkKey,""));
             }
             Mode=ObservatoryMode.Exploration;
+            folded=FocusInterface;
             Selected=earth;Mounted=false;
             editing=inputSurvey=false;
             ReadPoint();
@@ -108,7 +109,9 @@ namespace OrbitalApes.Demo
             if(m!=null)
             {
                 var cursor=m.position.ReadValue();
-                bool over=!hide && cursor.x<382*UiScale && Screen.height-cursor.y<(folded?149:758)*UiScale;
+                bool over=!hide && (QuietObservation?
+                    UnityEngine.EventSystems.EventSystem.current && UnityEngine.EventSystems.EventSystem.current.IsPointerOverGameObject():
+                    cursor.x<382*UiScale && Screen.height-cursor.y<(folded?149:758)*UiScale);
                 if(!over)
                 {
                     double2 delta=(float2)m.delta.ReadValue();

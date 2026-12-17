@@ -35,7 +35,13 @@ namespace OrbitalApes.Demo
         float bayStep=0,bayAngle=15,sideAngle;
         const int DrawingSlots=5;
         int copies=1,axisFilter=1,partGroup,slot,ownedSlot=-1,replaceSlot=-1;
-        string search="",draftName="Вектор-01",lastWritten,notice;
+        string search="",draftName="Вектор-01",lastWritten,assemblyNotice;
+        float messageUntil;
+        string notice
+        {
+            get=>assemblyNotice;
+            set{assemblyNotice=value;messageUntil=Time.unscaledTime+5;}
+        }
         bool showMass,showThrust,showFiles,showTree,confirmPad;
         Mount nextMount=Mount.Bottom;
         const string BlueprintKey="OA.Workshop.Drawing.1.";

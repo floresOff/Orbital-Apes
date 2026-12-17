@@ -9,7 +9,7 @@ namespace OrbitalApes.Demo
 {
     public sealed partial class AurelisView
     {
-        enum LabPage { Sensors, Cargo, Archive, Projects, Locations, Programs, Knowledge, Studio }
+        enum LabPage { Sensors, Cargo, Archive, Projects, Locations, Programs, Knowledge, Studio, Notebook }
         LabPage labPage;
         bool atLaboratory,plotTime=true,confirmErase;
         K instrument=K.Densimeter;
@@ -20,7 +20,22 @@ namespace OrbitalApes.Demo
 
         void ResearchButton()
         {
-            var p=ui.Panel(page,W-364,H-522,332,112,CardArt);
+            var p=ui.Panel(page,W-364,H-(FocusInterface?(ContactFlight.Recovery.Detached?470:357):522),332,FocusInterface?60:112,CardArt);
+            if(FocusInterface)
+            {
+                ui.Button(p,"Наука    N",8,8,157,44,()=>OpenScience(false),false,"FlaskConical");
+                var live=ui.CaptionAt(p,"",174,29,148,15,Secondary,600,Middle);
+                onTelemetry+=()=>{
+                    var lab=Payload;
+                    if(lab==null)return;
+                    var tx=lab.Active;
+                    double fraction=lab.Bus.Capacity>0?lab.Bus.Charge/lab.Bus.Capacity:0;
+                    live.text=lab.Broken?"Связь потеряна":tx!=null?$"{RadioStatus()}   {tx.uploaded/tx.Size:P0}":
+                        $"{(lab.Automatic?"●   ":"")}{lab.Records.Count} зап.    {fraction:P0}";
+                    live.color=lab.Broken || fraction<.1?Warning:tx!=null?OaTheme.Focus:Secondary;
+                };
+                return;
+            }
             ui.Button(p,"Наука    N",12,9,306,45,()=>OpenScience(false),false,"FlaskConical");
             var message=ui.CaptionAt(p,"",20,74,293,16,Secondary);
             var fill=ui.Meter(p,20,94,292,5,OaTheme.Focus);
@@ -58,6 +73,7 @@ namespace OrbitalApes.Demo
 
         void ScienceInput(Keyboard k)
         {
+            if(labPage==LabPage.Notebook){NotebookKeys(k);return;}
             if(labPage==LabPage.Studio){StudioInput(k);return;}
             if(k.escapeKey.wasPressedThisFrame && labPage==LabPage.Programs){ChangeSciencePage(LabPage.Sensors);return;}
             if(k.escapeKey.wasPressedThisFrame && labPage==LabPage.Locations){Locations(false);return;}
@@ -83,6 +99,7 @@ namespace OrbitalApes.Demo
         {
             if(!atLaboratory && Payload==null){CloseScience();return;}
             recordLayer=locationLayer=null;
+            if(labPage==LabPage.Notebook){NotebookScreen();return;}
             if(atLaboratory && labPage==LabPage.Studio){DrawStudio();return;}
             if(atLaboratory)SkyBackdrop();
             bool library=labPage is LabPage.Archive or LabPage.Projects or LabPage.Locations or LabPage.Programs or LabPage.Knowledge;
@@ -98,9 +115,10 @@ namespace OrbitalApes.Demo
                 Tab(LabPage.Sensors,"Приборы","Scan",330);
                 Tab(LabPage.Cargo,"На борту","Layers",475);
                 Tab(LabPage.Archive,"Архив","FolderOpen",620);
-                Tab(LabPage.Projects,"Задачи","Target",765);
+                Tab(LabPage.Projects,"Идеи","Target",765);
                 Tab(LabPage.Knowledge,"Открытия","FlaskConical",910);
-                var warp=ui.CaptionAt(top,"",W-687,41,234,17,Lavender,700,TextAnchor.MiddleRight);
+                ui.Tool(top,"Pencil",1082,41,()=>OpenNotebook(),"Мои экспедиции");
+                var warp=ui.CaptionAt(top,"",W-631,41,181,17,Lavender,700,TextAnchor.MiddleRight);
                 ui.Tool(top,"Minus",W-422,41,()=>Clock.Step(-1),"Замедлить");
                 var clock=ui.Icon(top,"Pause",W-373,41);
                 ui.Hit(top,"Пауза",W-395,17,45,48,()=>Clock.Toggle(),null,"Пауза    Ctrl + Пробел");
@@ -126,8 +144,9 @@ namespace OrbitalApes.Demo
                         selectedReading==null?null:Research.Graph.Relevant(selectedReading,studioId);
                     if(d!=null)StudioItem(d);else Studio(StudioTab.Lab);
                 },false,"ListTree");
+                ui.Tool(top,"Pencil",1384,41,()=>OpenNotebook(),"Мои экспедиции");
             }
-            var score=ui.CaptionAt(top,"",W-285,41,142,19,Success,700,Middle);
+            var score=ui.CaptionAt(top,"",W-285,41,142,19,FocusInterface?Secondary:Success,600,Middle);
             onTelemetry+=()=>score.text=$"Наука    {Research.Points:N0}";
             ui.Tool(top,"X",W-105,41,CloseScience,"Закрыть    Esc");
             if(labPage==LabPage.Knowledge)KnowledgeDesk();

@@ -17,6 +17,7 @@ namespace OrbitalApes.Demo
         enum StudioTab { Lab, Board, Plan, Journal, Worlds }
         enum StudioPopup { None, Search, Filters, Help }
         StudioTab studioTab;
+        bool starterIdeas;
         StudioPopup studioPopup;
         DiscoveryIndex discoveryIndex;
         Filter selectionFilter;
@@ -65,6 +66,7 @@ namespace OrbitalApes.Demo
         void Studio(StudioTab tab,Discovery d=null)
         {
             studioTab=tab;
+            starterIdeas=false;
             studioPopup=StudioPopup.None;
             if(d!=null)studioId=d.Id;
             studioPage=-1;
@@ -93,7 +95,8 @@ namespace OrbitalApes.Demo
             }
             if(keys.escapeKey.wasPressedThisFrame)
             {
-                if(studioTab==StudioTab.Lab)CloseScience();
+                if(starterIdeas){starterIdeas=false;uiDirty=true;}
+                else if(studioTab==StudioTab.Lab)CloseScience();
                 else Studio(StudioTab.Lab);
             }
             else if(keys.nKey.wasPressedThisFrame)CloseScience();
@@ -129,8 +132,8 @@ namespace OrbitalApes.Demo
             int oldBoost=ui.TextBoost;
             ui.TextBoost+=studioSize==2?3:studioSize==0?-1:0;
             StudioHeader(root,d,rows);
-            StudioFooter(root,d,rows);
-            if(studioTab==StudioTab.Lab)DisciplineRail(root);
+            if(rows.Count>0 || selectionFilter.Active)StudioFooter(root,d,rows);
+            if(studioTab==StudioTab.Lab && !FocusInterface && rows.Count>0)DisciplineRail(root);
             if(rows.Count==0)StudioEmpty(root,journal);
             else switch(studioTab)
             {
@@ -154,13 +157,13 @@ namespace OrbitalApes.Demo
             ui.Icon(home,"FlaskConical",91,32,23);
             ui.CaptionAt(home,"Венец",116,32,96,21,null,700);
             ui.CaptionAt(home,d!=null?IndexBook.Code(d):"OA • SC",219,32,89,16,Secondary,700);
-            var bar=ui.Panel(root,510,28,900,64,TileArt);
+            var bar=ui.Panel(root,448,28,1042,64,TileArt);
             float x=8;
             void Tab(string label,string icon,int width,Action run,bool active=false)
             {
                 var p=ui.Hit(bar,label,x,8,width,48,run,active?Active:null).transform;
-                ui.Icon(p,icon,25,24,21,active?OaTheme.Text:Lavender);
-                ui.CaptionAt(p,label,47,24,width-55,18,null,700);
+                ui.Icon(p,icon,25,24,21,active?OaTheme.Text:Secondary);
+                ui.CaptionAt(p,label,47,24,width-55,18,active?OaTheme.Text:Secondary,active?700:600);
                 x+=width+3;
             }
             Tab("Лаборатория","FlaskConical",196,()=>Studio(StudioTab.Lab),studioTab==StudioTab.Lab);
@@ -174,16 +177,18 @@ namespace OrbitalApes.Demo
             Tab("Архив","Cylinder",135,()=>Read(false));
             Tab("План","Rocket",122,()=>Studio(StudioTab.Plan),studioTab==StudioTab.Plan);
             Tab("Журнал","FolderOpen",157,()=>Studio(StudioTab.Journal),studioTab==StudioTab.Journal);
+            Tab("Блокнот","Pencil",139,()=>OpenNotebook());
+            if(rows.Count==0 && !selectionFilter.Active && studioTab!=StudioTab.Journal)return;
             var tools=ui.Panel(root,1670,28,218,64,TileArt);
             ui.Tool(tools,"Search",33,32,()=>ShowPopup(StudioPopup.Search),"Поиск внутри выборки    /");
             ui.Tool(tools,"SlidersHorizontal",84,32,()=>ShowPopup(StudioPopup.Filters),"Мир, дисциплина и состояние");
             if(selectionFilter.Active)ui.Image(tools,null,71,53,26,2,Success);
-            ui.Tool(tools,"Target",139,32,()=>ChangeSciencePage(LabPage.Projects),"Задания и награды");
+            ui.Tool(tools,"Target",139,32,()=>ChangeSciencePage(LabPage.Projects),"Идеи для сравнения");
             ui.Tool(tools,"Menu",187,32,()=>ShowPopup(StudioPopup.Help),"Как вести исследование");
             string title=studioTab switch
             {
                 StudioTab.Lab=>"Карта открытий",StudioTab.Board=>"Доска наблюдений",
-                StudioTab.Plan=>"Научная миссия",StudioTab.Worlds=>"Миры программы",_=>"Научный журнал"
+                StudioTab.Plan=>"План исследования",StudioTab.Worlds=>"Миры программы",_=>"Научный журнал"
             };
             ui.CaptionAt(root,title,43,149,1060,33,null,700);
             string sub=d==null?"Научный центр Венца":studioTab==StudioTab.Worlds?"Выбери мир, чтобы увидеть его находки":
@@ -202,14 +207,20 @@ namespace OrbitalApes.Demo
 
         void StudioFooter(Transform root,Discovery d,List<Discovery> rows)
         {
-            var size=ui.Panel(root,32,990,348,62,TileArt);
+            var size=ui.Panel(root,32,990,FocusInterface?208:348,62,TileArt);
             void Size(string name,int i,int x,int w)
             {
                 var cell=ui.Hit(size,name,x,8,w,46,()=>{studioSize=i;uiDirty=true;},studioSize==i?Active:null,
                     "Размер подписей и карточек").transform;
                 ui.CaptionAt(cell,name,5,23,w-10,17,null,700,Middle);
             }
-            Size("Малая",0,8,90);Size("Обычная",1,101,128);Size("Большая",2,232,108);
+            if(FocusInterface)
+            {
+                ui.CaptionAt(size,"Текст",17,31,76,17,Secondary);
+                ui.Button(size,"A−",88,10,52,42,studioSize>0?()=>{studioSize--;uiDirty=true;}:null);
+                ui.Button(size,"A+",145,10,52,42,studioSize<2?()=>{studioSize++;uiDirty=true;}:null);
+            }
+            else {Size("Малая",0,8,90);Size("Обычная",1,101,128);Size("Большая",2,232,108);}
             var count=ui.Panel(root,1560,990,328,62,TileArt);
             ui.Icon(count,"Cylinder",34,31,24,OaTheme.Focus);
             ui.CaptionAt(count,Research.Items.Count.ToString("N0"),65,31,86,20,null,700);

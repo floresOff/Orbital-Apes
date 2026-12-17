@@ -107,6 +107,8 @@ namespace OrbitalApes.Celestial
         readonly List<Finding> list=new();
         readonly Dictionary<string,int> delivered=new(),studied=new();
         readonly string file;
+        ExpeditionNotebook notebook;
+        public ExpeditionNotebook Notebook=>notebook??=new ExpeditionNotebook(this,file);
         bool legacyJournal;
         bool backedUp;
         public IReadOnlyList<Finding> Items=>list;

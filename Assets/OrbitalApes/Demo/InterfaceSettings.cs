@@ -112,8 +112,13 @@ namespace OrbitalApes.Demo
                 ToggleSetting("Подсказки",286,ui.Tips,()=>PlayerPrefs.SetInt("OA.UI.tips",(ui.Tips=!ui.Tips)?1:0));
                 ToggleSetting("Компактные панели",346,compact,()=>PlayerPrefs.SetInt("OA.UI.dense",(compact=!compact)?1:0));
                 ToggleSetting("Увеличенный текст",406,bigText,()=>PlayerPrefs.SetInt("OA.UI.large",(bigText=!bigText)?1:0));
-                ui.Check(p,"Анимации",22,449,ui.Motion,()=>{PlayerPrefs.SetInt("OA.UI.motion",(ui.Motion=!ui.Motion)?1:0);uiDirty=true;});
-                ui.CaptionAt(p,"Масштаб обновится при закрытии окна или смене вкладки.",26,547,631,16,Secondary);
+                ToggleSetting("Анимации",461,ui.Motion,()=>PlayerPrefs.SetInt("OA.UI.motion",(ui.Motion=!ui.Motion)?1:0));
+                ToggleSetting("Только главное    ·    Ё в игре",512,FocusInterface,()=>
+                {
+                    ToggleDetail();
+                    PlayerPrefs.SetInt(FocusPreference,FocusInterface?1:0);
+                });
+                ui.CaptionAt(p,"Клавиша Ё временно меняет режим. H скрывает весь интерфейс в полёте.",26,562,631,16,Secondary);
             }
             if(settingsTab==3)
             {

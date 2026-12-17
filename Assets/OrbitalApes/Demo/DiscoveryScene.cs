@@ -115,7 +115,7 @@ namespace OrbitalApes.Demo
                 float y=527+gap*(i-(n-1)*.5f);
                 float from=404+240*(i+.5f)/n;
                 var relation=DiscoveryIndex.Connection(d,target);
-                var color=Hue(target);
+                var color=FocusInterface?Secondary:Hue(target);
                 string label=relation==Link.FollowUp?"Продолжение":relation==Link.Origin?"Основание":"Общие замеры";
                 float h=studioZoom==2 && n<4?149:n>4?90:111;
                 wires.Link(new Vector2(1109,from),new Vector2(1268,y),color,true);
@@ -125,6 +125,7 @@ namespace OrbitalApes.Demo
                 ui.CaptionAt(node,target.Title,77,34,252,20,null,700);
                 ui.CaptionAt(node,label+"   /   "+IndexBook.Code(target),77,68,252,16,color);
                 if(h>115)Paragraph(node,target.Question,19,88,309,53,16);
+                if(FocusInterface)continue;
                 var k=PartSpec.Get(target.Source.First.kind);
                 string code=target.Grants!=0?"Стенд":target.Partner.HasValue?"D3 + T1":k.Code;
                 wires.Link(new Vector2(1614,y),new Vector2(1722,y),teal,true);

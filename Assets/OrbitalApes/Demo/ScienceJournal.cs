@@ -163,7 +163,7 @@ namespace OrbitalApes.Demo
             ui.Icon(empty,"FlaskConical",49,51,31);
             ui.CaptionAt(empty,ground?"Как получить первые данные":"Как сохранить замер",85,51,487,25,null,700);
             Paragraph(empty,ground?
-                "Собери аппарат с источником энергии и прибором. Для первого опыта в цехе открой «Спектр». Выбери плотномер, включи серию и запусти ракету.":
+                "В архив поступают записи с твоих аппаратов. Что измерять, где и каким способом — решаешь ты. В цехе можно собрать свой проект или взять готовый.":
                 "Открой приборы, выбери датчик и сними показания. Первые 12 записей поместятся в кабину. Для длинных серий добавь регистратор Q1.",
                 34,101,548,123,20);
             ui.Rule(empty,34,240,548);
@@ -171,12 +171,12 @@ namespace OrbitalApes.Demo
             if(!atLaboratory)ui.Button(empty,"К приборам",34,378,548,52,()=>ChangeSciencePage(LabPage.Sensors),true,"Scan");
         }
 
-        void ReadingHeader(RectTransform p,ScienceReading r,float width)
+        void ReadingHeader(RectTransform p,ScienceReading r,float width,bool hasNotes=false)
         {
             var rule=ScienceRule.For(r.kind);
             var spec=PartSpec.Get(r.kind);
             ui.Photo(p,r.kind==K.Telescope?r.target:r.body,26,23,76);
-            ui.CaptionAt(p,spec.Code+"    /    "+spec.Name+(r.kind!=K.Telescope?"":"   ·   "+r.targetName),122,45,width-145,24,null,700);
+            ui.CaptionAt(p,spec.Code+"    /    "+spec.Name+(r.kind!=K.Telescope?"":"   ·   "+r.targetName),122,45,width-(hasNotes?331:145),24,null,700);
             ui.CaptionAt(p,r.name+"     /     "+Note.Layer(r),122,79,width-145,17,Secondary);
             ui.Rule(p,27,118,width-54);
             ui.CaptionAt(p,Note.Value(r),26,164,width-52,36,OaTheme.Focus,700);
@@ -258,12 +258,13 @@ namespace OrbitalApes.Demo
             var f=Research.Lookup(r.id);
             float h=H-154,w=(W-546)*.5f;
             var p=ui.Panel(recordLayer,490,126,w,h,CardArt);
-            ReadingHeader(p,r,w);
+            ReadingHeader(p,r,w,true);
             string source=f.Material?"Образец доставлен":r.Physical?"Паспорт пробы":f.Returned?"Возвращено":"Принято по радио";
             if(f.Returned && f.ReceivedPoints==0 && !r.Physical)source="Повторный замер";
             ui.CaptionAt(p,source,28,492,w-250,19,null,700);
             ui.CaptionAt(p,f.ReceivedPoints>0?"Доставка    +"+f.ReceivedPoints:"Тема известна",w-226,492,198,16,Success,700,TextAnchor.MiddleRight);
-            Paragraph(p,f.Studied?Note.Insight(r,f.Material):Note.Hint(r.kind),28,526,w-56,144,19);
+            Paragraph(p,f.Studied?Note.Insight(r,f.Material):Note.Hint(r.kind),28,526,w-56,Mathf.Min(144,h-759),19);
+            ui.Button(p,"В блокнот",w-191,16,165,48,()=>OpenNotebook(r),false,"Pencil",false,"Связать со своей экспедицией");
             var related=Research.Graph.Relevant(r,inspected);
             if(related!=null)
                 ui.Button(p,"К исследованию    /    "+related.Title,27,h-227,w-54,48,()=>InspectProgram(related),
@@ -272,7 +273,7 @@ namespace OrbitalApes.Demo
             if(Research.Error!=null)ui.CaptionAt(p,Research.Error,28,h-122,w-56,17,Warning);
             else if(seriesReport!=null)ui.CaptionAt(p,seriesReport,28,h-122,w-56,17,Success);
             else if(f.ProjectPoints>0)
-                ui.Button(p,$"Исследование завершено    +{f.ProjectPoints} науки",27,h-162,w-54,54,()=>
+                ui.Button(p,$"Новое сравнение    +{f.ProjectPoints} науки",27,h-162,w-54,54,()=>
                 {
                     projectIndex=Research.Projects.ToList().FindIndex(g=>g.Sensor==r.kind);
                     ChangeSciencePage(LabPage.Projects);
@@ -379,7 +380,7 @@ namespace OrbitalApes.Demo
                 int closed=Research.Projects.Count(g=>g.Complete)-done;
                 showSeries=true;
                 unreadOnly=false;
-                seriesReport=$"Изучено   {added}     /     Завершено задач   {closed}     /     +{Research.Points-before} науки";
+                seriesReport=$"Изучено   {added}     /     Новых сравнений   {closed}     /     +{Research.Points-before} науки";
                 uiDirty=true;
             },false,"Scan",false,"Все принятые замеры этого прибора и цели за полёт, до 512 за раз");
         }

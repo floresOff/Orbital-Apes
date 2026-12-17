@@ -22,6 +22,8 @@ namespace OrbitalApes.Demo
             var lab=Payload;
             var sensors=lab.Bus.Parts.Where(p=>p.Spec.Instrument).Select(p=>p.kind).Distinct().OrderBy(k=>k).ToArray();
             if(sensors.Length>0 && !sensors.Contains(instrument))instrument=sensors[0];
+            var personal=Journal.Pinned;
+            var wantedTools=personal?.Sensors;
             float height=H-376;
             var left=ui.Panel(page,32,126,440,height,CardArt);
             ui.CaptionAt(left,"Приборы   "+sensors.Length,24,35,194,21,null,700);
@@ -31,7 +33,16 @@ namespace OrbitalApes.Demo
                 ChangeSciencePage(LabPage.Programs);
             },false,"Layers");
             float shelf=height-135;
-            if(Research.Graph.Active is {Resolved:false} mission)
+            if(personal!=null)
+            {
+                shelf-=53;
+                ui.Button(left,NoteLabel(personal.Title,32),17,height-113,404,45,()=>
+                {
+                    noteId=personal.Id;
+                    OpenNotebook();
+                },false,"Pencil",false,"Моя экспедиция");
+            }
+            else if(Research.Graph.Active is {Resolved:false} mission)
             {
                 var wanted=PartSpec.Get(mission.Source.First.kind);
                 string cue=lab.Bus.First(wanted.Kind)==null?"Нужен "+wanted.Code:
@@ -51,16 +62,19 @@ namespace OrbitalApes.Demo
                 var spec=PartSpec.Get(k);
                 float y=68+row*i;
                 var b=ui.Hit(left,"Прибор "+spec.Code,14,y,412,row-5,
-                    ()=>{instrument=k;uiDirty=true;},k==instrument?Active:SecondaryButton);
+                    ()=>{instrument=k;uiDirty=true;},k==instrument?Active:FocusInterface?null:SecondaryButton);
                 float cy=(row-5)/2;
-                ui.CaptionAt(b.transform,spec.Code,17,cy,45,17,k==instrument?OaTheme.Text:Lavender,700);
-                ui.CaptionAt(b.transform,spec.Name,74,cy,251,18,null,600);
+                bool chosen=wantedTools?.Contains(k)==true;
+                if(chosen)ui.Image(b.transform,null,5,cy-9,3,18,OaTheme.Focus);
+                ui.CaptionAt(b.transform,spec.Code,17,cy,45,17,k==instrument?OaTheme.Text:chosen?OaTheme.Focus:FocusInterface?Secondary:Lavender,600);
+                var label=ui.CaptionAt(b.transform,spec.Name,74,cy,238,18,null,k==instrument?700:600);
                 var state=ui.CaptionAt(b.transform,"",315,cy,80,14,Secondary,600,TextAnchor.MiddleRight);
                 onTelemetry+=()=>
                 {
                     bool running=lab.Interval(k)>0;
                     bool available=lab.Blocked(k)==null;
-                    state.text=running?(available?"Серия":"Ожидание"):available?"Готов":"—";
+                    state.text=running?(available?"Серия":"Ожидание"):available?FocusInterface?"":"Готов":"—";
+                    if(FocusInterface)label.color=k==instrument || available?OaTheme.Text:Secondary;
                     state.color=running?(available?Success:Warning):available?OaTheme.Text:Secondary;
                 };
             }
@@ -100,6 +114,16 @@ namespace OrbitalApes.Demo
             var chart=OaControls.Node(p,"Динамика",120,378,426,h-675).gameObject.AddComponent<OaSciencePlot>();
             var note=ui.CaptionAt(p,"",28,h-273,514,16,Secondary);
             chart.Select=r=>ChangeSciencePage(LabPage.Cargo,r);
+            // No synthetic trace or free reading. Explain which channels the first sample will record.
+            RectTransform channels=null;
+            if(FocusInterface)
+            {
+                channels=OaControls.Node(p,"Каналы",28,380,514,h-676);
+                ui.Rule(channels,0,0,514);
+                ui.CaptionAt(channels,"В том же замере",0,28,508,17,Secondary);
+                ui.CaptionAt(channels,rule.Second,0,65,251,18,null,600);
+                ui.CaptionAt(channels,rule.Third,261,65,252,18,null,600);
+            }
             ui.Rule(p,28,h-248,514);
             ui.CaptionAt(p,$"Замер    {rule.Joules} Дж     /     {rule.KiB} КиБ",28,h-219,317,17);
             var destination=ui.CaptionAt(p,"",335,h-219,202,17,Lavender,700,TextAnchor.MiddleRight);
@@ -135,15 +159,21 @@ namespace OrbitalApes.Demo
                     (instrument!=K.Telescope || packet.data.target==lab.Site.Frame[lab.Target].Body.Id))chart.Points.Add(packet.data);
                 var r=chart.Points.LastOrDefault();
                 chart.Focus=r;
-                chart.Plot(true);
+                if(channels)
+                {
+                    bool empty=r==null;
+                    channels.gameObject.SetActive(empty);
+                    chart.gameObject.SetActive(!empty);
+                }
+                if(chart.gameObject.activeSelf)chart.Plot(true);
                 high.text=r==null?"":FieldNotes.Number(chart.High);
                 low.text=r==null || chart.Low==chart.High?"":FieldNotes.Number(chart.Low);
-                latest.text=r==null?"ОЖИДАНИЕ ЗАМЕРА":$"ПОСЛЕДНИЙ ЗАМЕР    /    {FieldNotes.Height(r.altitude)}";
+                latest.text=r==null?(FocusInterface?"Основной канал":"ОЖИДАНИЕ ЗАМЕРА"):$"ПОСЛЕДНИЙ ЗАМЕР    /    {FieldNotes.Height(r.altitude)}";
                 value.text=r==null?rule.Channel:FieldNotes.Value(r);
                 detail.text=r==null?"Единица измерения    "+rule.Unit:
                     instrument==K.Magnetometer?$"±{r.ErrorBand:F2} мкТл    /    Изоляция {r.third:F0} %    /    "+(r.UsableField?"Для карты":r.surveyOrbit?"Помехи":"Вне орбиты"):
                     $"{rule.Second}    {FieldNotes.Number(r.aux)}      /      {rule.Third}    {FieldNotes.Number(r.third)}";
-                note.text=r==null?"Включи серию, чтобы проследить изменения":
+                note.text=r==null?(FocusInterface?"График появится после замера":"Включи серию, чтобы проследить изменения"):
                     $"Замеров   {chart.Points.Count}     /     {chart.Right:F1} с     ·     Нажми точку для разбора";
             };
         }
