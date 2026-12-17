@@ -10,7 +10,7 @@ namespace OrbitalApes.Celestial
     public enum ModuleKind { Cabin, Chute, TankS, TankL, MotorS, MotorL, Decoupler, Shield, Radial, Nose, Adapter,
         Truss, Rack, Battery, PowerBank, SolarTile, SolarStrip, SolarWing,
         Whip, Dish, DeepDish, Recorder, Gravimeter, Barometer, Thermometer,
-        Densimeter, Anemometer, VacuumGauge, Radiometer, Radar, ImpactProbe, Sampler, Telescope }
+        Densimeter, Anemometer, VacuumGauge, Radiometer, Radar, ImpactProbe, Sampler, Telescope, Pyrometer }
     public enum Mount { Top, Bottom, Side, Free }
 
     public sealed class PartSpec
@@ -72,7 +72,8 @@ namespace OrbitalApes.Celestial
             new PartSpec(ModuleKind.Radar,"H2","Радиовысотомер",0.58f,0.22f,4),
             new PartSpec(ModuleKind.ImpactProbe,"D3","Зонд напора",0.71f,0.12f,1.3),
             new PartSpec(ModuleKind.Sampler,"K1","Пробоотборник",.72f,.55f,24),
-            new PartSpec(ModuleKind.Telescope,"O1","Астрокамера",.74f,.235f,7.3)
+            new PartSpec(ModuleKind.Telescope,"O1","Астрокамера",.74f,.235f,7.3),
+            new PartSpec(ModuleKind.Pyrometer,"T1","Пирометр",.35f,.13f,.8)
         });
         public static PartSpec Get(ModuleKind k)=>All[(int)k];
     }

@@ -47,12 +47,21 @@ namespace OrbitalApes.Demo
                 ScienceSite.Accepted(date,sim),sim.Stack,sim.Recovery.Detached,LostCargo(sim),saved);
         }
 
+#if DEVELOPMENT_BUILD
+        internal double ScienceUs {get;private set;}
+#endif
         void SyncPayload()
         {
             if(Payload==null || Payload.Broken)return;
+#if DEVELOPMENT_BUILD
+            long time=System.Diagnostics.Stopwatch.GetTimestamp();
+#endif
             var s=ContactFlight;
             Payload.Advance(ScienceSite.Accepted(Snapshot,s),s.Stack,s.Recovery.Detached,
                 LostCargo(s),s.Mode==PhysicsMode.Rails);
+#if DEVELOPMENT_BUILD
+            ScienceUs=(System.Diagnostics.Stopwatch.GetTimestamp()-time)*1e6/System.Diagnostics.Stopwatch.Frequency;
+#endif
         }
 
         void ReleasePayload()

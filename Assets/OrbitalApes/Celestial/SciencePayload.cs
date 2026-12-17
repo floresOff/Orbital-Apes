@@ -162,11 +162,17 @@ namespace OrbitalApes.Celestial
 
         public bool Series(K k,int seconds)
         {
-            if(seconds<0 || seconds>3600 || k==K.Sampler || k<K.Gravimeter || k>K.Telescope || Bus.First(k)==null)return false;
+            if(seconds<0 || seconds>3600 || k==K.Sampler || k<K.Gravimeter || k>K.Pyrometer || Bus.First(k)==null)return false;
             log.programs.RemoveAll(p=>p.sensor==k);
             if(seconds==0)return Notify("Серия остановлена",true);
             log.programs.Add(new Schedule{sensor=k,period=seconds,next=seconds});
             return Notify(PartSpec.Get(k).Code+"   ·   шаг "+seconds+" с",true);
+        }
+
+        public void StopAll()
+        {
+            log.programs.Clear();
+            Notify("Серии остановлены",true);
         }
 
         public bool Queue(Specimen p,bool send)
@@ -341,7 +347,7 @@ namespace OrbitalApes.Celestial
             var programmed=new HashSet<K>();
             foreach(var q in log.programs)
                 if(q==null || !programmed.Add(q.sensor) || q.period<1 || q.period>3600 ||
-                    q.sensor<K.Gravimeter || q.sensor==K.Sampler || q.sensor>K.Telescope ||
+                    q.sensor<K.Gravimeter || q.sensor==K.Sampler || q.sensor>K.Pyrometer ||
                     Bus.First(q.sensor)==null || !(q.next>0 && q.next<=q.period+1e-7))
                     throw new InvalidDataException("Invalid acquisition schedule");
             var ids=new HashSet<string>();

@@ -9,7 +9,7 @@ namespace OrbitalApes.Demo
 {
     public sealed partial class AurelisView
     {
-        enum LabPage { Sensors, Cargo, Archive, Projects, Locations }
+        enum LabPage { Sensors, Cargo, Archive, Projects, Locations, Programs }
         LabPage labPage;
         bool atLaboratory,plotTime=true,confirmErase;
         K instrument=K.Densimeter;
@@ -55,6 +55,8 @@ namespace OrbitalApes.Demo
 
         void ScienceInput(Keyboard k)
         {
+            if(k.escapeKey.wasPressedThisFrame && labPage==LabPage.Programs){ChangeSciencePage(LabPage.Sensors);return;}
+            if(k.escapeKey.wasPressedThisFrame && labPage==LabPage.Locations){Locations(false);return;}
             if(k.escapeKey.wasPressedThisFrame || k.nKey.wasPressedThisFrame){CloseScience();return;}
             if(atLaboratory)return;
             if(k.ctrlKey.isPressed && k.spaceKey.wasPressedThisFrame){Clock.Toggle();return;}
@@ -76,7 +78,7 @@ namespace OrbitalApes.Demo
         void ScienceDesk()
         {
             if(!atLaboratory && Payload==null){CloseScience();return;}
-            bool library=labPage is LabPage.Archive or LabPage.Projects or LabPage.Locations;
+            bool library=labPage is LabPage.Archive or LabPage.Projects or LabPage.Locations or LabPage.Programs;
             if(library)ui.Image(page,null,0,0,W,H,new Color(Ink.r,Ink.g,Ink.b,.68f));
             var top=ui.Panel(page,32,24,W-64,82,CardArt);
             ui.Icon(top,"FlaskConical",43,41,31);
@@ -113,7 +115,14 @@ namespace OrbitalApes.Demo
             var score=ui.CaptionAt(top,"",W-285,41,142,19,Success,700,Middle);
             onTelemetry+=()=>score.text=$"Наука    {Research.Points:N0}";
             ui.Tool(top,"X",W-105,41,CloseScience,"Закрыть    Esc");
-            if(labPage==LabPage.Locations)DrawLocations();
+            recordLayer=locationLayer=null;
+            if(labPage is LabPage.Locations or LabPage.Archive)
+            {
+                recordLayer=OaControls.Node(page,"Журнал исследований",0,0,W,H);
+                LogBook(true);
+                if(labPage==LabPage.Locations)Locations(true);
+            }
+            else if(labPage==LabPage.Programs)ProgramsDesk();
             else if(labPage==LabPage.Sensors)SensorShelf();
             else if(labPage==LabPage.Projects)StudyQuestions();
             else LogBook(library);
@@ -123,6 +132,7 @@ namespace OrbitalApes.Demo
         Label Paragraph(Transform p,string text,float x,float y,float width,float height,int size=18)
         {
             var t=ui.CaptionAt(p,text,x,y+height/2,width,size,Secondary,500,TextAnchor.UpperLeft);
+            t.rectTransform.anchoredPosition=new Vector2(x,-y);
             t.rectTransform.sizeDelta=new Vector2(width,height);
             return t;
         }

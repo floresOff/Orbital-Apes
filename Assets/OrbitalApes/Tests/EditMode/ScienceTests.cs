@@ -119,6 +119,49 @@ namespace OrbitalApes.Tests
             Assert.IsNotNull(a.Blocked(K.Sampler,true));
         }
 
+        [Test] public void ThermalGaugeRejectsStaleHeatAndSeparatesGasAndHull()
+        {
+            var a=Site(0,2000);
+            Assert.IsNotNull(a.Blocked(K.Pyrometer,false));
+            var hot=new ScienceSite(a.Frame,a.Primary,a.Local,a.Attitude,heat:new ThermalState(536,312),heatFlux:13600);
+            var shot=ScienceReading.Measure(K.Pyrometer,hot,default);
+            Assert.AreEqual(536,shot.value);
+            Assert.AreEqual(312,shot.aux);
+            Assert.AreEqual(13600,shot.third);
+            Assert.AreNotEqual(ScienceReading.Measure(K.Thermometer,hot,default).value,shot.value);
+        }
+
+        [Test] public void StudySetOnlyProcessesReceivedPacketsFromSameFlightAndInstrument()
+        {
+            string file=Path.Combine(Application.temporaryCachePath,Guid.NewGuid().ToString("N")+".log");
+            try
+            {
+                var history=new ResearchArchive(file);
+                var a=Lab(history);
+                a.Capture(K.Densimeter);a.Capture(K.Gravimeter);
+                a.Advance(Site(1,600),plan.Stages[0],false,false,false);
+                a.Capture(K.Densimeter);a.QueueAll();
+                a.Advance(Site(8),plan.Stages[0],false,false,false);
+                var b=Lab(history);
+                b.Capture(K.Densimeter);b.QueueAll();
+                b.Advance(Site(5),plan.Stages[0],false,false,false);
+                string id=a.Records[0].data.id;
+                Assert.AreEqual(2,history.StudySeries(id));
+                Assert.Zero(history.StudySeries(id));
+                a.Capture(K.Densimeter);a.QueueAll();
+                a.Advance(Site(12),plan.Stages[0],false,false,false);
+                var replay=new ResearchArchive(file);
+                Assert.IsNull(replay.Error);
+                Assert.AreEqual(5,replay.Items.Count);
+                Assert.AreEqual(history.Points,replay.Points);
+                Assert.AreEqual(2,replay.Items.Count(t=>t.Studied));
+                Assert.IsFalse(replay.Lookup(b.Records[0].data.id).Studied);
+                Assert.IsFalse(replay.Lookup(a.Records[1].data.id).Studied);
+                Assert.IsFalse(replay.Lookup(a.Records[3].data.id).Studied);
+            }
+            finally{if(File.Exists(file))File.Delete(file);}
+        }
+
         [Test] public void VacuumIsNotZeroKelvin()
         {
             var a=Site(0,100000);
@@ -368,6 +411,22 @@ namespace OrbitalApes.Tests
             var east=new SolarSite(b.FixedUp,math.length(b.Local.Position)).East;
             Assert.AreEqual(math.dot(math.mul(b.Frame["elyria"].Rotation.Axes,east),b.Air.Wind),w.aux,1e-9);
             Assert.Greater(math.length(a.Air.Wind-b.Air.Wind),.01);
+        }
+
+        [Test] public void ProgramsOnlyScheduleInstalledInstrumentsAndCanStopWithoutErasingData()
+        {
+            var a=Lab();
+            Assert.AreEqual(1,ScienceProgram.Air.Apply(a,false));
+            a.Advance(Site(5),plan.Stages[0],false,false,false);
+            Assert.AreEqual(K.Densimeter,a.Records.Single().data.kind);
+            Assert.False(a.Records[0].pending);
+            Assert.AreEqual(1,ScienceProgram.Orbit.Apply(a,true));
+            Assert.AreEqual(60,a.Interval(K.Gravimeter));
+            Assert.AreEqual(0,a.Interval(K.Densimeter));
+            Assert.True(a.Relay);
+            a.StopAll();
+            Assert.False(a.Automatic);
+            Assert.AreEqual(1,a.Records.Count);
         }
 
         [Test] public void IndependentSchedulesSurviveSavesAndDetachSeparately()

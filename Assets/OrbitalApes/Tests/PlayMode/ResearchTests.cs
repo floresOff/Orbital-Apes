@@ -19,7 +19,7 @@ namespace OrbitalApes.PlayTests
             Tap("FolderOpen");yield return null;
             Tap("Спектр");yield return null;
             Assert.IsNotNull(view.BuildPlan,view.BuildIssue);
-            Assert.AreEqual(29,view.Workbench.Drawing.parts.Count);
+            Assert.AreEqual(30,view.Workbench.Drawing.parts.Count);
             Tap("Расчёт");yield return null;
             Assert.IsTrue(Object.FindObjectsByType<Text>().Any(t=>t.text=="План исследований"));
             Tap("К чертежу");yield return null;
@@ -82,6 +82,33 @@ namespace OrbitalApes.PlayTests
             Assert.AreEqual(1,view.Research.Items.Count);
         }
 
+        [UnityTest] public IEnumerator ScienceAirProgramAndStudyAcrossMeasurements()
+        {
+            yield return ResearchSetup();
+            Tap("Программы");yield return null;
+            Tap("Хранить на борту");yield return null;
+            Tap("Запустить    ·    5 из 5");yield return null;
+            Assert.IsTrue(view.Payload.Relay);
+            Assert.AreEqual(5,view.Payload.Interval(ModuleKind.Densimeter));
+            Assert.AreEqual(10,view.Payload.Interval(ModuleKind.Anemometer));
+            Tap("Программы");yield return null;
+            Tap("Остановить все серии");yield return null;
+            Assert.False(view.Payload.Automatic);
+            Tap("Прибор M3");yield return null;
+            Tap("Снять показания");yield return null;
+            Tap("Снять показания");yield return null;
+            decimal start=view.Snapshot.Instant.Total;
+            for(int i=1;i<=9;i++)
+            {
+                view.Clock.Seek(SimulationInstant.FromSeconds(start+i*.25m));
+                yield return null;
+            }
+            Tap("Архив");yield return null;
+            Tap("Анализ серии   ·   2");yield return null;
+            Assert.True(view.Research.Items.All(i=>i.Studied));
+            Assert.AreEqual(6,view.Research.Points);
+        }
+
         [UnityTest] public IEnumerator ScienceCenterArchiveFromBuilding()
         {
             view.ReviewArchive(new ResearchArchive());
@@ -117,11 +144,17 @@ namespace OrbitalApes.PlayTests
             Assert.AreEqual(68,view.Payload.Bus.Capacity/3600,1e-7);
             Assert.Less(view.Payload.Records[1].data.value,view.Payload.Records[0].data.value);
             Assert.IsTrue(view.Payload.Automatic);
+            Assert.IsTrue(view.Payload.Capture(ModuleKind.Pyrometer));
+            var pyro=view.Payload.Records.Last().data;
+            Assert.AreEqual(view.ContactFlight.AirState.Heat.Surface,pyro.value,1e-6);
+            Assert.AreEqual(view.ContactFlight.Loads.Flux,pyro.third,1e-5);
             string save=view.CaptureFlight();
             Assert.True(view.RestoreFlight(save));
             yield return null;
             Assert.IsTrue(view.Payload.Automatic);
-            Assert.AreEqual(2,view.Payload.Records.Count);
+            Assert.AreEqual(3,view.Payload.Records.Count);
+            Assert.AreEqual(view.ContactFlight.Vehicle.ReturnKit,view.ContactFlight.Recovery.ReturnKit);
+            Assert.AreEqual(pyro.value,view.Payload.Records.Last().data.value,1e-7);
         }
     }
 }

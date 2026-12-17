@@ -102,6 +102,7 @@ namespace OrbitalApes.Demo
                 w.Add(kind,Mount.Side,count,angle,height:height);
             }
             Install(rack,ModuleKind.SolarTile,0,0,2);
+            Install(kit,ModuleKind.Pyrometer,45,0);
             Install(kit,ModuleKind.Densimeter,90,0);
             Install(kit,ModuleKind.Whip,0,0);
             Install(kit,ModuleKind.Battery,180,0);

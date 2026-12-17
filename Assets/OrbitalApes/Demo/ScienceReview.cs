@@ -22,9 +22,14 @@ namespace OrbitalApes.Demo
         {
             if(id<0){CloseScience();return;}
             if(!ScienceOpen)OpenScience(false);
+            else if(id==(int)LabPage.Locations && labPage==LabPage.Archive && r==selectedReading)
+            {Locations(true);return;}
+            else if(id==(int)LabPage.Archive && labPage==LabPage.Locations && r==selectedReading)
+            {Locations(false);return;}
             instrument=k;
             intervalChoice=0;
             ChangeSciencePage((LabPage)id,r);
+            showSeries=r?.kind==K.Pyrometer;
         }
     }
 
@@ -50,7 +55,8 @@ namespace OrbitalApes.Demo
             lab.Capture(K.Radiometer);
             lab.Capture(K.Telescope);
             view.ResearchPage(0,k:K.Telescope);
-            yield return Wait(7);Shot("Optics");
+            yield return Wait(hold);Shot("Optics");
+            lab.Series(K.Pyrometer,5);
             lab.Series(K.Thermometer,5);
             lab.Series(K.ImpactProbe,5);
             lab.Series(K.VacuumGauge,5);
@@ -68,13 +74,13 @@ namespace OrbitalApes.Demo
                 Trace();
                 if(!density && sim.Elapsed>=58)
                 {
-                    yield return Wait(6);Shot("Profile");
+                    yield return Wait(hold);Shot("Profile");
                     density=true;
                     view.ResearchPage(0,k:K.VacuumGauge);
                 }
                 if(!vacuum && lab.Site.Air.Altitude>104000)
                 {
-                    yield return Wait(6);Shot("Vacuum");
+                    yield return Wait(hold);Shot("Vacuum");
                     vacuum=true;
                     view.ResearchPage(-1);
                 }
@@ -82,13 +88,13 @@ namespace OrbitalApes.Demo
             }
             if(!sim.CanDrift || !lab.Extend(true))throw new InvalidOperationException($"Orbit {sim.Elapsed} {sim.Motor.Phase} {lab.Message}");
             Debug.Log($"Research orbit {sim.Elapsed:F3} s, peri {sim.CurrentOrbit.Periapsis-1200000:F1} m apo {sim.CurrentOrbit.Apoapsis-1200000:F1} m");
-            foreach(var kind in new[]{K.Densimeter,K.Thermometer,K.ImpactProbe,K.VacuumGauge,K.Barometer,K.Gravimeter})
+            foreach(var kind in new[]{K.Densimeter,K.Thermometer,K.ImpactProbe,K.VacuumGauge,K.Barometer,K.Gravimeter,K.Pyrometer})
                 lab.Series(kind,0);
             view.Dolly=.84f;view.ArcTilt=.25f;
-            yield return Wait(10);Shot("Orbit");
+            yield return Wait(recordFilm?37:10);Shot("Orbit");
             lab.Series(K.Radiometer,30);
             view.ResearchPage(0,k:K.Radiometer);
-            yield return Wait(8);Shot("Wings");
+            yield return Wait(hold);Shot("Wings");
             if(!sim.Switch(PhysicsMode.Rails,view.Snapshot))throw new InvalidOperationException("Rails");
             bool shadow=false,lit=false,blackout=false;
             int sent=lab.Sent;
@@ -102,32 +108,90 @@ namespace OrbitalApes.Demo
                 {
                     shadow=true;
                     if(lab.Bus.Generation>.001)throw new InvalidOperationException("Solar generation in shade");
-                    yield return Wait(6);Shot("Shadow");
+                    yield return Wait(hold);Shot("Shadow");
                 }
                 if(shadow && lab.Bus.Generation>50 && !lit)
                 {
                     lit=true;
-                    yield return Wait(6);Shot("Daylight");
+                    yield return Wait(hold);Shot("Daylight");
                 }
                 if(shadow && lit && blackout && lab.Sent>sent+10 && lab.Active==null)break;
             }
             Debug.Log($"Research science packets {lab.Sent}, topics {lab.Archive.Topics}, day {lit}, night {shadow}, occulted {blackout}");
             if(!shadow || !lit || !blackout || lab.Sent<sent+10)throw new InvalidOperationException("Incomplete orbit");
-            foreach(var item in lab.Archive.Items)lab.Archive.Study(item.Data.id);
+            foreach(var item in lab.Archive.Items)
+                if(!item.Studied && lab.Archive.StudySeries(item.Data.id)==0)
+                    throw new InvalidOperationException("Series study failed");
+            var heat=lab.Archive.Items.Where(f=>f.Data.kind==K.Pyrometer).OrderByDescending(f=>f.Data.third).First();
+            view.ResearchPage(2,heat.Data);
+            yield return Wait(hold);Shot("Heat");
             var night=lab.Archive.Items.First(f=>f.Data.kind==K.Radiometer && f.Data.value==0);
             view.ResearchPage(2,night.Data);
-            yield return Wait(7);Shot("Illumination");
+            yield return Wait(hold);Shot("Illumination");
             view.ResearchPage(4,night.Data);
-            yield return Wait(7);Shot("Locations");
+            yield return Wait(hold);Shot("Locations");
             var dens=lab.Archive.Items.Last(f=>f.Data.kind==K.Densimeter);
             view.ResearchPage(2,dens.Data);
-            yield return Wait(7);Shot("Atmosphere");
+            yield return Wait(hold);Shot("Atmosphere");
             view.ResearchPage(3);
-            yield return Wait(7);Shot("Projects");
+            yield return Wait(hold);Shot("Projects");
             var check=new ResearchArchive(Path.GetFullPath("expedition.log"));
             if(check.Points!=lab.Archive.Points || check.Projects.Count(p=>p.Complete)<4)
                 throw new InvalidOperationException("Project replay");
             Debug.Log($"Research orbital verification {check.Items.Count} observations, {check.Points} points, {check.Projects.Count(p=>p.Complete)} discoveries");
+        }
+
+        // Use the ordinary UI and flight path with an isolated review save. Film
+        // and benchmark runs are deliberately separate to exclude JPEG encoding.
+        bool recordFilm;
+        int hold=>recordFilm?42:7;
+        IEnumerator FilmScience()
+        {
+            Directory.CreateDirectory("reel");
+            int frame=0;
+            while(recordFilm)
+            {
+                yield return end;
+                if(recordFilm)Shot(Path.Combine("reel",(frame++).ToString("D5")));
+            }
+        }
+
+        IEnumerator LabBench()
+        {
+            const int count=90;
+            var phases=new[]{"orbit","live","archive","map","projects","navigation"};
+            var samples=new VehicleFrame[phases.Length*count];
+            var times=new double[samples.Length];
+            var findings=view.Research.Items;
+            var pointer=findings.Last(f=>f.Data.kind==K.Radiometer).Data;
+            using var gc=Unity.Profiling.ProfilerRecorder.StartNew(Unity.Profiling.ProfilerCategory.Memory,"GC Allocated In Frame");
+            using var draws=new DrawMetrics();
+            draws.Start();
+            var timing=new FrameTiming[1];
+            for(int j=0;j<phases.Length;j++)
+            {
+                view.ResearchPage(j switch {0=>-1,1=>0,3=>4,4=>3,_=>2},pointer,K.Radiometer);
+                yield return Wait(14);
+                for(int i=0;i<count;i++)
+                {
+                    if(j==5 && i%10==0)view.ResearchPage(i%20==0?4:2,pointer);
+                    if(j==1)view.Clock.Seek(SimulationInstant.FromSeconds(view.ContactFlight.State.Instant.Total+2m));
+                    FrameTimingManager.CaptureFrameTimings();
+                    yield return null;
+                    yield return end;
+                    FrameTimingManager.GetLatestTimings(1,timing);
+                    int n=j*count+i;
+                    samples[n]=new VehicleFrame(timing[0],view.RetainedUs,draws.Count,gc.LastValue);
+                    times[n]=view.ScienceUs;
+                }
+            }
+            using var output=new StreamWriter("lab-frames.csv");
+            output.WriteLine("phase,frame,frame_ms,cpu_ms,gpu_ms,ui_us,draws,managed_alloc_B,allocated_B,science_us");
+            for(int i=0;i<samples.Length;i++)
+            {
+                var s=samples[i];
+                output.WriteLine($"{phases[i/count]},{i%count},{s.Frame},{s.Cpu},{s.Gpu},{s.Canvas},{s.Draws},{s.Gc},{s.Memory},{times[i]}");
+            }
         }
 
         IEnumerator ResearchDemo()
@@ -136,12 +200,14 @@ namespace OrbitalApes.Demo
             if(File.Exists(path))throw new IOException("Use a fresh review folder");
             view.ReviewArchive(new ResearchArchive(path));
             view.Clock.Seek(SimulationInstant.FromSeconds(-16068m));
+            recordFilm=Arg("-labFilm") && !Arg("-labMetrics");
+            if(recordFilm)StartCoroutine(FilmScience());
             yield return Wait(14);
             view.SelectFacility(0);view.EnterFacility();view.CompleteTransition();
             view.ScienceExample();
             yield return Wait(22);Shot("Workshop");
             view.SciencePlan(true);
-            yield return Wait(7);Shot("Manifest");
+            yield return Wait(hold);Shot("Manifest");
             view.SciencePlan(false);yield return Wait(3);
             if(!view.RollOut())throw new InvalidOperationException(view.BuildIssue);
             yield return Wait(29);Shot("Pad");
@@ -152,8 +218,16 @@ namespace OrbitalApes.Demo
             lab.Relay=true;
             lab.Series(K.Densimeter,2);
             view.ResearchPage(0);
-            yield return Wait(8);Shot("Readout");
-            if(Arg("-labOrbit")){yield return ScienceOrbit();yield break;}
+            yield return Wait(hold);Shot("Readout");
+            if(Arg("-labOrbit"))
+            {
+                view.ResearchPage(5);
+                yield return Wait(hold);Shot("Programs");
+                yield return ScienceOrbit();
+                recordFilm=false;
+                if(Arg("-labMetrics"))yield return LabBench();
+                yield break;
+            }
             decimal begin=view.Snapshot.Instant.Total;
             using var log=new StreamWriter("measurements.csv");
             log.WriteLine("elapsed_s,height_m,density_kg_m3,temperature_K,pressure_Pa,gravity_m_s2,charge_J,solar_W,readings,received,points,phase");
@@ -170,12 +244,12 @@ namespace OrbitalApes.Demo
                 yield return null;
                 if(i%4==0)Trace();
             }
-            yield return Wait(6);Shot("Climb");
+            yield return Wait(hold);Shot("Climb");
             view.ResearchPage(1);
-            yield return Wait(5);Shot("Cargo");
+            yield return Wait(hold);Shot("Cargo");
             view.ResearchPage(-1);
             view.TriggerStage(true);
-            yield return Wait(7);Shot("Pod");
+            yield return Wait(hold);Shot("Pod");
             if(!sim.Recovery.Detached)throw new InvalidOperationException("Separation");
             lab.Relay=false;
             lab.Series(K.Densimeter,0);
@@ -198,12 +272,13 @@ namespace OrbitalApes.Demo
             foreach(var item in archive.Items)archive.Study(item.Data.id);
             var last=archive.Items.Last(f=>f.Data.kind==K.Densimeter).Data;
             view.ResearchPage(2,last);
-            yield return Wait(7);Shot("Archive");
+            yield return Wait(hold);Shot("Archive");
             view.ResearchPage(3);
-            yield return Wait(5);Shot("Discovery");
+            yield return Wait(hold);Shot("Discovery");
             view.ResearchPage(2,archive.Items.Last().Data);
-            yield return Wait(5);Shot("Sample");
+            yield return Wait(hold);Shot("Sample");
             Trace();
+            recordFilm=false;
             var replay=new ResearchArchive(path);
             if(replay.Error!=null || replay.Points!=archive.Points || lab.Sent<2 ||
                 !replay.Items.Last().Material || !replay.Items.Any(f=>f.Data.kind==K.Gravimeter && f.Returned))

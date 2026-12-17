@@ -14,6 +14,8 @@ namespace OrbitalApes.Celestial
         public readonly double3x3 Attitude;
         public readonly double3 FixedUp;
         public readonly AtmosphericSample Air;
+        public readonly ThermalState? Heat;
+        public readonly double HeatFlux;
         public readonly StellarLight Light;
         public readonly SiteMode Mode;
         public readonly double Gravity, Speed, Latitude, Longitude, SolarElevation;
@@ -22,11 +24,14 @@ namespace OrbitalApes.Celestial
         public double DynamicPressure=>Air.Density*Speed*Speed*.5;
         public double3 Observer=>Frame[Primary].Position+Local.Position;
 
-        public ScienceSite(CelestialSnapshot frame,int primary,Cartesian relative,double3x3 attitude,SiteMode mode=SiteMode.Flight)
+        public ScienceSite(CelestialSnapshot frame,int primary,Cartesian relative,double3x3 attitude,SiteMode mode=SiteMode.Flight,
+            ThermalState? heat=null,double heatFlux=0)
         {
             Frame=frame;
             Primary=primary;
             Local=relative;
+            Heat=heat;
+            HeatFlux=heatFlux;
             Attitude=attitude;
             Mode=mode;
             var centre=frame[primary];
@@ -47,13 +52,16 @@ namespace OrbitalApes.Celestial
             if(!date.Instant.Equals(sim.State.Instant)) throw new ArgumentException("Science clock mismatch");
             var mode=sim.Recovery.Success?(sim.Recovery.Water?SiteMode.Water:SiteMode.Ground)
                 :sim.Powered && !sim.Motor.Released?SiteMode.Stand:SiteMode.Flight;
+            bool thermal=sim.Mode==PhysicsMode.Active && sim.Aircraft!=null;
             return new ScienceSite(date,sim.State.Primary,sim.Field.Multiple?
-                sim.State.RelativeTo(date,sim.State.Primary):sim.Working,sim.State.Attitude,mode);
+                sim.State.RelativeTo(date,sim.State.Primary):sim.Working,sim.State.Attitude,mode,
+                thermal?sim.AirState.Heat:null,thermal?sim.Loads.Flux:0);
         }
 
         // Do not pretend that a missing atmosphere model is an observation of vacuum.
         public string Blocked(K k,bool surveyed)=>k switch
         {
+            K.Pyrometer when Heat==null=>"Нужна активная тепловая модель",
             K.Barometer or K.Thermometer or K.Densimeter or K.Anemometer or K.ImpactProbe or K.VacuumGauge
                 when !KnownGas=>"Нет модели газа для этого мира",
             K.Barometer or K.Thermometer or K.Densimeter or K.Anemometer or K.ImpactProbe
@@ -146,6 +154,11 @@ namespace OrbitalApes.Celestial
                     break;
                 case K.Radar:
                     r.value=math.max(0,gas.Altitude-survey.Height);r.aux=survey.Height;r.third=survey.Slope;
+                    break;
+                case K.Pyrometer:
+                    r.value=site.Heat.Value.Surface;
+                    r.aux=site.Heat.Value.Core;
+                    r.third=site.HeatFlux;
                     break;
                 case K.Telescope:
                     var observation=new ScienceSky(site,target);

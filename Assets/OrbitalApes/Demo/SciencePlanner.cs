@@ -60,9 +60,9 @@ namespace OrbitalApes.Demo
             }
             Stat(36,"Оборудование",$"{kit.Mass:N1} кг",OaTheme.Text);
             Stat(284,"Батареи",$"{kit.BatteryWh:N0} Вт·ч",kit.BatteryWh>0?OaTheme.Text:Warning);
-            Stat(537,"Панели   /   до",$"{kit.PeakWatts:N0} Вт",OaTheme.Text);
+            Stat(537,"Панели   /   до",$"{kit.PeakWatts:F0} Вт",OaTheme.Text);
             Stat(792,"Память на борту",kit.Slots+" зап.",OaTheme.Text);
-            Stat(1054,"Вернётся с C1",$"{kit.ReturningSlots} зап.   /   {kit.Canisters} проб",Success);
+            Stat(1054,"Вернётся с C1",kit.ReturningSlots+" зап.   /   "+(kit.Canisters>0?"1 проба":"без проб"),Success);
             ui.Rule(root,25,207,1306);
             ui.CaptionAt(root,"Приборы",35,245,254,21,null,700);
             ui.CaptionAt(root,"Монтаж",388,245,142,15,Secondary);
@@ -78,7 +78,7 @@ namespace OrbitalApes.Demo
                 var part=PartSpec.Get(kind);
                 var exp=OrbitalApes.Celestial.Experiment.For(kind);
                 bool present=kit.Returns.Contains(kind);
-                var b=ui.Hit(root,"Расчёт "+part.Code,24,272+row*47,746,42,
+                var b=ui.Hit(root,"Расчёт "+part.Code,24,272+row*43,746,39,
                     ()=>{previewSensor=row;uiDirty=true;},previewSensor==row?Active:SecondaryButton);
                 ui.CaptionAt(b.transform,part.Code,14,21,48,17,Lavender,700);
                 ui.CaptionAt(b.transform,part.Name,71,21,273,17,null,600);

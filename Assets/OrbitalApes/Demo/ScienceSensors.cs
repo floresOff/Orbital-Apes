@@ -24,8 +24,12 @@ namespace OrbitalApes.Demo
             if(sensors.Length>0 && !sensors.Contains(instrument))instrument=sensors[0];
             float height=H-376;
             var left=ui.Panel(page,32,126,440,height,CardArt);
-            ui.CaptionAt(left,"Установлено",24,35,236,21,null,700);
-            ui.CaptionAt(left,sensors.Length.ToString("00"),345,35,64,18,Lavender,700,TextAnchor.MiddleRight);
+            ui.CaptionAt(left,"Приборы   "+sensors.Length,24,35,194,21,null,700);
+            ui.Button(left,"Программы",229,11,194,44,()=>
+            {
+                planTransmit=lab.Relay;
+                ChangeSciencePage(LabPage.Programs);
+            },false,"Layers");
             float row=Mathf.Min(65,(height-135)/Mathf.Max(1,sensors.Length));
             if(sensors.Length==0)
             {
