@@ -13,12 +13,21 @@ namespace OrbitalApes.Demo
             Time.captureFramerate=30;
             view.PortShot(true);
             view.Clock.Seek(SimulationInstant.FromSeconds(-16068m));
-            yield return Wait(215);
+            yield return Wait(Arg("-brief")?72:215);
             Shot("Venets");
             var target=view.Center.AuditCrown;
             Debug.Log("Crown "+target);
             if(target==V.zero)throw new System.Exception("No audit tree");
             var ray=new V(.34f,.9f,.13f).normalized;
+            if(Arg("-brief")){
+                view.Center.Cinema.LockExposure=true;
+                foreach(int metres in new[]{18,140,600,1550}){
+                    Survey(target+ray*metres,target,40);
+                    yield return Wait(35);
+                    Shot("Crown"+metres);
+                }
+                yield break;
+            }
             if(Arg("-reel")){
                 Time.captureFramerate=15;
                 for(int i=0;i<450;i++){

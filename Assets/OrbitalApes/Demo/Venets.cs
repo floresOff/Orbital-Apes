@@ -63,6 +63,9 @@ namespace OrbitalApes.Demo
         public int Population(int index)=>forest.Counts[index];
         internal V AuditCrown=>forest.AuditCrown;
         public int Plants=>forest.Count;
+#if DEVELOPMENT_BUILD && !UNITY_EDITOR
+        internal string LayoutSignature()=>forest.LayoutSignature();
+#endif
         internal static bool RoadDebug
         {
             get
@@ -130,14 +133,31 @@ namespace OrbitalApes.Demo
         }
         public Venets(Transform layer,PlanetAtlas atlas,Camera lens)
         {
+#if DEVELOPMENT_BUILD && !UNITY_EDITOR
+            var timer=System.Diagnostics.Stopwatch.StartNew();
+            var markers=new List<(string name,double ms)>();
+            void Mark(string name){markers.Add((name,timer.Elapsed.TotalMilliseconds));timer.Restart();}
+#endif
             Origin=Up*(PlanetAtlas.ReferenceRadius+atlas.Sample(Up,PlanetAtlas.ReferenceRadius,out _));
+#if DEVELOPMENT_BUILD && !UNITY_EDITOR
+            Mark("origin");
+#endif
             Root=Group(layer,"Венец");
             grounds=Group(Root,"Аравея · побережье");
             texture=VenetsLight.Surfaces();
             owned.Add(texture);
             exterior=Finish("Venets");grove=Finish("Venets");grove.SetFloat("_Grove",1);interior=Finish("Venets");vehicle=Finish("ProbeHull");
+#if DEVELOPMENT_BUILD && !UNITY_EDITOR
+            Mark("surfaces");
+#endif
             Batch(Group(grounds,"Береговая магистраль"),exterior,b=>b.Campus(roads,RoadDebug));
+#if DEVELOPMENT_BUILD && !UNITY_EDITOR
+            Mark("campus");
+#endif
             forest=new VenetsForest(roads,owned,lens);
+#if DEVELOPMENT_BUILD && !UNITY_EDITOR
+            Mark("forest");
+#endif
             for(int i=0;i<Sites.Length;i++)
             {
                 var site=Sites[i];
@@ -163,8 +183,19 @@ namespace OrbitalApes.Demo
             var car=new VenetsMesh();car.Shuttle();
             truck=Part(grounds,"Транспорт",car.Finish("Van"),exterior,owned).transform;
             pad=Part(buildings[5],"Стол А",ProbeHull.Build(launch:2),vehicle,owned,V.up*.56f).transform;
+#if DEVELOPMENT_BUILD && !UNITY_EDITOR
+            Mark("architecture");
+#endif
             light=new VenetsLight(grounds,roads);
+#if DEVELOPMENT_BUILD && !UNITY_EDITOR
+            Mark("light");
+#endif
             Cinema=new VenetsCinematic(Root,lens);
+#if DEVELOPMENT_BUILD && !UNITY_EDITOR
+            Mark("cinema");
+            if(Array.IndexOf(Environment.GetCommandLineArgs(),"-oaPort")>=0)
+                foreach(var m in markers)Debug.Log($"Venets step {m.name} {m.ms:F4}");
+#endif
         }
         internal static float Heading(int id)=>id switch{0=>18,1=>-24,2=>-28,3=>21,4=>-16,_=>0};
         public Vector3 Label(int id)=>buildings[id].TransformPoint(V.up*Sites[id].Span.y);

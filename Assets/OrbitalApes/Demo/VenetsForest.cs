@@ -147,6 +147,30 @@ namespace OrbitalApes.Demo
                     aerial.Add((kv.Key.kind,kv.Value.GetRange(start,Mathf.Min(511,kv.Value.Count-start)).ToArray(),pos));
             }
         }
+
+#if DEVELOPMENT_BUILD && !UNITY_EDITOR
+        // Hash every instance in insertion order, including all matrix components.
+        // This runs only after the load timer has stopped, never in the render loop.
+        public string LayoutSignature()
+        {
+            using var sha=System.Security.Cryptography.SHA256.Create();
+            using var output=new System.Security.Cryptography.CryptoStream(
+                System.IO.Stream.Null,sha,System.Security.Cryptography.CryptoStreamMode.Write);
+            using var bytes=new System.IO.BinaryWriter(output);
+            foreach(var pair in cells){
+                bytes.Write(pair.Key.x);
+                bytes.Write(pair.Key.y);
+                bytes.Write(pair.Value.members.Count);
+                foreach(var item in pair.Value.members){
+                    bytes.Write(item.kind);
+                    for(int i=0;i<16;i++)bytes.Write(item.transform[i]);
+                }
+            }
+            bytes.Flush();
+            output.FlushFinalBlock();
+            return System.BitConverter.ToString(sha.Hash).Replace("-","");
+        }
+#endif
         public readonly int[] Counts=new int[12];
         public float MinClearance { get; private set; }=40;
         sealed class Page
