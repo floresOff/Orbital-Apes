@@ -15,6 +15,28 @@ namespace OrbitalApes.Demo
     {
         readonly string[] sceneNames={"Tropics","Meadow","Alpine","Desert","Tundra","Savanna","Glacier","Island","Forest","Coast","Taiga","Monsoon","Summit","Steppe"};
         readonly double3[] places=new double3[14],heading=new double3[14];
+        // Opt-in frame pacing for short, low-load Development Player reviews.
+        // Leave the editor, normal gameplay and performance baselines alone.
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        static void ReviewPacing()
+        {
+            if(!Arg("-oaLiving") && !Arg("-oaPort"))return;
+            string[] args=Environment.GetCommandLineArgs();
+            int key=Array.IndexOf(args,"-oaFps");
+            if(key<0)return;
+            int fps=24;
+            if(key+1<args.Length && int.TryParse(args[key+1],out int requested))
+                fps=Mathf.Clamp(requested,10,60);
+            QualitySettings.vSyncCount=0;
+            Application.targetFrameRate=fps;
+            Debug.Log($"Graphics review cap {fps} FPS, {Screen.width}x{Screen.height}");
+        }
+        static bool ReviewSite(int k)
+        {
+            var args=Environment.GetCommandLineArgs();
+            int key=Array.IndexOf(args,"-oaSite");
+            return key<0 || (key+1<args.Length && int.TryParse(args[key+1],out int selected) && k==selected);
+        }
         void Habitats()
         {
             var w=view.Snapshot["elyria"];
@@ -87,7 +109,11 @@ namespace OrbitalApes.Demo
             view.SetGroundQuality((SpaceQuality)tier);
             view.SetSpaceQuality((SpaceQuality)tier);
             Habitats();
-            if(Arg("-lookout"))yield return Lookout();
+            if(Arg("-sunstudy"))yield return SunStudy();
+            else if(Arg("-residency"))yield return Residency();
+            else if(Arg("-transect"))yield return Transect();
+            else if(Arg("-explore"))yield return Explore();
+            else if(Arg("-lookout"))yield return Lookout();
             else if(Arg("-reel") || Arg("-approach"))yield return Travel();
             else if(Arg("-bench"))yield return Budget(tier);
             else{
@@ -144,6 +170,83 @@ namespace OrbitalApes.Demo
             view.Clock.SetRate(0);
         }
 
+        // Fixed AE0 and the same geographic search as the first gallery.
+        IEnumerator Transect()
+        {
+            foreach(int k in new[]{0,9,10,8,1,5,11,13})
+            {
+                if(!ReviewSite(k) || (!Arg("-oaSite") && k!=0 && k!=9 && k!=10 && k!=8))continue;
+                int[] heights=Arg("-brief")?new[]{2,25,235,580,1050}:new[]{25,115,235,380,580,760,1050,1430,1840,2200};
+                foreach(int metres in heights)
+                {
+                    Visit(k,metres,metres==2?13:k==9?29:34);
+                    string key=sceneNames[k]+metres;
+                    yield return Still(key,Arg("-brief")?20:48);
+                    if(metres<PlanetaryVegetationSystem.WoodlandReach((int)view.GroundQuality))
+                        yield return Census(key);
+                }
+            }
+        }
+
+        // Separate resource lifetime from recording and traffic in the render loop.
+        // Capture at a fixed point with a fully settled tree, then repeat after release.
+        IEnumerator Residency()
+        {
+            using var log=new StreamWriter("residency.csv");
+            log.WriteLine("pass,state,elapsed,allocated,reserved,gfx,managed,meshes,materials,rt,fields,visible,pending");
+            double begin=Time.realtimeSinceStartupAsDouble;
+            bool photos=Arg("-photos");
+            int steps=Arg("-brief")?120:600;
+            int passes=Arg("-brief")?2:12;
+            for(int pass=0;pass<passes;pass++)
+            {
+                for(int j=0;j<steps;j++)
+                {
+                    double t=j/(steps-1d);
+                    Ridge(t*t*(3-2*t));
+                    yield return null;
+                    if(photos && j%20==0){
+                        yield return end;
+                        Capture("sample");
+                    }
+                }
+                Visit(0,115,34);
+                int quiet=0;
+                for(int i=0;i<1400 && quiet<36;i++){
+                    yield return null;
+                    var q=planet.Scheduler;
+                    quiet=q.Pending==0 && q.Staged==0 && q.InProgress==null && q.Uploads==0?quiet+1:0;
+                }
+                if(quiet<36)throw new TimeoutException("Residence did not settle");
+                for(int state=0;state<2;state++)
+                {
+                    if(state==1){
+                        view.OriginalTerrain=true;
+                        yield return null;
+                        view.living.Dispose();
+                        view.living=null;
+                        for(int wait=0;wait<90;wait++)yield return null;
+                    }
+                    GC.Collect();
+                    yield return end;
+                    long used=Profiler.GetTotalAllocatedMemoryLong(),reserved=Profiler.GetTotalReservedMemoryLong();
+                    long gfx=Profiler.GetAllocatedMemoryForGraphicsDriver(),managed=Profiler.GetMonoUsedSizeLong();
+                    var textures=Resources.FindObjectsOfTypeAll<RenderTexture>();
+                    int fields=0;
+                    foreach(var tex in textures)
+                        if(tex.name=="Vegetation field" || tex.name=="Elyria vegetation")fields++;
+                    int meshes=Resources.FindObjectsOfTypeAll<Mesh>().Length;
+                    int materials=Resources.FindObjectsOfTypeAll<Material>().Length;
+                    var q=planet.Scheduler;
+                    double seconds=Time.realtimeSinceStartupAsDouble-begin;
+                    log.WriteLine($"{pass},{state},{seconds:F4},{used},{reserved},{gfx},{managed},{meshes},{materials},{textures.Length},{fields},{q.Visible},{q.Pending}");
+                    log.Flush();
+                    if(state==1 && fields!=0)throw new InvalidOperationException("Vegetation field survived disposal");
+                }
+                view.OriginalTerrain=false;
+            }
+        }
+
         IEnumerator Drift(){
             for(int i=0;i<40;i++)yield return null;
             yield return end;Capture("Wind");
@@ -166,9 +269,15 @@ namespace OrbitalApes.Demo
             log.WriteLine("tier,site,cut,index,ms,cpu,gpu,prepUs,select,gen,visible,pending,gc,used,driver");
             var timing=new FrameTiming[1];
             var rows=new Sample[180];
-            foreach(int k in new[]{1,0,2,12}){
-                if(k==12)Ridge(.51);else Visit(k);
-                foreach(int cut in new[]{0,1,2,3,4}){
+            bool dryCost=Arg("-dryCost");
+            foreach(int k in (dryCost?new[]{5}:Arg("-canopy")?new[]{0,8,9,10}:new[]{1,0,2,12})){
+                if(!ReviewSite(k))continue;
+                if(k==12)Ridge(.51);
+                else if(dryCost)Visit(k,1050,34);
+                else if(Arg("-canopy"))Visit(k,235,34);
+                else Visit(k);
+                foreach(int cut in (dryCost?new[]{0,5}:new[]{0,1,2,3,4})){
+                    if(!dryCost && Arg("-brief") && cut!=0 && !(Arg("-shadowCost") && cut==3))continue;
                     if(k==12 && cut>0 && cut<4)continue;
                     view.OriginalTerrain=cut==4;
                     if(Arg("-steady")){
@@ -180,7 +289,8 @@ namespace OrbitalApes.Demo
                         }
                         if(quiet<20)throw new TimeoutException("Quadtree not stationary at "+sceneNames[k]);
                     }else for(int i=0;i<150;i++)yield return null;
-                    view.living.DebugOmit=cut;
+                    if(dryCost)Shader.SetGlobalFloat("_SurveyCuts",cut==5?1024:0);
+                    else view.living.DebugOmit=cut;
                     for(int i=0;i<24;i++)yield return null;
                     double last=Time.realtimeSinceStartupAsDouble;
                     for(int j=0;j<rows.Length;j++){
@@ -203,9 +313,74 @@ namespace OrbitalApes.Demo
                     log.Flush();
                     if(cut==0 && k!=12)yield return Census(sceneNames[k]);
                     view.living.DebugOmit=0;
+                    if(dryCost)Shader.SetGlobalFloat("_SurveyCuts",0);
                 }
             }
         }
+        // Track the same habitat and camera at six instants.
+        IEnumerator SunStudy()
+        {
+            // Fixed site and pose. Step the actual clock, never a shader light.
+            using var log=new StreamWriter("sun.csv");
+            log.WriteLine("key,seconds,elevation");
+            foreach(int k in new[]{0,5,8,9,10}){
+                if(!ReviewSite(k))continue;
+                Visit(k,36,23);
+                foreach(int seconds in new[]{0,3600,-3600,10800,-10800,21600}){
+                    view.Clock.Seek(SimulationInstant.FromSeconds(seconds));
+                    string key=sceneNames[k]+"Sun"+seconds;
+                    yield return Still(key,28);
+                    var world=view.Snapshot["elyria"];
+                    double3 light=math.normalize(view.Snapshot[0].Position-world.Position);
+                    double sin=math.dot(light,math.mul(world.Rotation.Axes,places[k]));
+                    log.WriteLine($"{key},{seconds},{math.degrees(math.asin(math.clamp(sin,-1,1))):F4}");
+                }
+            }
+        }
+
+        IEnumerator Explore()
+        {
+            Time.captureFramerate=24;
+            int frame=0;
+            using var log=new StreamWriter("flight.csv");
+            log.WriteLine("frame,site,height,visible,pending,generationMs");
+            foreach(int k in new[]{12,9,0,8,10,1,5,3,4,2,6,7,-1,-2}){
+                if(!ReviewSite(k))continue;
+                if(k>=0 && math.lengthsq(places[k])<.9)throw new InvalidOperationException(sceneNames[k]);
+                string shot=k==-1?"Tide":k==-2?"Ascent":sceneNames[k];
+                view.Weather=k==12?WeatherLayers.Air:WeatherLayers.All;
+                for(int j=0;j<288;j++){
+                    double t=j/287d,s=t*t*(3-2*t);
+                    if(k==-1){
+                        Frame(4,4,25);
+                        yaw=(s-.5)*1.12;
+                    }
+                    else if(k==-2)Visit(1,2*math.pow(2800000,s),18+71*math.smoothstep(.03,.54,s));
+                    else if(k==12)Ridge(.05+.9*s);
+                    else{
+                        double eye=k switch{
+                            9=>250-197*s,0=>103-76*s,1=>.81+.4*s,
+                            2=>1.35+4*s,7=>37+122*s,5=>10-7*s,_=>1.94};
+                        Visit(k,eye,k==0 || k==7?31:k==9?21:k==1?7:k==10?3:12);
+                        yaw=(s-.5)*(eye>25?.84:1.55);
+                        offset=(s-.5)*(eye>25?66:2.1);
+                    }
+                    if(Arg("-lift") && k>=0){
+                        Visit(k,25*math.pow(43,s),math.lerp(28,48,s));
+                        yaw=.47*(s-.5);
+                    }
+                    view.Clock.Seek(SimulationInstant.FromSeconds((decimal)(j/24d)));
+                    if(j==0)yield return Still("start-"+shot,Arg("-brief")?28:145);
+                    yield return null;
+                    yield return end;
+                    Capture(frame.ToString("D5"));
+                    var q=planet.Scheduler;
+                    log.WriteLine($"{frame},{shot},{height},{q?.Visible??0},{q?.Pending??0},{q?.GenerationMs??0}");
+                    frame++;
+                }
+            }
+        }
+
         IEnumerator Travel()
         {
             bool continuous=Arg("-approach");

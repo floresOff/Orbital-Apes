@@ -19,12 +19,13 @@ namespace OrbitalApes.Demo
     public sealed class StellarReview : MonoBehaviour
     {
         static readonly bool Film=Array.IndexOf(Environment.GetCommandLineArgs(),"-oaSkyFilm")>=0;
+        static readonly bool Gallery=Array.IndexOf(Environment.GetCommandLineArgs(),"-oaGallery")>=0;
         static readonly string[] Worlds={"ignis","vespera","elyria","rubis","titanor","kronos","nerea","nox"};
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot()
         {
-            if (Film || Array.IndexOf(Environment.GetCommandLineArgs(),"-oaStellar")>=0)
+            if (Gallery || Film || Array.IndexOf(Environment.GetCommandLineArgs(),"-oaStellar")>=0)
                 new GameObject("Stellar capture").AddComponent<StellarReview>();
         }
 
@@ -46,6 +47,7 @@ namespace OrbitalApes.Demo
             view.Clock.Seek(default);
             earth=view.Catalogue.Index("elyria");
             yield return null;
+            if(Gallery){yield return ReviewWorlds(); Application.Quit(); yield break;}
             if (Film)
             {
                 yield return Route();
@@ -129,6 +131,41 @@ namespace OrbitalApes.Demo
             }
             Debug.Log("StellarRenderer complete");
             Application.Quit();
+        }
+
+        // Use the normal camera and snapshot, with a fixed exposure warmup.
+        // Capture is separate from the timing window.
+        IEnumerator ReviewWorlds()
+        {
+            bool tour=Array.IndexOf(Environment.GetCommandLineArgs(),"-tour")>=0;
+            int frame=0;
+            view.SetSpaceQuality(SpaceQuality.High);
+            view.Clean(true);
+            using var log=new StreamWriter("Worlds.csv");
+            metrics=log;
+            log.WriteLine("quality,pose,frame,ms,cpuFrameMs,mainMs,gpuMs,gcBytes,unityBytes,shadowCasters,diskPx,visibility,glare");
+            gc=ProfilerRecorder.StartNew(ProfilerCategory.Memory,"GC Allocated In Frame");
+            if(tour)Time.captureFramerate=24;
+            if(Array.IndexOf(Environment.GetCommandLineArgs(),"-cleanSky")>=0)
+                view.Chart.Layers&=~ChartLayers.Orbits;
+            foreach(string id in new[]{"ignis","vespera","rubis","phobris","selena","titanor",
+                "pyros","cryona","kronos","entar","mira","nerea","nox"}){
+                Face(id,tour?21:42);
+                for(int j=0;j<175;j++)yield return null;
+                if(tour){
+                    for(int i=0;i<120;i++){
+                        float t=Mathf.SmoothStep(0,1,i/119f);
+                        Face(id,21+48*t,9+10*t);
+                        yield return null;
+                        yield return Capture((frame++).ToString("D5"),0);
+                    }
+                }else{
+                    yield return Measure(id,45,150);
+                    yield return Capture(id,1);
+                }
+            }
+            gc.Dispose();
+            Debug.Log("World gallery complete");
         }
 
         void Face(string id,float angle,float pitch=14)

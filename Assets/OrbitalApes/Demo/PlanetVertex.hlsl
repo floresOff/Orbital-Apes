@@ -13,6 +13,7 @@ CBUFFER_START(UnityPerMaterial)
 CBUFFER_END
 
 float _WritePatch;
+float _OriginalTerrain;
 float3 PatchPoint(float3 world)
 {
     float4 p=float4(world,1);
@@ -77,7 +78,9 @@ PlanetVaryings PlanetVert(float3 position : POSITION, float3 normal : NORMAL, fl
     o.normal = TransformObjectToWorldNormal(normal);
     if (_View==3 || _View==4)
         o.normal=lerp(o.normal,TransformObjectToWorldDir(normalize(o.planet)),
-            .84*smoothstep(2500,25500,distance(world,_WorldSpaceCameraPos)));
+            lerp(.84*smoothstep(2500,25500,distance(world,_WorldSpaceCameraPos)),
+                    .59*smoothstep(5600,41500,distance(world,_WorldSpaceCameraPos)),
+                    saturate(_SurfaceTier-1)*(1-_OriginalTerrain)));
     o.uv = uv - 0.5;
     // Interpolate distances from zero at each edge, avoiding cancellation near 1.
     o.edges = float4(uv, 1.0 - uv);

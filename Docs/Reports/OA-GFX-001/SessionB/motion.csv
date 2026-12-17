@@ -1,0 +1,5 @@
+run,site,frames,fromM,toM,visibleMin,visibleMax,pendingMax,framesWithQueue,generationMsMax
+C09Move5,Savanna,288,10,3,229,251,3,6,1.2714
+C09Move5UpB,Savanna,288,25,1075,207,247,4,8,1.2791
+C09Move10,Taiga,288,1.94,1.94,213,253,12,18,1.2755
+C09Move0Up,Tropics,288,25,1075,130,188,5,8,0.4336

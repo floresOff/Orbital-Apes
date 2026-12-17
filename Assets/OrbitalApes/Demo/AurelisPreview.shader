@@ -22,7 +22,7 @@ Shader "Orbital Apes/Aurelis Preview"
             #include "Resources/RingField.hlsl"
             CBUFFER_START(UnityPerMaterial)
                 float4 _Tint, _SunOS, _StarFlux, _EyeOS, _Finish;
-                float _Kind;
+                float _Kind, _BodyStyle;
             CBUFFER_END
             struct Varyings
             {
@@ -68,6 +68,7 @@ Shader "Orbital Apes/Aurelis Preview"
                 float3 tint=lerp(float3(.53,.73,1),float3(1,.79,.59),hash(cell+67));
                 return tint*luminosity*step(hash(cell+103),density)*exp2(-dot(d,d)*126);
             }
+            #include "WorldSurfaces.hlsl"
             half4 Frag(Varyings i):SV_Target
             {
                 if (_Kind>8.5)
@@ -88,46 +89,14 @@ Shader "Orbital Apes/Aurelis Preview"
                 float3 v=normalize(TransformWorldToObjectDir(GetWorldSpaceNormalizeViewDir(TransformObjectToWorld(n))));
                 float limb=1-saturate(dot(v,n));
 
-                float a=noise(n*5);
-                float b=noise(n*18+2*a);
-                float f=_Finish.z<.5 ? b : noise(n*75+3*b);
+                float footprint=max(length(ddx(n)),length(ddy(n)));
                 float3 albedo=_Tint.rgb;
                 float rough=_Finish.x;
-                if (_Kind<.5)
-                {
-                    rough=clamp(rough+.24*(b-.5),.44,1);
-                    float3 rock=lerp(albedo*.38,albedo*1.35,smoothstep(.15,.83,a*.42+b*.4+f*.18));
-                    float basin=noise(n*11+2);
-                    albedo=rock*(.65+.35*smoothstep(.15,.24,basin)+.25*exp(-abs(basin-.25)*43));
-                }
-                else if (_Kind<1.5)
-                {
-                    float lat=n.y+.045*(a-.5)+.013*(b-.5);
-                    float bands=noise(float3(lat*_Finish.y,3,7))+.16*sin(117*lat+f);
-                    if (_Finish.z>.5)
-                    {
-                        float eddy=noise(n*float3(14,79,14)+2*b+lat*3);
-                        float shear=noise(n*float3(38,255,38)+eddy*3+f);
-                        bands+=.33*(eddy-.5)+.22*(shear-.25);
-                        albedo*=lerp(float3(1,.74,.57),float3(1,1.08,1.14),eddy);
-                    }
-                    albedo=lerp(albedo*.29,lerp(albedo,1,.48),saturate(bands));
-                    float2 vortex=(n.xy-float2(-.34,-.24))*float2(4,11);
-                    if (n.z<0) albedo=lerp(albedo,albedo*float3(1.16,.5,.32),1-smoothstep(.65,1.1,length(vortex)+b*.3));
-                }
-                else
-                {
-                    albedo*=.61+.28*a+.16*b+.19*sin(17*n.y+f+4*b);
-                    rough=clamp(rough+.24*(b-.5),.21,.85);
-                }
                 float3 N=n;
-                if (_Kind<.5 && _Finish.z>.5)
-                {
-                    float3 perturb=float3(f-.5,b-.5,a-.5)*_Finish.w;
-                    N=normalize(n+perturb-n*dot(n,perturb));
-                }
-                if (_Kind> .5 && _Kind<1.5)
-                    albedo*=1-.32*limb;
+                if(_Kind<.5)
+                    Crust(n,footprint,albedo,rough,N);
+                else
+                    albedo=JetClouds(n,albedo,limb,footprint);
                 return half4(StellarBRDF(albedo,N,v,_SunOS.xyz,n,_StarFlux.rgb,_SunOS.w,
                     rough,_Kind<.5?.036:.021,stellarWindow(n)*ringTransmission(n,_SunOS.xyz,_SunOS.w)),1);
             }

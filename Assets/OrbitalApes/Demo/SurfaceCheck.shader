@@ -132,7 +132,7 @@ Shader "Orbital Apes/Surface Check"
             float4 _ContactWS, _ContactGridU, _ContactGridV;
             #include "Ground.hlsl"
 
-            half3 geography(float3 ray, float3 normalWS,float3 world,float3 strata)
+            half3 geography(float3 ray, float3 normalWS,float3 world,float3 strata,float elevation)
             {
                 float longitude = dot(ray.xz,ray.xz)<1e-14 ? 0 : atan2(ray.x,-ray.z);
                 float2 uv = float2(0.5 + longitude/(2*PI),0.5 - atan2(ray.y,max(1e-12,length(ray.xz)))/PI);
@@ -146,7 +146,7 @@ Shader "Orbital Apes/Surface Check"
                                  lerp(atlasColour(p+int2(0,1)),atlasColour(p+int2(1,1)),f.x),f.y);
 
                 if ((_View==3 || _View==12) && _SurfaceTier>0)
-                    col=GroundRadiance(ray,normalWS,world,strata,xy,col);
+                    col=GroundRadiance(ray,normalWS,world,strata,xy,col,elevation);
                 else if (_SunWS.w>0 && !categorical && _View!=6)
                 {
                     float3 radial=TransformObjectToWorldDir(ray);
@@ -219,7 +219,7 @@ Shader "Orbital Apes/Surface Check"
                 half3 mappedColour=0;
                 if(mapped || _View==12 || _WritePatch>.5)
                 {
-                    mappedColour=geography(normalize(i.planet),n,i.world,i.strata);
+                    mappedColour=geography(normalize(i.planet),n,i.world,i.strata,length(i.planet)-1200000);
                     if(_WritePatch>.5) return half4(mappedColour,PatchPoint(i.world).z);
                     if(_View==12 || _Boundaries<.5) return half4(mappedColour,1);
                 }
