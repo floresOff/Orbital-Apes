@@ -245,15 +245,19 @@ namespace OrbitalApes.Demo
                 if(i%4==0)Trace();
             }
             yield return Wait(hold);Shot("Climb");
+            lab.Relay=false;
+            lab.PreferRecorder=true;
+            if(!lab.Capture(K.Gravimeter) || lab.Exposed!=1)throw new InvalidOperationException("Recorder");
             view.ResearchPage(1);
             yield return Wait(hold);Shot("Cargo");
+            if(lab.Secure()!=1 || lab.Exposed!=0)throw new InvalidOperationException("Transfer to C1");
+            yield return Wait(hold);Shot("Secured");
             view.ResearchPage(-1);
             view.TriggerStage(true);
             yield return Wait(hold);Shot("Pod");
             if(!sim.Recovery.Detached)throw new InvalidOperationException("Separation");
-            lab.Relay=false;
             lab.Series(K.Densimeter,0);
-            if(!lab.Capture(K.Gravimeter))throw new InvalidOperationException("Return instrument");
+            if(lab.Bus.First(K.Gravimeter)==null)throw new InvalidOperationException("Return instrument");
             double top=0;
             for(int i=1;i<=640 && !sim.Recovery.Success;i++)
             {

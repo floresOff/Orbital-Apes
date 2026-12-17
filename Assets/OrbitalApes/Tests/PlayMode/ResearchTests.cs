@@ -69,7 +69,12 @@ namespace OrbitalApes.PlayTests
             Tap("На карте");yield return null;
             Assert.IsTrue(Object.FindObjectsByType<Text>().Any(t=>t.text=="Точка наблюдения"));
             Assert.IsTrue(Object.FindObjectsByType<RawImage>().Any(t=>t.texture && t.texture.width==1024));
+            int page=view.PageBuilds;
+            var zoom=Object.FindObjectsByType<Button>().Where(b=>b.name=="Plus").OrderBy(b=>b.transform.position.y).First();
+            zoom.onClick.Invoke();yield return null;
+            Assert.True(Object.FindObjectsByType<Text>().Any(t=>t.text=="4×"));
             Tap("Открыть запись");yield return null;
+            Assert.AreEqual(page,view.PageBuilds);
             Assert.IsTrue(Object.FindObjectsByType<Text>().Any(t=>t.text.Contains("кубометре")));
             Assert.IsTrue(view.RestoreFlight(save));
             yield return null;
@@ -80,6 +85,21 @@ namespace OrbitalApes.PlayTests
             }
             Assert.AreEqual(6,view.Research.Points);
             Assert.AreEqual(1,view.Research.Items.Count);
+        }
+
+        [UnityTest] public IEnumerator ScienceRecorderCanTransferUnsentReadingToCapsule()
+        {
+            yield return ResearchSetup();
+            Tap("На борту");yield return null;
+            Tap("Писать сначала в C1");yield return null;
+            Tap("Приборы");yield return null;
+            Tap("Прибор G1");yield return null;
+            Tap("Снять показания");yield return null;
+            Tap("На борту");yield return null;
+            Assert.AreEqual(1,view.Payload.Exposed);
+            Tap("На капсулу");yield return null;
+            Assert.Zero(view.Payload.Exposed);
+            Assert.AreEqual(ModuleKind.Cabin,view.Payload.Bus.Find(view.Payload.Records.Single().carrier).kind);
         }
 
         [UnityTest] public IEnumerator ScienceAirProgramAndStudyAcrossMeasurements()

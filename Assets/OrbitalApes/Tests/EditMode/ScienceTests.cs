@@ -233,6 +233,29 @@ namespace OrbitalApes.Tests
             Assert.AreEqual(1,lab.Archive.Items.Count);
         }
 
+        [Test] public void EvacuationUsesOnlyFreeReturningSlotsAndPreservesRadioOffset()
+        {
+            var a=Lab();
+            a.PreferRecorder=true;
+            for(int i=0;i<14;i++)Assert.True(a.Capture(K.Gravimeter));
+            a.QueueAll();
+            a.Advance(Site(1),plan.Stages[0],false,false,false);
+            var first=a.Records[0];
+            double offset=first.uploaded;
+            Assert.Greater(offset,0);
+            Assert.AreEqual(14,a.Exposed);
+            Assert.AreEqual(12,a.Secure());
+            Assert.AreEqual(2,a.Exposed);
+            Assert.AreEqual(0,a.Secure());
+            a.Advance(Site(1),plan.Stages[1],true,false,false);
+            Assert.AreEqual(2,a.Lost);
+            Assert.AreEqual(12,a.Records.Count);
+            Assert.AreEqual(0,a.Exposed);
+            Assert.AreSame(first,a.Active);
+            Assert.AreEqual(offset,a.Active.uploaded);
+            Assert.AreEqual(K.Cabin,a.Bus.Find(first.carrier).kind);
+        }
+
         [Test] public void IntactCarrierRequired()
         {
             var lab=Lab();

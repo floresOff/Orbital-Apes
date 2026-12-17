@@ -204,6 +204,19 @@ namespace OrbitalApes.Demo
             var r=p.data;
             ReadingHeader(panel,r,570);
             var carrier=lab.Bus.Find(p.carrier);
+            int risk=lab.Exposed;
+            if(risk>0)
+            {
+                var alert=ui.Panel(page,W*.5f-338,126,546,109,CardArt);
+                ui.CaptionAt(alert,"На сбрасываемой ступени   "+risk,18,31,293,17,Warning,700);
+                var hint=ui.CaptionAt(alert,"",18,73,507,16,Secondary);
+                ui.Button(alert,"На капсулу",335,9,193,44,()=>
+                {
+                    if(lab.Secure()>0)uiDirty=true;
+                    else hint.text="Нет места. Передай данные в Венец или освободи память.";
+                },false,"Save",false,"Перенести неотправленные записи на свободные места капсулы");
+                hint.text="Передай записи или перенеси их до сброса.";
+            }
             string where=ContactFlight.Stack.IsReturned(carrier)?"Возвращается с кабиной":"Останется на ступени";
             ui.CaptionAt(panel,carrier.Spec.Code+"    /    "+where,28,490,510,18,null,700);
             var state=ui.CaptionAt(panel,"",28,527,516,17,Secondary);
@@ -214,10 +227,12 @@ namespace OrbitalApes.Demo
             bool done=p.sent;
             onTelemetry+=()=>
             {
-                if(done!=p.sent)uiDirty=true;
+                if(done!=p.sent || risk!=lab.Exposed)uiDirty=true;
                 var f=Research.Lookup(r.id);
+                int gain=Research.Possible(r,false);
+                string credit=gain>0?"До +"+gain+" науки":"Для сравнения";
                 state.text=f!=null?$"В архиве    /    +{f.ReceivedPoints} за доставку":
-                    $"{(p.pending?"В очереди":"На борту")}    /    {p.uploaded:F1} из {p.Size} КиБ    /    До +{Research.Possible(r,false)} науки";
+                    $"{(p.pending?"В очереди":"На борту")}    /    {p.uploaded:F1} из {p.Size} КиБ    /    {credit}";
                 progress(p.sent?1:p.uploaded/p.Size);
             };
             ui.Button(panel,p.sent?"Изучить в архиве":p.pending?"Прервать передачу":r.Physical?"Передать паспорт":"Передать запись",

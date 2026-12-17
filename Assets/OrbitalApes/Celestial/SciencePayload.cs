@@ -190,6 +190,42 @@ namespace OrbitalApes.Celestial
             return count;
         }
 
+        public bool AtRisk(Specimen item)=>!item.sent && Bus.Find(item.carrier) is { } p && !stage.IsReturned(p);
+
+        public int Exposed
+        {
+            get
+            {
+                int n=0;
+                foreach(var p in log.records)if(AtRisk(p))n++;
+                return n;
+            }
+        }
+
+        // Rescue unsent data in acquisition order. A transfer changes only the
+        // physical carrier. The packet id and partial radio progress survive.
+        public int Secure()
+        {
+            int moved=0;
+            foreach(var p in log.records)
+            {
+                if(!AtRisk(p) || p.data.Physical)continue;
+                VehiclePart target=null;
+                foreach(var slot in Bus.Parts)
+                {
+                    if(slot.kind is not (K.Cabin or K.Recorder) || !stage.IsReturned(slot))continue;
+                    if(Used(slot.id)>=ScienceSpec.For(slot.kind).Slots)continue;
+                    target=slot;
+                    if(slot.kind==K.Cabin)break;
+                }
+                if(target==null)break;
+                p.carrier=target.id;
+                moved++;
+            }
+            Notify("На капсулу перенесено   "+moved+"    /    Под риском   "+Exposed,true);
+            return moved;
+        }
+
         public bool Move(Specimen item)
         {
             if(item==null || item.data.Physical || !log.records.Contains(item))return false;
@@ -228,6 +264,7 @@ namespace OrbitalApes.Celestial
                 log.records.RemoveAt(i);
             }
             if(Bus.First(K.Recorder)==null)PreferRecorder=false;
+            RadioLoad=0;
             log.programs.RemoveAll(p=>Bus.First(p.sensor)==null);
             Notify(Broken?"Разрушение   ·   груз утрачен":"Состав борта изменился");
         }
@@ -282,7 +319,7 @@ namespace OrbitalApes.Celestial
             bool open=Bus.Deployed;
             Bus.Sample(site,station);
             if(open && !Bus.Deployed)Notify("Защита от напора   ·   S8 сложены");
-            if(dt<=0)return;
+            if(dt<=0){RadioLoad=0;return;}
             Radio(dt);
             if(!Automatic)return;
             foreach(var program in log.programs)
