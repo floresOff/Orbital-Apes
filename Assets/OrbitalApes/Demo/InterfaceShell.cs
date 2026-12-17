@@ -77,8 +77,10 @@ namespace OrbitalApes.Demo
             ui.Tips=PlayerPrefs.GetInt("OA.UI.tips",1)!=0;
             // Programmatic review routes and test fixtures use the existing scene API.
             bool route=Array.Exists(Environment.GetCommandLineArgs(),a=>a.StartsWith("-oa",StringComparison.Ordinal));
+            InstallDevice(!route && !Application.isBatchMode);
             savedRate=Clock.Rate;
             if(!route && !Application.isBatchMode){window=Window.Menu;Clock.SetRate(0);}
+            ApplyPacing();
             RefreshInterface();
         }
 
@@ -99,7 +101,9 @@ namespace OrbitalApes.Demo
                 Clock.SetRate(savedRate);
                 resumeSession=true;
             }
+            if(window==Window.Settings && next!=Window.Settings){PlayerPrefs.Save();displayAdvanced=limitsOpen=resolutions=false;}
             window=next;
+            ApplyPacing();
             uiDirty=true;
             hide=false;
             ClosePopups();
@@ -366,8 +370,8 @@ namespace OrbitalApes.Demo
             ui.CaptionAt(footer,"Русский",184,973,94,17);
             ui.Hit(footer,"Language",130,946,167,55,null,null,"Доступен русский язык");
             ui.Image(footer,null,299,961,1,24,Line);
-            ui.Icon(footer,"Volume2",328,973,22,AudioListener.volume>0?OaTheme.Text:Disabled);
-            ui.Hit(footer,"Audio",301,946,55,55,()=>{AudioListener.volume=AudioListener.volume>0?0:1;uiDirty=true;},null,"Включить или отключить звук");
+            ui.Icon(footer,"Volume2",328,973,22,deviceProfile.muted?Disabled:OaTheme.Text);
+            ui.Hit(footer,"Audio",301,946,55,55,ToggleMute,null,"Включить или отключить звук");
             ui.Hit(footer,"Licenses",130,1014,240,40,()=>OpenWindow(Window.Notices));
             ui.CaptionAt(footer,"v"+Application.version+"    /    Лицензии",136,1034,350,14,Secondary);
             if(EventSystem.current && Mouse.current==null)

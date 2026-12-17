@@ -63,34 +63,12 @@ namespace OrbitalApes.Demo
             {
                 int index=i;
                 ui.Button(p,tabs[i],25+i*129,106,124,47,()=>{
-                    settingsTab=index;resolutions=false;uiDirty=true;
+                    settingsTab=index;resolutions=limitsOpen=displayAdvanced=false;uiDirty=true;
                 },selected:settingsTab==i);
             }
             void ToggleSetting(string title,int y,bool active,Action change)
                 =>ui.Switch(p,title,y,690,active,()=>{change();uiDirty=true;});
-            if(settingsTab==0)
-            {
-                ui.Button(p,"Поверхность     /     "+GroundQuality+"     F7",25,183,640,45,()=>{
-                    SetGroundQuality((SpaceQuality)(((int)GroundQuality+1)%3));uiDirty=true;});
-                ui.Button(p,"Освещение     /     "+spaceQuality+"     F8",25,238,640,45,()=>{
-                    SetSpaceQuality((SpaceQuality)(((int)spaceQuality+1)%3));uiDirty=true;});
-                ToggleSetting("Атмосфера",320,(Weather&WeatherLayers.Air)!=0,()=>Weather^=WeatherLayers.Air);
-                ToggleSetting("Облака",373,(Weather&WeatherLayers.Clouds)!=0,()=>Weather^=WeatherLayers.Clouds);
-                ToggleSetting("Полноэкранный режим",426,Screen.fullScreen,()=>Screen.fullScreen=!Screen.fullScreen);
-                ToggleSetting("Вертикальная синхронизация",479,QualitySettings.vSyncCount>0,()=>
-                    QualitySettings.vSyncCount=QualitySettings.vSyncCount>0?0:1);
-                ui.Button(p,$"Разрешение     {Screen.width} × {Screen.height}",25,525,640,50,()=>{
-                    resolutions=!resolutions;uiDirty=true;},false,"ChevronDown");
-                if(resolutions)
-                {
-                    var dropdown=ui.Panel(p,25,244,640,276);
-                    int j=0;
-                    foreach(int w in widths)
-                        ui.Button(dropdown,$"{w} × {w*9/16}",14,11+j++*51,612,47,()=>{
-                            Screen.SetResolution(w,w*9/16,Screen.fullScreenMode);resolutions=false;uiDirty=true;
-                        },selected:w==Screen.width);
-                }
-            }
+            if(settingsTab==0)DisplayPanel(p);
             if(settingsTab==1)
             {
                 ui.Slider(p,"Чувствительность мыши",211,.03f,.5f,(float)(Navigator?.Sensitivity??PlayerPrefs.GetFloat("OA.UI.look",.16f)),v=>{
@@ -137,14 +115,16 @@ namespace OrbitalApes.Demo
             }
             if(settingsTab==4)
             {
-                ui.Slider(p,"Общая громкость",211,0,1,options.Master,v=>{options.Master=v;options.Save();});
-                ui.Slider(p,"Двигатель",274,0,1,options.Engine,v=>{options.Engine=v;options.Save();});
-                ui.Slider(p,"Окружение",337,0,1,options.Environment,v=>{options.Environment=v;options.Save();});
-                ui.Slider(p,"Интерфейс",400,0,1,options.Interface,v=>{options.Interface=v;options.Save();});
+                ToggleSetting("Без звука",188,deviceProfile.muted,ToggleMute);
+                ToggleSetting("Отключать звук в фоне",236,deviceProfile.muteInBackground,()=>{deviceProfile.muteInBackground=!deviceProfile.muteInBackground;StoreDevice(false);});
+                ui.Slider(p,"Общая громкость",298,0,1,options.Master,v=>{options.Master=v;options.Save();});
+                ui.Slider(p,"Двигатель",349,0,1,options.Engine,v=>{options.Engine=v;options.Save();});
+                ui.Slider(p,"Окружение",400,0,1,options.Environment,v=>{options.Environment=v;options.Save();});
+                ui.Slider(p,"Интерфейс",451,0,1,options.Interface,v=>{options.Interface=v;options.Save();});
                 ui.Button(p,options.Cinematic?"Кинематографический   /   Cinematic":"Симуляция   /   Simulation",
-                    25,465,640,49,()=>{options.Cinematic=!options.Cinematic;options.Save();uiDirty=true;});
+                    25,501,640,49,()=>{options.Cinematic=!options.Cinematic;options.Save();uiDirty=true;});
                 ui.CaptionAt(p,options.Cinematic?"В вакууме слышны художественные звуки полёта.":
-                    "В вакууме внешняя камера передаёт только звуки интерфейса.",26,556,638,15,Secondary);
+                    "В вакууме внешняя камера передаёт только звуки интерфейса.",26,585,638,15,Secondary);
             }
             ui.Button(p,"Готово",25,630,640,55,()=>{PlayerPrefs.Save();Back();},true);
         }
