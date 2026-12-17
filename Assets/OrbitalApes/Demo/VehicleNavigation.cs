@@ -29,7 +29,7 @@ namespace OrbitalApes.Demo
         VehiclePart Picked=>Workbench.Active;
         BuildTool buildTool;
         V bayTarget;
-        float bayStep=.1f,bayAngle=15;
+        float bayStep=.1f,bayAngle=15,sideAngle;
         int copies=1,axisFilter=1,partGroup,slot;
         string search="",draftName="Вектор-01",lastWritten,notice;
         bool showMass,showThrust,showFiles,showTree,confirmPad;
@@ -64,6 +64,28 @@ namespace OrbitalApes.Demo
             w.Add(ModuleKind.MotorL);
             return new VehicleWorkshop(w.Drawing,cab);
         }
+        public static VehicleWorkshop HeavyVehicle()
+        {
+            var w=ExampleVehicle();
+            w.Selected=w.Drawing.parts.Find(p=>p.kind==ModuleKind.TankL).id;
+            int mount=w.Add(ModuleKind.Radial,Mount.Side,2);
+            int booster=w.Add(ModuleKind.TankL,Mount.Side);
+            w.Add(ModuleKind.Nose,Mount.Top);
+            w.Selected=booster;
+            w.Add(ModuleKind.MotorL);
+            return new VehicleWorkshop(w.Drawing,mount);
+        }
+
+        void LoadExample(bool heavy)
+        {
+            var source=heavy?HeavyVehicle():ExampleVehicle();
+            Workbench.Replace(source.Drawing,source.Selected);
+            draftName=heavy?"Стрела-02":"Вектор-01";
+            showFiles=false;nextMount=Mount.Bottom;copies=1;
+            catalogPage=partGroup=0;search="";
+            RefreshDrawing(null,true);
+        }
+
         PartSpec inspection;
         V savedTarget,savedAngles;
         void Inspect(PartSpec spec)
@@ -159,10 +181,34 @@ namespace OrbitalApes.Demo
         public void PlaceModule(ModuleKind kind)
         {
             var mode=kind==ModuleKind.Chute && Picked?.kind==ModuleKind.Cabin?Mount.Top:nextMount;
+            if(Picked!=null && nextMount!=Mount.Free)
+            {
+                if(kind==ModuleKind.Radial || Picked.kind==ModuleKind.Radial && PartSpec.Get(kind).Capacity>0)
+                    mode=Mount.Side;
+                if(kind==ModuleKind.Nose && Picked.Spec.Capacity>0)mode=Mount.Top;
+            }
             int parent=Workbench.Selected;
-            Workbench.Add(kind,mode,copies,0,Drawing.parts.Count==0?V.zero:Drawing.Bounds().max+V.right*1.2f);
-            if(mode==Mount.Top && kind==ModuleKind.Chute)Workbench.Selected=parent;
-            RefreshDrawing(null,true);
+            Workbench.Add(kind,mode,copies,sideAngle,Drawing.parts.Count==0?V.zero:Drawing.Bounds().max+V.right*1.2f);
+            if(mode==Mount.Top && (kind==ModuleKind.Chute || kind==ModuleKind.Nose))Workbench.Selected=parent;
+            AfterMount(mode);
+        }
+        void AfterMount(Mount mode)
+        {
+            if(mode==Mount.Side && Workbench.Partners>1)nextMount=Mount.Bottom;
+            string help=Workbench.Partners>1?"Связано   × "+Workbench.Partners+"   ·   Продолжи сборку снизу":null;
+            if(Picked?.kind==ModuleKind.Radial)help="Теперь выбери боковой бак";
+            RefreshDrawing(help,true);
+        }
+        void ExtractModule()
+        {
+            RefreshDrawing(Workbench.Extract()?"Деталь снята, соседние узлы состыкованы":"Можно снять только деталь между двумя узлами",true);
+        }
+        V Side(VehiclePart p,float angle)=>p.position+p.rotation*Quaternion.AngleAxis(angle,V.up)*V.right*p.Spec.Radius;
+        void SetSideAngle(float step)
+        {
+            sideAngle=Mathf.Repeat(sideAngle+step,360);
+            nextMount=Mount.Side;
+            uiDirty=true;
         }
         void EditBranch(Action action,bool fit=false)
         {
@@ -172,7 +218,7 @@ namespace OrbitalApes.Demo
         {
             Workbench.Replace(new VehicleDrawing());
             nextMount=Mount.Bottom;
-            buildTool=BuildTool.Select;
+            buildTool=BuildTool.Select;copies=1;sideAngle=0;
             lastWritten=null;
             RefreshDrawing("Выбери первую деталь в каталоге",true);
         }
@@ -272,7 +318,7 @@ namespace OrbitalApes.Demo
         void FindMount(Vector2 screen,VehiclePart moving)
         {
             joinHost=0;
-            float best=Mathf.Max(22,Screen.height*.061f);
+            float best=Mathf.Max(19,Screen.height*.041f);
             var branch=moving==null?null:Drawing.Branch(moving.id);
             foreach(var p in Drawing.parts)
             {
@@ -283,9 +329,20 @@ namespace OrbitalApes.Demo
                     if(d>=best)return;
                     best=d;joinFace=face;joinHost=p.id;joinAzimuth=angle;
                 }
-                Offer(p.Top,Mount.Top);Offer(p.Bottom,Mount.Bottom);
-                Offer(p.position+p.rotation*V.right*p.Spec.Radius,Mount.Side);
-                Offer(p.position-p.rotation*V.right*p.Spec.Radius,Mount.Side,180);
+                if(nextMount!=Mount.Side && draggingPart!=ModuleKind.Radial && p.kind!=ModuleKind.Radial)
+                {
+                    bool blocked=Drawing.parts.Exists(q=>p!=q && (branch==null || !branch.Contains(q)) &&
+                        (q.Bottom-p.Top).sqrMagnitude<.000025f);
+                    if(!blocked)Offer(p.Top,Mount.Top);
+                    if(moving==null || !Drawing.parts.Exists(q=>q!=p && !branch.Contains(q) &&
+                        (q.Top-p.Bottom).sqrMagnitude<.000025f))Offer(p.Bottom,Mount.Bottom);
+                }
+                if(p.kind==ModuleKind.Radial)Offer(Side(p,0),Mount.Side);
+                else if(nextMount==Mount.Side || (copies==1 || draggingPart==ModuleKind.Radial) && p.Spec.Capacity>0)
+                {
+                    Offer(Side(p,sideAngle),Mount.Side,sideAngle);
+                    Offer(Side(p,sideAngle+180),Mount.Side,sideAngle+180);
+                }
             }
         }
         void BeginPart(ModuleKind kind,Vector2 screen)
@@ -346,7 +403,8 @@ namespace OrbitalApes.Demo
                 bool attached=joinHost!=0;
                 Center.Workshop.Root.localPosition=V.up*(.56f-Drawing.Bounds().min.y);
                 CancelDrag();
-                RefreshDrawing(attached?"Стык зафиксирован":null,attached || Drawing.parts.Count==1);
+                if(attached)AfterMount(joinFace);
+                else RefreshDrawing(null,Drawing.parts.Count==1);
             }
             else CancelDrag();
         }
@@ -387,7 +445,8 @@ namespace OrbitalApes.Demo
                 else CancelDrag();
                 return;
             }
-            if(EventSystem.current && EventSystem.current.IsPointerOverGameObject())return;
+            if((!hide && !OverWorkbench(screen)) || showFiles || showTree ||
+                EventSystem.current && EventSystem.current.IsPointerOverGameObject())return;
             var delta=mouse.delta.ReadValue();
             var scroll=mouse.scroll.ReadValue().y;
             if(Mathf.Abs(scroll)<10)scroll*=120;

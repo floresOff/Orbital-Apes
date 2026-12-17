@@ -49,6 +49,91 @@ namespace OrbitalApes.Tests
             Assert.AreEqual(8,w.Drawing.Branch(8).Count);
         }
 
+        [Test] public void InsertAndRemoveH1OnAnExistingStack()
+        {
+            var w=Ship(false,false);
+            var original=VehiclePlan.Compile(w.Drawing);
+            w.Selected=1;
+            int id=w.Add(ModuleKind.Shield);
+            Assert.AreEqual(id,w.Drawing.Find(3).parent);
+            var revised=VehiclePlan.Compile(w.Drawing);
+            Assert.AreEqual(.16,revised.Stages[0].Height-original.Stages[0].Height,.00001);
+            Assert.True(w.Extract());
+            Assert.AreEqual(0,VehiclePlan.Compile(w.Drawing).Ablator);
+            Assert.AreEqual(1,w.Drawing.Find(3).parent);
+            w.History(false);
+            Assert.AreEqual(18,VehiclePlan.Compile(w.Drawing).Ablator);
+            w.History(true);
+            Assert.AreEqual(original.DeltaV,VehiclePlan.Compile(w.Drawing).DeltaV,.00001);
+        }
+
+        static VehicleWorkshop RadialShip()
+        {
+            var w=Ship();
+            w.Selected=7;
+            int mount=w.Add(ModuleKind.Radial,Mount.Side,2,20);
+            int booster=w.Add(ModuleKind.TankL,Mount.Side);
+            w.Add(ModuleKind.Nose,Mount.Top);
+            w.Selected=booster;
+            w.Add(ModuleKind.MotorL);
+            Assert.AreEqual(mount,w.Drawing.Find(booster).parent);
+            return w;
+        }
+
+        [Test] public void BoosterBankCutsBeforeCoreWithoutDrainingIt()
+        {
+            var w=RadialShip();
+            var d=VehicleDrawing.Decode(w.Drawing.Encode());
+            var plan=VehiclePlan.Compile(d);
+            Assert.AreEqual(3,plan.Stages.Count);
+            var pair=plan.Stages[0];
+            Assert.AreEqual(2,pair.Engines.Count);
+            Assert.AreEqual(31500,pair.Capacity);
+            Assert.AreEqual(15750,plan.Stages[1].Capacity);
+            Assert.AreEqual(3850,plan.Stages[2].Capacity);
+            Assert.True(pair.Radial);
+            Assert.False(plan.Stages[1].Radial);
+            d.parts.RemoveAll(p=>p.kind==ModuleKind.Nose);
+            Assert.Greater(VehiclePlan.Compile(d).Stages[0].Shape.DragScale,pair.Shape.DragScale);
+            Assert.Greater(plan.LaunchTwr,1);
+            system??=CelestialSystem.Aurelis(Resources.Load<TextAsset>("Aurelis").text);
+            var flight=ProbeFlight.OnPad(Date(0),system.Index("elyria"),new RecoveryTests.Sphere(),new double3(1201308,0,0),vehicle:plan);
+            var orders=flight.Orders;orders.Ignition=true;
+            flight.Command(Date(0),orders);
+            Assert.True(flight.Advance(Date(7),400));
+            double mass=flight.State.Kilograms;
+            Assert.True(flight.Stage(Date(7)));
+            Assert.AreEqual(15750,flight.Motor.Fuel);
+            Assert.AreEqual(mass,flight.State.Kilograms+flight.DiscardedKg,1e-7);
+            Assert.True(flight.Advance(Date(12),300));
+            Assert.Greater(flight.Thrust,0);
+            Assert.True(flight.Stage(Date(12)));
+            Assert.AreEqual(3850,flight.Motor.Fuel);
+        }
+
+        [Test] public void LinkedBoostersAndIndividualOverride()
+        {
+            var w=Ship();
+            w.Selected=7;
+            int side=w.Add(ModuleKind.TankL,Mount.Side,2,35);
+            w.SetFill(-.5f);
+            Assert.AreEqual(7875,w.Drawing.Find(side+1).Fuel);
+            w.Add(ModuleKind.MotorL);
+            Assert.AreEqual(2,w.Partners);
+            Assert.AreEqual(12,w.Drawing.parts.Count);
+            var plan=VehiclePlan.Compile(VehicleDrawing.Decode(w.Drawing.Encode()));
+            Assert.AreEqual(3,plan.Stages[0].Engines.Count);
+            Assert.AreEqual(2*15750,plan.Stages[0].Capacity);
+            Assert.AreEqual(RocketEngine.R1.Flow*3,plan.Stages[0].Engine.Flow,1e-8);
+            Assert.AreEqual(1,plan.Stages[1].Engines.Count);
+            w.Move(Vector3.forward*.02f,Quaternion.identity);
+            Assert.AreEqual(1,w.Partners);
+            Assert.Throws<FormatException>(()=>VehiclePlan.Compile(w.Drawing));
+            w.History(false);
+            Assert.AreEqual(2,w.Partners);
+            Assert.AreEqual(plan.DeltaV,VehiclePlan.Compile(w.Drawing).DeltaV);
+        }
+
         [Test] public void AtomicEditsAndIndependentAssemblies()
         {
             var w=Ship();

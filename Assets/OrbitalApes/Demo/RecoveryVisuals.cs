@@ -33,6 +33,7 @@ namespace OrbitalApes.Demo
                     if(i==0 && flightKit!=null)
                     {
                         rig[0]=Model("Заря • возвращение",PodMesh(sim.Stack),new Material(flightKit.Paint));
+                        rig[0].GetComponent<MeshRenderer>().sharedMaterial.SetVector("_Motor",Vector4.zero);
                         continue;
                     }
                     var mat=new Material(Resources.Load<Shader>(i==8?"ReturnSpray":i==7?"AirWake":"ProbeHull"));

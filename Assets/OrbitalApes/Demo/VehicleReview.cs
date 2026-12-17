@@ -10,6 +10,7 @@ namespace OrbitalApes.Demo
 {
     public sealed partial class AurelisView
     {
+        internal void ReviewHeavy()=>LoadExample(true);
         internal void ReviewInspect(PartSpec spec)=>Inspect(spec);
         internal void ReviewAngle(float turn,float elevation,float range=0,bool clean=false)
         {
@@ -52,6 +53,12 @@ namespace OrbitalApes.Demo
                 yield return Wait(6);Shot("Bay");
                 yield break;
             }
+            if(Arg("-pair"))
+            {
+                view.ReviewHeavy();yield return Wait(8);Shot("Heavy");
+                view.ReviewAngle(16,12,32,true);yield return Wait(5);Shot("HeavyClean");
+                view.ReviewAngle(-8,6,31,false);yield return Wait(4);
+            }
             if(!view.RollOut())throw new InvalidOperationException(view.BuildIssue);
             yield return Wait(32);Shot("Pad");
             var sim=view.ContactFlight;
@@ -74,6 +81,28 @@ namespace OrbitalApes.Demo
             view.TriggerStage(true);
             yield return Wait(5);Shot("Pod");
             if(!sim.Recovery.Detached)throw new InvalidOperationException("Capsule");
+            if(Arg("-descent"))
+            {
+                using var log=new StreamWriter("return.csv");
+                log.WriteLine("elapsed,altitude,mass,phase,main,impact");
+                double canopy=0;
+                for(int i=1;i<=720 && !sim.Recovery.Success;i++)
+                {
+                    view.Clock.Seek(SimulationInstant.FromSeconds(sim.State.Instant.Total+.25m));
+                    yield return null;
+                    yield return end;
+                    var r=sim.Recovery;
+                    if(canopy<.93 && r.Main.Fill>=.93)Shot("Main");
+                    if(i==90)Shot("Descent");
+                    canopy=math.max(canopy,r.Main.Fill);
+                    log.WriteLine($"{sim.Elapsed},{sim.Clearance},{sim.State.Kilograms},{r.Phase},{r.Main.Fill},{r.ImpactEnergy}");
+                    if(r.Phase==ReturnPhase.Failed || sim.SurfaceBlocked || sim.Elapsed<9+i*.25-.3)break;
+                }
+                yield return Wait(7);
+                Shot("Landed");
+                Debug.Log($"Vehicle return {sim.Elapsed} {sim.Recovery.Phase} {sim.Clearance} m canopy {canopy} energy {sim.Recovery.ImpactEnergy}");
+                if(!sim.Recovery.Success || canopy<.9)throw new InvalidOperationException("Touchdown");
+            }
             Debug.Log("Vehicle verified");
         }
     }

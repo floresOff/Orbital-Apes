@@ -32,6 +32,9 @@ namespace OrbitalApes.Demo
                 case ModuleKind.MotorS:case ModuleKind.MotorL: tool.Engine();break;
                 case ModuleKind.TankS:case ModuleKind.TankL: tool.Tank();break;
                 case ModuleKind.Cabin:tool.Cabin();break;
+                case ModuleKind.Radial:tool.Pylon();break;
+                case ModuleKind.Nose:tool.Fairing();break;
+                case ModuleKind.Adapter:tool.Reducer();break;
                 case ModuleKind.Shield:tool.Shield();break;
                 case ModuleKind.Decoupler:
                     tool.Coupling();
@@ -263,6 +266,73 @@ namespace OrbitalApes.Demo
                 Pipe(.018f,Amber,rail*.75f+Y*1.47f,rail*.81f+Y*1.46f,
                     rail*.88f+Y*1.19f,rail*.81f+Y*1.18f);
             }
+        }
+
+        void Fairing()
+        {
+            // Tangent ogive. No flat end cap at the tip.
+            float h=part.Height-.17f,arc=(1+h*h)*.5f;
+            float Profile(float y)=>Mathf.Sqrt(arc*arc-y*y)+1-arc;
+            Shell(0,.15f,1,1,Enamel,true);
+            Flange(0,.993f,.111f,28);
+            for(int j=0;j<30;j++)
+            {
+                float a=j*h/30,b=(j+1)*h/30;
+                float r=Profile(a),q=Profile(b);
+                Shell(.15f+a,b-a,r,q,j==2?Lapis:j==4?Blue:j>26?Nickel:Pearl);
+                for(int line=0;line<6;line++)
+                {
+                    var n=Rad(60*line);
+                    Tube(n*r+Y*(.15f+a),n*q+Y*(.15f+b),.006f,.006f,Alloy,5,false);
+                }
+            }
+            Shell(part.Height-.086f,.086f,.071f,.007f,Amber,true);
+            for(int j=0;j<12;j++)Plate(Rad(j*30),.992f,.23f,.044f,.122f,.026f,Nickel);
+        }
+
+        void Reducer()
+        {
+            Shell(0,.114f,1,1,Graphite,true);
+            Flange(.012f,1,.099f);
+            Shell(.114f,.592f,.988f,.72f,Pearl);
+            Shell(.114f,.071f,.99f,.958f,Lapis);
+            Shell(.706f,.154f,.72f,.72f,Graphite,true);
+            Flange(.75f,.723f,.108f,18);
+            for(int i=0;i<24;i++)
+            {
+                var n=Rad(15*i);
+                Tube(n*.986f+Y*.114f,n*.72f+Y*.706f,.012f,.008f,Alloy,8);
+                if(i%4==0)
+                {
+                    Pipe(.029f,Amber,n+Y*.067f,n*1.019f+Y*.11f,n*.758f+Y*.718f,n*.737f+Y*.809f);
+                    Plate(n,.754f,.711f,.094f,.052f,.085f,Nickel);
+                }
+            }
+        }
+
+        void Pylon()
+        {
+            // Local +X points away from the core on all radial members.
+            var x=V.right;var z=V.forward;
+            var middle=Y*(part.Height*.5f);
+            for(int i=-1;i<=1;i+=2)
+            {
+                Box(middle+x*(i*.132f),x*.051f,Y*1.81f,z*.245f,Graphite);
+                Box(middle+x*(i*.103f),x*.027f,Y*1.76f,z*.221f,Alloy);
+                Box(middle+z*(i*.092f),x*.168f,Y*.79f,z*.023f,Amber);
+                var p=middle+Y*(i*.655f);
+                Tube(p-x*.105f,p+x*.105f,.122f,.122f,Nickel,20);
+                Tube(p-x*.037f,p+x*.037f,.133f,.133f,Red,20);
+                for(int j=-1;j<=1;j+=2)
+                {
+                    var q=p+z*(j*.12f);
+                    Tube(q,q+z*(j*.036f),.055f,.049f,Seal,8);
+                    Box(middle+Y*(i*.445f)+z*(j*.117f),x*.198f,Y*.036f,z*.034f,Copper);
+                    for(int t=-2;t<=2;t++)
+                        Box(middle+Y*(t*.147f)+z*(j*.108f),x*.166f,Y*.063f+x*.043f,z*.014f,Seal);
+                }
+            }
+            Tube(Y*.14f,Y*1.68f,.077f,.077f,Graphite,18);
         }
 
         void Shield()

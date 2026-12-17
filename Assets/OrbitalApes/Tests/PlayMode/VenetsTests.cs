@@ -77,6 +77,7 @@ namespace OrbitalApes.PlayTests
                 Assert.IsNotNull(view.BuildPlan,view.BuildIssue);
                 Assert.AreEqual(2,view.BuildPlan.Stages.Count);
                 Tap("Save");yield return null;
+                Assert.AreEqual(18,view.BuildPlan.Ablator);
                 Tap("Copy");yield return null;
                 Assert.IsNull(view.BuildPlan);
                 Assert.True(view.ReadDrawing(0));yield return null;

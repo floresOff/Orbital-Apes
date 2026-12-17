@@ -42,6 +42,7 @@ namespace OrbitalApes.Demo
             flightKit?.Dispose();flightKit=null;
             recoveryMission=false;
             Free(proposed);proposed=null;
+            extraJets.Clear();
             Free(deck);Free(jet);Free(wash);wash=null;
             deck=jet=null;
             LaunchCaption=null;
@@ -277,6 +278,7 @@ namespace OrbitalApes.Demo
             jet.gameObject.SetActive(true);
             jet.localPosition=nozzle;
             jet.localRotation=inv*Orient(s.State.Attitude)*Quaternion.Euler(0,180,0);
+            if(s.Vehicle!=null)ProjectJets(s.Stack);
             if(baseline) jet.GetComponent<MeshRenderer>().sharedMaterial.SetVector("_Burn",
                 new Vector4(fire,(float)s.Elapsed,(float)(s.Loads.Air.Pressure/101325),(float)math.distance(site,basePoint)));
         }

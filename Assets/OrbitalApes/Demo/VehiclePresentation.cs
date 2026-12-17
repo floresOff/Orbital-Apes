@@ -9,7 +9,7 @@ namespace OrbitalApes.Demo
     public sealed partial class AurelisView
     {
         VehicleAssets flightKit;
-        Transform discarded;
+        readonly System.Collections.Generic.List<(Transform body,Vector3 velocity)> dropped=new();
         int displayedStage;
         UniversalArc discardArc;
 
@@ -38,12 +38,71 @@ namespace OrbitalApes.Demo
             uiDirty=true;
         }
 
+        // Reuse a single procedural stream mesh and its pressure-dependent
+        // material. The old rocket and the central engine still own one light.
+        readonly System.Collections.Generic.List<Transform> extraJets=new();
+        void ProjectJets(VehicleStage stage)
+        {
+            var filter=jet.GetComponent<MeshFilter>();
+            var renderer=jet.GetComponent<MeshRenderer>();
+            var engines=stage.Engines;
+            for(int i=1;i<engines.Count;i++)
+            {
+                if(i>extraJets.Count)
+                {
+                    var obj=new GameObject("Сопло "+i,typeof(MeshFilter),typeof(MeshRenderer));
+                    obj.transform.SetParent(jet,false);
+                    obj.GetComponent<MeshRenderer>().sharedMaterial=renderer.sharedMaterial;
+                    extraJets.Add(obj.transform);
+                }
+                var plume=extraJets[i-1];
+                var copy=plume.GetComponent<MeshFilter>();
+                if(copy.sharedMesh!=filter.sharedMesh)copy.sharedMesh=filter.sharedMesh;
+            }
+            for(int j=0;j<extraJets.Count;j++)extraJets[j].gameObject.SetActive(j+1<engines.Count);
+            var first=engines[0];
+            float Width(VehiclePart p)=>p.kind==ModuleKind.MotorS?.69f:1;
+            var firstOffset=first.Bottom-stage.AxisOrigin;
+            jet.localPosition=satellite.localPosition+satellite.localRotation*firstOffset;
+            jet.localScale=new Vector3(Width(first),Width(first),1);
+            for(int i=1;i<engines.Count;i++)
+            {
+                var plume=extraJets[i-1];
+                var engine=engines[i];
+                plume.position=satellite.TransformPoint(engine.Bottom-stage.AxisOrigin);
+                float size=Width(engine)/Width(first);
+                plume.localScale=new Vector3(size,size,1);
+            }
+        }
+
         void ClearDiscard()
         {
-            if(!discarded)return;
-            discarded.gameObject.SetActive(false);
-            Destroy(discarded.GetComponent<MeshFilter>().sharedMesh);
-            Destroy(discarded.gameObject);discarded=null;
+            foreach(var (body,_) in dropped)
+            {
+                body.gameObject.SetActive(false);
+                Destroy(body.GetComponent<MeshFilter>().sharedMesh);
+                Destroy(body.gameObject);
+            }
+            dropped.Clear();
+        }
+
+        void DropHardware(VehicleStage prior,VehicleStage kept,float centre)
+        {
+            var origin=prior.AxisOrigin+Vector3.up*centre;
+            var released=prior.Parts.Where(p=>!kept.Parts.Contains(p)).ToList();
+            void Drop(System.Collections.Generic.List<VehiclePart> parts,Vector3 kick)
+            {
+                var shell=flightKit.Combine(parts,origin,prior.Parts);
+                var body=Model("Отделённая ступень",shell,flightKit.Paint);
+                var properties=new MaterialPropertyBlock();
+                properties.SetVector("_Motor",Vector4.zero);
+                body.GetComponent<MeshRenderer>().SetPropertyBlock(properties);
+                dropped.Add((body,kick));
+            }
+            if(!prior.Radial){Drop(released,Vector3.zero);return;}
+            var cluster=new VehicleDrawing{parts=released};
+            foreach(var p in released.Where(q=>q.kind==ModuleKind.Radial))
+                Drop(cluster.Branch(p.id),p.rotation*Vector3.right*1.6f);
         }
 
         void PresentStages(ProbeFlight sim)
@@ -53,10 +112,7 @@ namespace OrbitalApes.Demo
                 ClearDiscard();
                 if(sim.StageIndex>0 && sim.DiscardedKg>0)
                 {
-                    var prior=sim.Vehicle.Stages[sim.StageIndex-1];
-                    var released=prior.Parts.Where(p=>!sim.Stack.Parts.Contains(p));
-                    var origin=prior.AxisOrigin+Vector3.up*(float)sim.DiscardBase;
-                    discarded=Model("Отделённая ступень",flightKit.Combine(released,origin,prior.Parts),flightKit.Paint);
+                    DropHardware(sim.Vehicle.Stages[sim.StageIndex-1],sim.Stack,(float)sim.DiscardBase);
                     discardArc=new UniversalArc(sim.Discard,Catalogue[earth].Mu,sim.CutInstant);
                 }
                 displayedStage=sim.StageIndex;
@@ -65,16 +121,21 @@ namespace OrbitalApes.Demo
                 satellite.GetComponent<MeshFilter>().sharedMesh=hardware;
                 uiDirty=true;
             }
-            if(!discarded)return;
-            // Short visual coast only; discard is not promoted to an active vessel.
+            if(dropped.Count==0)return;
+            // Group COM follows its two-body arc. Short-lived visual offsets
+            // represent the opposed D2 springs, without persistent debris.
             double age=(double)(Snapshot.Instant.Total-sim.CutInstant.Total);
-            bool show=CloseProbe && age>=0 && age<12 && !sim.Recovery.Detached;
-            discarded.gameObject.SetActive(show);
-            if(!show)return;
-            if(!discardArc.TryAt(Snapshot.Instant,out var state)){discarded.gameObject.SetActive(false);return;}
+            if(age>12 || sim.Recovery.Detached){ClearDiscard();return;}
+            bool show=CloseProbe && age>=0;
+            if(!discardArc.TryAt(Snapshot.Instant,out var state))show=false;
             var inv=Quaternion.Inverse(transform.rotation);
-            discarded.localPosition=inv*Float(Snapshot[earth].Position-Eye.Global+state.Position);
-            discarded.localRotation=inv*Orient(sim.CutAxes)*Quaternion.Euler(90,0,0);
+            var position=inv*Float(Snapshot[earth].Position-Eye.Global+state.Position);
+            var axes=inv*Orient(sim.CutAxes)*Quaternion.Euler(90,0,0);
+            foreach(var (body,velocity) in dropped)
+            {
+                body.gameObject.SetActive(show);
+                if(show)body.SetLocalPositionAndRotation(position+axes*(velocity*(float)age),axes);
+            }
         }
 
         Mesh PodMesh(VehicleStage stage)=>flightKit.Combine(
