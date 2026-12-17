@@ -202,7 +202,7 @@ namespace OrbitalApes.Demo
                 int group=i;
                 if(partGroup==i)ui.Image(panel,Active,10+i*40,117,38,44);
                 ui.Icon(panel,groupArt[i],29+i*40,139,22,partGroup==i?Color.white:Secondary);
-                ui.Hit(panel,groups[i],10+i*40,116,39,46,()=>{
+                ui.Hit(panel,groupArt[i],10+i*40,116,39,46,()=>{
                     partGroup=group;listOffset=0;search="";uiDirty=true;
                 },null,groups[i]);
             }
@@ -504,7 +504,8 @@ namespace OrbitalApes.Demo
         {
             ui.Hit(page,"Закрыть чертежи",0,0,W,H,()=>{showFiles=false;uiDirty=true;});
             var panel=ui.Panel(page,W/2-288,H/2-296,576,592);
-            ui.CaptionAt(panel,"Чертежи",27,39,373,23,null,700);
+            ui.CaptionAt(panel,"Чертежи",27,39,248,23,null,700);
+            ui.Button(panel,"Спектр",300,15,192,48,LoadResearch,false,"FlaskConical",false,"Научная ракета");
             ui.Tool(panel,"X",533,40,()=>{showFiles=false;uiDirty=true;},"Закрыть");
             var name=ui.Field(panel,draftName,26,81,335,false);
             name.characterLimit=24;
@@ -521,10 +522,9 @@ namespace OrbitalApes.Demo
             }
             ui.CaptionAt(panel,replaceSlot==slot?$"Ячейка {slot+1:00} занята. Заменить существующий чертёж?":
                 $"Сохранение в ячейку {slot+1:00}",26,474,521,16,replaceSlot==slot?OaTheme.Focus:Secondary);
-            ui.Button(panel,"Новый",26,506,129,58,()=>{showFiles=false;ClearVehicle();},false,"Plus");
-            ui.Button(panel,"Вектор",162,506,118,58,()=>LoadExample(false),false,"Rocket",false,"Две ступени");
-            ui.Button(panel,"Стрела",287,506,118,58,()=>LoadExample(true),false,"Rocket",false,"Два боковых ускорителя");
-            ui.Button(panel,"Спектр",412,506,138,58,LoadResearch,false,"FlaskConical",false,"Научная ракета");
+            ui.Button(panel,"Новый чертёж",26,506,185,58,()=>{showFiles=false;ClearVehicle();},false,"Plus");
+            ui.Button(panel,"Вектор",218,506,155,58,()=>LoadExample(false),false,"Rocket",false,"Две ступени");
+            ui.Button(panel,"Стрела",380,506,170,58,()=>LoadExample(true),false,"Rocket",false,"Два боковых ускорителя");
         }
     }
 }

@@ -13,7 +13,7 @@ namespace OrbitalApes.Demo
     [RequireComponent(typeof(CanvasRenderer))]
     sealed class ScienceMap : MaskableGraphic,IPointerClickHandler
     {
-        public IReadOnlyList<Finding> Entries;
+        [NonSerialized] public IReadOnlyList<Finding> Entries;
         public ScienceReading Focus;
         public Action<ScienceReading> Select;
         public double West,Mid,South,Zoom,Low,High;

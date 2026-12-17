@@ -26,6 +26,8 @@ namespace OrbitalApes.Demo
             {Locations(true);return;}
             else if(id==(int)LabPage.Archive && labPage==LabPage.Locations && r==selectedReading)
             {Locations(false);return;}
+            if(id==(int)LabPage.Projects)
+                projectIndex=Research.Projects.ToList().FindIndex(g=>g.Sensor==k);
             instrument=k;
             intervalChoice=0;
             ChangeSciencePage((LabPage)id,r);
@@ -54,6 +56,23 @@ namespace OrbitalApes.Demo
             lab.Capture(K.Gravimeter);
             lab.Capture(K.Radiometer);
             lab.Capture(K.Telescope);
+            bool survey=Arg("-labSurvey");
+            bool selena=false,phobris=false,sea=false;
+            bool Observe(string id)
+            {
+                for(int j=0;j<lab.Site.Frame.System.Count;j++)
+                {
+                    if(lab.Site.Frame[lab.Target].Body.Id==id)return lab.Capture(K.Telescope);
+                    lab.Aim(1,false);
+                }
+                return false;
+            }
+            if(survey)
+            {
+                lab.Capture(K.Radar);
+                lab.Capture(K.Anemometer);
+                lab.Series(K.Anemometer,10);
+            }
             view.ResearchPage(0,k:K.Telescope);
             yield return Wait(hold);Shot("Optics");
             lab.Series(K.Pyrometer,5);
@@ -86,6 +105,7 @@ namespace OrbitalApes.Demo
                 }
                 if(sim.Motor.Phase==LaunchPhase.Abort || sim.SurfaceBlocked)break;
             }
+            if(survey)lab.Series(K.Anemometer,0);
             if(!sim.CanDrift || !lab.Extend(true))throw new InvalidOperationException($"Orbit {sim.Elapsed} {sim.Motor.Phase} {lab.Message}");
             Debug.Log($"Research orbit {sim.Elapsed:F3} s, peri {sim.CurrentOrbit.Periapsis-1200000:F1} m apo {sim.CurrentOrbit.Apoapsis-1200000:F1} m");
             foreach(var kind in new[]{K.Densimeter,K.Thermometer,K.ImpactProbe,K.VacuumGauge,K.Barometer,K.Gravimeter,K.Pyrometer})
@@ -103,6 +123,12 @@ namespace OrbitalApes.Demo
                 view.Clock.Seek(SimulationInstant.FromSeconds(sim.State.Instant.Total+30));
                 yield return null;
                 Trace();
+                if(survey)
+                {
+                    if(!selena)selena=Observe("selena");
+                    if(!phobris)phobris=Observe("phobris");
+                    if(!sea && i%5==1 && lab.Capture(K.Radar))sea=lab.Records.Last().data.water==0;
+                }
                 if(lab.Bus.Link.State==LinkState.Occulted)blackout=true;
                 if(lab.Site.Light.DirectFlux<.001 && !shadow)
                 {
@@ -135,6 +161,18 @@ namespace OrbitalApes.Demo
             yield return Wait(hold);Shot("Atmosphere");
             view.ResearchPage(3);
             yield return Wait(hold);Shot("Projects");
+            if(survey)
+            {
+                view.ResearchPage(3,k:K.Anemometer);
+                yield return Wait(hold);Shot("Wind");
+                view.ResearchPage(3,k:K.Radar);
+                yield return Wait(hold);Shot("Coast");
+                view.ResearchPage(3,k:K.Telescope);
+                yield return Wait(hold);Shot("Moons");
+            }
+            foreach(var group in lab.Archive.Items.Select(f=>f.Data).GroupBy(r=>r.kind))
+                File.WriteAllText(PartSpec.Get(group.Key).Code+".tsv",
+                    ScienceTable.Tsv(group.OrderBy(r=>r.Instant.Total).ToList(),lab.Archive));
             var check=new ResearchArchive(Path.GetFullPath("expedition.log"));
             if(check.Points!=lab.Archive.Points || check.Projects.Count(p=>p.Complete)<4)
                 throw new InvalidOperationException("Project replay");
@@ -197,8 +235,12 @@ namespace OrbitalApes.Demo
         IEnumerator ResearchDemo()
         {
             string path=Path.GetFullPath("expedition.log");
-            if(File.Exists(path))throw new IOException("Use a fresh review folder");
-            view.ReviewArchive(new ResearchArchive(path));
+            bool soil=Arg("-labSoil");
+            if(File.Exists(path) && !Arg("-labContinue"))throw new IOException("Use a fresh review folder");
+            var incoming=new ResearchArchive(path);
+            if(incoming.Error!=null)throw new IOException(incoming.Error);
+            Debug.Log($"Research previous observations {incoming.Items.Count}, points {incoming.Points}");
+            view.ReviewArchive(incoming);
             view.Clock.Seek(SimulationInstant.FromSeconds(-16068m));
             recordFilm=Arg("-labFilm") && !Arg("-labMetrics");
             if(recordFilm)StartCoroutine(FilmScience());
@@ -237,7 +279,7 @@ namespace OrbitalApes.Demo
                 log.WriteLine(FormattableString.Invariant($"{sim.Elapsed:R},{a.Air.Altitude:R},{a.Air.Density:R},{a.Air.Temperature:R},{a.Air.Pressure:R},{a.Gravity:R},{lab.Bus.Charge:R},{lab.Bus.Generation:R},{lab.Records.Count},{lab.Sent},{lab.Archive.Points},{sim.Recovery.Phase}"));
             }
             view.AutoLaunch();view.Clock.SetRate(0);
-            for(int i=1;i<=40;i++)
+            for(int i=1;i<=(soil?22:40);i++)
             {
                 if(i==25)view.TriggerStage();
                 view.Clock.Seek(SimulationInstant.FromSeconds(begin+i*.25m));
@@ -275,10 +317,20 @@ namespace OrbitalApes.Demo
             var archive=lab.Archive;
             foreach(var item in archive.Items)archive.Study(item.Data.id);
             var last=archive.Items.Last(f=>f.Data.kind==K.Densimeter).Data;
+            File.WriteAllText("M3.tsv",ScienceTable.Tsv(archive.Items.Select(x=>x.Data)
+                .Where(r=>r.kind==K.Densimeter).OrderBy(r=>r.Instant.Total).ToList(),archive));
             view.ResearchPage(2,last);
             yield return Wait(hold);Shot("Archive");
             view.ResearchPage(3);
             yield return Wait(hold);Shot("Discovery");
+            if(soil)
+            {
+                view.ResearchPage(3,k:K.Sampler);
+                yield return Wait(hold);Shot("Materials");
+                if(sim.Recovery.Water)throw new InvalidOperationException("Site was submerged");
+            }
+            File.WriteAllText("K1.tsv",ScienceTable.Tsv(archive.Items.Select(x=>x.Data)
+                .Where(r=>r.kind==K.Sampler).ToList(),archive));
             view.ResearchPage(2,archive.Items.Last().Data);
             yield return Wait(hold);Shot("Sample");
             Trace();
@@ -287,7 +339,7 @@ namespace OrbitalApes.Demo
             if(replay.Error!=null || replay.Points!=archive.Points || lab.Sent<2 ||
                 !replay.Items.Last().Material || !replay.Items.Any(f=>f.Data.kind==K.Gravimeter && f.Returned))
                 throw new InvalidOperationException("Research archive mismatch");
-            Debug.Log($"Research verified {replay.Items.Count} observations, {replay.Topics} topics, {replay.Points} points");
+            Debug.Log($"Research verified {replay.Items.Count} observations, {replay.Topics} topics, {replay.Points} points, {replay.Projects.Count(x=>x.Complete)} discoveries");
         }
     }
 }

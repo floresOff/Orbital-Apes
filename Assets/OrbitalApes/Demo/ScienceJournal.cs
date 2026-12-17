@@ -15,7 +15,7 @@ namespace OrbitalApes.Demo
         K? filterInstrument;
         string filterWorld;
         bool unreadOnly,showSeries;
-        int sciencePage;
+        int sciencePage,plotChannel;
         string seriesReport;
 
         void ResetFilter()
@@ -24,13 +24,14 @@ namespace OrbitalApes.Demo
             showSeries=false;
             filterInstrument=null;filterWorld=null;
             unreadOnly=confirmErase=false;
-            sciencePage=0;
+            sciencePage=plotChannel=0;
         }
 
         void ReadPacket(ScienceReading r)
         {
             if(referenceReading!=null && (referenceReading.kind!=r?.kind || r?.kind==K.Telescope && referenceReading.target!=r.target))referenceReading=null;
             seriesReport=null;
+            if(r?.kind!=selectedReading?.kind)plotChannel=0;
             selectedReading=r;
             uiDirty=true;
             confirmErase=false;
@@ -278,9 +279,20 @@ namespace OrbitalApes.Demo
             ui.Button(p,f.Studied?(f.StudyPoints>0?$"Изучено    /    +{f.StudyPoints} науки":"Заключение готово"):gain>0?$"Провести анализ    +{gain} науки":"Разобрать повторный замер",
                 27,h-87,w-54,59,f.Studied?null:()=>{Research.Study(r.id);uiDirty=true;},!f.Studied,"FlaskConical");
             var q=ui.Panel(recordLayer,W-w-32,126,w,h,CardArt);
-            ui.CaptionAt(q,r.Physical?"История проб":"Профиль измерений",28,41,w-56,23,null,700);
-            ui.CaptionAt(q,r.name+"    /    "+ScienceRule.For(r.kind).Channel+", "+ScienceRule.For(r.kind).Unit,
-                28,81,w-56,17,Lavender);
+            int channels=r.Physical?1:r.kind==K.Telescope?5:3;
+            if(plotChannel>=channels)plotChannel=0;
+            string axis=ScienceTable.Channel(r.kind,plotChannel);
+            ui.CaptionAt(q,r.Physical?"История проб":"Профиль измерений",28,41,w-235,23,null,700);
+            if(channels>1)
+                ui.Button(q,$"Канал   {plotChannel+1} / {channels}",w-213,18,137,45,()=>
+                {
+                    plotChannel=(plotChannel+1)%channels;
+                    uiDirty=true;
+                },false,null,plotChannel!=0,"Следующая величина на графике");
+            ui.CaptionAt(q,axis,28,81,w-266,17,Lavender);
+            string ordinate=plotChannel==0 && r.kind==K.VacuumGauge && r.value<1e-6?"< 0,000001":
+                Note.Number(ScienceTable.Value(r,plotChannel));
+            ui.CaptionAt(q,ordinate,w-233,81,205,18,OaTheme.Focus,700,TextAnchor.MiddleRight);
             ui.Button(q,"По времени",25,111,(w-60)/2,45,()=>{plotTime=true;uiDirty=true;},false,"Icons/Flight/Clock",plotTime);
             ui.Button(q,"По высоте",35+(w-60)/2,111,(w-60)/2,45,()=>{plotTime=false;uiDirty=true;},false,"ArrowUpFromDot",!plotTime);
             float graphH=h-600;
@@ -290,14 +302,24 @@ namespace OrbitalApes.Demo
             int first=Math.Clamp(series.IndexOf(r)-128,0,Math.Max(0,series.Count-256));
             plot.Points.AddRange(series.Skip(first).Take(256));
             plot.Focus=r;
-            plot.Select=ReadPacket;
-            plot.Plot(plotTime);
+            plot.Select=point=>
+            {
+                if(Research.Lookup(point.id)?.Studied==true)unreadOnly=false;
+                ReadPacket(point);
+            };
+            plot.Plot(plotTime,plotChannel);
             ui.CaptionAt(q,Note.Number(plot.High),12,192,103,16,Secondary,600,TextAnchor.MiddleRight);
             if(plot.Low!=plot.High)ui.CaptionAt(q,Note.Number(plot.Low),12,176+graphH,103,16,Secondary,600,TextAnchor.MiddleRight);
             string Scale(double x)=>plotTime?$"{x:N1} с":Note.Height(x);
             ui.CaptionAt(q,Scale(plot.Left),125,212+graphH,184,15,Secondary);
             if(plot.Right>plot.Left)ui.CaptionAt(q,Scale(plot.Right),w-220,212+graphH,192,15,Secondary,600,TextAnchor.MiddleRight);
-            ui.CaptionAt(q,$"{(plotTime?"Один полёт":"Все полёты")}    /    {plot.Points.Count} из {series.Count}    /    Нажми точку",26,h-343,w-52,16,Secondary);
+            var caption=ui.CaptionAt(q,$"{(plotTime?"Один полёт":"Все полёты")}    /    {plot.Points.Count} из {series.Count}    /    Нажми точку",26,h-343,w-52,16,Secondary);
+            ui.Tool(q,"Copy",w-46,41,()=>
+            {
+                GUIUtility.systemCopyBuffer=ScienceTable.Tsv(plot.Points,Research);
+                caption.text=$"В буфере   {plot.Points.Count} строк    /    Вставь в таблицу   Ctrl + V";
+                caption.color=Success;
+            },"Копировать точки и выводы");
             ui.Rule(q,26,h-307,w-52);
             bool pinned=referenceReading!=null;
             var result=new ProfileNote(Research,r);
@@ -328,10 +350,14 @@ namespace OrbitalApes.Demo
             {
                 ui.CaptionAt(q,$"{(pinned?"Опора":"Первая точка")}    /    {other.name}    /    {Note.Height(other.altitude)}",
                     27,h-226,w-54,17,Lavender);
-                double delta=r.value-other.value;
-                string unit=ScienceRule.For(r.kind).Unit;
-                ui.CaptionAt(q,$"{Note.Number(other.value)}   →   {Note.Number(r.value)}  {unit}",27,h-183,w-54,21,null,700);
-                string relative=other.value==0?"":$"     /     {delta/other.value:+0.00%;-0.00%;0%}";
+                double a=ScienceTable.Value(other,plotChannel),b=ScienceTable.Value(r,plotChannel);
+                double delta=b-a;
+                int comma=axis.LastIndexOf(',');
+                string unit=comma<0?"":axis.Substring(comma+1).Trim();
+                bool angle=r.kind==K.Telescope && plotChannel==2;
+                if(angle)delta=(delta+540)%360-180;
+                ui.CaptionAt(q,$"{Note.Number(a)}   →   {Note.Number(b)}  {unit}",27,h-183,w-54,21,null,700);
+                string relative=a<=0 || angle || unit is "%" or "°" or "°C"?"":$"     /     {delta/a:+0.00%;-0.00%;0%}";
                 ui.CaptionAt(q,"Изменение    "+(delta>0?"+":"")+Note.Number(delta)+" "+unit+relative,27,h-143,w-54,17,Secondary);
             }
             else Paragraph(q,pinned?"Выбери другую запись того же прибора. Точка отсчёта сохранится при смене высоты и места.":

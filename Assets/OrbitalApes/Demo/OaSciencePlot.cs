@@ -17,16 +17,19 @@ namespace OrbitalApes.Demo
         public Action<ScienceReading> Select;
         public double Low,High,Left,Right;
         bool time;
+        int channel;
         double X(ScienceReading r)=>time?(double)(r.Instant.Total-Points[0].Instant.Total):r.altitude;
-        public void Plot(bool elapsed)
+        public void Plot(bool elapsed,int axis=0)
         {
+            channel=axis;
             time=elapsed;
             Low=Left=double.PositiveInfinity;
             High=Right=double.NegativeInfinity;
             foreach(var r in Points)
             {
                 double x=X(r);
-                Low=Math.Min(Low,r.value);High=Math.Max(High,r.value);
+                double y=ScienceTable.Value(r,channel);
+                Low=Math.Min(Low,y);High=Math.Max(High,y);
                 Left=Math.Min(Left,x);Right=Math.Max(Right,x);
             }
             SetVerticesDirty();
@@ -35,7 +38,7 @@ namespace OrbitalApes.Demo
         {
             Rect rect=rectTransform.rect;
             float x=Right-Left<.0001?.5f:(float)((X(r)-Left)/(Right-Left));
-            float y=High-Low<1e-12?.5f:(float)((r.value-Low)/(High-Low));
+            float y=High-Low<1e-12?.5f:(float)((ScienceTable.Value(r,channel)-Low)/(High-Low));
             return new Vector2(rect.xMin+8+x*(rect.width-16),rect.yMin+8+y*(rect.height-16));
         }
         public void OnPointerClick(PointerEventData e)
