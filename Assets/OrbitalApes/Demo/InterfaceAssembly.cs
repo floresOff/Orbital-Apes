@@ -12,9 +12,9 @@ namespace OrbitalApes.Demo
     public sealed partial class AurelisView
     {
         static readonly string[] mountNames={"Сверху","Снизу","Сбоку","Свободно"};
-        static readonly string[] groups={"Все детали","Кабины","Баки","Двигатели","Конструкция","Возвращение"};
-        static readonly string[] groupArt={"LayoutGrid","ScanFace","Cylinder","Flame","Unplug","Umbrella"};
-        static int Category(PartSpec p)=>p.Motor?3:p.Capacity>0?2:p.Seats>0?1:(p.Kind==ModuleKind.Chute || p.Kind==ModuleKind.Shield)?5:4;
+        static readonly string[] groups={"Все детали","Кабины","Баки","Двигатели","Конструкция","Возвращение","Энергия и связь","Наука"};
+        static readonly string[] groupArt={"LayoutGrid","ScanFace","Cylinder","Flame","Unplug","Umbrella","Icons/Flight/Battery","FlaskConical"};
+        static int Category(PartSpec p)=>p.Instrument?7:p.Equipment?6:p.Motor?3:p.Capacity>0?2:p.Seats>0?1:(p.Kind==ModuleKind.Chute || p.Kind==ModuleKind.Shield)?5:4;
 
         void InspectionPanel()
         {
@@ -49,12 +49,22 @@ namespace OrbitalApes.Demo
                     ModuleKind.Nose=>new[]{"Закрывает торец ускорителя","Снижает сопротивление в воздухе"},
                     ModuleKind.Adapter=>new[]{"Переход с 1,44 на 2,00 м","Между узкой и широкой секциями"},
                     ModuleKind.Radial=>new[]{"Парный сброс по команде или авто","Сбоку на бак, затем бак и двигатель"},
+                    _ when p.Kind>=ModuleKind.Truss=>new[]{ScienceSpec.For(p.Kind).Brief,ScienceSpec.For(p.Kind).Mounting},
                     _=>new[]{"Разделение по команде или авто","Ставится под верхним двигателем"}
                 };
                 ui.CaptionAt(stats,lines[0],24,199,314,16,Lavender);
                 ui.CaptionAt(stats,lines[1],24,230,314,16,Secondary);
             }
             ui.Button(stats,"Добавить в сборку",19,259,325,51,()=>{Inspect(null);PlaceModule(p.Kind);},true,"Plus");
+            if(p.Instrument)
+            {
+                var exp=OrbitalApes.Celestial.Experiment.For(p.Kind);
+                var sheet=ui.Panel(page,W-456,126,422,243,CardArt);
+                ui.CaptionAt(sheet,exp.Channel+"   /   "+exp.Unit,24,36,380,19,null,700);
+                Paragraph(sheet,FieldNotes.Hint(p.Kind),24,68,372,104,17);
+                ui.Rule(sheet,24,174,372);
+                ui.CaptionAt(sheet,$"Один замер     {exp.Joules} Дж     /     {exp.KiB} КиБ",24,206,378,17,Lavender);
+            }
             var pager=ui.Panel(page,W*.5f-188,H-98,376,62,TileArt);
             ui.Tool(pager,"ChevronLeft",39,31,()=>StepInspect(-1),"Назад   ←");
             ui.CaptionAt(pager,$"Деталь   {(int)p.Kind+1:00}   /   {PartSpec.All.Count:00}",81,31,213,18,null,600,TextAnchor.MiddleCenter);
@@ -88,6 +98,11 @@ namespace OrbitalApes.Demo
             ui.CaptionAt(file,saved?"Сохранено":"Черновик",329,30,122,16,Secondary);
             ui.Tool(file,"Save",489,29,StoreDrawing,"Сохранить     Ctrl + S");
 
+            if(parts.Any(p=>p.Spec.Equipment))
+            {
+                if(W>=1690)ui.Button(page,"Расчёт",W-573,35,153,53,()=>SciencePlan(true),false,"FlaskConical",false,"Проверить питание, приборы и передачу");
+                else ui.Button(page,"Расчёт",W*.5f-77,86,154,49,()=>SciencePlan(true),false,"FlaskConical");
+            }
             var go=ui.Panel(page,W-408,28,376,68,BarArt);
             ui.Icon(go,"UsersRound",35,34,24);
             ui.CaptionAt(go,seats+" мест.",59,35,65,17);
@@ -185,10 +200,11 @@ namespace OrbitalApes.Demo
             for(int i=0;i<groups.Length;i++)
             {
                 int group=i;
-                if(partGroup==i)ui.Image(panel,Active,17+i*51,117,49,44);
-                ui.Tool(panel,groupArt[i],41+i*51,139,()=>{
+                if(partGroup==i)ui.Image(panel,Active,10+i*40,117,38,44);
+                ui.Icon(panel,groupArt[i],29+i*40,139,22,partGroup==i?Color.white:Secondary);
+                ui.Hit(panel,groupArt[i],10+i*40,116,39,46,()=>{
                     partGroup=group;listOffset=0;search="";uiDirty=true;
-                },groups[i]);
+                },null,groups[i]);
             }
             const float rowHeight=70;
             float visible=height-184;
@@ -217,7 +233,7 @@ namespace OrbitalApes.Demo
                     _=>spec.Name
                 };
                 ui.CaptionAt(row,title,69,24,194,17,null,700);
-                var caption=kind==ModuleKind.Radial?"на стенку бака":
+                var caption=kind>=ModuleKind.Truss?ScienceSpec.For(kind).Brief:kind==ModuleKind.Radial?"на стенку бака":
                     kind==ModuleKind.Nose?"на боковой бак":
                     kind==ModuleKind.Adapter?"Ø 1,44 / 2 м":spec.Motor?$"{spec.Engine.Thrust(101325,1)/1000:0} кН":
                     spec.Capacity>0?$"{spec.Capacity:N0} кг топлива":
@@ -488,7 +504,8 @@ namespace OrbitalApes.Demo
         {
             ui.Hit(page,"Закрыть чертежи",0,0,W,H,()=>{showFiles=false;uiDirty=true;});
             var panel=ui.Panel(page,W/2-288,H/2-296,576,592);
-            ui.CaptionAt(panel,"Чертежи",27,39,373,23,null,700);
+            ui.CaptionAt(panel,"Чертежи",27,39,248,23,null,700);
+            ui.Button(panel,"Спектр",300,15,192,48,LoadResearch,false,"FlaskConical",false,"Научная ракета");
             ui.Tool(panel,"X",533,40,()=>{showFiles=false;uiDirty=true;},"Закрыть");
             var name=ui.Field(panel,draftName,26,81,335,false);
             name.characterLimit=24;

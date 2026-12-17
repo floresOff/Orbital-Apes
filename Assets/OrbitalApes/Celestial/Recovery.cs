@@ -91,7 +91,8 @@ namespace OrbitalApes.Celestial
         public bool AwaitingCanopy;
         public bool Detached=>DiscardMass>0;
         public bool Success=>Phase==ReturnPhase.Landed || Phase==ReturnPhase.Floating;
-        public double Mass=>1232+Shield+Flood;
+        public double ReturnKit;
+        public double Mass=>1232+ReturnKit+Shield+Flood;
         public const double Latent=3600000;
         public ThermalState Heat(ThermalState x,double flux,double ambient,double facing,double dt)
         {
@@ -151,7 +152,7 @@ namespace OrbitalApes.Celestial
         RecoveryState PrepareRecovery(double fuel,bool bare=false)
         {
             double shield=bare?0:Vehicle?.Ablator??18;
-            return new RecoveryState{FuelAtStart=fuel,Shield=shield,Bare=shield==0};
+            return new RecoveryState{FuelAtStart=fuel,ReturnKit=Vehicle?.ReturnKit??0,Shield=shield,Bare=shield==0};
         }
 
         public bool BeginReturn(CelestialSnapshot date,double peri=20000,bool bare=false,bool noMain=false)

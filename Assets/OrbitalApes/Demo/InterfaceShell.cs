@@ -149,10 +149,12 @@ namespace OrbitalApes.Demo
                 ui.TextBoost=bigText?3:0;
                 page=ui.Layer(window.ToString());
                 pageFade=page.GetComponent<CanvasGroup>();
-                fadeAge=(stageDesk || AtCenter && InRoom && Center.RoomId==0) && !overlay?1:0;
+                fadeAge=(scienceOpen || stageDesk || AtCenter && InRoom && Center.RoomId==0) && !overlay?1:0;
                 if(fadeAge==1)pageFade.alpha=1;
                 if(ui.Events) ui.Events.GetComponent<EventSystem>().sendNavigationEvents=overlay;
                 if(overlay) DrawWindow();
+                else if(planningScience)DrawManifest();
+            else if(scienceOpen)ScienceDesk();
                 else if(stageDesk)StageDesk();
                 else if(AtCenter){if(!hide) BuildPort();}
                 else if(!hide)

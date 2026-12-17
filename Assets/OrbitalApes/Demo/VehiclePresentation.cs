@@ -36,6 +36,7 @@ namespace OrbitalApes.Demo
                 flightNote="До отделения нужен отрыв не менее 5 м";
                 return;
             }
+            SyncPayload();
             flightNote=null;uiDirty=true;
         }
 
@@ -48,6 +49,7 @@ namespace OrbitalApes.Demo
                 flightNote="Отделение недоступно на опоре или в режиме возвращения";
                 return;
             }
+            SyncPayload();
             flightNote=null;uiDirty=true;
         }
 
@@ -170,7 +172,7 @@ namespace OrbitalApes.Demo
         }
 
         Mesh PodMesh(VehicleStage stage)=>flightKit.Combine(
-            stage.Parts.Where(p=>p.kind==ModuleKind.Cabin || p.kind==ModuleKind.Chute || p.kind==ModuleKind.Shield),
+            stage.Parts.Where(stage.IsReturned),
             stage.AxisOrigin+Vector3.up*(float)stage.PodCentre);
     }
 }

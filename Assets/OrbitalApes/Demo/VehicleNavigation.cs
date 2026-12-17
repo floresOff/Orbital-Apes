@@ -86,6 +86,53 @@ namespace OrbitalApes.Demo
             return new VehicleWorkshop(w.Drawing,mount);
         }
 
+        // Same assembly path and validation as a user blueprint. Put the
+        // recorder and instruments above the first cut. K1 rides home with C1.
+        public static VehicleWorkshop ResearchVehicle()
+        {
+            var w=ExampleVehicle();
+            var cab=w.Selected;
+            int kit=w.Add(ModuleKind.Sampler,Mount.Top);
+            w.Selected=w.Drawing.parts.Find(p=>p.kind==ModuleKind.Shield).id;
+            w.Add(ModuleKind.PowerBank);
+            int rack=w.Add(ModuleKind.Truss);
+            void Install(int id,ModuleKind kind,float angle,float height,int count=1)
+            {
+                w.Selected=id;
+                w.Add(kind,Mount.Side,count,angle,height:height);
+            }
+            Install(rack,ModuleKind.SolarTile,0,0,2);
+            Install(kit,ModuleKind.Pyrometer,45,0);
+            Install(kit,ModuleKind.Densimeter,90,0);
+            Install(kit,ModuleKind.Whip,0,0);
+            Install(kit,ModuleKind.Battery,180,0);
+            Install(rack,ModuleKind.Telescope,90,.56f);
+            Install(rack,ModuleKind.Barometer,90,0);
+            Install(rack,ModuleKind.Thermometer,90,-.55f);
+            Install(kit,ModuleKind.Gravimeter,270,0);
+            Install(rack,ModuleKind.Radiometer,270,-.10f);
+            Install(rack,ModuleKind.VacuumGauge,270,-.66f);
+            Install(rack,ModuleKind.ImpactProbe,45,.15f);
+            Install(rack,ModuleKind.Anemometer,225,.15f);
+            int tank=w.Drawing.parts.Find(p=>p.kind==ModuleKind.TankS).id;
+            Install(tank,ModuleKind.SolarWing,90,0,2);
+            Install(tank,ModuleKind.Dish,0,.70f);
+            Install(tank,ModuleKind.Recorder,180,.70f);
+            Install(tank,ModuleKind.Radar,180,-.64f);
+            return new VehicleWorkshop(w.Drawing,cab);
+        }
+
+        void LoadResearch()
+        {
+            var source=ResearchVehicle();
+            Workbench.Replace(source.Drawing,source.Selected);
+            StartDraft();
+            draftName="Спектр-03";
+            showFiles=false;nextMount=Mount.Bottom;copies=1;
+            listOffset=0;partGroup=7;search="";
+            RefreshDrawing("На орбите и в полёте   ·   N    Наука",true);
+        }
+
         void LoadExample(bool heavy)
         {
             var source=heavy?HeavyVehicle():ExampleVehicle();
@@ -219,14 +266,35 @@ namespace OrbitalApes.Demo
             var mode=nextMount;
             if(Picked!=null && nextMount!=Mount.Free)
             {
-                if(kind==ModuleKind.Chute && Picked.kind==ModuleKind.Cabin)mode=Mount.Top;
+                if(kind==ModuleKind.Chute && (Picked.kind==ModuleKind.Cabin || Picked.kind==ModuleKind.Sampler))mode=Mount.Top;
+                if(kind==ModuleKind.Sampler && Picked.kind==ModuleKind.Cabin)mode=Mount.Top;
+                if(PartSpec.Get(kind).SkinMount)mode=Mount.Side;
                 if(kind==ModuleKind.Radial || Picked.kind==ModuleKind.Radial && PartSpec.Get(kind).Capacity>0)
                     mode=Mount.Side;
                 if(kind==ModuleKind.Nose && Picked.Spec.Capacity>0)mode=Mount.Top;
             }
             int parent=Workbench.Selected;
-            Workbench.Add(kind,mode,copies,sideAngle,Drawing.parts.Count==0?V.zero:Drawing.Bounds().max+V.right*1.2f);
-            if(parent!=0 && mode==Mount.Top && (kind==ModuleKind.Chute || kind==ModuleKind.Nose))Workbench.Selected=parent;
+            float bearing=sideAngle,lift=0;
+            if(mode!=Mount.Free && PartSpec.Get(kind).SkinMount)
+            {
+                if(Picked==null || !Picked.Spec.Accepts(PartSpec.Get(kind)))
+                {
+                    RefreshDrawing(Picked?.kind==ModuleKind.Sampler?"На K1 помещаются только малые приборы":"Выбери бак, раму или приборную секцию");return;
+                }
+                if(!Workbench.FindEquipmentSeat(PartSpec.Get(kind),copies,sideAngle,out bearing,out lift))
+                {
+                    RefreshDrawing("Перетащи на свободное место");return;
+                }
+            }
+            if(mode!=Mount.Free && kind==ModuleKind.Sampler && (Picked?.kind!=ModuleKind.Cabin ||
+               Drawing.parts.Exists(p=>p.kind==ModuleKind.Sampler)))
+            {
+                RefreshDrawing("K1   ·   Один комплект над кабиной");return;
+            }
+            Workbench.Add(kind,mode,copies,bearing,Drawing.parts.Count==0?V.zero:Drawing.Bounds().max+V.right*1.2f,lift);
+            if(parent!=0 && (mode==Mount.Top && (kind==ModuleKind.Chute || kind==ModuleKind.Nose ||
+                kind==ModuleKind.Sampler && Drawing.parts.Exists(p=>p.kind==ModuleKind.Chute)) ||
+                mode==Mount.Side && PartSpec.Get(kind).SkinMount))Workbench.Selected=parent;
             AfterMount(mode);
         }
         void AfterMount(Mount mode)
@@ -546,7 +614,8 @@ namespace OrbitalApes.Demo
             Workbench.Replace(trial.Drawing,trial.Selected);
             bool attached=joinHost!=0;
             var part=Workbench.Active;
-            if(attached && joinFace==Mount.Top && (part.kind==ModuleKind.Chute || part.kind==ModuleKind.Nose))
+            if(attached && joinFace==Mount.Top && (part.kind==ModuleKind.Chute || part.kind==ModuleKind.Nose ||
+                part.kind==ModuleKind.Sampler && Drawing.parts.Exists(p=>p.kind==ModuleKind.Chute)))
                 Workbench.Selected=joinHost;
             CancelDrag();
             if(attached)AfterMount(joinFace);

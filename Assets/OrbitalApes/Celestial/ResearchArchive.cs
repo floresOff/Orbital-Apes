@@ -1,0 +1,247 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Text;
+using UnityEngine;
+using K=OrbitalApes.Celestial.ModuleKind;
+
+namespace OrbitalApes.Celestial
+{
+    // Each number is a gameplay rating, not a sensor calibration. Energy per acquisition is in joules.
+    public readonly struct Experiment
+    {
+        public readonly int Joules,KiB,Points;
+        public readonly string Channel,Unit,Second,Third;
+        Experiment(int j,int size,int credit,string primary,string unit,string second,string third)
+        { Joules=j;KiB=size;Points=credit;Channel=primary;Unit=unit;Second=second;Third=third; }
+
+        public static Experiment For(K k)=>k switch
+        {
+            K.Gravimeter=>new(420,128,8,"Ускорение поля","м/с²","Радиус-вектор, м","Скорость ухода, м/с"),
+            K.Barometer=>new(54,36,4,"Давление","Па","Опорное, Па","Доля опорного, %"),
+            K.Thermometer=>new(42,32,4,"Температура","К","Скорость звука, м/с","Температура, °C"),
+            K.Densimeter=>new(180,96,6,"Плотность","кг/м³","Давление, Па","Температура, К"),
+            K.Anemometer=>new(105,72,6,"Ветер","м/с","На восток, м/с","На север, м/с"),
+            K.VacuumGauge=>new(270,84,8,"Остаточное давление","Па","Плотность, кг/м³","Верх модели, м"),
+            K.Radiometer=>new(150,160,6,"Прямой поток","Вт/м²","Без затенения, Вт/м²","Открыто диска, %"),
+            K.Radar=>new(820,352,8,"Высота над точкой","м","Отметка, м","Уклон, °"),
+            K.ImpactProbe=>new(80,64,6,"Скоростной напор","Па","Скорость потока, м/с","Число Маха"),
+            K.Pyrometer=>new(74,48,6,"Температура обшивки","К","Внутри, К","Тепловой поток, Вт/м²"),
+            K.Telescope=>new(540,480,12,"Диаметр диска","°","Высота, °","Азимут, °"),
+            K.Sampler=>new(3600,256,32,"Поле в точке отбора","м/с²","Отметка прибора, м","Уклон в точке, °"),
+            _=>throw new ArgumentOutOfRangeException(nameof(k))
+        };
+
+        // Coarse cells near the surface. In space the subpoint must not farm 72 rewards per orbit.
+        public static int Layer(ScienceReading r)
+        {
+            if(r.mode==SiteMode.Ground || r.mode==SiteMode.Water)return 0;
+            return r.altitude switch { <1000=>1,<5000=>2,<12000=>3,<30000=>4,<60000=>5,
+                <90000=>6,<250000=>7,<1000000=>8,_=>9 };
+        }
+
+        public static string Topic(ScienceReading r)
+        {
+            int layer=Layer(r);
+            int sector=layer<7?Math.Min(35,(int)((r.latitude+90)/5))*72+
+                (int)Math.Floor((r.longitude+182.5)/5)%72:0;
+            int local=layer<=4?r.biome*10+r.water:0;
+            int light=r.kind==K.Radiometer?(r.third>=99.99?2:r.third>0?1:0):0;
+            int speed=r.kind==K.ImpactProbe?(r.third>=5?2:r.third>=1?1:0):0;
+            return FormattableString.Invariant($"{r.body}/{(int)r.kind}/{sector}/{layer}/{local}/{light}/{speed}/{r.target}");
+        }
+
+        public static int Credit(ScienceReading r,bool physical)
+        {
+            int points=For(r.kind).Points;
+            if(r.Physical && !physical)points/=4;
+            return r.body=="elyria"?points:points*2;
+        }
+
+        public static bool Valid(ScienceReading r)=>
+            r!=null && Guid.TryParseExact(r.id,"N",out _) && Guid.TryParseExact(r.flight,"N",out _) && !string.IsNullOrEmpty(r.body) &&
+            r.revision==CelestialSystem.AurelisRevision && (uint)r.nanos<1000000000 &&
+            r.kind>=K.Gravimeter && r.kind<=K.Pyrometer && (uint)r.mode<=3 &&
+            (!r.Physical || r.mode is SiteMode.Ground or SiteMode.Water) &&
+            Math.Abs(r.latitude)<=90 && Math.Abs(r.longitude)<=180 && Math.Abs(r.altitude)<1e16 &&
+            Math.Abs(r.value)<1e32 && Math.Abs(r.aux)<1e32 && Math.Abs(r.third)<1e32 &&
+            r.waterDepth>=-1 && r.waterDepth<1e6 && (r.kind!=K.Telescope || !string.IsNullOrEmpty(r.target) && r.target!=r.body &&
+            r.range>0 && r.range<1e16 && Math.Abs(r.rangeRate)<1e8) &&
+            Math.Abs(r.solarElevation)<=90 && (uint)r.region<=6 && (uint)r.biome<=10 &&
+            (uint)r.water<=2 && (uint)r.climate<=11 && (uint)r.relief<=11;
+    }
+
+    public sealed class Finding
+    {
+        public readonly ScienceReading Data;
+        public bool Returned {get;internal set;}
+        public bool Studied {get;internal set;}
+        public int ReceivedPoints {get;internal set;}
+        public int ProjectPoints {get;internal set;}
+        public int StudyPoints {get;internal set;}
+        public int Total=>ReceivedPoints+StudyPoints+ProjectPoints;
+        public bool Material=>Data.Physical && Returned;
+        internal Finding(ScienceReading r) { Data=r; }
+    }
+
+    // Lives outside flight saves. Replay rebuilds credit from the best evidence in each topic,
+    // never from a saved balance. Separate recording and study ledgers allow later sample returns.
+    public sealed class ResearchArchive
+    {
+        enum ActionKind { Radio, Recovery, Study, Series }
+        [Serializable] sealed class Entry
+        {
+            public int version=1;
+            public ActionKind action;
+            public ScienceReading data;
+            public string[] ids;
+        }
+
+        readonly Dictionary<string,Finding> seen=new();
+        readonly List<Finding> list=new();
+        readonly Dictionary<string,int> delivered=new(),studied=new();
+        readonly string file;
+        public IReadOnlyList<Finding> Items=>list;
+        public IReadOnlyList<Investigation> Projects {get;}=Investigation.Campaign();
+        public int Points {get;private set;}
+        public int Topics=>delivered.Count;
+        public string Error {get;private set;}
+        public Finding Lookup(string id)=>id!=null && seen.TryGetValue(id,out var f)?f:null;
+
+        public ResearchArchive(string path=null)
+        {
+            file=path;
+            if(file==null || !File.Exists(file))return;
+            try
+            {
+                foreach(string line in File.ReadLines(file,Encoding.UTF8))
+                {
+                    if(string.IsNullOrWhiteSpace(line))continue;
+                    if(line.Length<66 || line[64]!=' ' || CelestialSystem.Hash(line.Substring(65))!=line.Substring(0,64))
+                        throw new InvalidDataException();
+                    var entry=JsonUtility.FromJson<Entry>(line.Substring(65));
+                    if(entry==null || entry.version!=1 || (uint)entry.action>3)throw new InvalidDataException();
+                    if(entry.action==ActionKind.Series)
+                    {
+                        if(entry.ids==null || entry.ids.Length==0 || entry.ids.Length>PageLimit ||
+                           Array.Exists(entry.ids,id=>Lookup(id)==null))throw new InvalidDataException();
+                    }
+                    else if(!Experiment.Valid(entry.data) || entry.action==ActionKind.Study && Lookup(entry.data.id)==null)
+                        throw new InvalidDataException();
+                    Apply(entry);
+                }
+            }
+            catch(Exception e) when(e is IOException or InvalidDataException or ArgumentException or UnauthorizedAccessException)
+            { Error="Архив повреждён или недоступен. Запись отключена"; }
+        }
+
+        public int Possible(ScienceReading r,bool returning,bool study=false)
+        {
+            var book=study?studied:delivered;
+            book.TryGetValue(Experiment.Topic(r),out int previous);
+            return Math.Max(0,Experiment.Credit(r,returning)/2-previous);
+        }
+
+        public bool Receive(ScienceReading r,bool returned)
+        {
+            if(!Experiment.Valid(r))return false;
+            var old=Lookup(r.id);
+            if(old!=null && (old.Returned || !returned))return true;
+            return Record(new Entry{action=returned?ActionKind.Recovery:ActionKind.Radio,data=r.Copy()});
+        }
+
+        public bool Study(string id)
+        {
+            var item=Lookup(id);
+            if(item==null || item.Studied)return false;
+            return Record(new Entry{action=ActionKind.Study,data=item.Data});
+        }
+
+        // Only references to records already received at this instant. Replaying a
+        // series must not silently study observations that arrived afterwards.
+        public const int PageLimit=512;
+        public static bool Related(ScienceReading a,ScienceReading b)=>
+            a.flight==b.flight && a.kind==b.kind && a.target==b.target && a.body==b.body;
+
+        public int StudySeries(string id)
+        {
+            var anchor=Lookup(id);
+            if(anchor==null || anchor.Data.Physical)return 0;
+            var ids=new List<string>();
+            foreach(var item in list)
+            {
+                if(item.Studied || !Related(anchor.Data,item.Data))continue;
+                ids.Add(item.Data.id);
+                if(ids.Count==PageLimit)break;
+            }
+            return ids.Count>0 && Record(new Entry{action=ActionKind.Series,ids=ids.ToArray()})?ids.Count:0;
+        }
+
+        bool Record(Entry e)
+        {
+            if(Error!=null)return false;
+            if(file!=null)
+            {
+                try
+                {
+                    string json=JsonUtility.ToJson(e);
+                    File.AppendAllText(file,CelestialSystem.Hash(json)+" "+json+"\n",new UTF8Encoding(false));
+                }
+                catch(Exception ex) when(ex is IOException or UnauthorizedAccessException)
+                {
+                    Error="Не удалось записать архив. Данные остались на борту";
+                    return false;
+                }
+            }
+            Apply(e);
+            return true;
+        }
+
+        void Apply(Entry e)
+        {
+            if(e.action==ActionKind.Series)
+            {
+                foreach(string id in e.ids)Analyze(Lookup(id));
+                return;
+            }
+            var item=Lookup(e.data.id);
+            if(item==null)
+            {
+                item=new Finding(e.data);
+                list.Add(item);
+                seen.Add(item.Data.id,item);
+            }
+            if(e.action==ActionKind.Recovery && !item.Returned)
+            {
+                item.Returned=true;
+                if(item.Data.Physical)item.Studied=false;
+            }
+            if(e.action==ActionKind.Study){Analyze(item);return;}
+            int award=Credit(item,false);
+            item.ReceivedPoints+=award;
+        }
+
+        int Credit(Finding item,bool study)
+        {
+            int award=Possible(item.Data,item.Returned,study);
+            if(award==0)return 0;
+            var book=study?studied:delivered;
+            book[Experiment.Topic(item.Data)]=Experiment.Credit(item.Data,item.Returned)/2;
+            Points+=award;
+            return award;
+        }
+
+        void Analyze(Finding item)
+        {
+            if(item.Studied)return;
+            item.Studied=true;
+            item.StudyPoints+=Credit(item,true);
+            foreach(var project in Projects)
+            {
+                int bonus=project.Consider(item);
+                item.ProjectPoints+=bonus;
+                Points+=bonus;
+            }
+        }
+    }
+}

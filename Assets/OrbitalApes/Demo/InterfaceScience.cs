@@ -1,0 +1,180 @@
+using OrbitalApes.Celestial;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using static OrbitalApes.Demo.OaTheme;
+using Label=UnityEngine.UI.Text;
+using K=OrbitalApes.Celestial.ModuleKind;
+
+namespace OrbitalApes.Demo
+{
+    public sealed partial class AurelisView
+    {
+        enum LabPage { Sensors, Cargo, Archive, Projects, Locations, Programs }
+        LabPage labPage;
+        bool atLaboratory,plotTime=true,confirmErase;
+        K instrument=K.Densimeter;
+        int intervalChoice=1;
+        static readonly int[] Cadence={2,5,10,30,60,300};
+        ScienceReading selectedReading,referenceReading;
+        public bool ScienceOpen=>scienceOpen;
+
+        void ResearchButton()
+        {
+            var p=ui.Panel(page,W-364,H-522,332,112,CardArt);
+            ui.Button(p,"Наука    N",12,9,306,45,()=>OpenScience(false),false,"FlaskConical");
+            var message=ui.CaptionAt(p,"",20,74,293,16,Secondary);
+            var fill=ui.Meter(p,20,94,292,5,OaTheme.Focus);
+            onTelemetry+=()=>
+            {
+                if(Payload==null)return;
+                var bus=Payload.Bus;
+                var pending=Payload.Active;
+                message.text=Payload.Broken?$"Утрачено   {Payload.Lost}     /     В архиве   {Research.Points} очк.":
+                    pending!=null?$"{RadioStatus()}   /   {pending.uploaded/pending.Size:P0}":
+                    $"{bus.Charge/3600:F1} Вт·ч     /     Записей   {Payload.Records.Count}    "+(Payload.Automatic?"●  Серия":"");
+                fill(pending!=null?pending.uploaded/pending.Size:bus.Capacity>0?bus.Charge/bus.Capacity:0);
+            };
+        }
+
+        public void OpenScience(bool archive)
+        {
+            if(!archive && Payload==null || overlay || stageDesk)return;
+            scienceOpen=true;atLaboratory=archive;
+            labPage=archive?LabPage.Archive:Payload.Broken?LabPage.Cargo:LabPage.Sensors;
+            selectedReading=referenceReading=null;
+            ResetFilter();
+            hide=false;uiDirty=true;
+        }
+
+        void CloseScience()
+        {
+            scienceOpen=false;
+            selectedReading=referenceReading=null;
+            uiDirty=true;
+        }
+
+        void ScienceInput(Keyboard k)
+        {
+            if(k.escapeKey.wasPressedThisFrame && labPage==LabPage.Programs){ChangeSciencePage(LabPage.Sensors);return;}
+            if(k.escapeKey.wasPressedThisFrame && labPage==LabPage.Locations){Locations(false);return;}
+            if(k.escapeKey.wasPressedThisFrame || k.nKey.wasPressedThisFrame){CloseScience();return;}
+            if(atLaboratory)return;
+            if(k.ctrlKey.isPressed && k.spaceKey.wasPressedThisFrame){Clock.Toggle();return;}
+            if(k.enterKey.wasPressedThisFrame && labPage==LabPage.Sensors)Acquire();
+            if(k.jKey.wasPressedThisFrame)AdvanceSequence();
+            if(k.tKey.wasPressedThisFrame){CloseScience();OpenStageDesk(true);}
+            if(k.cKey.wasPressedThisFrame && CloseProbe)CycleShot();
+        }
+
+        void ChangeSciencePage(LabPage mode,ScienceReading data=null)
+        {
+            labPage=mode;
+            ResetFilter();
+            selectedReading=data;
+            referenceReading=null;
+            uiDirty=true;
+        }
+
+        void ScienceDesk()
+        {
+            if(!atLaboratory && Payload==null){CloseScience();return;}
+            bool library=labPage is LabPage.Archive or LabPage.Projects or LabPage.Locations or LabPage.Programs;
+            if(library)ui.Image(page,null,0,0,W,H,new Color(Ink.r,Ink.g,Ink.b,.68f));
+            var top=ui.Panel(page,32,24,W-64,82,CardArt);
+            ui.Icon(top,"FlaskConical",43,41,31);
+            ui.CaptionAt(top,atLaboratory?"Научный центр":"Бортовая лаборатория",76,31,335,23,null,700);
+            var context=ui.CaptionAt(top,"",76,56,335,15,Secondary);
+            if(!atLaboratory)
+            {
+                void Tab(LabPage tab,string text,string icon,int x)=>ui.Button(top,text,x,17,153,48,
+                    ()=>ChangeSciencePage(tab),false,icon,labPage==tab);
+                Tab(LabPage.Sensors,"Приборы","Scan",382);
+                Tab(LabPage.Cargo,"На борту","Layers",543);
+                Tab(LabPage.Archive,"Архив","FolderOpen",704);
+                Tab(LabPage.Projects,"Задачи","Target",865);
+                var warp=ui.CaptionAt(top,"",W-687,41,234,17,Lavender,700,TextAnchor.MiddleRight);
+                ui.Tool(top,"Minus",W-422,41,()=>Clock.Step(-1),"Замедлить");
+                var clock=ui.Icon(top,"Pause",W-373,41);
+                ui.Hit(top,"Пауза",W-395,17,45,48,()=>Clock.Toggle(),null,"Пауза    Ctrl + Пробел");
+                ui.Tool(top,"Plus",W-324,41,()=>Clock.Step(1),"Ускорить");
+                onTelemetry+=()=>
+                {
+                    if(Payload==null)return;
+                    warp.text=$"T+ {ContactFlight.Elapsed:F1} с     /     {(Clock.Paused?"Пауза":Clock.Rate+"×")}";
+                    clock.sprite=ui.Kit.Art("Icons/Common/"+(Clock.Paused?"Play-Bold":"Pause"));
+                    var site=Payload.Site;
+                    context.text=site.Body.Name+"    /    "+FieldNotes.Height(site.Air.Altitude);
+                };
+            }
+            else
+            {
+                context.text="Венец     /     Аравея";
+                ui.Button(top,"Архив",400,15,203,52,()=>ChangeSciencePage(LabPage.Archive),false,"FolderOpen",labPage==LabPage.Archive);
+                ui.Button(top,"Исследования",614,15,240,52,()=>ChangeSciencePage(LabPage.Projects),false,"Target",labPage==LabPage.Projects);
+            }
+            var score=ui.CaptionAt(top,"",W-285,41,142,19,Success,700,Middle);
+            onTelemetry+=()=>score.text=$"Наука    {Research.Points:N0}";
+            ui.Tool(top,"X",W-105,41,CloseScience,"Закрыть    Esc");
+            recordLayer=locationLayer=null;
+            if(labPage is LabPage.Locations or LabPage.Archive)
+            {
+                recordLayer=OaControls.Node(page,"Журнал исследований",0,0,W,H);
+                LogBook(true);
+                if(labPage==LabPage.Locations)Locations(true);
+            }
+            else if(labPage==LabPage.Programs)ProgramsDesk();
+            else if(labPage==LabPage.Sensors)SensorShelf();
+            else if(labPage==LabPage.Projects)StudyQuestions();
+            else LogBook(library);
+            if(!library)PowerPanel();
+        }
+
+        Label Paragraph(Transform p,string text,float x,float y,float width,float height,int size=18)
+        {
+            var t=ui.CaptionAt(p,text,x,y+height/2,width,size,Secondary,500,TextAnchor.UpperLeft);
+            t.rectTransform.anchoredPosition=new Vector2(x,-y);
+            t.rectTransform.sizeDelta=new Vector2(width,height);
+            return t;
+        }
+
+        string RadioStatus()
+        {
+            var link=Payload.Bus.Link;
+            if(Payload.Broken)return "Груз утрачен";
+            if(Research.Error!=null)return "Архив недоступен";
+            if(link.State==LinkState.NoAntenna)return "Нет антенны";
+            if(link.State==LinkState.Range)return "Вне дальности";
+            if(link.State==LinkState.Occulted)return "Заслоняет "+link.Obstacle;
+            if(Payload.Bus.Capacity<=0)return "Нет батареи";
+            if(Payload.Bus.Charge<=0 && Payload.Bus.Generation<link.Watts)return "Нужна энергия";
+            if(Payload.Active!=null && Clock.Paused)return "Время остановлено";
+            return PartSpec.Get(link.Antenna).Code+$"   /   {link.Rate:F0} КиБ/с";
+        }
+
+        void PowerPanel()
+        {
+            var p=ui.Panel(page,32,H-230,440,202,CardArt);
+            ui.Icon(p,"Icons/Flight/Battery",37,33,23,OaTheme.Focus);
+            var level=ui.CaptionAt(p,"",63,32,349,19,null,700);
+            var gauge=ui.Meter(p,25,60,388,6,OaTheme.Focus);
+            var supply=ui.CaptionAt(p,"",25,90,387,16,Secondary);
+            ui.Rule(p,24,112,390);
+            ui.Icon(p,"RadioTower",37,143,23,Lavender);
+            var status=ui.CaptionAt(p,"",63,143,350,18,null,700);
+            var transfer=ui.CaptionAt(p,"",25,176,386,16,Secondary);
+            onTelemetry+=()=>
+            {
+                if(Payload==null)return;
+                var bus=Payload.Bus;
+                gauge(bus.Capacity>0?bus.Charge/bus.Capacity:0);
+                level.text=$"{bus.Charge/3600:N2}   /   {bus.Capacity/3600:N0} Вт·ч";
+                supply.text=$"Панели   +{bus.Generation:F1} Вт      /      Радио   {Payload.RadioLoad:F1} Вт";
+                status.text="Венец    /    "+RadioStatus();
+                status.color=bus.Link.State==LinkState.Ready?OaTheme.Text:Warning;
+                var a=Payload.Active;
+                transfer.text=a==null?$"Принято по радио   {Payload.Sent}     /     Потеряно   {Payload.Lost}":
+                    $"{PartSpec.Get(a.data.kind).Code}     {a.uploaded:N0} из {a.Size} КиБ     /     {a.uploaded/a.Size:P0}";
+            };
+        }
+    }
+}

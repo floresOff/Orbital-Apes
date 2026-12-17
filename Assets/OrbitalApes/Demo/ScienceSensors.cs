@@ -1,0 +1,135 @@
+using System;
+using System.Linq;
+using OrbitalApes.Celestial;
+using UnityEngine;
+using static OrbitalApes.Demo.OaTheme;
+using K=OrbitalApes.Celestial.ModuleKind;
+using ScienceRule=OrbitalApes.Celestial.Experiment;
+
+namespace OrbitalApes.Demo
+{
+    public sealed partial class AurelisView
+    {
+        void Acquire()
+        {
+            if(Payload==null || Payload.Bus.First(instrument)==null)return;
+            Payload.Capture(instrument);
+            uiDirty=true;
+        }
+
+        void SensorShelf()
+        {
+            var lab=Payload;
+            var sensors=lab.Bus.Parts.Where(p=>p.Spec.Instrument).Select(p=>p.kind).Distinct().OrderBy(k=>k).ToArray();
+            if(sensors.Length>0 && !sensors.Contains(instrument))instrument=sensors[0];
+            float height=H-376;
+            var left=ui.Panel(page,32,126,440,height,CardArt);
+            ui.CaptionAt(left,"Приборы   "+sensors.Length,24,35,194,21,null,700);
+            ui.Button(left,"Программы",229,11,194,44,()=>
+            {
+                planTransmit=lab.Relay;
+                ChangeSciencePage(LabPage.Programs);
+            },false,"Layers");
+            float row=Mathf.Min(65,(height-135)/Mathf.Max(1,sensors.Length));
+            if(sensors.Length==0)
+            {
+                Paragraph(left,lab.Broken?"Капсула потеряна. Все успешно переданные записи остались в архиве.":
+                    "На текущей ступени нет приборов. В цехе выбери бак или приборную секцию и открой раздел науки.",24,100,390,168);
+            }
+            for(int i=0;i<sensors.Length;i++)
+            {
+                var k=sensors[i];
+                var spec=PartSpec.Get(k);
+                float y=68+row*i;
+                var b=ui.Hit(left,"Прибор "+spec.Code,14,y,412,row-5,
+                    ()=>{instrument=k;uiDirty=true;},k==instrument?Active:SecondaryButton);
+                float cy=(row-5)/2;
+                ui.CaptionAt(b.transform,spec.Code,17,cy,45,17,k==instrument?OaTheme.Text:Lavender,700);
+                ui.CaptionAt(b.transform,spec.Name,74,cy,251,18,null,600);
+                var state=ui.CaptionAt(b.transform,"",315,cy,80,14,Secondary,600,TextAnchor.MiddleRight);
+                onTelemetry+=()=>
+                {
+                    bool running=lab.Interval(k)>0;
+                    bool available=lab.Blocked(k)==null;
+                    state.text=running?(available?"Серия":"Ожидание"):available?"Готов":"—";
+                    state.color=running?(available?Success:Warning):available?OaTheme.Text:Secondary;
+                };
+            }
+            if(lab.Bus.HasWing)
+                ui.Button(left,lab.Bus.Deployed?"Сложить крылья":"Раскрыть крылья",18,height-60,403,44,
+                    ()=>{lab.Extend(!lab.Bus.Deployed);uiDirty=true;},false,"Sun",lab.Bus.Deployed,"Автозащита при напоре выше 240 Па");
+            else ui.CaptionAt(left,lab.Automatic?"Серия активна    /    "+sensors.Count(k=>lab.Interval(k)>0):"Датчики расходуют заряд при замере",23,height-34,396,16,Secondary);
+            if(sensors.Length==0)return;
+            var part=PartSpec.Get(instrument);
+            var rule=ScienceRule.For(instrument);
+            float h=H-154;
+            var p=ui.Panel(page,W-602,126,570,h,CardArt);
+            ui.CaptionAt(p,part.Code+"    /    "+part.Name,28,41,476,25,null,700);
+            ui.Icon(p,"Scan",525,41,26);
+            var place=ui.CaptionAt(p,"",28,81,510,17,Secondary);
+            if(instrument==K.Telescope)
+            {
+                void Turn(int step,bool visible=false){lab.Aim(step,visible);uiDirty=true;}
+                ui.Button(p,"‹",28,112,54,56,()=>Turn(-1));
+                ui.Button(p,lab.Site.Frame[lab.Target].Body.Name,89,112,383,56,
+                    ()=>Turn(1,true),false,"Target",true,"Следующая видимая цель");
+                ui.Button(p,"›",480,112,54,56,()=>Turn(1));
+            }
+            else Paragraph(p,FieldNotes.Hint(instrument),28,98,514,77,18);
+            ui.Rule(p,28,203,514);
+            var latest=ui.CaptionAt(p,"",28,241,507,16,Lavender);
+            var value=ui.CaptionAt(p,"",28,293,516,39,null,700);
+            var detail=ui.CaptionAt(p,"",28,344,515,17,Secondary);
+            var high=ui.CaptionAt(p,"",11,387,104,15,Secondary,600,TextAnchor.MiddleRight);
+            var low=ui.CaptionAt(p,"",11,h-306,104,15,Secondary,600,TextAnchor.MiddleRight);
+            var chart=OaControls.Node(p,"Динамика",120,378,426,h-675).gameObject.AddComponent<OaSciencePlot>();
+            var note=ui.CaptionAt(p,"",28,h-273,514,16,Secondary);
+            chart.Select=r=>ChangeSciencePage(LabPage.Cargo,r);
+            ui.Rule(p,28,h-248,514);
+            ui.CaptionAt(p,$"Замер    {rule.Joules} Дж     /     {rule.KiB} КиБ",28,h-219,317,17);
+            var destination=ui.CaptionAt(p,"",335,h-219,202,17,Lavender,700,TextAnchor.MiddleRight);
+            var status=ui.CaptionAt(p,"",28,h-183,516,17,Secondary);
+            ui.Button(p,instrument==K.Sampler?"Взять пробу":"Снять показания",28,h-148,284,56,Acquire,true,"FlaskConical",false,"Разовый замер    Enter");
+            ui.Button(p,lab.Relay?"Автосвязь   вкл":"Автосвязь   выкл",322,h-148,219,56,
+                ()=>{lab.Relay=!lab.Relay;uiDirty=true;},false,"RadioTower",lab.Relay,"Передавать новые записи при первой возможности");
+            int period=lab.Interval(instrument);
+            bool active=period>0;
+            if(active)intervalChoice=Math.Max(0,Array.IndexOf(Cadence,period));
+            ui.Button(p,active?"Остановить серию":"Запустить серию",28,h-79,284,49,
+                instrument==K.Sampler?null:()=>{lab.Series(instrument,active?0:Cadence[intervalChoice]);uiDirty=true;},
+                false,active?"Pause":"Play-Bold",active,"Серия работает и при закрытой панели");
+            ui.Button(p,$"Шаг   {Cadence[intervalChoice]} с",322,h-79,219,49,instrument==K.Sampler?null:()=>
+            {
+                intervalChoice=(intervalChoice+1)%Cadence.Length;
+                if(active)lab.Series(instrument,Cadence[intervalChoice]);
+                uiDirty=true;
+            },false,"Icons/Flight/Clock");
+            int version=-1;
+            onTelemetry+=()=>
+            {
+                place.text=FieldNotes.Coordinates(lab.Site.Latitude,lab.Site.Longitude)+"    ·    "+FieldNotes.Height(lab.Site.Air.Altitude);
+                var storage=lab.Carrier(instrument);
+                destination.text=storage==null?"Нет места":$"{storage.Spec.Code}     {lab.Used(storage.id)} / {ScienceSpec.For(storage.kind).Slots}";
+                string reason=lab.Blocked(instrument);
+                status.text=Research.Error??reason??lab.Message??"Готов к измерению";
+                status.color=reason==null && Research.Error==null?Success:Warning;
+                if(version==lab.Revision)return;
+                version=lab.Revision;
+                chart.Points.Clear();
+                foreach(var packet in lab.Records)if(packet.data.kind==instrument &&
+                    (instrument!=K.Telescope || packet.data.target==lab.Site.Frame[lab.Target].Body.Id))chart.Points.Add(packet.data);
+                var r=chart.Points.LastOrDefault();
+                chart.Focus=r;
+                chart.Plot(true);
+                high.text=r==null?"":FieldNotes.Number(chart.High);
+                low.text=r==null || chart.Low==chart.High?"":FieldNotes.Number(chart.Low);
+                latest.text=r==null?"ОЖИДАНИЕ ЗАМЕРА":$"ПОСЛЕДНИЙ ЗАМЕР    /    {FieldNotes.Height(r.altitude)}";
+                value.text=r==null?rule.Channel:FieldNotes.Value(r);
+                detail.text=r==null?"Единица измерения    "+rule.Unit:
+                    $"{rule.Second}    {FieldNotes.Number(r.aux)}      /      {rule.Third}    {FieldNotes.Number(r.third)}";
+                note.text=r==null?"Включи серию, чтобы проследить изменения":
+                    $"Замеров   {chart.Points.Count}     /     {chart.Right:F1} с     ·     Нажми точку для разбора";
+            };
+        }
+    }
+}

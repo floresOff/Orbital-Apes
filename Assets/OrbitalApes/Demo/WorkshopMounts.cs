@@ -60,7 +60,10 @@ namespace OrbitalApes.Demo
         static bool CanMate(ModuleKind kind,VehiclePart p,Mount face)
         {
             if(p.kind==ModuleKind.Radial || kind==ModuleKind.Radial)return false;
-            if(kind==ModuleKind.Chute)return p.kind==ModuleKind.Cabin && face==Mount.Top;
+            if(p.Spec.SkinMount || PartSpec.Get(kind).SkinMount)return false;
+            if(kind==ModuleKind.Chute)return (p.kind==ModuleKind.Cabin || p.kind==ModuleKind.Sampler) && face==Mount.Top;
+            if(kind==ModuleKind.Sampler)return p.kind==ModuleKind.Cabin && face==Mount.Top;
+            if(p.kind==ModuleKind.Sampler)return false;
             if(kind==ModuleKind.Shield)return p.kind==ModuleKind.Cabin && face==Mount.Bottom;
             if(kind==ModuleKind.Nose)return p.Spec.Capacity>0 && face==Mount.Top;
             if(p.kind==ModuleKind.Chute || p.kind==ModuleKind.Nose)return face==Mount.Bottom;
@@ -71,6 +74,8 @@ namespace OrbitalApes.Demo
 
         static string MountAdvice(ModuleKind kind)=>kind switch
         {
+            ModuleKind.Sampler=>"Наведи K1 на стык кабины и парашюта",
+            _ when PartSpec.Get(kind).SkinMount=>"Наведи на стенку бака, фермы или приборной секции",
             ModuleKind.Nose=>"Наведи N1 на верхний торец бокового бака",
             ModuleKind.Shield=>"Наведи H1 на нижний торец кабины",
             ModuleKind.Chute=>"Наведи P1 на верхний торец кабины",
@@ -84,6 +89,7 @@ namespace OrbitalApes.Demo
         {
             var type=draggingPart??Picked?.kind;
             if(!type.HasValue || type==ModuleKind.Radial)return false;
+            if(occupied && type==ModuleKind.Sampler && p.kind==ModuleKind.Cabin && face==Mount.Top)return true;
             if(occupied && (!draggingPart.HasValue || inBundle!=null))return false;
             bool tank=PartSpec.Get(type.Value).Capacity>0;
             if(face==Mount.Side)return tank;
@@ -100,7 +106,8 @@ namespace OrbitalApes.Demo
             var ray=BayRay(screen);
             var keys=Keyboard.current;
             bool fine=keys!=null && keys.shiftKey.isPressed;
-            bool rail=kind==ModuleKind.Radial;
+            bool device=PartSpec.Get(kind).SkinMount;
+            bool rail=kind==ModuleKind.Radial || device;
             bool tank=PartSpec.Get(kind).Capacity>0;
             bool skin=rail || tank && nextMount!=Mount.Top;
             float best=Capture;
@@ -125,7 +132,7 @@ namespace OrbitalApes.Demo
                     }
                     continue;
                 }
-                if(skin && p.Spec.Capacity>0 && SurfaceMount.Intersect(ray,p,out var sample,
+                if(skin && (device?p.Spec.Accepts(PartSpec.Get(kind)):p.Spec.Capacity>0) && SurfaceMount.Intersect(ray,p,out var sample,
                         p.id==old?Mathf.Min(.28f,insideRange*5/Screen.height):0) && sample.Range<surface)
                 {
                     host=p;surface=sample.Range;touch=sample;
@@ -134,9 +141,11 @@ namespace OrbitalApes.Demo
                 void Offer(V point,Mount face)
                 {
                     if(nextMount==Mount.Top && face!=Mount.Top || !CanMate(kind,p,face))return;
+                    bool insertKit=kind==ModuleKind.Sampler && moving==null && inBundle==null &&
+                        !Drawing.parts.Exists(q=>q.kind==ModuleKind.Sampler);
                     float dist=Vector2.Distance(ScreenPoint(point),screen);
                     if(old==p.id && last==face)dist*=.75f;
-                    if(dist>=best || !SocketOpen(p,face,moving==null && inBundle==null))return;
+                    if(dist>=best || !insertKit && !SocketOpen(p,face,moving==null && inBundle==null))return;
                     best=dist;joinFace=face;joinPoint=point;joinHost=p.id;
                 }
                 Offer(p.Top,Mount.Top);

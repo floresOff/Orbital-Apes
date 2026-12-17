@@ -8,7 +8,7 @@ namespace OrbitalApes.Demo
 {
     // One mesh per catalog item, shared across every occurrence. The low byte
     // of the paint is metalness. Texcoords are authored at a constant metre scale.
-    internal sealed class VehicleTooling
+    internal sealed partial class VehicleTooling
     {
         const uint Enamel=0xE2EAF21B, Pearl=0xF5F6F226, Alloy=0xA6B6CAE4,
             Nickel=0x6C8093D8, Graphite=0x293345B8, Seal=0x10182513,
@@ -41,6 +41,7 @@ namespace OrbitalApes.Demo
                     if(above!=null && above.Motor)tool.Interstage(above);
                     break;
                 case ModuleKind.Chute:tool.Chute();break;
+                default:tool.Equipment();break;
             }
             return tool.Finish("Венец · "+spec.Code);
         }

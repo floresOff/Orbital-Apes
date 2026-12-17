@@ -95,6 +95,12 @@ namespace OrbitalApes.Celestial
         public void ResumePowered(CelestialSnapshot date,SimulationInstant segment,int steps,int revision,
             PhysicsMode mode,AirNode node,MotorState motor,FlightOrders orders,ContactPhase phase,GroundImpact impact,RecoveryState recovery=default,int stageIndex=0)
         {
+            // JsonUtility can round a fractional kg sum by a few binary ulps.
+            // Check the save, then use the mass computed from the actual hardware.
+            double kit=recovery.Phase==ReturnPhase.None?0:Vehicle?.ReturnKit??0;
+            if(!(math.abs(recovery.ReturnKit-kit)<=1e-10))
+                throw new ArgumentException("Состав возвращаемой капсулы изменён");
+            recovery.ReturnKit=kit;
             if(recovery.AwaitingCanopy && (Vehicle?.SeparateCanopy!=true || !recovery.Detached ||
                 !recovery.Manual || recovery.Request || stageIndex!=Vehicle.Stages.Count-1))
                 throw new ArgumentException("Неверная команда парашюта");

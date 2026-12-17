@@ -48,7 +48,7 @@ namespace OrbitalApes.Demo
             public Trial trial;
             public LandingTest landing;
             public int contactVersion,airVersion,rocketVersion;
-            public string vehicle,blueprint;
+            public string vehicle,blueprint,science;
             public int stage,commandRow;
             public long[] tankStart;
             public bool lit,clamp,released,spent,waiting,stageLock;
@@ -92,7 +92,9 @@ namespace OrbitalApes.Demo
                 {
                     var m=sim.MotorKnot;
                     var cmd=sim.Orders;
-                    record.rocketVersion=sim.Vehicle==null?1:3;
+                    SyncPayload();
+                    record.rocketVersion=sim.Vehicle==null?1:Payload==null?3:4;
+                    record.science=Payload?.Save();
                     record.vehicle=sim.Vehicle==null?"OA-R1.1":"OA-VE.1";
                     record.blueprint=sim.Vehicle?.Blueprint;
                     record.stage=sim.StageIndex;
@@ -166,7 +168,7 @@ namespace OrbitalApes.Demo
 
         bool RestoreRocket(Record r)
         {
-            bool modular=(r.rocketVersion==2 || r.rocketVersion==3) && r.vehicle=="OA-VE.1";
+            bool modular=(r.rocketVersion is 2 or 3 or 4) && r.vehicle=="OA-VE.1";
             if(!modular && (r.rocketVersion!=1 || r.vehicle!="OA-R1.1" || r.stage!=0 || !string.IsNullOrEmpty(r.blueprint)) || r.revision!=Catalogue.Revision ||
                 r.model!=ProbeFlight.ModelVersion || r.ships?.Length!=1 || r.trial!=Trial.Landing ||
                 r.contactVersion!=1 || r.index!=0 || r.airVersion!=0 || r.multi) return false;
@@ -186,7 +188,7 @@ namespace OrbitalApes.Demo
                 double3 h=q.temperatures,m=r.motor;
                 var node=new AirNode(q.node,q.rate,q.orientation,q.angular,new ThermalState(h.x,h.y,h.z));
                 var motor=new MotorState{Fuel=m.x,Spool=m.y,Phase=r.program,Spent=r.spent,Released=r.released,Waiting=r.waiting};
-                if(r.rocketVersion==3)motor.Feed=PropellantInterval.Restore(vehicle,r.stage,r.commandRow,r.tankStart);
+                if(r.rocketVersion>=3)motor.Feed=PropellantInterval.Restore(vehicle,r.stage,r.commandRow,r.tankStart);
                 var orders=new FlightOrders{Throttle=m.z,Ignition=r.lit,Clamp=r.clamp,Stick=r.stick,Hold=r.hold,Assist=r.assist};
                 var hit=new GroundImpact(new SimulationInstant(r.strike,r.subsecond),r.point,r.normal,r.incoming,r.impulse);
                 sim.ResumePowered(date,new SimulationInstant(q.segment,q.segmentNanos),q.steps,q.revision,
@@ -199,13 +201,16 @@ namespace OrbitalApes.Demo
                 if(!new double3(a.Centre,a.Side,a.Roll).Equals((double3)r.shape) || math.abs(sim.State.Kilograms-q.mass)>.0001 ||
                     !(math.distance(sim.State.Barycentric.Position,(double3)q.position)<=tolerance) ||
                     !(math.distance(sim.State.Barycentric.Velocity,(double3)q.velocity)<=tolerance)) return false;
+                if((r.rocketVersion==4)!=SciencePayload.Installed(vehicle?.Stages[0]) ||
+                   (r.rocketVersion==4)!=!string.IsNullOrEmpty(r.science))return false;
+                var payload=CreatePayload(sim,date,ground,r.science);
                 ReleaseProbes();
                 Ground=ground;
                 ground=null;
                 Clock.SetRate(0);
                 Clock.Seek(instant);
                 Snapshot=date;
-                StartRocket(sim);
+                StartRocket(sim,payload);
                 stagingLocked=modular && r.stageLock;
                 StepProbes();
                 return true;
@@ -320,7 +325,7 @@ namespace OrbitalApes.Demo
                     pending[i]=copy;
                 }
             }
-            catch(Exception e) when(e is ArgumentException || e is OverflowException || e is FormatException)
+            catch(Exception e) when(e is ArgumentException || e is OverflowException || e is FormatException || e is System.IO.InvalidDataException)
             {return false;}
             Clock.SetRate(0);
             Clock.Seek(start);

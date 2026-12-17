@@ -12,6 +12,8 @@ namespace OrbitalApes.Celestial
     {
         public readonly IReadOnlyList<VehiclePart> Parts;
         public readonly IReadOnlyList<VehiclePart> Engines;
+        public readonly int ReturnRack;
+        public bool IsReturned(VehiclePart p)=>p.Spec.Returns || ReturnRack!=0 && p.parent==ReturnRack;
         public readonly RocketEngine Engine;
         public readonly int Separator,EnterRow,BurnRow,ExitRow;
         public bool WaitForIgnition=>BurnRow>EnterRow;
@@ -45,7 +47,8 @@ namespace OrbitalApes.Celestial
             AxisOrigin=new Vector3(cabin.position.x,(float)Base,cabin.position.z);
             // The one-seat C1 carries its stores low in the service floor.
             // Keep the 0.16 m shield above the existing four 1.34 m legs.
-            var pod=retained.FindAll(p=>p.kind==ModuleKind.Cabin || p.kind==ModuleKind.Chute || p.kind==ModuleKind.Shield);
+            ReturnRack=retained.Find(p=>p.kind==ModuleKind.Sampler)?.id??0;
+            var pod=retained.FindAll(IsReturned);
             PodCentre=pod.Sum(p=>p.Spec.Dry*(p.position.y-Base+p.Spec.CentreOffset))/pod.Sum(p=>p.Spec.Dry);
             double flow=0,vacuum=0,sea=0;
             Vector3 thrust=default;
@@ -110,7 +113,7 @@ namespace OrbitalApes.Celestial
             }
             if(Capacity<=0)throw new FormatException("Добавь заправленный бак на ступень");
             if(dryBalance.magnitude/fixedMass>.005 || fuelBalance.magnitude/Capacity>.005)
-                throw new FormatException("Уравновесь боковые детали");
+                throw new FormatException("Уравновесь детали   ·   X для пары");
             foreach(var c in columns) Area+=Math.PI*c.radius*c.radius;
             // Projected-area weighted drag penalty on open radial tank ends.
             double open=0;
@@ -157,7 +160,7 @@ namespace OrbitalApes.Celestial
         internal readonly List<FuelCircuit> Circuits=new();
         public readonly PropellantInterval InitialFeed;
         public bool SeparateCanopy=>CanopyRow>PodRow;
-        public readonly double Ablator;
+        public readonly double Ablator,ReturnKit;
         public readonly IReadOnlyList<VehicleStage> Stages;
         public readonly IReadOnlyList<StageBudget> Budgets;
         public readonly double DeltaV;
@@ -171,6 +174,7 @@ namespace OrbitalApes.Celestial
             InitialFeed=PropellantInterval.Begin(this,0,sequence.First);
             Budgets=Forecast(0,default);
             DeltaV=Budgets.Sum(b=>b.Vacuum);
+            ReturnKit=stages[0].Parts.Where(p=>stages[0].IsReturned(p) && p.Spec.Equipment).Sum(p=>p.Spec.Dry);
             Ablator=stages[0].Parts.FirstOrDefault(p=>p.kind==ModuleKind.Shield)?.Spec.Dry??0;
         }
 
@@ -216,9 +220,14 @@ namespace OrbitalApes.Celestial
             if(all.Count(p=>p.kind==ModuleKind.Cabin)!=1) throw new FormatException("Нужна одна кабина");
             var cabin=all.Find(p=>p.kind==ModuleKind.Cabin);
             d.Reroot(cabin.id);
+            var kit=all.Find(p=>p.kind==ModuleKind.Sampler);
+            if(kit!=null && (all.Count(p=>p.kind==ModuleKind.Sampler)!=1 || kit.parent!=cabin.id ||
+                (kit.Bottom-cabin.Top).magnitude>.005f || all.Exists(p=>p.parent==kit.id && p.kind!=ModuleKind.Chute && !kit.Spec.Accepts(p.Spec))))
+                throw new FormatException("K1 ставится между кабиной и парашютом");
+            var cap=kit??cabin;
             var chute=all.Find(p=>p.kind==ModuleKind.Chute);
-            if(chute==null || all.Count(p=>p.kind==ModuleKind.Chute)!=1 || chute.parent!=cabin.id ||
-                (chute.Bottom-cabin.Top).magnitude>.005f || all.Exists(p=>p.parent==chute.id))
+            if(chute==null || all.Count(p=>p.kind==ModuleKind.Chute)!=1 || chute.parent!=cap.id ||
+                (chute.Bottom-cap.Top).magnitude>.005f || all.Exists(p=>p.parent==chute.id))
                 throw new FormatException("Парашют ставится сверху кабины");
             var shield=all.Find(p=>p.kind==ModuleKind.Shield);
             if(shield!=null && (all.Count(p=>p.kind==ModuleKind.Shield)!=1 ||
@@ -231,7 +240,7 @@ namespace OrbitalApes.Celestial
                 var p=all[i];
                 if(p.Axis.y<.999999f)throw new FormatException("Для старта выровняй оси вертикально");
                 if(Distance(p,cabin)+p.Spec.Radius>5.5)throw new FormatException("Выход за край стола");
-                if(p!=chute && p!=cabin && p.Top.y>cabin.Bottom.y+.005f)
+                if(p!=chute && p!=cabin && p!=kit && p.parent!=kit?.id && p.Top.y>cabin.Bottom.y+.005f)
                     throw new FormatException("Освободи зону отделения кабины");
                 if(p.parent!=0)
                 {
@@ -239,6 +248,16 @@ namespace OrbitalApes.Celestial
                     bool axial=(p.Top-q.Bottom).magnitude<=.005f;
                     bool lateral=math.abs(Distance(p,q)-p.Spec.Radius-q.Spec.Radius)<.005 &&
                         math.min(p.Top.y,q.Top.y)-math.max(p.Bottom.y,q.Bottom.y)>.05;
+                    if(p.Spec.SkinMount)
+                    {
+                        if(q==kit && (p.Top.y>kit.Top.y+.005 || p.Bottom.y<kit.Bottom.y-.005))
+                            throw new FormatException("Сдвинь прибор к середине K1");
+                        if(!lateral || !q.Spec.Accepts(p.Spec) || all.Exists(v=>v.parent==p.id) ||
+                            Math.Abs(p.position.y-q.position.y)>q.Spec.Height*.5+.005 ||
+                            Vector3.Dot(p.rotation*Vector3.right,Vector3.ProjectOnPlane(
+                                p.position-q.position,q.Axis).normalized)<.9999f)
+                            throw new FormatException(p.Spec.Code+" ставится снаружи бака или фермы");
+                    }
                     if(p.kind==ModuleKind.Radial)
                     {
                         if(!lateral || q.Spec.Capacity==0 || all.Count(v=>v.parent==p.id)!=1)
@@ -258,7 +277,7 @@ namespace OrbitalApes.Celestial
                         if(q.Spec.Capacity==0 || (p.Bottom-q.Top).magnitude>.005f || all.Exists(v=>v.parent==p.id))
                             throw new FormatException("Обтекатель ставится на бак");
                     }
-                    else if(p!=chute && !axial && !lateral)throw new FormatException("Разрыв крепления "+p.Spec.Code);
+                    else if(p!=chute && p!=kit && !axial && (!lateral || p.Spec.Equipment && !p.Spec.SkinMount || p.kind is ModuleKind.Truss or ModuleKind.Rack))throw new FormatException("Разрыв крепления "+p.Spec.Code);
                     if(p.kind==ModuleKind.Decoupler || q.kind==ModuleKind.Decoupler)
                     {
                         if(!axial || Distance(p,cabin)>.005f || p.kind==q.kind)
