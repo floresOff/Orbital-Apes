@@ -105,6 +105,24 @@ namespace OrbitalApes.PlayTests
                 Assert.AreEqual(blueprint,view.Workbench.Drawing.Encode());
                 Assert.IsTrue(view.Research.Lookup(packet.data.id).Studied);
                 Assert.AreSame(view.Payload.Archive,view.Career.Fund.Archive);
+
+                // Put the existing slot below the support threshold, without launching extra scenes.
+                var account=view.Career;
+                for(int i=0;i<3;i++)Assert.IsTrue(account.Purchase(quote,account.Centre,account.Probe));
+                Assert.Greater(account.Shortfall,0);
+                long low=account.Balance,version=account.Sequence;
+                view.MainMenu();yield return null;
+                Tap("Счёт и сохранение");yield return InterfaceReview("Reserve");
+                Tap("Сохранить программу");yield return null;
+                Assert.Greater(account.Sequence,version);
+                Assert.AreEqual(low,SpaceProgram.Open(root,1,view.Catalogue.Revision).Balance);
+                Assert.Zero(account.Support);
+                var refill=Object.FindObjectsByType<Button>().Single(t=>t.name.StartsWith("Пополнить до"));
+                Tap(refill.name);yield return null;
+                Assert.AreEqual(SpaceProgram.Reserve,account.Balance);
+                Assert.AreEqual(SpaceProgram.Reserve-low,account.Support);
+                Assert.IsFalse(Object.FindObjectsByType<Button>().Any(t=>t.name.StartsWith("Пополнить до")));
+                Tap("Готово");yield return null;
                 Assert.AreEqual(old,PlayerPrefs.GetString(Key,""));
                 view.MainMenu();yield return null;
                 Tap("Новая программа");yield return null;

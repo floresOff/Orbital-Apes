@@ -39,7 +39,7 @@ namespace OrbitalApes.Demo
                 bool enough=c.Balance>=quote.Total;
                 Amount(enough?"Останется после выкатки":"Не хватает",Coins(Math.Abs(c.Balance-quote.Total)),457,
                     enough?Success:Warning);
-                Paragraph(p,"До выкатки можно бесплатно менять конструкцию и заправку. Возврат к уже оплаченному аппарату бесплатный.",
+                if(c.Shortfall==0)Paragraph(p,"До выкатки можно бесплатно менять конструкцию и заправку. Возврат к уже оплаченному аппарату бесплатный.",
                     30,497,623,95,16);
             }
             else
@@ -50,16 +50,21 @@ namespace OrbitalApes.Demo
                 Amount("Резервная поддержка",Coins(c.Support),407);
                 Amount($"Выкатки    ·    {c.Launches}",Coins(-c.Expenses),448);
                 ui.Rule(p,27,477,633);
-                Paragraph(p,"Фонд платит за очки науки. Первый замер в каждом районе приносит доплату для каждого типа прибора.",
+                if(c.Shortfall==0)Paragraph(p,"Фонд платит за очки науки. Первый замер в каждом районе приносит доплату для каждого типа прибора.",
                     30,499,623,90,16);
             }
             if(programMessage!=null)ui.CaptionAt(p,programMessage,30,593,630,16,Lavender);
-            if(c.Shortfall>0)ui.Button(p,$"Пополнить до {Coins(SpaceProgram.Reserve)}",29,622,348,57,()=>
+            if(c.Shortfall>0)
             {
-                programMessage=c.Refill()?"Резерв получен":c.Error;
-                uiDirty=true;
-            },true,"Plus");
-            else ui.Button(p,"Сохранить программу",29,622,348,57,()=>CheckpointProgram(),false,"Save");
+                ui.CaptionAt(p,"Резерв фонда",30,516,296,16,Secondary);
+                ui.CaptionAt(p,"Доступно   +"+Coins(c.Shortfall),30,548,296,18,null,700);
+                ui.Button(p,$"Пополнить до {Coins(SpaceProgram.Reserve)}",342,504,317,57,()=>
+                {
+                    programMessage=c.Refill()?"Резерв получен":c.Error;
+                    uiDirty=true;
+                },false,"Plus");
+            }
+            ui.Button(p,"Сохранить программу",29,622,348,57,()=>CheckpointProgram(),false,"Save");
             ui.Button(p,"Готово",395,622,264,57,Back);
         }
 
