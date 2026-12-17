@@ -9,7 +9,7 @@ namespace OrbitalApes.Demo
 {
     public sealed partial class AurelisView
     {
-        enum LabPage { Sensors, Cargo, Archive, Projects, Locations, Programs, Knowledge, Studio, Notebook }
+        enum LabPage { Sensors, Cargo, Archive, Projects, Locations, Programs, Knowledge, Studio, Notebook, Radar }
         LabPage labPage;
         bool atLaboratory,plotTime=true,confirmErase;
         K instrument=K.Densimeter;
@@ -66,6 +66,7 @@ namespace OrbitalApes.Demo
 
         void CloseScience()
         {
+            radar=null;
             scienceOpen=false;
             selectedReading=referenceReading=null;
             uiDirty=true;
@@ -73,6 +74,7 @@ namespace OrbitalApes.Demo
 
         void ScienceInput(Keyboard k)
         {
+            if(labPage==LabPage.Radar){RadarKeys(k);return;}
             if(labPage==LabPage.Notebook){NotebookKeys(k);return;}
             if(labPage==LabPage.Studio){StudioInput(k);return;}
             if(k.escapeKey.wasPressedThisFrame && labPage==LabPage.Programs){ChangeSciencePage(LabPage.Sensors);return;}
@@ -97,8 +99,9 @@ namespace OrbitalApes.Demo
 
         void ScienceDesk()
         {
-            if(!atLaboratory && Payload==null){CloseScience();return;}
             recordLayer=locationLayer=null;
+            if(labPage==LabPage.Radar){FieldDesk();return;}
+            if(!atLaboratory && Payload==null){CloseScience();return;}
             if(labPage==LabPage.Notebook){NotebookScreen();return;}
             if(atLaboratory && labPage==LabPage.Studio){DrawStudio();return;}
             if(atLaboratory)SkyBackdrop();

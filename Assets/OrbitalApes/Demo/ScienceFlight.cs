@@ -51,7 +51,7 @@ namespace OrbitalApes.Demo
         static bool LostCargo(ProbeFlight sim)=>sim.Recovery.Hull.Failed ||
             !sim.Recovery.Detached && sim.LastImpact.NormalSpeed>12;
 
-        static Survey SurveyPoint(TerrainColliders ground,double3 n)
+        public static Survey SurveyPoint(TerrainColliders ground,double3 n)
         {
             var a=ground.Atlas.At(n);
             double height=ground.Atlas.Sample(n,PlanetAtlas.ReferenceRadius,out var normal);
@@ -61,7 +61,10 @@ namespace OrbitalApes.Demo
                 double bed=ground.BedHeight(n);
                 return new Survey(0,0,0,0,0,height,slope,double.IsFinite(bed)?math.max(0,-bed):-1);
             }
-            return new Survey(a.Landmass,a.Biome,a.Water,a.Climate,a.Relief,height,slope);
+            // The port grading can expose dry ground inside a coarse ocean texel.
+            // Use the same signed local bed as the contact solver for the water flag.
+            int water=a.Water==0 && ground.BedHeight(n)>0?1:a.Water;
+            return new Survey(a.Landmass,a.Biome,water,a.Climate,a.Relief,height,slope);
         }
 
         SciencePayload CreatePayload(ProbeFlight sim,CelestialSnapshot date,TerrainColliders ground,string saved=null)
@@ -92,6 +95,7 @@ namespace OrbitalApes.Demo
         {
             if(Payload!=null)uiDirty=true;
             Payload=null;
+            radar=null;
             scienceOpen=false;
             selectedReading=referenceReading=null;
             foreach(var t in solarWings)if(t)Destroy(t.gameObject);

@@ -179,7 +179,10 @@ namespace OrbitalApes.Demo
             ui.CaptionAt(p,spec.Code+"    /    "+spec.Name+(r.kind!=K.Telescope?"":"   ·   "+r.targetName),122,45,width-(hasNotes?331:145),24,null,700);
             ui.CaptionAt(p,r.name+"     /     "+Note.Layer(r),122,79,width-145,17,Secondary);
             ui.Rule(p,27,118,width-54);
-            ui.CaptionAt(p,Note.Value(r),26,164,width-52,36,OaTheme.Focus,700);
+            bool radarButton=hasNotes && RadarSurvey.Accepts(r);
+            ui.CaptionAt(p,Note.Value(r),26,164,width-(radarButton?242:52),36,OaTheme.Focus,700);
+            if(radarButton)ui.Button(p,"Сравнить",width-191,144,165,48,()=>OpenRadar(r),false,"LocateFixed",false,
+                "Сравнить участки по измерениям H2");
             ui.CaptionAt(p,r.Physical?$"{rule.Channel}    {Note.Number(r.value)} {rule.Unit}":rule.Channel,
                 28,201,width-58,17,Secondary);
             void Row(int y,string label,string val)
