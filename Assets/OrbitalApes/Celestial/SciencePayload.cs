@@ -352,6 +352,7 @@ namespace OrbitalApes.Celestial
                 settled=0;
             }
             if(Broken)return;
+            using var pass=Archive.Delivery();
             decimal start=site.Frame.Instant.Total,span=now.Frame.Instant.Total-start;
             if(span<0)throw new InvalidOperationException("Restore science and physics together");
             if(rails && span>2 && Bus.Capacity>0 && (Bus.Charge<Bus.Capacity || Automatic || Active!=null))

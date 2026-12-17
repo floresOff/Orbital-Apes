@@ -152,6 +152,8 @@ namespace OrbitalApes.Demo
                     throw new InvalidOperationException("Series study failed");
             if(Arg("-knowledge"))
             {
+                yield return ShowResult(Inquiry.MaxLoads,"PressurePeak",false);
+                yield return ShowResult(Inquiry.ThermalLag,"Inertia");
                 yield return ShowResult(Inquiry.Gravity,"Gravity");
                 yield return ShowResult(Inquiry.Economy,"Economy");
                 if(lab.Archive.Graph.Programs.Any(n=>n.Kind==Inquiry.Disk && n.Ready))
@@ -217,6 +219,7 @@ namespace OrbitalApes.Demo
             string scratch=Path.GetFullPath("write-test.log");
             if(File.Exists(scratch))throw new IOException("Fresh directory required");
             var disk=new ResearchArchive(scratch);
+            var grouped=new ResearchArchive(Path.GetFullPath("pass-test.log"));
             using var log=new StreamWriter("lab-operations.csv");
             log.WriteLine("phase,batch,count,wall_us,thread_B");
             void TimeIt(string phase,int group,int count,Action run)
@@ -241,13 +244,18 @@ namespace OrbitalApes.Demo
                 {
                     for(int j=i;j<limit;j++)disk.Receive(rows[j],false);
                 });
+                TimeIt("pass",i,limit-i,()=>
+                {
+                    using var pass=grouped.Delivery();
+                    for(int j=i;j<limit;j++)grouped.Receive(rows[j],false);
+                });
                 TimeIt("study",i,limit-i,()=>
                 {
                     for(int j=i;j<limit;j++)copy.Study(rows[j].id);
                 });
                 yield return null;
             }
-            if(disk.Error!=null || disk.Items.Count!=rows.Length)throw new IOException("Failed to append observations");
+            if(disk.Error!=null || grouped.Error!=null || grouped.Items.Count!=rows.Length || disk.Items.Count!=rows.Length)throw new IOException("Failed to append observations");
             foreach(var d in copy.Graph.Programs.ToArray())
                 if(d.Ready)TimeIt("decision",0,1,()=>copy.Test(d.Id));
             var revision=copy.Graph.Revision;

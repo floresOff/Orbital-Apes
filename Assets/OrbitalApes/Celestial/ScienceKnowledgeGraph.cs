@@ -12,7 +12,7 @@ namespace OrbitalApes.Celestial
     public enum Inquiry
     {
         Density, Uniform, Scale, Gas, Habitat, Gravity, Disk, Diameter, Sample, Transect,
-        Field, Polarity, Telemetry, Economy, Layers
+        Field, Polarity, Telemetry, Economy, Layers, MaxLoads, ThermalLag
     }
     public enum NodeKind { Observation, Lead, Hypothesis, Experiment, Knowledge, Application }
     public enum Verdict { Open, Confirmed, Refuted }
@@ -23,6 +23,7 @@ namespace OrbitalApes.Celestial
     public sealed class Evidence
     {
         public readonly ScienceReading First;
+        internal FlightLoads Loads;
         public ScienceReading Low {get;private set;}
         public ScienceReading High {get;private set;}
         public bool Material {get;private set;}
@@ -80,6 +81,10 @@ namespace OrbitalApes.Celestial
         public NodeKind State=>Resolved?(Grants!=0?NodeKind.Application:NodeKind.Knowledge):
             Ready?NodeKind.Experiment:Source.Analyzed>0 || Parent!=null?NodeKind.Hypothesis:NodeKind.Lead;
         public string Progress=>ScienceDefinitions.Progress(this);
+        public K? Partner=>Kind is Inquiry.MaxLoads or Inquiry.ThermalLag?
+            Source.First.kind==K.Pyrometer?K.ImpactProbe:K.Pyrometer:null;
+        internal FlightLoads.Pass Pass {get;private set;}
+        internal FlightLoads.Pass CurrentPass=>Pass??Source.Loads?.Best;
         public string Subject=>string.IsNullOrEmpty(Source.First.targetName)?Source.First.name:Source.First.targetName;
         public ScienceReading WitnessA {get;private set;}
         public ScienceReading WitnessB {get;private set;}
@@ -99,6 +104,11 @@ namespace OrbitalApes.Celestial
                 }
                 return (low,high);
             }
+            if(CurrentPass is { Ready:true } run)
+            {
+                if(Kind==Inquiry.MaxLoads)return (run.Pressure,run.Heat);
+                if(Kind==Inquiry.ThermalLag)return (run.Heat,run.Skin);
+            }
             if(Kind==Inquiry.Transect && ScienceDefinitions.Pair(Source,out var x,out var y))return (x,y);
             if(Other!=null)return (Source.Low,Other.Source.Low);
             return (Source.Low??Source.First,Source.High);
@@ -106,6 +116,7 @@ namespace OrbitalApes.Celestial
 
         internal void Pin()
         {
+            Pass=CurrentPass;
             (WitnessA,WitnessB)=Witnesses();
             TestedRange=Progress;
         }
@@ -120,6 +131,8 @@ namespace OrbitalApes.Celestial
     public sealed class ScienceKnowledgeGraph
     {
         readonly Dictionary<string,Evidence> buckets=new();
+        readonly Dictionary<string,Discovery> loadPrograms=new();
+        readonly Dictionary<EngineeringCapability,Discovery> trials=new();
         readonly List<Discovery> programs=new();
         readonly Dictionary<string,Discovery> index=new();
         public IReadOnlyList<Discovery> Programs=>programs;
@@ -140,6 +153,18 @@ namespace OrbitalApes.Celestial
                 buckets[key]=bucket=new Evidence(r);
                 foreach(var kind in ScienceDefinitions.Leads(r))Add(kind,bucket);
             }
+            if(r.kind is K.Pyrometer or K.ImpactProbe)
+            {
+                if(!loadPrograms.TryGetValue(r.body,out var program))
+                {
+                    bucket.Loads=new FlightLoads();
+                    Add(Inquiry.MaxLoads,bucket);
+                    program=programs[programs.Count-1];
+                    loadPrograms.Add(r.body,program);
+                }
+                bucket.Loads=program.Source.Loads;
+                if(study)bucket.Loads.Include(r);
+            }
             bucket.Include(f,study,upgrade);
             Revision++;
         }
@@ -150,6 +175,17 @@ namespace OrbitalApes.Celestial
             if(!index.ContainsKey(key))
             {
                 var node=new Discovery(key,kind,source,parent,other);
+                if(node.Grants!=0)
+                {
+                    // Several scientific methods can qualify the same engineering test.
+                    // Give each path an alias, but the prototype is built only once.
+                    if(trials.TryGetValue(node.Grants,out var existing))
+                    {
+                        index.Add(key,existing);
+                        return;
+                    }
+                    trials.Add(node.Grants,node);
+                }
                 index.Add(key,node);
                 programs.Add(node);
             }
@@ -166,6 +202,7 @@ namespace OrbitalApes.Celestial
             Reviewed++;
             Revision++;
             var evidence=node.Source;
+            if(node.Kind==Inquiry.MaxLoads)Add(Inquiry.ThermalLag,evidence,node);
             if(!pass)
             {
                 if(node.Kind==Inquiry.Scale)Add(Inquiry.Layers,evidence,node);
@@ -190,7 +227,9 @@ namespace OrbitalApes.Celestial
                 Add(Inquiry.Telemetry,evidence,node);
             // Any two independent, positive methods on the same world suffice.
             if(node.Kind is Inquiry.Density or Inquiry.Gravity or Inquiry.Disk or Inquiry.Field)
-                foreach(var other in programs)
+                for(int i=0;i<programs.Count;i++)
+                {
+                    var other=programs[i];
                     if(other!=node && other.Result==Verdict.Confirmed &&
                        other.Source.First.body==evidence.First.body && other.Source.First.kind!=evidence.First.kind &&
                        other.Kind is Inquiry.Density or Inquiry.Gravity or Inquiry.Disk or Inquiry.Field)
@@ -198,6 +237,7 @@ namespace OrbitalApes.Celestial
                         Add(Inquiry.Economy,evidence,node,other);
                         break;
                     }
+                }
         }
     }
 }

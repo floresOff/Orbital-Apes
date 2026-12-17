@@ -119,6 +119,7 @@ namespace OrbitalApes.Tests
                 var a=new ResearchArchive(path);
                 var g=Program(a,Q.Gravity);
                 Assert.True(a.Choose(g.Id));
+                Assert.AreEqual(raw,File.ReadAllText(path+".before-discovery"));
                 Resolve(a,Q.Gravity);
                 Resolve(a,Q.Telemetry);
                 Assert.True(File.ReadAllText(path).StartsWith(raw,StringComparison.Ordinal));
@@ -139,7 +140,7 @@ namespace OrbitalApes.Tests
                 Assert.False(corrupt.Choose(Program(corrupt,Q.Telemetry).Id));
                 Assert.AreEqual(2,corrupt.Graph.Reviewed);
             }
-            finally{File.Delete(path);}
+            finally{File.Delete(path);File.Delete(path+".before-discovery");}
         }
 
         [Test] public void DifferentMethodsStackOnExistingRadioWithoutReplacingParts()
@@ -260,6 +261,87 @@ namespace OrbitalApes.Tests
             Resolve(a,Q.Layers);
             Record(a,K.Densimeter,85500);
             Assert.AreEqual(pair,Program(a,Q.Density).Witnesses());
+        }
+        [Test] public void ThermalPairsNeedSameFlightPositionAndClock()
+        {
+            var a=new ResearchArchive();
+            string other=Guid.NewGuid().ToString("N");
+            for(int i=0;i<5;i++)
+            {
+                var r=Record(a,K.ImpactProbe,2000*i+50,analyze:false);
+                // The source is frozen on delivery. Use a fresh id for the timed pass.
+                r.seconds=i*10;
+                r.value=i==1?1400:200;
+                r.id=Guid.NewGuid().ToString("N");
+                a.Receive(r,false);
+                a.Study(r.id);
+                r.kind=K.Pyrometer;
+                r.third=i==2?7000:3000;
+                r.value=i==3?400:350;
+                r.flight=other;
+                r.id=Guid.NewGuid().ToString("N");
+                a.Receive(r,false);
+                a.Study(r.id);
+                r.flight=mission;
+                r.latitude+=5;
+                r.id=Guid.NewGuid().ToString("N");
+                a.Receive(r,false);
+                a.Study(r.id);
+            }
+            var d=Program(a,Q.MaxLoads);
+            Assert.False(d.Ready);
+            for(int i=0;i<5;i++)
+            {
+                var r=ScienceReading.Measure(K.ImpactProbe,Site(2000*i+50,t:i*10),default);
+                r.kind=K.Pyrometer;
+                r.third=i==2?7000:3000;
+                r.value=i==3?400:350;
+                r.flight=mission;
+                r.id=Guid.NewGuid().ToString("N");
+                a.Receive(r,false);
+                a.Study(r.id);
+            }
+            Resolve(a,Q.MaxLoads,false);
+            Resolve(a,Q.ThermalLag);
+            Assert.AreEqual(30,Program(a,Q.ThermalLag).WitnessB.seconds);
+        }
+
+        [Test] public void MultipleRoutesShareOnePrototype()
+        {
+            var a=new ResearchArchive();
+            foreach(double h in new[]{10,3200,7800,35000})Record(a,K.Gravimeter,h);
+            Resolve(a,Q.Gravity);
+            Resolve(a,Q.Telemetry);
+            foreach(double h in new[]{10,3200,7800})Record(a,K.Densimeter,h);
+            Resolve(a,Q.Density);
+            Resolve(a,Q.Scale);
+            Assert.AreEqual(1,a.Graph.Programs.Count(d=>d.Kind==Q.Telemetry));
+            Assert.AreEqual(1,a.Graph.Programs.Count(d=>d.Kind==Q.Economy));
+        }
+        [Test] public void RadioPassMakesEachPacketVisibleAndReleasesHandle()
+        {
+            string path=Path.Combine(Application.temporaryCachePath,Guid.NewGuid()+".log");
+            try
+            {
+                var a=new ResearchArchive(path);
+                int FlushedLines()
+                {
+                    using var stream=File.Open(path,FileMode.Open,FileAccess.Read,FileShare.ReadWrite);
+                    using var reader=new StreamReader(stream);
+                    return reader.ReadToEnd().Count(c=>c=='\n');
+                }
+                using(a.Delivery())
+                {
+                    var r=Record(a,K.Densimeter,200,analyze:false);
+                    Assert.True(a.Receive(r,false));
+                    Assert.AreEqual(1,FlushedLines());
+                    using(a.Delivery()) Record(a,K.Densimeter,5300,analyze:false);
+                    Assert.AreEqual(2,FlushedLines());
+                }
+                Assert.AreEqual(2,new ResearchArchive(path).Items.Count);
+                using var handle=File.Open(path,FileMode.Open,FileAccess.ReadWrite,FileShare.None);
+            }
+            finally{File.Delete(path);}
         }
     }
 }

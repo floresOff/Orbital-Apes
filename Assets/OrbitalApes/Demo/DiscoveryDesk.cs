@@ -186,14 +186,15 @@ namespace OrbitalApes.Demo
             void Read(ScienceReading sample,int y)
             {
                 var hit=ui.Hit(p,"Запись "+sample.id,26,y,536,55,()=>ChangeSciencePage(LabPage.Archive,sample),SecondaryButton);
-                string point=sample.kind switch
+                string point=d.Partner.HasValue?PartSpec.Get(sample.kind).Code+"    "+FieldNotes.Height(sample.altitude):sample.kind switch
                 {
                     K.Telescope=>FieldNotes.Height(sample.range),
                     K.Magnetometer or K.Sampler=>FieldNotes.Coordinates(sample.latitude,sample.longitude),
                     _=>FieldNotes.Height(sample.altitude)
                 };
                 ui.CaptionAt(hit.transform,point,17,28,232,17,null,600);
-                string reading=d.Kind==Q.Polarity?$"{sample.aux:+0.00;-0.00;0} мкТл":FieldNotes.Value(sample);
+                string reading=sample.kind==K.Pyrometer && d.Partner.HasValue && (d.Kind==Q.MaxLoads || sample==d.Witnesses().Item1)?$"{sample.third/1000:F2} кВт/м²":
+                    d.Kind==Q.Polarity?$"{sample.aux:+0.00;-0.00;0} мкТл":FieldNotes.Value(sample);
                 ui.CaptionAt(hit.transform,reading,242,28,245,18,OaTheme.Focus,700,TextAnchor.MiddleRight);
                 ui.Icon(hit.transform,"ChevronRight",510,28);
             }
@@ -218,7 +219,7 @@ namespace OrbitalApes.Demo
                 },true,"FlaskConical");
             else
             {
-                var unread=Research.Items.FirstOrDefault(x=>!x.Studied && x.Data.kind==r.kind && x.Data.body==r.body &&
+                var unread=Research.Items.FirstOrDefault(x=>!x.Studied && (x.Data.kind==r.kind || x.Data.kind==d.Partner) && x.Data.body==r.body &&
                     x.Data.target==r.target && (!r.Physical || x.Data.mode==r.mode));
                 ui.Button(p,unread==null?"Посмотреть данные":"Перейти к анализу",26,h-91,536,63,
                     ()=>ChangeSciencePage(LabPage.Archive,unread?.Data??r),unread!=null,"FolderOpen");
@@ -236,7 +237,7 @@ namespace OrbitalApes.Demo
                 ui.CaptionAt(panel,label,23,y,173,17,Secondary);
                 ui.CaptionAt(panel,value,198,y,308,18,ok?Success:Warning,700,TextAnchor.MiddleRight);
             }
-            LineItem(184,part.Code+"  /  "+part.Name,report.Installed?"Установлен":"Отсутствует",report.Installed);
+            LineItem(184,d.Partner.HasValue?"D3 + T1":part.Code+"  /  "+part.Name,report.Installed?"Есть на борту":"Неполный комплект",report.Installed);
             LineItem(225,"Энергия",$"{report.BudgetWh:F2} из {kit.BatteryWh:F1} Вт·ч",report.Powered);
             LineItem(266,"Хранение",report.Sensor==K.Sampler?"K1   /   "+kit.Canisters:$"{report.Samples} из {kit.Slots} мест",report.Storage);
             LineItem(307,"Доставка",report.Retrieval?report.Sensor==K.Sampler || !kit.Connected?"Возврат капсулы":"Радио до Венца":"Проверь связь и возврат",report.Retrieval);

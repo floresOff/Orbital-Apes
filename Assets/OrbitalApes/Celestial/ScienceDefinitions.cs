@@ -22,6 +22,12 @@ namespace OrbitalApes.Celestial
 
         internal static (D,string,string,string,E) Describe(Q kind,ScienceReading r)=>kind switch
         {
+            Q.MaxLoads=>(D.Engineering|D.Physics,"Пики нагрузок",
+                "Совпадут ли в одном отсчёте максимальный скоростной напор и максимальный тепловой поток?",
+                "Нужны D3 и T1 на одном аппарате. Синхронно запусти серии и изучи оба канала. От 4 пар и 5 км перепада.",0),
+            Q.ThermalLag=>(D.Physics|D.Engineering,"Тепловая инерция",
+                "Приходится ли пик температуры обшивки на более позднюю пробу, чем максимум потока?",
+                "Проверь те же пары D3 и T1. Сравнение ограничено точностью шага съёмки.",0),
             Q.Density=>(D.Physics|D.Planetology,"Воздух по высоте",
                 "Верхняя проба менее плотная, чем нижняя?","Сними профиль при наборе высоты. Разнеси замеры хотя бы на 2 км.",0),
             Q.Uniform=>(D.Physics,"Однородная оболочка",
@@ -87,6 +93,7 @@ namespace OrbitalApes.Celestial
                 Q.Gravity=>e.Span>=30000,
                 Q.Disk=>Relative(e)>=.005,
                 Q.Diameter=>Relative(e)>=.01 && e.Coverage>=3,
+                Q.MaxLoads or Q.ThermalLag=>d.CurrentPass?.Ready==true,
                 Q.Sample=>e.Material,
                 Q.Transect=>Pair(e,out _,out _),
                 Q.Field=>e.Coverage>=3,
@@ -136,6 +143,7 @@ namespace OrbitalApes.Celestial
         internal static string Progress(Discovery d)
         {
             var e=d.Source;
+            if(d.Partner.HasValue)return $"D3 + T1     /     синхронных пар   {d.CurrentPass?.Pairs??0}";
             if(e.First.Physical && !e.Material)return "Нужна доставленная и изученная проба";
             if(e.Analyzed==0)return $"Получено {e.Received}   /   нужен анализ";
             return e.First.kind switch
@@ -160,6 +168,13 @@ namespace OrbitalApes.Celestial
             void Add(double x){lo=Math.Min(lo,x);hi=Math.Max(hi,x);}
             switch(d.Kind)
             {
+                case Q.MaxLoads:
+                case Q.ThermalLag:
+                    var (left,right)=d.Witnesses();
+                    double delta=(double)(right.Instant.Total-left.Instant.Total);
+                    if(d.Kind==Q.MaxLoads)
+                        return (delta==0,$"Напор {left.value/1000:F1} кПа на {left.altitude/1000:F1} км. Поток {right.third/1000:F1} кВт/м² на {right.altitude/1000:F1} км. Разность времён пиков {delta:+0.0;-0.0;0} с.");
+                    return (delta>0,$"Обшивка достигла {right.value:F1} К. Сдвиг относительно пика теплового потока {delta:+0.0;-0.0;0} с. Это максимумы среди отсчётов.");
                 case Q.Density:
                     return (a.value>b.value,$"На высотах {a.altitude:F0} и {b.altitude:F0} м плотности составили {a.value:G4} и {b.value:G4} кг/м³. Вывод ограничен этим интервалом.");
                 case Q.Uniform:

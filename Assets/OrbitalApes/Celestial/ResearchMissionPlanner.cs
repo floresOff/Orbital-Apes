@@ -20,18 +20,27 @@ namespace OrbitalApes.Celestial
             Sensor=r.kind;
             Samples=task.Kind switch
             {
-                Q.Polarity=>6,Q.Layers=>5,Q.Field or Q.Scale or Q.Gas or Q.Diameter=>3,
+                Q.MaxLoads or Q.ThermalLag=>4,Q.Polarity=>6,Q.Layers=>5,Q.Field or Q.Scale or Q.Gas or Q.Diameter=>3,
                 Q.Sample or Q.Transect=>1,_=>2
             };
             Installed=Array.IndexOf(kit.Sensors,Sensor)>=0;
+            if(task.Partner is { } other)Installed&=Array.IndexOf(kit.Sensors,other)>=0;
             Storage=r.Physical?kit.Canisters>0:kit.Slots>=Samples;
             Retrieval=r.Physical?kit.Returns.Contains(Sensor):kit.Connected || kit.ReturningSlots>=Samples;
             BudgetWh=Samples*(r.Physical?Experiment.For(Sensor).Joules:kit.Cost(Sensor))/3600;
+            if(task.Partner is { } second)
+            {
+                BudgetWh+=Samples*kit.Cost(second)/3600;
+                Samples*=2;
+                Storage=kit.Slots>=Samples;
+                Retrieval=kit.Connected || kit.ReturningSlots>=Samples;
+            }
             Powered=kit.BatteryWh>=BudgetWh;
             Quiet=Sensor!=K.Magnetometer || kit.Clearance>=.75;
             Conditions=task.Conditions;
             Interference=Sensor switch
             {
+                K.ImpactProbe or K.Pyrometer=>"Дай обоим приборам одинаковый шаг до старта. Начни на паузе. Пробы разных рейсов не образуют пару.",
                 K.Magnetometer=>$"Разнос {kit.Clearance:F2} м. Желателен метр от двигателя и антенны. Передавай после съёмки.",
                 K.Telescope=>"Цель — "+r.targetName+". Планируй серию на открытом участке орбиты. Диск может закрыть горизонт.",
                 K.Sampler=>"Одна проба за рейс. Защити K1 при спуске. Радио доставит только паспорт.",

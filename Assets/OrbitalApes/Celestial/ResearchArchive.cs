@@ -107,6 +107,8 @@ namespace OrbitalApes.Celestial
         readonly List<Finding> list=new();
         readonly Dictionary<string,int> delivered=new(),studied=new();
         readonly string file;
+        readonly bool legacyJournal;
+        bool backedUp;
         public IReadOnlyList<Finding> Items=>list;
         public IReadOnlyList<Investigation> Projects {get;}=Investigation.Campaign();
         public ScienceKnowledgeGraph Graph {get;}=new();
@@ -121,6 +123,7 @@ namespace OrbitalApes.Celestial
             if(file==null || !File.Exists(file))return;
             try
             {
+                bool decisions=false;
                 foreach(string line in File.ReadLines(file,Encoding.UTF8))
                 {
                     if(string.IsNullOrWhiteSpace(line))continue;
@@ -130,6 +133,7 @@ namespace OrbitalApes.Celestial
                     if(entry==null)throw new InvalidDataException();
                     if(entry.version==2)
                     {
+                        decisions=true;
                         var node=Graph.Find(entry.program);
                         if(entry.rules!=PlanetScienceProfile.Rules || node==null ||
                            entry.action!=ActionKind.Select && entry.action!=ActionKind.Test && entry.action!=ActionKind.Unpin ||
@@ -148,6 +152,7 @@ namespace OrbitalApes.Celestial
                         throw new InvalidDataException();
                     Apply(entry);
                 }
+                legacyJournal=!decisions && list.Count!=0;
             }
             catch(Exception e) when(e is IOException or InvalidDataException or ArgumentException or UnauthorizedAccessException)
             { Error="Архив повреждён или недоступен. Запись отключена"; }
@@ -206,6 +211,28 @@ namespace OrbitalApes.Celestial
         public bool Test(string program)=>Graph.Find(program)?.Ready==true &&
             Record(new Entry{version=2,rules=PlanetScienceProfile.Rules,action=ActionKind.Test,program=program});
 
+        // Many packets can arrive on one accepted high-warp step. Open lazily
+        // and flush each line before accepting it. No persistent file lock between steps.
+        static readonly Encoding Utf8=new UTF8Encoding(false);
+        StreamWriter writer;
+        int depth;
+
+        public readonly struct WritePass:IDisposable
+        {
+            readonly ResearchArchive archive;
+            internal WritePass(ResearchArchive owner){archive=owner;owner.depth++;}
+            public void Dispose()
+            {
+                if(--archive.depth!=0 || archive.writer==null)return;
+                try{archive.writer.Dispose();}
+                catch(Exception e) when(e is IOException or UnauthorizedAccessException)
+                {archive.Error="Ошибка закрытия журнала. Проверь носитель";}
+                finally{archive.writer=null;}
+            }
+        }
+
+        public WritePass Delivery()=>new(this);
+
         bool Record(Entry e)
         {
             if(Error!=null)return false;
@@ -213,8 +240,24 @@ namespace OrbitalApes.Celestial
             {
                 try
                 {
+                    // Keep the entire v1 prefix before the first incompatible
+                    // command. Never append v2 if backup creation fails.
+                    if(e.version==2 && legacyJournal && !backedUp)
+                    {
+                        string backup=file+".before-discovery";
+                        if(File.Exists(backup))backup+="."+Guid.NewGuid().ToString("N");
+                        File.Copy(file,backup,false);
+                        backedUp=true;
+                    }
                     string json=JsonUtility.ToJson(e);
-                    File.AppendAllText(file,CelestialSystem.Hash(json)+" "+json+"\n",new UTF8Encoding(false));
+                    string line=CelestialSystem.Hash(json)+" "+json+"\n";
+                    if(depth==0)File.AppendAllText(file,line,Utf8);
+                    else
+                    {
+                        writer??=new StreamWriter(file,true,Utf8);
+                        writer.Write(line);
+                        writer.Flush();
+                    }
                 }
                 catch(Exception ex) when(ex is IOException or UnauthorizedAccessException)
                 {
