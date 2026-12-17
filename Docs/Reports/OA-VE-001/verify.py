@@ -35,6 +35,9 @@ def verify():
         require(all(t["result"] == "Passed" for t in tests), suite)
         print(suite, len(tests), "passed")
 
+    movie_hash = hashlib.sha256((HERE / "Flight.mp4").read_bytes()).hexdigest()
+    require(movie_hash == "6684e7519f12bcc05c4bdf064779329fdf67c7eac7a3639958ec675898cf3f06",
+            "Wrong Player review video")
     raw = (HERE / "Vehicle.json").read_bytes()
     signature = hashlib.sha256(raw).hexdigest()
     require(signature == "202200db3293e1557bc1b35a0d9807bffa11f3272c46c357086bb32b23f6c47e",
@@ -43,7 +46,7 @@ def verify():
     mass = [1142,90,235,665,250,900,85,18,46,62,54]
     fuel = sum({2:3850,3:15750}.get(p["kind"],0)*p["fill"] for p in parts)
     gross = fuel+sum(mass[p["kind"]] for p in parts)
-    require(fuel == 51100 and len(parts) == 16, "Fuel or module count")
+    require(gross == 57831 and fuel == 51100 and len(parts) == 16, "Fuel or module count")
     print("Drawing", signature, "kg", gross, "fuel", fuel)
 
     shots = rows("Chapters.csv")
@@ -51,6 +54,7 @@ def verify():
     for i, shot in enumerate(shots):
         require(int(shot["chapter"]) == i, "Chapter order")
         if i >= 4:
+            require(shot["incoming_sha256"] == shots[i-1]["drawing_sha256"], "Wrong input")
             require(shot["drawing_sha256"].lower() == signature, "Drawing changed")
         if i >= 3:
             data = rows(f"Take{i}.csv")
@@ -77,8 +81,17 @@ def verify():
                 float(final["up" if deep else "axis_up"]) > .99, "Unstable")
         print(name, "first bed", first["bed_m"], "final bed", final["bed_m"])
 
+    original, latest = rows("Before.csv"), rows("Frames.csv")
+    require([(r["phase"], r["frame"]) for r in original] ==
+            [(r["phase"], r["frame"]) for r in latest], "Different workloads")
+    for run in original, latest:
+        edits = [r for r in run if r["phase"] == "edit"]
+        print("selection p95 UI us and GC B",
+              [percentile([float(r[k]) for r in edits], 95)
+               for k in ("ui_us", "managed_alloc_B")])
+
     for phase in ("orbit","edit","pad","launch"):
-        sample = [r for r in rows("Frames.csv") if r["phase"] == phase]
+        sample = [r for r in latest if r["phase"] == phase]
         values = [float(r["frame_ms"]) for r in sample]
         require(len(values) == 114 and all(isfinite(x) and x > 0 for x in values), phase)
         print(phase, "fps", round(1000/mean(values),2), "p50/p95/p99/max ms",
