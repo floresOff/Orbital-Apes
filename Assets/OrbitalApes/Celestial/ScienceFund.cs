@@ -8,26 +8,34 @@ namespace OrbitalApes.Celestial
     public sealed class ScienceFund
     {
         public const int PerPoint=120,PerSector=24;
-        readonly HashSet<(string world,ModuleKind sensor,int sector)> surveyed=new();
+        readonly Dictionary<(string world,ModuleKind sensor,int sector),Finding> surveyed=new();
         int cursor;
         public readonly ResearchArchive Archive;
         public ScienceFund(ResearchArchive archive)
             =>Archive=archive??throw new ArgumentNullException(nameof(archive));
 
         public long Research=>PerPoint*(long)Archive.Points;
-        public int Areas
+        static (string,ModuleKind,int) Key(ScienceReading r)
+            =>(r.body,r.kind,SurveyGrid.Index(r.latitude,r.longitude));
+
+        void IndexAreas()
         {
-            get
+            while(cursor<Archive.Items.Count)
             {
-                while(cursor<Archive.Items.Count)
-                {
-                    var r=Archive.Items[cursor++].Data;
-                    if(SurveyGrid.Supports(r.kind))
-                        surveyed.Add((r.body,r.kind,SurveyGrid.Index(r.latitude,r.longitude)));
-                }
-                return surveyed.Count;
+                var item=Archive.Items[cursor++];
+                if(SurveyGrid.Supports(item.Data.kind))surveyed.TryAdd(Key(item.Data),item);
             }
         }
+
+        public long Contribution(Finding item)
+        {
+            if(item==null || Archive.Lookup(item.Data.id)!=item)return 0;
+            IndexAreas();
+            return (long)PerPoint*item.Total+
+                (surveyed.TryGetValue(Key(item.Data),out var first) && first==item?PerSector:0);
+        }
+
+        public int Areas {get {IndexAreas();return surveyed.Count;}}
         public long Cartography=>PerSector*(long)Areas;
         public long Total=>Research+Cartography;
     }

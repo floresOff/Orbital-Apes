@@ -79,7 +79,13 @@ namespace OrbitalApes.PlayTests
                 for(int i=0;i<60 && !packet.sent;i++)yield return null;
                 view.Clock.SetRate(0);
                 Assert.True(packet.sent,view.Payload.Message);
-                Assert.True(view.Research.Study(packet.data.id));
+                view.OpenScience(false);yield return null;
+                Tap("Архив");yield return null;
+                var study=Object.FindObjectsByType<Button>().Single(t=>t.name.StartsWith("Провести анализ"));
+                Tap(study.name);yield return InterfaceReview("Grant");
+                Assert.IsTrue(view.Research.Lookup(packet.data.id).Studied);
+                Assert.IsTrue(Object.FindObjectsByType<Text>().Any(t=>t.text.StartsWith("Вклад в бюджет")));
+                Tap("X");yield return null;
                 long balance=before+view.Research.Points*ScienceFund.PerPoint+ScienceFund.PerSector;
                 Assert.AreEqual(balance,view.Career.Balance);
                 view.MainMenu();yield return null;

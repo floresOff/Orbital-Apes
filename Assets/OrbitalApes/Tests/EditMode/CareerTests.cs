@@ -56,6 +56,10 @@ namespace OrbitalApes.Tests
             var next=SpaceProgram.Open(root,1,Revision);
             Assert.AreEqual(p.Balance,next.Balance);
             Assert.AreEqual(p.Fund.Areas,next.Fund.Areas);
+            Assert.AreEqual(p.Fund.Total,a.Items.Sum(f=>p.Fund.Contribution(f)));
+            Assert.Zero(p.Fund.Contribution(a.Items[1]));
+            Assert.AreEqual(p.Fund.Total,next.Fund.Archive.Items.Sum(f=>next.Fund.Contribution(f)));
+            Assert.Zero(p.Fund.Contribution(next.Fund.Archive.Items[0]));
             Assert.AreEqual("centre",next.Centre);
             Assert.AreEqual("ship",next.Probe);
         }
