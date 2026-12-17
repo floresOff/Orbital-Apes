@@ -48,6 +48,81 @@ namespace OrbitalApes.PlayTests
             Assert.True(b.IsInteractable(),title);b.onClick.Invoke();
         }
 
+        [UnityTest] public IEnumerator VehicleFromCatalogToUpperStage()
+        {
+            const string file="OA.Workshop.Drawing.1.0";
+            string backup=PlayerPrefs.HasKey(file)?PlayerPrefs.GetString(file):null;
+            string title=PlayerPrefs.HasKey(file+".title")?PlayerPrefs.GetString(file+".title"):null;
+            var mouse=InputSystem.AddDevice<Mouse>();
+            try
+            {
+                view.SelectFacility(0);view.EnterFacility();view.CompleteTransition();yield return null;
+                var w=view.Workbench;
+                Assert.AreEqual(8,w.Drawing.parts.Count);
+                var mesh=view.Center.Root.GetComponentsInChildren<MeshFilter>().First(r=>r.sharedMesh.name=="Венец · C1").sharedMesh;
+                Assert.Greater(mesh.vertexCount,500);
+                var camera=view.GetComponent<Camera>();
+                var before=camera.transform.rotation;
+                void MouseFrame(short keys,float dx)=>InputSystem.QueueStateEvent(mouse,new MouseState{
+                    position=new Vector2(Screen.width/2f,Screen.height/2f),delta=new Vector2(dx,0),buttons=(ushort)keys});
+                MouseFrame(0,0);yield return null;MouseFrame(2,31);yield return null;
+                MouseFrame(2,31);yield return null;MouseFrame(0,0);yield return null;
+                Assert.Greater(Quaternion.Angle(before,camera.transform.rotation),1);
+                Tap("FolderOpen");yield return null;Tap("Новый чертёж");yield return null;
+                Assert.IsEmpty(w.Drawing.parts);
+                foreach(var id in new[]{"C1","P1","H1","T4","E9","D1","T16","E46"})
+                {
+                    Tap(id);yield return null;
+                }
+                Assert.IsNotNull(view.BuildPlan,view.BuildIssue);
+                Assert.AreEqual(2,view.BuildPlan.Stages.Count);
+                Tap("Save");yield return null;
+                Tap("Copy");yield return null;
+                Assert.IsNull(view.BuildPlan);
+                Assert.True(view.ReadDrawing(0));yield return null;
+                Assert.AreEqual(8,w.Drawing.parts.Count);
+                Tap("На стартовую А");yield return null;yield return null;
+                Assert.False(mesh);
+                var s=view.ContactFlight;
+                Assert.AreEqual(15750,s.Motor.Fuel);
+                Assert.AreEqual(2,s.Vehicle.Stages.Count);
+                Assert.Less(math.distance(view.Center.Pad,s.Stand),.001);
+                decimal start=view.Snapshot.Instant.Total;
+                Tap("Автостарт");view.Clock.SetRate(0);
+                for(int i=1;i<=21;i++)
+                {
+                    view.Clock.Seek(SimulationInstant.FromSeconds(start+i*.2m));yield return null;
+                }
+                Assert.True(s.Motor.Released);
+                Tap("Разделить    J");yield return null;
+                Assert.AreEqual(1,s.StageIndex);
+                view.Clock.Seek(SimulationInstant.FromSeconds(start+4.41m));yield return null;
+                var saved=view.CaptureFlight();
+                var current=s.Working;
+                Assert.Greater(s.Thrust,0);
+                Assert.False(view.RestoreFlight(saved.Replace("OA-VE.1","OA-VE.0")));
+                Assert.True(view.RestoreFlight(saved));yield return null;
+                var restored=view.ContactFlight;
+                Assert.AreEqual(1,restored.StageIndex);
+                Assert.Less(math.distance(current.Position,restored.Working.Position),.0001);
+                Assert.AreEqual(s.Motor.Fuel,restored.Motor.Fuel,.0001);
+                view.TriggerStage(true);yield return null;
+                Assert.True(restored.Recovery.Detached);
+                Assert.True(view.RestoreFlight(view.CaptureFlight()));yield return null;
+                Assert.True(view.ContactFlight.Recovery.Detached);
+            }
+            finally
+            {
+                InputSystem.RemoveDevice(mouse);
+                void RestoreValue(string key,string value)
+                {
+                    if(value==null)PlayerPrefs.DeleteKey(key);else PlayerPrefs.SetString(key,value);
+                }
+                RestoreValue(file,backup);RestoreValue(file+".title",title);
+                PlayerPrefs.Save();
+            }
+        }
+
         [UnityTest] public IEnumerator SurveyAndOrigin()
         {
             var c=view.Center;

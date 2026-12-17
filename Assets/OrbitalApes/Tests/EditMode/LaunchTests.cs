@@ -7,7 +7,7 @@ namespace OrbitalApes.Tests
 {
     public sealed class LaunchTests
     {
-        sealed class Flat : IContactSurface
+        internal sealed class Flat : IContactSurface
         {
             public double SurfaceHeight(double3 n)=>1300;
             public double SurfaceDistance(double3 p)=>math.length(p)-1201300;

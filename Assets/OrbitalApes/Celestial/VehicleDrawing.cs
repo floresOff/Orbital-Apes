@@ -1,0 +1,244 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+
+namespace OrbitalApes.Celestial
+{
+    // Stable identifiers are part of the file format. +Y is the assembly axis,
+    // part origins are at geometric centres, all positions in metres.
+    public enum ModuleKind { Cabin, Chute, TankS, TankL, MotorS, MotorL, Decoupler, Shield }
+    public enum Mount { Top, Bottom, Side, Free }
+
+    public sealed class PartSpec
+    {
+        public readonly ModuleKind Kind;
+        public readonly string Name,Code;
+        public readonly float Height,Radius;
+        public readonly double Dry,Capacity;
+        public readonly int Seats;
+        public readonly RocketEngine Engine;
+        public bool Motor=>Engine.Flow>0;
+        PartSpec(ModuleKind kind,string code,string name,float height,float radius,double dry,
+            double capacity=0,int seats=0,RocketEngine engine=default)
+        {
+            Kind=kind;Code=code;Name=name;Height=height;Radius=radius;
+            Dry=dry;Capacity=capacity;Seats=seats;Engine=engine;
+        }
+
+        // C1 structure + P1 = 1232 kg. H1 adds only the consumable entry layer.
+        public static readonly IReadOnlyList<PartSpec> All=Array.AsReadOnly(new[]{
+            new PartSpec(ModuleKind.Cabin,"C1","Кабина «Заря»",2.5f,1,1142,seats:1),
+            new PartSpec(ModuleKind.Chute,"P1","Парашют «Шёлк»",.48f,.55f,90),
+            new PartSpec(ModuleKind.TankS,"T4","Малый бак",3.2f,.72f,235,3850),
+            new PartSpec(ModuleKind.TankL,"T16","Большой бак",8,1,665,15750),
+            new PartSpec(ModuleKind.MotorS,"E9","Двигатель «Искра»",1.65f,.7f,250,
+                engine:new RocketEngine(359,315,34,.12,.65,.19,.12,true)),
+            new PartSpec(ModuleKind.MotorL,"E46","Двигатель «Зенит»",2.8f,1,900,engine:RocketEngine.R1),
+            new PartSpec(ModuleKind.Decoupler,"D1","Разделитель",.42f,1,85),
+            new PartSpec(ModuleKind.Shield,"H1","Тепловой щит",.16f,1,18)
+        });
+        public static PartSpec Get(ModuleKind k)=>All[(int)k];
+    }
+
+    [Serializable]
+    public sealed class VehiclePart
+    {
+        public int id,parent;
+        public ModuleKind kind;
+        public Vector3 position;
+        public Quaternion rotation=Quaternion.identity;
+        public float fill=1;
+        public bool automatic;
+        public PartSpec Spec=>PartSpec.Get(kind);
+        public Vector3 Axis=>rotation*Vector3.up;
+        public Vector3 Top=>position+Axis*(Spec.Height*.5f);
+        public Vector3 Bottom=>position-Axis*(Spec.Height*.5f);
+        public double Fuel=>Spec.Capacity*fill;
+        public VehiclePart Copy()=>(VehiclePart)MemberwiseClone();
+    }
+
+    [Serializable]
+    public sealed class VehicleDrawing
+    {
+        public int version;
+        public List<VehiclePart> parts;
+        public VehicleDrawing(){version=1;parts=new List<VehiclePart>();}
+        public VehiclePart Find(int id)=>parts.Find(p=>p.id==id);
+        public VehicleDrawing Copy()=>new(){parts=parts.ConvertAll(p=>p.Copy())};
+        public string Encode()=>JsonUtility.ToJson(this);
+        public static VehicleDrawing Decode(string source)
+        {
+            if(string.IsNullOrWhiteSpace(source)) throw new FormatException("Нет чертежа");
+            var d=JsonUtility.FromJson<VehicleDrawing>(source);
+            if(d==null || d.version!=1 || d.parts==null) throw new FormatException("Версия чертежа");
+            var nodes=new Dictionary<int,int>();
+            foreach(var p in d.parts)
+            {
+                if(p==null || p.id<=0 || p.id==int.MaxValue || !nodes.TryAdd(p.id,p.parent) ||
+                    (uint)p.kind>=PartSpec.All.Count || !(p.fill>=0 && p.fill<=1) ||
+                    !(p.position.sqrMagnitude<1e8f) || !(Mathf.Abs(Quaternion.Dot(p.rotation,p.rotation)-1)<.0001f))
+                    throw new FormatException("Некорректная деталь");
+            }
+            var seen=new HashSet<int>();
+            foreach(var p in d.parts)
+            {
+                int id=p.id;
+                seen.Clear();
+                while(id!=0)
+                    if(!seen.Add(id) || !nodes.TryGetValue(id,out id)) throw new FormatException("Ошибка связей");
+            }
+            return d;
+        }
+
+        public List<VehiclePart> Branch(int id)
+        {
+            var result=new List<VehiclePart>();
+            var part=Find(id);
+            if(part==null) return result;
+            result.Add(part);
+            for(int i=0;i<result.Count;i++)
+                foreach(var child in parts) if(child.parent==result[i].id) result.Add(child);
+            return result;
+        }
+        public void Reroot(int id)
+        {
+            int prev=0;
+            while(id!=0)
+            {
+                var node=Find(id);
+                int next=node.parent;
+                node.parent=prev;prev=node.id;id=next;
+            }
+        }
+        public Bounds Bounds()
+        {
+            var b=new Bounds(parts.Count==0?Vector3.zero:parts[0].position,Vector3.zero);
+            foreach(var p in parts)
+            {
+                var a=p.Axis;
+                float Extent(float x)=>Mathf.Abs(x)*p.Spec.Height*.5f+p.Spec.Radius*Mathf.Sqrt(Mathf.Max(0,1-x*x));
+                var size=new Vector3(Extent(a.x),Extent(a.y),Extent(a.z));
+                b.Encapsulate(p.position-size);b.Encapsulate(p.position+size);
+            }
+            return b;
+        }
+    }
+
+    // One edit, including every symmetry partner and all descendants, is one undo step.
+    public sealed class VehicleWorkshop
+    {
+        readonly List<VehicleDrawing> undo=new(),redo=new();
+        public VehicleDrawing Drawing {get;private set;}=new();
+        public VehicleWorkshop(){}
+        public VehicleWorkshop(VehicleDrawing drawing,int selected)
+        {
+            Drawing=drawing??throw new ArgumentNullException(nameof(drawing));
+            Selected=selected;
+        }
+        public int Selected;
+        public VehiclePart Active=>Drawing.Find(Selected);
+        public bool CanUndo=>undo.Count!=0;
+        public bool CanRedo=>redo.Count!=0;
+
+        public void Replace(VehicleDrawing next,int id=0)
+        {
+            undo.Add(Drawing);if(undo.Count>80)undo.RemoveAt(0);
+            redo.Clear();Drawing=next;Selected=id;
+        }
+        public void History(bool forward)
+        {
+            var src=forward?redo:undo;
+            if(src.Count==0)return;
+            (forward?undo:redo).Add(Drawing);
+            Drawing=src[^1];src.RemoveAt(src.Count-1);
+            if(Active==null) Selected=Drawing.parts.Count==0?0:Drawing.parts[^1].id;
+        }
+        public static Vector3 Snap(VehiclePart p,PartSpec child,Mount mount,float angle)
+        {
+            var offset=Vector3.up*((p.Spec.Height+child.Height)*.5f);
+            if(mount==Mount.Side)offset=Quaternion.AngleAxis(angle,Vector3.up)*Vector3.right*(p.Spec.Radius+child.Radius);
+            return p.position+p.rotation*(mount==Mount.Bottom?-offset:offset);
+        }
+        public static Vector3 Grid(Vector3 point,float step)
+        {
+            if(step<=0)return point;
+            float Round(float v)=>Mathf.Round(v/step)*step;
+            return new Vector3(Round(point.x),Round(point.y),Round(point.z));
+        }
+        public int Add(ModuleKind kind,Mount mount=Mount.Bottom,int symmetry=1,float angle=0,Vector3 free=default)
+        {
+            var d=Drawing.Copy();
+            var host=Active;
+            int first=d.parts.Count==0?1:d.parts.Max(p=>p.id)+1;
+            var spec=PartSpec.Get(kind);
+            int count=mount==Mount.Side && host!=null?(symmetry==-1?2:Mathf.Clamp(symmetry,1,12)):1;
+            for(int i=0;i<count;i++)
+            {
+                bool side=mount==Mount.Side;
+                float a=symmetry==-1 && i==1?180-angle:angle+i*360f/count;
+                bool attached=host!=null && mount!=Mount.Free;
+                var node=new VehiclePart{id=first+i,kind=kind,parent=attached?host.id:0,
+                    position=attached?Snap(host,spec,mount,a):free,
+                    rotation=attached?host.rotation*(side?Quaternion.AngleAxis(a,Vector3.up):Quaternion.identity):Quaternion.identity};
+                d.parts.Add(node);
+            }
+            Replace(d,first);
+            return first;
+        }
+        public void Move(Vector3 delta,Quaternion turn)
+        {
+            if(Active==null)return;
+            var d=Drawing.Copy();
+            var pivot=Active.position;
+            foreach(var p in d.Branch(Selected))
+            {
+                p.position=pivot+delta+turn*(p.position-pivot);
+                p.rotation=(turn*p.rotation).normalized;
+            }
+            Replace(d,Selected);
+        }
+        public bool Join(int hostId,Mount mount,float angle=0)
+        {
+            if(Active==null || Drawing.Find(hostId)==null || Drawing.Branch(Selected).Exists(p=>p.id==hostId))return false;
+            var host=Drawing.Find(hostId);
+            var rot=host.rotation*(mount==Mount.Side?Quaternion.AngleAxis(angle,Vector3.up):Quaternion.identity);
+            Move(Snap(host,Active.Spec,mount,angle)-Active.position,rot*Quaternion.Inverse(Active.rotation));
+            Active.parent=hostId;
+            return true;
+        }
+        public void Edit(Action<VehiclePart> change)
+        {
+            if(Active==null)return;
+            var d=Drawing.Copy();change(d.Find(Selected));Replace(d,Selected);
+        }
+        public void Root()
+        {
+            if(Active==null)return;
+            var d=Drawing.Copy();d.Reroot(Selected);Replace(d,Selected);
+        }
+        public void Delete()
+        {
+            if(Active==null)return;
+            var d=Drawing.Copy();
+            foreach(var p in d.Branch(Selected))d.parts.Remove(p);
+            Replace(d,Active.parent);
+        }
+        public void Duplicate()
+        {
+            if(Active==null)return;
+            var d=Drawing.Copy();
+            int first=d.parts.Max(p=>p.id)+1;
+            var ids=new Dictionary<int,int>();
+            foreach(var p in Drawing.Branch(Selected))
+            {
+                var q=p.Copy();
+                q.id=first+ids.Count;ids.Add(p.id,q.id);
+                q.parent=p==Active?0:ids[p.parent];
+                q.position+=Vector3.right*(2*Active.Spec.Radius+1);
+                d.parts.Add(q);
+            }
+            Replace(d,first);
+        }
+    }
+}

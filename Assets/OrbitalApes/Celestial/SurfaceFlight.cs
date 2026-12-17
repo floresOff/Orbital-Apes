@@ -292,6 +292,7 @@ namespace OrbitalApes.Celestial
                 }
                 if(dt==stepSeconds)
                 {
+                    if(Vehicle!=null && phase<ContactPhase.Contact) AutomaticCut(ref node,TimeAt(t+dt));
                     if(Aircraft!=null) airKnot=trialNode.WithMotion(node);
                     if(Powered)
                     {

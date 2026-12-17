@@ -38,6 +38,8 @@ namespace OrbitalApes.Demo
                 Destroy(item.gameObject);
             }
             for(int i=0;i<rig.Length;i++){Free(rig[i]);rig[i]=null;}
+            ClearDiscard();
+            flightKit?.Dispose();flightKit=null;
             recoveryMission=false;
             Free(proposed);proposed=null;
             Free(deck);Free(jet);Free(wash);wash=null;
@@ -82,12 +84,22 @@ namespace OrbitalApes.Demo
             choice=0;reference=earth;
             LandingSite=sim.Rack.c2;
             forward=sim.Rack.c0;
-            probes=new[]{new Track{Physics=sim,Position=sim.State.Barycentric.Position,Caption="OA-R1",
+            probes=new[]{new Track{Physics=sim,Position=sim.State.Barycentric.Position,Caption=sim.Launch.Id,
                 Ink=TrackPaint(Mint,2.1f),Tint=Mint}};
             var shader=Resources.Load<Shader>("ProbeHull");
-            hardware=ProbeHull.Build(launch:1);
-            hull=new Material(shader);
-            satellite=Model("OA-R1",hardware,hull);
+            if(sim.Vehicle==null)
+            {
+                hardware=ProbeHull.Build(launch:1);
+                hull=new Material(shader);
+            }
+            else
+            {
+                displayedStage=sim.StageIndex;
+                flightKit=new VehicleAssets(false);
+                hardware=flightKit.Combine(sim.Stack.Parts,sim.Stack.AxisOrigin);
+                hull=new Material(flightKit.Paint);
+            }
+            satellite=Model(sim.Launch.Id,hardware,hull);
             deck=Model("East platform",ProbeHull.Build(launch:2),new Material(shader));
             PrepareEffects();
             forecastTime=-1;
@@ -113,6 +125,8 @@ namespace OrbitalApes.Demo
         bool RocketInput(Keyboard k)
         {
             if(CloseProbe && k.cKey.wasPressedThisFrame){CycleShot();return true;}
+            if(ContactFlight.Vehicle!=null && k.jKey.wasPressedThisFrame)
+            {TriggerStage(k.shiftKey.isPressed);return true;}
             if(k.bKey.wasPressedThisFrame){StartReturn();return true;}
             if(ContactFlight.Recovery.Phase!=ReturnPhase.None) return false;
             if(k.enterKey.wasPressedThisFrame){AutoLaunch();return true;}
@@ -152,8 +166,8 @@ namespace OrbitalApes.Demo
             var east=math.normalizesafe(math.cross(new double3(0,1,0),up),forward);
             var side=east*math.cos(ArcTilt)+math.cross(up,east)*math.sin(ArcTilt);
             var axis=math.mul(math.transpose(Snapshot[earth].Rotation.Axes),s.State.Attitude.c2);
-            var target=s.Local.Position+axis*(8.4-s.Motor.Mass.Centre);
-            double range=36*Dolly;
+            var target=s.Local.Position+axis*((s.Stack?.Height*.5??8.4)-s.Motor.Mass.Centre);
+            double range=(s.Stack!=null?math.max(10,s.Stack.Height*1.94):36)*Dolly;
             var state=s.Recovery;
             if(state.Detached)
             {
@@ -221,6 +235,7 @@ namespace OrbitalApes.Demo
         {
             RocketTrack();
             var s=ContactFlight;
+            if(flightKit!=null) PresentStages(s);
             satellite.gameObject.SetActive(CloseProbe && !s.Recovery.Detached);
             foreach(var item in rig) if(item && (!CloseProbe || !s.Recovery.Detached)) item.gameObject.SetActive(false);
             deck.gameObject.SetActive(false);
@@ -246,6 +261,12 @@ namespace OrbitalApes.Demo
                 paint.SetVector("_Motor",new Vector4(fire,pad?1:0,(float)math.distance(site,basePoint),(float)s.Elapsed));
             }
             Place(satellite,basePoint,Orient(s.State.Attitude)*aligned,false);
+            if(flightKit!=null)
+            {
+                var worldLight=Float(sun.Direction);
+                hull.SetVector("_LightDir",new Vector4(worldLight.x,worldLight.y,worldLight.z,(float)sun.Visibility));
+                flightKit.Light(worldLight,(float)sun.Visibility);
+            }
             if(math.distance(site,basePoint)<5000)
             {
                 deck.gameObject.SetActive(true);

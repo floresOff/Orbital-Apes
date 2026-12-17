@@ -30,6 +30,11 @@ namespace OrbitalApes.Demo
             {
                 for(int i=0;i<rig.Length;i++)
                 {
+                    if(i==0 && flightKit!=null)
+                    {
+                        rig[0]=Model("Заря • возвращение",PodMesh(sim.Stack),new Material(flightKit.Paint));
+                        continue;
+                    }
                     var mat=new Material(Resources.Load<Shader>(i==8?"ReturnSpray":i==7?"AirWake":"ProbeHull"));
                     rig[i]=Model("OA-C1 / "+i,i==8?Spray():i==7?WakeMesh():
                         ProbeHull.Build(launch:i==0?3:i<=4?4:5),mat);
@@ -91,7 +96,7 @@ namespace OrbitalApes.Demo
                 }
                 if(i<=6)
                 {
-                    var l=Quaternion.Inverse(item.localRotation)*light;
+                    var l=i==0 && flightKit!=null?Float(sun.Direction):Quaternion.Inverse(item.localRotation)*light;
                     mat.SetVector("_LightDir",new Vector4(l.x,l.y,l.z,(float)sun.Visibility));
                 }
                 item.gameObject.SetActive(show);

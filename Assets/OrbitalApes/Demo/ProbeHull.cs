@@ -156,42 +156,40 @@ namespace OrbitalApes.Demo
                 }
                 else
                 {
-                    Box(-y*4,42,7.88f,42,dark);
-                    Box(-y*.06f,41.8f,.12f,41.8f,silver);
-                    for(int i=0;i<48;i++)
-                    {
-                        Vector3 Ray(int j)=>Quaternion.Euler(0,j*7.5f,0)*Vector3.right;
-                        var a=Ray(i);var b=Ray(i+1);
-                        void Stripe(float r,float w,Color c)=>Quad(a*r+y*.035f,b*r+y*.035f,
-                            b*(r+w)+y*.035f,a*(r+w)+y*.035f,c);
-                        Stripe(0,3.35f,dark);
-                        Stripe(3.42f,.25f,i%2==0?gold:dark);
-                        Stripe(9,.16f,ceramic);
-                        if(i%3!=0) Stripe(15,.24f,ceramic);
-                    }
-                    Box(new Vector3(12,.03f,0),5,.05f,.39f,gold);
-                    Quad(new Vector3(14,.07f,-1.3f),new Vector3(16,.07f,0),
-                        new Vector3(14,.07f,1.3f),new Vector3(14,.07f,0),gold);
+                    // Launch zero is the nozzle plane. The recessed trench remains
+                    // open through the front of the table, clear of the service arms.
+                    Color concrete=new(.45f,.48f,.5f,.14f);
                     for(int s=-1;s<=1;s+=2)
                     {
-                        Box(new Vector3(0,.57f,1.55f*s),.62f,1.14f,.65f,dark);
-                        Box(new Vector3(0,1.1f,1.56f*s),.78f,.24f,.75f,gold);
-                        Box(new Vector3(-5,7,s),.43f,14,.43f,dark);
-                        for(int k=0;k<7;k++)
+                        Box(new Vector3(s*12.1f,-2.16f,0),17.8f,.18f,42,concrete);
+                        Box(new Vector3(s*3.22f,-1.47f,-6),.24f,1.3f,28,dark);
+                        Box(new Vector3(s*3.22f,-.79f,-6),.32f,.11f,28,gold);
+                        Box(new Vector3(s*4.74f,-1.13f,0),3.12f,1.89f,12,dark);
+                        Box(new Vector3(s*4.74f,-.146f,0),3.16f,.18f,12,silver);
+                        for(int j=-5;j<=5;j++)
                         {
-                            Box(new Vector3(-5,2*k+.4f,0),.5f,.14f,2.4f,k%2==0?red:ceramic);
-                            Barrel(new Vector3(-5,2*k+.4f,s),new Vector3(-5,2*k+2.35f,-s),.09f,.09f,silver,6);
+                            Box(new Vector3(s*4.83f,-.044f,j),2.88f,.022f,.036f,dark);
+                            Box(new Vector3(s*5.87f,-.022f,j),.54f,.03f,.62f,j%2==0?gold:dark);
                         }
-                        Box(new Vector3(-12,1,11*s),6,2,3,ceramic);
-                        for(int j=-1;j<=1;j++)
+                        for(int j=-1;j<=1;j+=2)
                         {
-                            var p=new Vector3(18*j,0,18*s);
-                            Box(p+y*1.7f,.23f,3.4f,.23f,dark);
-                            Box(p+y*3.5f,.72f,.28f,.72f,mint);
+                            Box(new Vector3(s*1.95f,-.57f,j*1.97f),2.98f,.58f,.8f,dark);
+                            Box(new Vector3(s*1.18f,-.22f,j*1.12f),.69f,.32f,.71f,silver);
+                            Box(new Vector3(s*.87f,-.054f,j*.87f),.68f,.098f,.66f,gold);
+                            Barrel(new Vector3(s*3.3f,-.5f,j*1.98f),new Vector3(s*1.04f,-.28f,j*1.06f),.21f,.18f,silver);
+                            var post=new Vector3(s*18,-2,j*18);
+                            Box(post+y*.95f,.16f,1.9f,.16f,dark);
+                            Box(post+y*1.96f,.32f,.21f,.32f,mint);
                         }
+                        Box(new Vector3(s*13,-2.03f,0),.18f,.05f,40,ceramic);
+                        for(int j=-9;j<=9;j++)
+                            Box(new Vector3(s*14,-2.02f,j*2),.34f,.06f,1.05f,gold);
                     }
-                    Box(new Vector3(-5,14,0),2,.5f,3,red);
-                    Barrel(new Vector3(-5,14,0),new Vector3(-5,18,0),.08f,.03f,ceramic);
+                    Box(new Vector3(0,-2.15f,11.6f),6.4f,.18f,18.8f,concrete);
+                    Box(new Vector3(0,-2.09f,-8.6f),6.4f,.14f,21.6f,dark);
+                    for(int j=0;j<20;j++)
+                        Box(new Vector3(0,-1.99f,-j),6.1f,.075f,.13f,silver);
+                    Quad(new Vector3(-3,-2,-1),new Vector3(3,-2,-1),new Vector3(3,-.48f,1.8f),new Vector3(-3,-.48f,1.8f),silver);
                 }
             }
             else if(glider)

@@ -145,12 +145,6 @@ namespace OrbitalApes.Demo
                     ServiceDeck(0,0,34,19,8);
                     break;
                 case 5:
-                    Tower(-10,1,11,5.6f,Red);
-                    for(int i=1;i<=8;i++){
-                        Box(-6,i*5,1,7,.47f,2.7f,Trim);
-                        Box(-6,i*5+1,-.28f,7,.095f,.12f,Steel);
-                    }
-                    Box(-10,53,1,21,.55f,.81f,Red);
                     for(int i=0;i<3;i++){
                         float x=47+i*6;
                         Ring(x,-1,12,8,2.85f,2.85f,White);

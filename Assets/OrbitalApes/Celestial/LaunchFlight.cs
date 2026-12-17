@@ -27,9 +27,11 @@ namespace OrbitalApes.Celestial
             Recovery.Phase!=ReturnPhase.None?RecoveryLimit:!Motor.Released?1:Loads.Air.Vacuum?50:Math.Min(AirLimit,10);
 
         public static ProbeFlight OnPad(CelestialSnapshot date,int body,IContactSurface ground,double3 deck,
-            double fuel=MassProperties.Capacity)
+            double fuel=MassProperties.Capacity,VehiclePlan vehicle=null)
         {
-            var mass=new MassProperties(fuel);
+            var stack=vehicle?.Stages[0];
+            if(stack!=null)fuel=stack.Capacity;
+            var mass=stack?.MassAt(fuel)??new MassProperties(fuel);
             var centre=date[body];
             var up=math.normalize(deck);
             var east=math.normalizesafe(math.cross(new double3(0,1,0),up),new double3(1,0,0));
@@ -38,10 +40,11 @@ namespace OrbitalApes.Celestial
             if(!(clearance>.1 && clearance<30) || !ground.Prepare(deck,deck,1,true))
                 throw new ArgumentException("Launch foundation unavailable");
             var point=new Cartesian(deck+up*mass.Centre,default).ToUniverse(centre.FixedFrame);
-            var state=new ProbeState("OA-R1",mass.Mass,date.Instant,point,math.mul(centre.Rotation.Axes,rack),body,
+            var state=new ProbeState(vehicle==null?"OA-R1":"OA-VE",mass.Mass,date.Instant,point,math.mul(centre.Rotation.Axes,rack),body,
                 angularVelocity:centre.Rotation.Spin);
             var sim=new ProbeFlight(state,date,false,.02);
-            sim.AttachAir(new Airframe(AirShape.Cylinder,Math.PI,.55,mass.Side,Skin.Ceramic,
+            sim.Vehicle=vehicle;
+            sim.AttachAir(stack?.Shape??new Airframe(AirShape.Cylinder,Math.PI,.55,mass.Side,Skin.Ceramic,
                 dragScale:.42,pressureCentre:new double3(0,0,4)));
             sim.AttachSurface(ground,1,new ContactMaterial(.9,0));
             sim.launcher=sim.Aircraft;
@@ -54,10 +57,12 @@ namespace OrbitalApes.Celestial
 
         void ResetMotor()
         {
+            ConfigureStack(0);
+            DiscardedKg=0;
             Recovery=recoveryKnot=default;
             Aircraft=launcher;
             Orders=new FlightOrders{Assist=Sas.Vertical,Hold=Launch.Attitude,Throttle=1};
-            Motor=motorKnot=new MotorState{Fuel=loaded};
+            Motor=motorKnot=new MotorState{Fuel=loaded,Stage=Stack};
         }
 
         // Rebase at the displayed instant before accepting an input discontinuity.
@@ -85,8 +90,10 @@ namespace OrbitalApes.Celestial
         }
 
         public void ResumePowered(CelestialSnapshot date,SimulationInstant segment,int steps,int revision,
-            PhysicsMode mode,AirNode node,MotorState motor,FlightOrders orders,ContactPhase phase,GroundImpact impact,RecoveryState recovery=default)
+            PhysicsMode mode,AirNode node,MotorState motor,FlightOrders orders,ContactPhase phase,GroundImpact impact,RecoveryState recovery=default,int stageIndex=0)
         {
+            ConfigureStack(stageIndex);
+            motor.Stage=Stack;
             if(!Powered || (uint)mode>1 || (uint)motor.Phase>5 || (uint)orders.Assist>6 ||
                 steps<0 || revision<0 || segment.Total<Launch.Instant.Total || date.System!=System ||
                 !(motor.Fuel>=0 && motor.Fuel<=loaded && motor.Spool>=0 && motor.Spool<=1 &&

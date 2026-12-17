@@ -1,0 +1,196 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+using UnityEngine.Rendering;
+using OrbitalApes.Celestial;
+using Object=UnityEngine.Object;
+using V=UnityEngine.Vector3;
+
+namespace OrbitalApes.Demo
+{
+    internal sealed class VehicleAssets : IDisposable
+    {
+        readonly Dictionary<ModuleKind,Mesh> meshes=new(),adapters=new();
+        readonly Dictionary<ModuleKind,RenderTexture> icons=new();
+        readonly Texture2D grain;
+        public readonly Material Paint;
+        readonly MaterialPropertyBlock block=new();
+        static readonly int Highlight=Shader.PropertyToID("_Selected");
+        static readonly int Key=Shader.PropertyToID("_LightDir");
+
+        public VehicleAssets(bool studio)
+        {
+            Paint=new Material(Resources.Load<Shader>("Vehicle")){name=studio?"Цех • покрытие":"Полёт • покрытие"};
+            grain=Finish();
+            Paint.SetTexture("_ToolFinish",grain);
+            Paint.SetFloat("_Studio",studio?1:0);
+        }
+
+        static Texture2D Finish()
+        {
+            const int size=128;
+            var map=new Texture2D(size,size,TextureFormat.RGBA32,true,true)
+                {name="Прокат • нормали",wrapMode=TextureWrapMode.Repeat,filterMode=FilterMode.Trilinear};
+            var texels=new Color32[size*size];
+            var rng=new System.Random(1406);
+            var heights=new float[texels.Length];
+            for(int y=0;y<size;y++)
+            {
+                float groove=(float)rng.NextDouble()*.24f;
+                for(int x=0;x<size;x++)
+                    heights[y*size+x]=.28f+groove+(float)rng.NextDouble()*.18f;
+            }
+            float H(int x,int y)=>heights[(y&127)*size+(x&127)];
+            for(int y=0;y<size;y++)
+            for(int x=0;x<size;x++)
+            {
+                var n=new V(H(x-1,y)-H(x+1,y),H(x,y-1)-H(x,y+1),1).normalized;
+                texels[y*size+x]=new Color(.5f+n.x*.5f,.5f+n.y*.5f,H(x,y),1);
+            }
+            map.SetPixels32(texels);map.Apply(true,true);
+            return map;
+        }
+
+        public Mesh MeshFor(ModuleKind k)
+        {
+            if(!meshes.TryGetValue(k,out var mesh)) meshes[k]=mesh=VehicleTooling.Create(PartSpec.Get(k));
+            return mesh;
+        }
+
+        Mesh Fitted(VehiclePart p,IEnumerable<VehiclePart> assembly)
+        {
+            if(p.kind==ModuleKind.Decoupler)
+                foreach(var q in assembly)
+                {
+                    if(!q.Spec.Motor || q.parent!=p.id && p.parent!=q.id ||
+                       (q.Bottom-p.Top).sqrMagnitude>.000025f || V.Dot(q.Axis,p.Axis)<.99999f)continue;
+                    if(!adapters.TryGetValue(q.kind,out var fitted))
+                        adapters.Add(q.kind,fitted=VehicleTooling.Create(p.Spec,q.Spec));
+                    return fitted;
+                }
+            return MeshFor(p.kind);
+        }
+
+        public Mesh ForDrawing(VehiclePart p,VehicleDrawing drawing)=>Fitted(p,drawing.parts);
+
+        public RenderTexture Icon(PartSpec spec)
+        {
+            if(icons.TryGetValue(spec.Kind,out var output) && output.IsCreated())return output;
+            if(!output)
+                icons[spec.Kind]=output=new RenderTexture(144,144,24,RenderTextureFormat.ARGB32)
+                    {name=spec.Name+" • каталог",useMipMap=true,autoGenerateMips=false};
+            output.Create();
+            var mesh=MeshFor(spec.Kind);
+            var angle=Quaternion.Euler(spec.Kind==ModuleKind.Shield?-38:18,33,-24);
+            float scale=Mathf.Max(spec.Radius*1.35f,spec.Height*.56f+spec.Radius*.34f);
+            var projection=GL.GetGPUProjectionMatrix(Matrix4x4.Ortho(-scale,scale,-scale,scale,.1f,38),true);
+            using var cmd=new CommandBuffer{name="Образец • "+spec.Code};
+            cmd.SetRenderTarget(output);
+            cmd.ClearRenderTarget(true,true,Color.clear);
+            block.Clear();
+            block.SetVector(Key,new Vector4(-.44f,.56f,-.7f,1));
+            block.SetFloat("_Preview",1);
+            block.SetMatrix("_IconProjection",projection);
+            cmd.DrawMesh(mesh,Matrix4x4.TRS(V.zero,angle,V.one),Paint,0,0,block);
+            cmd.GenerateMips(output);
+            Graphics.ExecuteCommandBuffer(cmd);
+            return output;
+        }
+
+        public Mesh Combine(IEnumerable<VehiclePart> parts,V origin,IEnumerable<VehiclePart> original=null)
+        {
+            var set=parts.Select(p=>new CombineInstance{mesh=Fitted(p,original??parts),
+                transform=Matrix4x4.TRS(p.position-origin,p.rotation,V.one)}).ToArray();
+            var mesh=new Mesh{name="Венец • сборка",indexFormat=IndexFormat.UInt32};
+            mesh.CombineMeshes(set);
+            return mesh;
+        }
+        public void Dispose()
+        {
+            foreach(var mesh in adapters.Values)Object.Destroy(mesh);
+            foreach(var mesh in meshes.Values)Object.Destroy(mesh);
+            foreach(var img in icons.Values){img.Release();Object.Destroy(img);}
+            Object.Destroy(grain);Object.Destroy(Paint);
+        }
+
+        public void Light(V direction,float visibility=1)=>Paint.SetVector(Key,new Vector4(direction.x,direction.y,direction.z,visibility));
+        public void Select(MeshRenderer r,bool selected)
+        {
+            block.Clear();block.SetFloat(Highlight,selected?1:0);
+            r.SetPropertyBlock(block);
+        }
+    }
+
+    // The bay owns only the meshes, materials and instances needed inside it.
+    internal sealed class VehicleDisplay : IDisposable
+    {
+        public readonly VehicleAssets Kit=new(true);
+        public readonly Transform Root;
+        readonly Dictionary<int,MeshRenderer> objects=new();
+        VehicleDrawing cached;
+        int selected=-1;
+        readonly Material hall;
+        public VehicleDisplay(Transform room,Material finish)
+        {
+            hall=finish;
+            Root=new GameObject("Сборка").transform;
+            Root.SetParent(room,false);
+        }
+        public static readonly V Showcase=new V(0,16,0);
+        MeshFilter preview;
+        public void Inspect(PartSpec spec)
+        {
+            Root.gameObject.SetActive(spec==null);
+            if(spec==null)
+            {
+                if(preview)preview.gameObject.SetActive(false);
+                return;
+            }
+            if(!preview)
+            {
+                var obj=new GameObject("Осмотр",typeof(MeshFilter),typeof(MeshRenderer));
+                obj.transform.SetParent(Root.parent,false);
+                obj.transform.localPosition=Showcase;
+                preview=obj.GetComponent<MeshFilter>();
+                obj.GetComponent<MeshRenderer>().sharedMaterial=Kit.Paint;
+            }
+            preview.sharedMesh=Kit.MeshFor(spec.Kind);
+            preview.gameObject.SetActive(true);
+        }
+        public void Show(VehicleDrawing drawing,int id)
+        {
+            if(cached==drawing && id==selected)return;
+            if(cached!=drawing)
+            {
+                foreach(var item in objects.ToArray())
+                    if(drawing.Find(item.Key)==null)
+                    {
+                        item.Value.gameObject.SetActive(false);
+                        Object.Destroy(item.Value.gameObject);
+                        objects.Remove(item.Key);
+                    }
+                foreach(var part in drawing.parts)
+                {
+                    if(!objects.TryGetValue(part.id,out var r))
+                    {
+                        var obj=new GameObject(part.Spec.Code,typeof(MeshFilter),typeof(MeshRenderer));
+                        obj.transform.SetParent(Root,false);
+                        objects[part.id]=r=obj.GetComponent<MeshRenderer>();
+                        r.sharedMaterial=Kit.Paint;
+                    }
+                    r.GetComponent<MeshFilter>().sharedMesh=Kit.ForDrawing(part,drawing);
+                    r.transform.SetLocalPositionAndRotation(part.position,part.rotation);
+                }
+                var bounds=drawing.Bounds();
+                var foot=drawing.parts.Count==0?null:drawing.parts.Aggregate((a,b)=>a.Bottom.y<b.Bottom.y?a:b);
+                hall.SetVector("_BayFoot",foot==null?Vector4.zero:new Vector4(foot.position.x,foot.position.z,
+                    foot.Spec.Radius,Mathf.Min(10,bounds.size.y*.32f)));
+                Root.localPosition=V.up*(.56f-bounds.min.y);
+            }
+            foreach(var item in objects)Kit.Select(item.Value,item.Key==id);
+            cached=drawing;selected=id;
+        }
+        public void Dispose(){Kit.Dispose();objects.Clear();}
+    }
+}

@@ -48,7 +48,8 @@ namespace OrbitalApes.Demo
             public Trial trial;
             public LandingTest landing;
             public int contactVersion,airVersion,rocketVersion;
-            public string vehicle;
+            public string vehicle,blueprint;
+            public int stage;
             public bool lit,clamp,released,spent;
             public Sas assist;
             public LaunchPhase program;
@@ -90,7 +91,10 @@ namespace OrbitalApes.Demo
                 {
                     var m=sim.MotorKnot;
                     var cmd=sim.Orders;
-                    record.rocketVersion=1;record.vehicle="OA-R1.1";
+                    record.rocketVersion=sim.Vehicle==null?1:2;
+                    record.vehicle=sim.Vehicle==null?"OA-R1.1":"OA-VE.1";
+                    record.blueprint=sim.Vehicle?.Blueprint;
+                    record.stage=sim.StageIndex;
                     record.recovery=sim.RecoveryKnot;
                     record.stand=sim.Stand;
                     record.lit=cmd.Ignition;record.clamp=cmd.Clamp;record.assist=cmd.Assist;
@@ -154,11 +158,12 @@ namespace OrbitalApes.Demo
 
         bool RestoreRocket(Record r)
         {
-            if(r.rocketVersion!=1 || r.vehicle!="OA-R1.1" || r.revision!=Catalogue.Revision ||
+            bool modular=r.rocketVersion==2 && r.vehicle=="OA-VE.1";
+            if(!modular && (r.rocketVersion!=1 || r.vehicle!="OA-R1.1" || r.stage!=0 || !string.IsNullOrEmpty(r.blueprint)) || r.revision!=Catalogue.Revision ||
                 r.model!=ProbeFlight.ModelVersion || r.ships?.Length!=1 || r.trial!=Trial.Landing ||
                 r.contactVersion!=1 || r.index!=0 || r.airVersion!=0 || r.multi) return false;
             var q=r.ships[0];
-            if(q==null || q.id!=(r.recovery.Detached?"OA-C1":"OA-R1") || q.centre!="elyria" || q.multiple || q.step!=.02 ||
+            if(q==null || q.id!=(r.recovery.Detached?"OA-C1":modular?"OA-VE":"OA-R1") || q.centre!="elyria" || q.multiple || q.step!=.02 ||
                 q.seconds!=r.instant || q.nanos!=r.fraction) return false;
             var epoch=new SimulationInstant(r.epoch,r.nanos);
             var instant=new SimulationInstant(r.instant,r.fraction);
@@ -167,16 +172,18 @@ namespace OrbitalApes.Demo
             var ground=new TerrainColliders(elyria.Atlas);
             try
             {
-                var sim=ProbeFlight.OnPad(origin,earth,ground,r.stand);
-                if(!new double3(sim.Engine.SeaIsp,sim.Engine.VacuumIsp,sim.Engine.Flow).Equals((double3)r.engine))
-                    return false;
+                var vehicle=modular?VehiclePlan.Compile(VehicleDrawing.Decode(r.blueprint)):null;
+                if(modular && !(r.recovery.Shield>=0 && r.recovery.Shield<=vehicle.Ablator))return false;
+                var sim=ProbeFlight.OnPad(origin,earth,ground,r.stand,vehicle:vehicle);
                 double3 h=q.temperatures,m=r.motor;
                 var node=new AirNode(q.node,q.rate,q.orientation,q.angular,new ThermalState(h.x,h.y,h.z));
                 var motor=new MotorState{Fuel=m.x,Spool=m.y,Phase=r.program,Spent=r.spent,Released=r.released};
                 var orders=new FlightOrders{Throttle=m.z,Ignition=r.lit,Clamp=r.clamp,Stick=r.stick,Hold=r.hold,Assist=r.assist};
                 var hit=new GroundImpact(new SimulationInstant(r.strike,r.subsecond),r.point,r.normal,r.incoming,r.impulse);
                 sim.ResumePowered(date,new SimulationInstant(q.segment,q.segmentNanos),q.steps,q.revision,
-                    q.mode,node,motor,orders,r.phase,hit,r.recovery);
+                    q.mode,node,motor,orders,r.phase,hit,r.recovery,r.stage);
+                if(!new double3(sim.Engine.SeaIsp,sim.Engine.VacuumIsp,sim.Engine.Flow).Equals((double3)r.engine))
+                    return false;
                 var a=sim.Motor.Mass;
                 // A freshly cooked PhysX island may occupy a different float slot.
                 double tolerance=r.recovery.Feet>0?.001:0;

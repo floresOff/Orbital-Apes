@@ -8,7 +8,7 @@ namespace OrbitalApes.Tests
 {
     public sealed class RecoveryTests
     {
-        sealed class Sphere:IContactSurface,ISeaLevel
+        internal sealed class Sphere:IContactSurface,ISeaLevel
         {
             public bool Water;
             public bool Ocean(double3 n)=>Water;
