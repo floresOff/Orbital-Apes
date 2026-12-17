@@ -126,10 +126,14 @@ namespace OrbitalApes.Demo
                 body.GetComponent<MeshRenderer>().SetPropertyBlock(properties);
                 dropped.Add((body,kick));
             }
-            if(!prior.Radial){Drop(released,Vector3.zero);return;}
             var cluster=new VehicleDrawing{parts=released};
-            foreach(var p in released.Where(q=>q.kind==ModuleKind.Radial))
-                Drop(cluster.Branch(p.id),p.rotation*Vector3.right*1.6f);
+            foreach(var p in released.Where(q=>q.kind==ModuleKind.Radial).ToArray())
+            {
+                var branch=cluster.Branch(p.id);
+                Drop(branch,p.rotation*Vector3.right*1.6f);
+                foreach(var q in branch)released.Remove(q);
+            }
+            if(released.Count>0)Drop(released,Vector3.zero);
         }
 
         void PresentStages(ProbeFlight sim)

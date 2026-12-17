@@ -191,8 +191,21 @@ namespace OrbitalApes.Demo
             foreach(var item in objects)Kit.Select(item.Value,item.Key==id?1:0);
             cached=drawing;selected=id;
         }
+        bool rehearsal;
+        public void Demonstrate(HashSet<int> gone,HashSet<int> released,HashSet<int> engines)
+        {
+            rehearsal=gone!=null;
+            foreach(var pair in objects)
+            {
+                pair.Value.enabled=gone==null || !gone.Contains(pair.Key);
+                Kit.Select(pair.Value,rehearsal?
+                    released.Contains(pair.Key)?3:engines.Contains(pair.Key)?2:0:pair.Key==selected?1:0);
+            }
+        }
+
         public void Hover(ICollection<int> ids)
         {
+            if(rehearsal)return;
             foreach(var pair in objects)
                 Kit.Select(pair.Value,ids!=null && ids.Contains(pair.Key)?2:pair.Key==selected?1:0);
         }

@@ -219,7 +219,7 @@ namespace OrbitalApes.Celestial
             double demand=Demand(x,time,ref trialMotor,out var target);
             double elapsed=0;
             // Each extra iteration must drain at least one circuit.
-            int limit=4+(Vehicle?.Stages.Count??0);
+            int limit=4+(Vehicle?.Circuits.Count??0);
             for(int i=0;i<limit && elapsed<h;i++)
             {
                 var burn=new Burn(trialMotor.Feed?.Engine??defaultEngine,trialMotor,Orders,target,demand,h-elapsed);

@@ -216,14 +216,14 @@ namespace OrbitalApes.Celestial
         // Moving, rerooting or detaching an individual member breaks the link.
         public int Partners=>Active?.bank>0?Drawing.parts.Count(p=>p.bank==Active.bank):1;
 
-        void ChangeCircuit(Action<VehiclePart> change)
+        void ChangeCircuit(Action<VehiclePart> change,bool together=false)
         {
             var host=Active;
             if(host==null)return;
             var d=Drawing.Copy();
             var sequence=new StageSequence(d);
             foreach(var p in d.parts)
-                if(p.id==Selected || host.kind==ModuleKind.Radial && p.kind==host.kind &&
+                if(p.id==Selected || (together?StageSequence.IsCut(p):p.kind==host.kind) &&
                     sequence.At(p.id)==sequence.At(host.id))change(p);
             Replace(d,Selected);
         }
@@ -231,7 +231,7 @@ namespace OrbitalApes.Celestial
         public void ToggleAutomatic()
         {
             var host=Active;
-            if(host!=null && StageSequence.IsCut(host))ChangeCircuit(p=>p.automatic=!host.automatic);
+            if(host!=null && StageSequence.IsCut(host))ChangeCircuit(p=>p.automatic=!host.automatic,true);
         }
 
         public void ToggleFeed()

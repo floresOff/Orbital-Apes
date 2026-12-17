@@ -21,7 +21,7 @@ namespace OrbitalApes.Celestial
             ledger.Connect(feed);
             StartMass=ledger.Mass.Mass;
             Twr=feed.Engines.Count==0?0:feed.Engine.Thrust(101325,1)/(StartMass*9.4);
-            for(int n=0;n<plan.Stages.Count;n++)
+            for(int n=0;n<plan.Circuits.Count;n++)
             {
                 if(feed.Engines.Count==0 || feed.Supply(index,ledger.Fuel)<=0)break;
                 Seconds+=ledger.Fuel/feed.Engine.Flow;

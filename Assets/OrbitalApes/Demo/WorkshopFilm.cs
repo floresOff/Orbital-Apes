@@ -42,7 +42,7 @@ namespace OrbitalApes.Demo
     // part library, snapshots and physical flight as a regular manual session.
     public sealed partial class VenetsReview
     {
-        readonly int[] duration={18,24,24,26,23,26,22,22,24,18,24};
+        readonly int[] duration={18,24,24,26,23,26,22,22,24,18,24,25};
         Vector2 cursorPos; // bottom-left origin, Player pixels
         bool pressed;
         int movieFrame;
@@ -182,6 +182,16 @@ namespace OrbitalApes.Demo
                     if(At(16) && view.ContactFlight?.Vehicle?.Stages.Count!=3)throw new Exception("No pad");
                     break;
 
+                case 11:
+                    TapAt(1,"Ступени");
+                    TapAt(3,"С перетоком");
+                    TapAt(5,"Проверить по шагам");
+                    TapAt(9,"Далее");
+                    TapAt(13,"Далее");
+                    TapAt(17,"Далее");
+                    TapAt(21,"Готово");
+                    TapAt(23,"К сборке");
+                    break;
                 case 10:
                     if(At(1)){view.AutoLaunch();view.Clock.SetRate(0);}
                     if(t>1 && t<=7)view.Clock.Seek(SimulationInstant.FromSeconds(ignition+(movieFrame-Fps)/(decimal)Fps));
@@ -237,7 +247,7 @@ namespace OrbitalApes.Demo
                 view.ResumeWorkshop(VehicleDrawing.Decode(File.ReadAllText("incoming.json")));
             else if(index>=5)view.ReviewHeavy();
             yield return Wait(12);
-            if(index<7)yield break;
+            if(index<7 || index==11)yield break;
             if(!view.RollOut())throw new Exception(view.BuildIssue);
             yield return Wait(31);
             ignition=view.Snapshot.Instant.Total;

@@ -57,7 +57,7 @@ namespace OrbitalApes.Demo
             }
             onTelemetry+=()=>{
                 var m=sim.Motor;
-                string mode=m.Feed.FeedingAcross?"Переток":"Свои баки";
+                string mode=m.Feed.FeedingAcross?"Переток":"Подача";
                 status.text=stagingLocked?"Пуск закрыт   ·   Alt + L":!m.Released?"Пробел    ·    Старт":
                     m.Waiting?"Баллистика   ·   Ждём зажигания":
                     m.Fuel<=0?"Нет подачи   ·   Проверь ступень":$"{mode}    ·    Сопла    {(m.Spool>.001?m.Feed.Engines.Count:0)}";

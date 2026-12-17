@@ -443,6 +443,45 @@ namespace OrbitalApes.Tests
             Assert.AreEqual(15750,p.Motor.Fuel);
         }
 
+        [Test] public void SimultaneousAxialAndRadialCutExecutesOnlyOnce()
+        {
+            var w=RadialShip();
+            w.LaunchOrder(true,false);
+            var pair=new StageSequence(w.Drawing).Group(9);
+            w.MoveActions(pair,2);
+            w.CompactEvents();
+            var p=LaunchSequence(w);
+            var prior=p.Motor;
+            Assert.AreEqual(2,p.Vehicle.Stages.Count);
+            Assert.AreEqual(3,p.Motor.Feed.Engines.Count);
+            Assert.AreEqual(15750-(7-.55)*140,prior.Feed.Remaining(7,prior.Fuel),.00001);
+            Assert.True(p.ExecuteEvent(Date(7)));
+            Assert.AreEqual(1,p.StageIndex);
+            Assert.AreEqual(5,p.Stack.Parts.Count);
+            Assert.AreEqual(3850,p.Motor.Fuel);
+            Assert.AreEqual(1,p.Stack.Engines.Count);
+            Assert.AreEqual(prior.Mass.Mass,p.Motor.Mass.Mass+p.DiscardedKg,1e-6);
+            Assert.AreEqual(p.Vehicle.PodRow,p.NextEvent);
+        }
+
+        [Test] public void MixedBoostersOnOneCommandCanBurnOutAtDifferentTimes()
+        {
+            var w=RadialShip();w.Selected=7;
+            int mount=w.Add(ModuleKind.Radial,Mount.Side,2,110,height:-1);
+            w.Add(ModuleKind.TankS,Mount.Side);
+            w.SetFill(-.90f);
+            w.Add(ModuleKind.MotorS);
+            w.LaunchOrder(true,false);
+            var p=LaunchSequence(w);
+            Assert.AreEqual(5,p.Motor.Feed.Engines.Count);
+            Assert.True(p.Advance(Date(15),480));
+            var m=p.Motor;
+            Assert.AreEqual(3,m.Feed.Engines.Count);
+            Assert.AreEqual(420,p.Engine.Flow,.0001);
+            Assert.Zero(m.Feed.Remaining(mount+2,m.Fuel));
+            Assert.AreEqual(15750-(15-.55)*140,m.Feed.Remaining(7,m.Fuel),.0001);
+        }
+
         [Test] public void TwoIndependentPairsMaySwapReleaseOrder()
         {
             var w=RadialShip();

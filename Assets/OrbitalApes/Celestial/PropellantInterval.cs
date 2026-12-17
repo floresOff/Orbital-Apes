@@ -34,7 +34,7 @@ namespace OrbitalApes.Celestial
             circuits=new int[tanks.Length];
             initial=inventory;
             if(initial.Length!=tanks.Length)throw new ArgumentException("Состав баков изменился");
-            var reserves=new double[plan.Stages.Count];
+            var reserves=new double[plan.Circuits.Count];
             for(int t=0;t<tanks.Length;t++)
             {
                 if(!(inventory[t]>=0 && inventory[t]<=tanks[t].Fuel+1e-6))throw new ArgumentException("Запас бака");
@@ -43,19 +43,24 @@ namespace OrbitalApes.Celestial
             }
             // Open radial crossfeed drains the outermost live ring first.
             // Closed D2 groups and all axial boundaries isolate their fuel.
-            var rates=new double[plan.Stages.Count];
+            var rates=new double[plan.Circuits.Count];
             var live=new List<VehiclePart>();
             double flow=0,vac=0,sea=0,arm=0;
-            for(int c=index;c<plan.Stages.Count;c++)
+            for(int c=0;c<plan.Circuits.Count;c++)
             {
-                var bank=plan.Stages[c];
+                var bank=plan.Circuits[c];
+                if(bank.Stage<index)continue;
                 int supply=c;
-                for(int n=c-1;n>=index;n--)
+                for(int n=c-1;n>=0;n--)
                 {
-                    if(!plan.Stages[n].CanTransfer)break;
+                    var prior=plan.Circuits[n];
+                    if(prior.Stage<index || !prior.Transfer)break;
+                    // Independent rings do not feed a neighbouring pair
+                    // released at the same time. They may feed their core.
+                    if(prior.Stage==bank.Stage && bank.Transfer)continue;
                     if(reserves[n]>0)supply=n;
                 }
-                foreach(var p in bank.OwnEngines)
+                foreach(var p in bank.Engines)
                 {
                     if(plan.Sequence.At(p.id)>row || reserves[supply]<=0)continue;
                     FeedingAcross|=supply!=c;
@@ -74,14 +79,14 @@ namespace OrbitalApes.Celestial
                 // In a coast the fuel is carried with the stage even though
                 // no valve is open. Waiting suppresses all burn demand.
                 Engine=stage.Engine;Pivot=stage.Pivot;
-                Capacity=Waiting?reserves[index]:0;
+                Capacity=Waiting?Supply(index,0):0;
                 return;
             }
             var master=live[0].Spec.Engine;
             Engine=new RocketEngine(vac/flow,sea/flow,flow,master.Minimum,master.Rise,master.Fall,master.Gimbal,true);
             Pivot=.65*arm/sea;
             double seconds=double.PositiveInfinity;
-            for(int c=index;c<rates.Length;c++)
+            for(int c=0;c<rates.Length;c++)
                 if(rates[c]>0)seconds=math.min(seconds,reserves[c]/rates[c]);
             Capacity=flow*seconds;
             for(int t=0;t<tanks.Length;t++)
@@ -123,7 +128,7 @@ namespace OrbitalApes.Celestial
         public double Supply(int stage,double fuel)
         {
             double kg=0;
-            for(int i=0;i<tanks.Length;i++)if(circuits[i]==stage)kg+=Kg(i,fuel);
+            for(int i=0;i<tanks.Length;i++)if(Plan.Circuits[circuits[i]].Stage==stage)kg+=Kg(i,fuel);
             return kg;
         }
 

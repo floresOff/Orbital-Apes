@@ -263,6 +263,48 @@ namespace OrbitalApes.PlayTests
             Assert.False(view.ContactFlight.Motor.Waiting);
         }
 
+        [UnityTest] public IEnumerator RehearsalDoesNotDetachHardwareAndLockProtectsManualStage()
+        {
+            view.SelectFacility(0);view.EnterFacility();view.CompleteTransition();yield return null;
+            var w=view.Workbench;
+            var original=w.Drawing.Encode();
+            var root=view.Center.Root.GetComponentsInChildren<Transform>().Single(x=>x.name=="Сборка");
+            int Visible()=>root.GetComponentsInChildren<MeshRenderer>().Count(r=>r.enabled);
+            Assert.AreEqual(8,Visible());
+            Tap("Ступени");yield return null;
+            Tap("Проверить по шагам");yield return null;
+            Tap("Далее");yield return null;
+            Tap("Далее");yield return null;
+            Assert.AreEqual(5,Visible());
+            Tap("Готово");yield return null;
+            Assert.AreEqual(8,Visible());
+            Tap("К сборке");yield return null;
+            Assert.AreEqual(original,w.Drawing.Encode());
+            Tap("На стартовую А");yield return null;yield return null;
+            var keys=InputSystem.AddDevice<Keyboard>();
+            try
+            {
+                var sim=view.ContactFlight;
+                void Press(params UnityEngine.InputSystem.Key[] codes)=>InputSystem.QueueStateEvent(keys,new KeyboardState(codes));
+                Press(UnityEngine.InputSystem.Key.LeftAlt,UnityEngine.InputSystem.Key.L);yield return null;Press();yield return null;
+                Press(UnityEngine.InputSystem.Key.Space);yield return null;Press();yield return null;
+                Assert.False(sim.Orders.Ignition);
+                Press(UnityEngine.InputSystem.Key.LeftAlt,UnityEngine.InputSystem.Key.L);yield return null;Press();yield return null;
+                Press(UnityEngine.InputSystem.Key.Space);yield return null;
+                Assert.True(sim.Orders.Ignition);
+                view.Clock.SetRate(0);
+                var t=view.Snapshot.Instant.Total;
+                for(int i=1;i<=23;i++){view.Clock.Seek(SimulationInstant.FromSeconds(t+i*.2m));yield return null;}
+                Assert.True(sim.Motor.Released);
+                Assert.AreEqual(0,sim.StageIndex,"holding Space must not fire two actions");
+                Press();yield return null;
+                Press(UnityEngine.InputSystem.Key.Space);yield return null;Press();yield return null;
+                Assert.AreEqual(1,sim.StageIndex);
+                Assert.False(sim.Recovery.Detached);
+            }
+            finally{InputSystem.RemoveDevice(keys);}
+        }
+
         [UnityTest] public IEnumerator VehicleFromCatalogToUpperStage()
         {
             const string file="OA.Workshop.Drawing.1.0";

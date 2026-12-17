@@ -30,6 +30,7 @@ namespace OrbitalApes.Demo
         }
         void EventEdit(Action change)
         {
+            EndRehearsal();
             ClearActionMarks();
             if(flightEdit==null)EditBranch(change);
             else {change();uiDirty=true;}
@@ -48,6 +49,7 @@ namespace OrbitalApes.Demo
             float width=full?394:352,span=full?131:110;
             void Select(int id)
             {
+                EndRehearsal();
                 if(flightEdit==null)PickModule(id);
                 else book.Selected=id;
                 if(full)uiDirty=true;
@@ -205,11 +207,12 @@ namespace OrbitalApes.Demo
                 var line=selection[i]=ui.Image(card,Active,1,1,width-26,h-2,new Color(1,1,1,.6f));
                 line.enabled=false;
                 ui.Icon(card,locked?"Check":"GripVertical",13,h*.5f,15,locked?Success:Secondary);
-                ui.CaptionAt(card,$"{number:00}",22,h*.5f,37,18,bad?Warning:locked?Secondary:row==sequence.After(frozen)?Success:Lavender,700);
+                ui.CaptionAt(card,$"{number:00}",22,h*.5f,37,18,bad?Warning:locked?Secondary:row==(rehearsal>=0?rehearsal:sequence.After(frozen))?Success:Lavender,700);
                 var preferred=items.FirstOrDefault(StageSequence.IsCut)??items.FirstOrDefault();
                 var numberHit=ui.Hit(card,"Ступень "+number,0,0,60,h,()=>{
                     ClearActionMarks();
-                    if(preferred!=null)Select(preferred.id);
+                    if(full && flightEdit==null && BuildPlan!=null && items.Count>0)Rehearse(row);
+                    else if(preferred!=null)Select(preferred.id);
                 },null,"Перенести ступень целиком");
                 Bind(numberHit,row,items.Select(p=>p.id).ToList(),null);
                 int j=0;
@@ -250,7 +253,7 @@ namespace OrbitalApes.Demo
                     string effect=cut?fire?"Сброс и запуск":"Сброс":fire?"Зажигание":
                         items.Any(p=>p.kind==ModuleKind.Cabin)?"Отделение кабины":items.Count>0?"Парашют":"Свободно";
                     if(cut && items.Any(p=>StageSequence.IsCut(p) && p.automatic))effect+="   /   авто";
-                    ui.CaptionAt(card,locked?"Выполнено":bad?"Проверь порядок":effect,65,21,276,16,
+                    ui.CaptionAt(card,locked?"Выполнено":bad?"Проверь порядок":row==rehearsal?"Показ   ·   "+effect:effect,65,21,276,16,
                         bad?Warning:row==sequence.After(frozen)?Success:Secondary,600);
                 }
                 if(items.Count==0 && !locked)

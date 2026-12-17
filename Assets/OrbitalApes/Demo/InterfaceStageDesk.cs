@@ -39,6 +39,7 @@ namespace OrbitalApes.Demo
 
         void CloseStageDesk(bool apply)
         {
+            EndRehearsal();
             if(draggingEvent)cancelEventDrag?.Invoke();
             if(flightEdit!=null)
             {
@@ -54,18 +55,20 @@ namespace OrbitalApes.Demo
         void DeskInput(Keyboard k)
         {
             if(k.escapeKey.wasPressedThisFrame && draggingEvent){cancelEventDrag?.Invoke();return;}
+            if(k.escapeKey.wasPressedThisFrame && rehearsal>=0){EndRehearsal();uiDirty=true;return;}
             if(k.escapeKey.wasPressedThisFrame || k.tKey.wasPressedThisFrame){CloseStageDesk(false);return;}
             if(draggingEvent)return;
             if(k.ctrlKey.isPressed && (k.zKey.wasPressedThisFrame || k.yKey.wasPressedThisFrame))
                 EventEdit(()=>OrderBook.History(k.yKey.wasPressedThisFrame || k.shiftKey.isPressed));
             if(flightEdit!=null)return;
+            if(k.spaceKey.wasPressedThisFrame && BuildPlan!=null){Rehearse(BuildPlan.Sequence.After(rehearsal));return;}
             if(k.fKey.wasPressedThisFrame)FrameVehicle(k.shiftKey.isPressed);
             var m=Mouse.current;
             if(m==null)return;
             var screen=m.position.ReadValue();
             bool canvas=OverWorkbench(screen);
             BayCamera(m,screen,canvas);
-            if(!canvas || !m.leftButton.wasPressedThisFrame)return;
+            if(rehearsal>=0 || !canvas || !m.leftButton.wasPressedThisFrame)return;
             int id=PickAt(screen);
             if(id==0)return;
             ClearActionMarks();
@@ -94,6 +97,7 @@ namespace OrbitalApes.Demo
             ui.Tool(title,"Undo2",348,37,w.CanUndo?()=>EventEdit(()=>w.History(false)):null,"Отменить");
             ui.Tool(title,"Redo2",400,37,w.CanRedo?()=>EventEdit(()=>w.History(true)):null,"Повторить");
 
+            if(!flight)TraceControls();
             // Keep the viewport between editing panels clear.
             var card=ui.Panel(page,x,112,434,flight?198:261);
             if(flight)
@@ -161,9 +165,11 @@ namespace OrbitalApes.Demo
             top+=222;
             var report=ui.Panel(page,x,top,434,H-top-25);
             bool ok=issue==null;
+            string caution=plan!=null && plan.Budgets.Any(b=>b.Seconds==0)?"Есть блок без запаса после сброса":
+                plan!=null && plan.Budgets.Any(b=>b.AssumesEarlyIgnition)?"* Доп. зажигание принято сразу":null;
             string state=ok?"Очередь согласована":error>=0?$"Проверь ступень {sequence.Number(error):00}":"Проверка сборки";
-            ui.CaptionAt(report,state,18,29,388,19,ok?Success:Warning,700);
-            ui.CaptionAt(report,issue??(flight?"Запасы при старте по чертежу":"Расчёт на полной тяге без потерь"),18,58,400,16,Secondary);
+            ui.CaptionAt(report,state,18,29,388,19,ok && caution==null?Success:Warning,700);
+            ui.CaptionAt(report,issue??caution??(flight?"Расчёт по стартовым запасам":"Полная тяга   ·   TWR у моря"),18,58,400,16,caution==null?Secondary:Warning);
             if(plan!=null)
             {
                 ui.Button(report,seaLevel?"У моря":"Вакуум",14,85,124,39,()=>{seaLevel=!seaLevel;uiDirty=true;});
