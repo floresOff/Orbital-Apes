@@ -12,7 +12,13 @@ namespace OrbitalApes.Celestial
         {
             readonly Dictionary<decimal,ScienceReading> pending=new();
             readonly HashSet<decimal> complete=new();
-            public int Pairs=>complete.Count;
+            public int Pairs {get;private set;}
+            // Decisions keep the same maxima even when more packets of
+            // this very flight are analysed between the two experiments.
+            public Pass Peaks()=>new Pass
+            {
+                Pressure=Pressure,Heat=Heat,Skin=Skin,low=low,high=high,Pairs=Pairs
+            };
             public ScienceReading Pressure,Heat,Skin;
             double low=double.MaxValue,high=double.MinValue;
             public bool Ready=>Pairs>=4 && high-low>=5000 && Pressure.value>0 && Heat.third>0;
@@ -26,6 +32,7 @@ namespace OrbitalApes.Celestial
                     Math.Abs(other.latitude-r.latitude)>1e-5 || Math.Abs(other.longitude-r.longitude)>1e-5)return;
                 pending.Remove(time);
                 complete.Add(time);
+                Pairs++;
                 var q=r.kind==K.ImpactProbe?r:other;
                 var t=r.kind==K.Pyrometer?r:other;
                 if(Pressure==null || q.value>Pressure.value)Pressure=q;

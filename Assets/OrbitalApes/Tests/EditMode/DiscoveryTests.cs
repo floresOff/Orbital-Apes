@@ -302,6 +302,19 @@ namespace OrbitalApes.Tests
                 a.Study(r.id);
             }
             Resolve(a,Q.MaxLoads,false);
+            // A delayed transmission must not replace the peak in the follow-up.
+            foreach(var kind in new[]{K.ImpactProbe,K.Pyrometer})
+            {
+                var late=ScienceReading.Measure(K.ImpactProbe,Site(12050,t:60),default);
+                late.kind=kind;
+                late.third=50000;
+                late.value=1200;
+                late.flight=mission;
+                late.id=Guid.NewGuid().ToString("N");
+                Assert.True(a.Receive(late,false));
+                Assert.True(a.Study(late.id));
+            }
+            Assert.AreEqual(20,Program(a,Q.ThermalLag).Witnesses().Item1.seconds);
             Resolve(a,Q.ThermalLag);
             Assert.AreEqual(30,Program(a,Q.ThermalLag).WitnessB.seconds);
         }
@@ -339,6 +352,39 @@ namespace OrbitalApes.Tests
                     Assert.AreEqual(2,FlushedLines());
                 }
                 Assert.AreEqual(2,new ResearchArchive(path).Items.Count);
+                using var handle=File.Open(path,FileMode.Open,FileAccess.ReadWrite,FileShare.None);
+            }
+            finally{File.Delete(path);}
+        }
+        [Test] public void IncrementalReaderHidesPartialArchiveAndHonoursInterruptedLoad()
+        {
+            string path=Path.Combine(Application.temporaryCachePath,Guid.NewGuid()+".log");
+            try
+            {
+                var a=new ResearchArchive(path);
+                foreach(int h in new[]{500,3300,6500,11000,26000})Record(a,K.Densimeter,h);
+                Resolve(a,Q.Density);
+                using(var interrupted=new ResearchArchive.Reader(path))
+                {
+                    interrupted.Step(3,500);
+                    Assert.AreEqual(3,interrupted.Processed);
+                    interrupted.Dispose();
+                    var refused=interrupted.Finish();
+                    Assert.NotNull(refused.Error);
+                    Assert.False(refused.Receive(a.Items.Last().Data,false));
+                }
+                using(var loader=new ResearchArchive.Reader(path))
+                {
+                    loader.Step(1);
+                    Assert.AreEqual(1,loader.Processed);
+                    Assert.False(loader.Done);
+                    var ready=loader.Finish();
+                    Assert.Null(ready.Error);
+                    Assert.AreEqual(a.Graph.Reviewed,ready.Graph.Reviewed);
+                    Assert.AreEqual(a.Points,ready.Points);
+                    Assert.AreEqual(a.Items.Count,ready.Items.Count);
+                    Assert.AreEqual(Program(a,Q.Density).Conclusion,Program(ready,Q.Density).Conclusion);
+                }
                 using var handle=File.Open(path,FileMode.Open,FileAccess.ReadWrite,FileShare.None);
             }
             finally{File.Delete(path);}

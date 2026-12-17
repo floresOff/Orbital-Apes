@@ -107,7 +107,7 @@ namespace OrbitalApes.Celestial
         readonly List<Finding> list=new();
         readonly Dictionary<string,int> delivered=new(),studied=new();
         readonly string file;
-        readonly bool legacyJournal;
+        bool legacyJournal;
         bool backedUp;
         public IReadOnlyList<Finding> Items=>list;
         public IReadOnlyList<Investigation> Projects {get;}=Investigation.Campaign();
@@ -117,46 +117,110 @@ namespace OrbitalApes.Celestial
         public string Error {get;private set;}
         public Finding Lookup(string id)=>id!=null && seen.TryGetValue(id,out var f)?f:null;
 
-        public ResearchArchive(string path=null)
+        bool hasDecisions;
+
+        void Replay(string line)
+        {
+            if(string.IsNullOrWhiteSpace(line))return;
+            if(line.Length<66)throw new InvalidDataException();
+            string json=line.Substring(65);
+            if(line[64]!=' ' || CelestialSystem.Hash(json)!=line.Substring(0,64))
+                throw new InvalidDataException();
+            var entry=JsonUtility.FromJson<Entry>(json);
+            if(entry==null)throw new InvalidDataException();
+            if(entry.version==2)
+            {
+                hasDecisions=true;
+                var node=Graph.Find(entry.program);
+                if(entry.rules!=PlanetScienceProfile.Rules || node==null ||
+                   entry.action!=ActionKind.Select && entry.action!=ActionKind.Test && entry.action!=ActionKind.Unpin ||
+                   entry.action==ActionKind.Unpin && node!=Graph.Active ||
+                   entry.action==ActionKind.Test && !node.Ready)throw new InvalidDataException();
+                Apply(entry);
+                return;
+            }
+            if(entry.version!=1 || (uint)entry.action>3)throw new InvalidDataException();
+            if(entry.action==ActionKind.Series)
+            {
+                if(entry.ids==null || entry.ids.Length==0 || entry.ids.Length>PageLimit ||
+                   Array.Exists(entry.ids,id=>Lookup(id)==null))throw new InvalidDataException();
+            }
+            else if(!Experiment.Valid(entry.data) || entry.action==ActionKind.Study && Lookup(entry.data.id)==null)
+                throw new InvalidDataException();
+            Apply(entry);
+        }
+
+        // The archive under construction is private. No consumer can study,
+        // transmit or award a duplicate against a partially loaded history.
+        public sealed class Reader:IDisposable
+        {
+            readonly ResearchArchive archive;
+            StreamReader stream;
+            public Reader(string path):this(new ResearchArchive(path,true)){}
+            internal Reader(ResearchArchive destination)
+            {
+                archive=destination;
+                if(archive.file==null || !File.Exists(archive.file))return;
+                try{stream=new StreamReader(archive.file,Encoding.UTF8);}
+                catch(Exception e) when(e is IOException or UnauthorizedAccessException){Fail();}
+            }
+            public int Processed {get;private set;}
+            public bool Done=>stream==null;
+
+            // Limit both count and elapsed wall time. One atomic series entry
+            // may cost more than the soft budget. The game clock is unrelated.
+            public void Step(int rows=24,double milliseconds=.8)
+            {
+                if(rows<=0 || !(milliseconds>0))throw new ArgumentOutOfRangeException();
+                if(Done)return;
+                double ticks=milliseconds*System.Diagnostics.Stopwatch.Frequency/1000;
+                long start=System.Diagnostics.Stopwatch.GetTimestamp();
+                try
+                {
+                    for(int i=0;i<rows;i++)
+                    {
+                        string line=stream.ReadLine();
+                        if(line==null)
+                        {
+                            archive.legacyJournal=!archive.hasDecisions && archive.list.Count!=0;
+                            Close();
+                            return;
+                        }
+                        archive.Replay(line);
+                        Processed++;
+                        if(System.Diagnostics.Stopwatch.GetTimestamp()-start>=ticks)return;
+                    }
+                }
+                catch(Exception e) when(e is IOException or InvalidDataException or ArgumentException or UnauthorizedAccessException)
+                {Fail();}
+            }
+
+            public ResearchArchive Finish()
+            {
+                while(!Done)Step(int.MaxValue,double.PositiveInfinity);
+                return archive;
+            }
+            void Fail()
+            {
+                archive.Error="Архив повреждён или недоступен. Запись отключена";
+                Close();
+            }
+            void Close(){stream?.Dispose();stream=null;}
+            public void Dispose()
+            {
+                if(!Done)Fail();
+            }
+        }
+
+        ResearchArchive(string path,bool deferred)
         {
             file=path;
-            if(file==null || !File.Exists(file))return;
-            try
-            {
-                bool decisions=false;
-                foreach(string line in File.ReadLines(file,Encoding.UTF8))
-                {
-                    if(string.IsNullOrWhiteSpace(line))continue;
-                    if(line.Length<66 || line[64]!=' ' || CelestialSystem.Hash(line.Substring(65))!=line.Substring(0,64))
-                        throw new InvalidDataException();
-                    var entry=JsonUtility.FromJson<Entry>(line.Substring(65));
-                    if(entry==null)throw new InvalidDataException();
-                    if(entry.version==2)
-                    {
-                        decisions=true;
-                        var node=Graph.Find(entry.program);
-                        if(entry.rules!=PlanetScienceProfile.Rules || node==null ||
-                           entry.action!=ActionKind.Select && entry.action!=ActionKind.Test && entry.action!=ActionKind.Unpin ||
-                           entry.action==ActionKind.Unpin && node!=Graph.Active ||
-                           entry.action==ActionKind.Test && !node.Ready)throw new InvalidDataException();
-                        Apply(entry);
-                        continue;
-                    }
-                    if(entry.version!=1 || (uint)entry.action>3)throw new InvalidDataException();
-                    if(entry.action==ActionKind.Series)
-                    {
-                        if(entry.ids==null || entry.ids.Length==0 || entry.ids.Length>PageLimit ||
-                           Array.Exists(entry.ids,id=>Lookup(id)==null))throw new InvalidDataException();
-                    }
-                    else if(!Experiment.Valid(entry.data) || entry.action==ActionKind.Study && Lookup(entry.data.id)==null)
-                        throw new InvalidDataException();
-                    Apply(entry);
-                }
-                legacyJournal=!decisions && list.Count!=0;
-            }
-            catch(Exception e) when(e is IOException or InvalidDataException or ArgumentException or UnauthorizedAccessException)
-            { Error="Архив повреждён или недоступен. Запись отключена"; }
+            if(deferred)return;
+            using var reader=new Reader(this);
+            reader.Finish();
         }
+
+        public ResearchArchive(string path=null):this(path,false){}
 
         public int Possible(ScienceReading r,bool returning,bool study=false)
         {

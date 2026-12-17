@@ -10,13 +10,37 @@ namespace OrbitalApes.Demo
     {
         public SciencePayload Payload {get;private set;}
         ResearchArchive research;
-        public ResearchArchive Research=>research??=new ResearchArchive(
-            System.IO.Path.Combine(Application.persistentDataPath,"Research-Aurelis-1.log"));
+        ResearchArchive.Reader loading;
+        static string ResearchPath=>System.IO.Path.Combine(Application.persistentDataPath,"Research-Aurelis-1.log");
+        public ResearchArchive Research
+        {
+            get
+            {
+                if(research==null)
+                {
+                    research=loading?.Finish()??new ResearchArchive(ResearchPath);
+                    loading=null;
+                }
+                return research;
+            }
+        }
+
+        void PrepareArchive()
+        {
+            if(research!=null || !AtCenter && loading==null)return;
+            loading??=new ResearchArchive.Reader(ResearchPath);
+            loading.Step();
+            if(!loading.Done)return;
+            research=loading.Finish();
+            loading=null;
+        }
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         public void ReviewArchive(ResearchArchive isolated)
         {
             if(Payload!=null)throw new System.InvalidOperationException("Set up the profile before flight");
+            loading?.Dispose();
+            loading=null;
             research=isolated;
         }
 #endif

@@ -84,7 +84,7 @@ namespace OrbitalApes.Celestial
         public K? Partner=>Kind is Inquiry.MaxLoads or Inquiry.ThermalLag?
             Source.First.kind==K.Pyrometer?K.ImpactProbe:K.Pyrometer:null;
         internal FlightLoads.Pass Pass {get;private set;}
-        internal FlightLoads.Pass CurrentPass=>Pass??Source.Loads?.Best;
+        internal FlightLoads.Pass CurrentPass=>Pass??(Kind==Inquiry.ThermalLag?Parent.Pass:Source.Loads?.Best);
         public string Subject=>string.IsNullOrEmpty(Source.First.targetName)?Source.First.name:Source.First.targetName;
         public ScienceReading WitnessA {get;private set;}
         public ScienceReading WitnessB {get;private set;}
@@ -116,7 +116,7 @@ namespace OrbitalApes.Celestial
 
         internal void Pin()
         {
-            Pass=CurrentPass;
+            Pass=CurrentPass?.Peaks();
             (WitnessA,WitnessB)=Witnesses();
             TestedRange=Progress;
         }

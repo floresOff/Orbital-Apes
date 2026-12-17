@@ -297,6 +297,7 @@ namespace OrbitalApes.Demo
 
         void Update()
         {
+            PrepareArchive();
             if (mapDemo>=0)
             {
                 AnimateMap();
@@ -550,6 +551,7 @@ namespace OrbitalApes.Demo
 
         void OnDestroy()
         {
+            loading?.Dispose();
             ReleasePort();
             StopVoice();
             if(ui!=null && ui.Root) Destroy(ui.Root.gameObject);

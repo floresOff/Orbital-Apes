@@ -258,6 +258,22 @@ namespace OrbitalApes.Demo
             if(disk.Error!=null || grouped.Error!=null || grouped.Items.Count!=rows.Length || disk.Items.Count!=rows.Length)throw new IOException("Failed to append observations");
             foreach(var d in copy.Graph.Programs.ToArray())
                 if(d.Ready)TimeIt("decision",0,1,()=>copy.Test(d.Id));
+            using(var slice=new ResearchArchive.Reader(Path.GetFullPath("expedition.log")))
+            {
+                int i=0;
+                while(!slice.Done)
+                {
+                    int before=slice.Processed;
+                    long start=System.Diagnostics.Stopwatch.GetTimestamp();
+                    slice.Step();
+                    double us=(System.Diagnostics.Stopwatch.GetTimestamp()-start)*1e6/System.Diagnostics.Stopwatch.Frequency;
+                    log.WriteLine(FormattableString.Invariant($"preload,{i++},{slice.Processed-before},{us:R},0"));
+                    yield return null;
+                }
+                var loaded=slice.Finish();
+                if(loaded.Error!=null || loaded.Points!=a.Points || loaded.Items.Count!=a.Items.Count)
+                    throw new InvalidDataException("Preload mismatch");
+            }
             var revision=copy.Graph.Revision;
             for(int i=0;i<10;i++)
             {
