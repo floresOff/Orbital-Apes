@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using NUnit.Framework;
 using OrbitalApes.Celestial;
+using OrbitalApes.Demo;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -14,7 +15,7 @@ namespace OrbitalApes.PlayTests
     public sealed partial class VenetsTests
     {
         // Explicit editor review only. Normal test runs do not capture or write frames.
-        static IEnumerator InterfaceReview(string page)
+        static IEnumerator InterfaceReview(string page,int settle=0)
         {
             yield return null;
             Canvas.ForceUpdateCanvases();
@@ -22,6 +23,7 @@ namespace OrbitalApes.PlayTests
             var buttons=Object.FindObjectsByType<Button>().Count(b=>b.IsInteractable());
             Debug.Log($"OA interface {page}: {labels} labels, {buttons} controls");
             if(!SessionState.GetBool("OrbitalApes.CaptureInterface",false))yield break;
+            for(int i=0;i<settle;i++)yield return null;
             const string dir="Build/SCUI";
             Directory.CreateDirectory(dir);
             ScreenCapture.CaptureScreenshot(Path.GetFullPath(Path.Combine(dir,"Focus"+page+".png")));
@@ -83,6 +85,45 @@ namespace OrbitalApes.PlayTests
             Assert.False(view.ScienceOpen);
         }
 
+        [UnityTest] public IEnumerator FocusFromMapToPlanetAndSurface()
+        {
+            try
+            {
+                view.FocusInterface=true;
+                view.PortMap();yield return null;
+                view.Focus("elyria");yield return null;
+                var when=view.Snapshot.Instant;
+                yield return InterfaceReview("World");
+                Assert.IsTrue(view.Clock.Paused);
+                int builds=view.PageBuilds;
+                yield return null;
+                Assert.AreEqual(builds,view.PageBuilds);
+                Tap("Инерциально    B");yield return null;
+                Assert.True(view.Mounted);
+                Tap("Поверхность");
+                yield return InterfaceReview("Horizon",16);
+                if(view.Sky.Sun.Altitude>1 && !view.Day.Polar)
+                    Assert.True(Object.FindObjectsByType<Text>().Any(t=>t.text.StartsWith("День    ·") ||
+                                                                         t.text.StartsWith("Полдень    ·")));
+                Assert.AreEqual(ObservatoryMode.Surface,view.Mode);
+                Assert.IsTrue(Object.FindObjectsByType<Text>().Any(t=>t.text.StartsWith("Высота Аурелиса")));
+                Tap("Время над горизонтом");yield return null;
+                Assert.False(view.FocusInterface);
+                view.FocusInterface=true;yield return null;
+                Tap("Облёт    F6");yield return null;
+                Assert.True(view.Exploring);
+                Tap("Координаты    Tab");yield return null;
+                Assert.IsTrue(view.Exploring);
+                view.Focus("selena");yield return null;
+                Tap("Map");yield return null;
+                Assert.True(view.IsMap);
+                Assert.AreEqual(when,view.Snapshot.Instant);
+                Tap("Назад в «Венец»");yield return null;
+                Assert.IsTrue(view.AtCenter);
+            }
+            finally{SessionState.EraseBool("OrbitalApes.CaptureInterface");}
+        }
+
         [UnityTest] public IEnumerator FocusAcrossVenetsMapAssemblyFlightAndScience()
         {
             bool Has(string label)=>Object.FindObjectsByType<Text>().Any(t=>t.text==label);
@@ -92,7 +133,7 @@ namespace OrbitalApes.PlayTests
                 view.ReviewArchive(new ResearchArchive());
                 view.FocusInterface=true;
                 view.Overview();
-                yield return InterfaceReview("Port");
+                yield return InterfaceReview("Port",16);
                 Assert.False(Has("Нет активных полётов"));
                 Tap("Здания");yield return null;
                 Assert.True(Has("Центр управления"));

@@ -29,7 +29,7 @@ namespace OrbitalApes.Demo
                 var timeText=ui.CaptionAt(time,"",58,29,225,19);
                 onTelemetry+=()=>{
                     var local=calendar.At(PortSite,Snapshot.Instant);
-                    var t=TimeSpan.FromSeconds(local.LocalDayFraction*43200);
+                    var t=SunClock(local);
                     timeText.text=$"{t:hh\\:mm\\:ss}   ·   {Clock.Rate}×    Аравея";
                 };
                 ui.Tool(time,Clock.Rate==0?"Play-Bold":"Pause",308,29,

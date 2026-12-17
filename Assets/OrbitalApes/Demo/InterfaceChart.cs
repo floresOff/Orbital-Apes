@@ -22,7 +22,7 @@ namespace OrbitalApes.Demo
                 Popup.Objects=>111+TreeHeight(H),Popup.Options=>705,Popup.Menu or Popup.Info=>BriefBody?410:690,_=>0});
         }
 
-        void BuildChart()
+        void SystemClockPanel()
         {
             var time=ui.Panel(page,32,28,345,69,"Panels/Panel-345x69-r22-717180-1");
             ui.Image(time,"Controls/Key-45x45-r15",13,12,45,45);
@@ -36,6 +36,18 @@ namespace OrbitalApes.Demo
             ui.Tool(time,"Plus",318,34,()=>Clock.Step(1),"Ускорить");
             var rate=ui.CaptionAt(time,"",223,34,74,17,Lavender,700,Middle);
             ui.Hit(time,"Reverse",227,9,67,51,()=>Clock.Reverse(),null,"Обратный ход   R");
+            onTelemetry+=()=>{
+                long sec=Snapshot.Instant.Seconds,t=(sec%43200+43200)%43200;
+                day.text="День "+((long)Math.Floor(sec/43200m)+1);
+                hh.text=$"{t/3600:00}:{t/60%60:00}:{t%60:00}";
+                icon.sprite=ui.Kit.Art(Clock.Paused?"Icons/Common/Play-Bold":"Icons/Common/Pause");
+                rate.text=$"×{Clock.Rate}";
+            };
+        }
+
+        void BuildChart()
+        {
+            SystemClockPanel();
             var tab=ui.Panel(page,W/2-163,0,326,72,"Panels/Panel-326x72-Dock-r32-717180-1");
             ui.Icon(tab,"Orbit",35,34,26);
             ui.CaptionAt(tab,Catalogue[MapParent].Name,60,34,112,20,null,700);
@@ -70,11 +82,6 @@ namespace OrbitalApes.Demo
             ui.CaptionAt(exit,LaunchLab?"К ракете   M":"К миру    M",65,31,145,17);
             ui.Hit(exit,"M",59,5,152,52,()=>{if(LaunchLab) WatchProbe();else ToggleMap();});
             onTelemetry+=()=>{
-                long sec=Snapshot.Instant.Seconds,t=(sec%43200+43200)%43200;
-                day.text="День "+((long)Math.Floor(sec/43200m)+1);
-                hh.text=$"{t/3600:00}:{t/60%60:00}:{t%60:00}";
-                icon.sprite=ui.Kit.Art(Clock.Paused?"Icons/Common/Play-Bold":"Icons/Common/Pause");
-                rate.text=$"×{Clock.Rate}";
                 range.text=Units.Distance(Chart.Range,Chart.Range<InnerLimit*.1);
             };
             if(popup==Popup.Objects) BuildTree();

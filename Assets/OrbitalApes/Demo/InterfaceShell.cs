@@ -28,6 +28,7 @@ namespace OrbitalApes.Demo
             {
                 if(value==focusInterface)return;
                 focusInterface=value;
+                if(Exploring)folded=value;
                 collapsedEvents=null;
                 briefExpanded=false;
                 uiDirty=true;
@@ -126,7 +127,7 @@ namespace OrbitalApes.Demo
             if(ui==null) return false;
             if(k.f1Key.wasPressedThisFrame && !overlay){MainMenu();return true;}
             if(!overlay && !hide && k.backquoteKey.wasPressedThisFrame && !BayTyping() &&
-                !draggingEvent && !planningScience && (LaunchLab || AtCenter || IsMap))
+                !InHand && !draggingEvent && !planningScience && !inputSurvey && !editing && (LaunchLab || AtCenter || IsMap || Observation))
             {
                 ToggleDetail();
                 return true;
@@ -203,6 +204,7 @@ namespace OrbitalApes.Demo
             if(!ui.Root || Screen.height==0) return;
             int state=HashCode.Combine(Screen.width,Screen.height,window,hide,IsMap,LaunchLab,LabOpen,
                 IsMap?HashCode.Combine(popup,Selected,Chart.Layers,MapParent,Units.Kilograms,Chart.Following,probeSelected):0);
+            if(Observation)state=HashCode.Combine(state,Mode,Selected,Mounted,folded,FocusInterface);
             if(LaunchLab) state=HashCode.Combine(state,ContactFlight.NextEvent,ContactFlight.StageIndex,ContactFlight.Recovery.Detached,ContactFlight.Recovery.Phase!=ReturnPhase.None,ContactFlight.CanDrift,ContactFlight.Motor.Released);
             if(uiDirty || previousState!=state)
             {
@@ -236,6 +238,7 @@ namespace OrbitalApes.Demo
                     else if(!hide)
                     {
                         if(IsMap && (!LabOpen || LaunchLab)) BuildChart();
+                        else if(Observation)BuildObservation();
                         if(LaunchLab && !legacyFlight) BuildFlight();
                         if(Center!=null && IsMap) ui.Button(page,"Назад в «Венец»",W/2-110,H-(FocusInterface?88:157),220,48,ReturnToPort,false,"House");
                     }
@@ -293,10 +296,14 @@ namespace OrbitalApes.Demo
             bool canLoad=PlayerPrefs.HasKey(FlightSlot);
             if(window==Window.Programs)
             {
-                ui.CaptionAt(sheet,"Песочница   /   система Аурелис",30,146,606,22,Lavender);
-                ui.CaptionAt(sheet,"Исследование планет и испытания без карьеры.",30,190,618);
-                ui.Button(sheet,"Открыть карту",30,244,630,58,()=>{if(LabOpen) OpenWindow(Window.Replace);else StartProgram();},true,"Orbit");
-                ui.Button(sheet,"Космодром «Венец»",30,322,290,58,LabOpen&&!LaunchLab?null:OpenCenter,false,"House");
+                ui.CaptionAt(sheet,"Свободная программа",30,146,606,22,Lavender);
+                ui.CaptionAt(sheet,"Собери аппарат или исследуй систему с карты.",30,190,618);
+                ui.Button(sheet,"Космодром «Венец»",30,244,630,58,LabOpen&&!LaunchLab?null:OpenCenter,true,"House");
+                ui.Button(sheet,"Открыть карту",30,322,290,58,()=>{
+                    if(LabOpen)OpenWindow(Window.Replace);
+                    else if(Center!=null){PlayWorld();PortMap();}
+                    else StartProgram();
+                },false,"Orbit");
                 ui.Button(sheet,"Загрузить центр",332,322,328,58,HasCenterSave&&!LabOpen?()=>LoadCenter():null,false,"Save");
                 return;
             }
