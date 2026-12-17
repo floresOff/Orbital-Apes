@@ -22,10 +22,45 @@ def require(value, message):
         raise ValueError(message)
 
 
+def check_pairs(parts):
+    """Independently check the two release groups on the upright Craft12 drawing."""
+    tank, engine, rail = 3, 5, 8
+    by_id = {p["id"]: p for p in parts}
+    mounts = [p for p in parts if p["kind"] == rail]
+    require(sorted(p["command"] for p in mounts) == [2, 2, 3, 3], "pair commands")
+    require(len({p["parent"] for p in mounts}) == 1, "D2 host")
+    host = by_id[mounts[0]["parent"]]
+    require(host["kind"] == tank, "D2 host tank")
+
+    def child(parent, kind):
+        items = [p for p in parts if p["parent"] == parent["id"] and p["kind"] == kind]
+        require(len(items) == 1, "incomplete booster or duplicate engine")
+        return items[0]
+
+    def opposed(left, right):
+        a, b, origin = left["position"], right["position"], host["position"]
+        # Reflect across the tank axis at the mounting height, not its centre.
+        delta = [a[k] + b[k] - 2 * origin[k] for k in ("x", "z")]
+        delta.append(a["y"] - b["y"])
+        require(sum(x*x for x in delta) < 1e-10, "release group is not opposite")
+
+    motors = [child(host, engine)]
+    for command in (2, 3):
+        a, b = [m for m in mounts if m["command"] == command]
+        opposed(a, b)
+        a, b = child(a, tank), child(b, tank)
+        opposed(a, b)
+        a, b = child(a, engine), child(b, engine)
+        opposed(a, b)
+        motors.extend((a, b))
+    require(all(p["command"] == 1 for p in motors), "five-engine start")
+
+
 def verify():
     for suite, expected in [("EditMode", 279), ("PlayMode", 116)]:
         cases = read(suite + ".csv")
-        require(len(cases) == expected and all(x["result"] == "Passed" for x in cases), suite)
+        require(len(cases) == len({x["test"] for x in cases}) == expected, suite)
+        require(all(x["result"] == "Passed" for x in cases), suite)
         print(suite, len(cases))
 
     for name in ("Baseline", "Bench", "Repeat"):
@@ -72,7 +107,7 @@ def verify():
             if number == 11:
                 require({p["command"] for p in parts if p["kind"] == 5} == {1}, "joint start")
             if number == 12:
-                require(sorted(p["command"] for p in parts if p["kind"] == 8) == [2, 2, 3, 3], "pairs")
+                check_pairs(parts)
     for ch, parent in [(4,3),(5,4),(11,4),(6,4),(10,6)]:
         require(chapters[parent]["final_sha256"] == chapters[ch]["incoming_sha256"], "input craft")
     manifest = (ROOT / "Media.sha256").read_text(encoding="utf-8-sig").splitlines()
