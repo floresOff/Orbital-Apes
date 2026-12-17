@@ -361,6 +361,15 @@ namespace OrbitalApes.PlayTests
                 Press(UnityEngine.InputSystem.Key.LeftAlt,UnityEngine.InputSystem.Key.L);yield return null;Press();yield return null;
                 Press(UnityEngine.InputSystem.Key.Space);yield return null;Press();yield return null;
                 Assert.False(sim.Orders.Ignition);
+                Assert.True(view.RestoreFlight(view.CaptureFlight()));yield return null;yield return null;
+                sim=view.ContactFlight;
+                Press(UnityEngine.InputSystem.Key.Space);yield return null;Press();yield return null;
+                Assert.False(sim.Orders.Ignition,"lock must survive save");
+                Press(UnityEngine.InputSystem.Key.LeftCtrl,UnityEngine.InputSystem.Key.Space);yield return null;Press();yield return null;
+                Assert.False(view.Clock.Paused);
+                Assert.False(sim.Orders.Ignition);
+                Press(UnityEngine.InputSystem.Key.LeftCtrl,UnityEngine.InputSystem.Key.Space);yield return null;Press();yield return null;
+                Assert.True(view.Clock.Paused);
                 Press(UnityEngine.InputSystem.Key.LeftAlt,UnityEngine.InputSystem.Key.L);yield return null;Press();yield return null;
                 Press(UnityEngine.InputSystem.Key.Space);yield return null;
                 Assert.True(sim.Orders.Ignition);

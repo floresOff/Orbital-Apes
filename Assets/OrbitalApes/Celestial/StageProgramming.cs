@@ -68,7 +68,10 @@ namespace OrbitalApes.Celestial
             var sequence=new StageSequence(Drawing);
             var peers=sequence[sequence.At(id)].Where(p=>p.kind==a.kind && p.parent==a.parent).ToList();
             if(peers.Count<4)return 0;
-            var mate=peers.Find(p=>p!=a && ((a.position-host.position)+(p.position-host.position)).sqrMagnitude<.000025f);
+            // The ring plane can be anywhere along the tank. Reflect about
+            // the centre of that plane, not about the centre of the tank.
+            var centre=host.position+UnityEngine.Vector3.Project(a.position-host.position,host.Axis);
+            var mate=peers.Find(p=>p!=a && ((a.position-centre)+(p.position-centre)).sqrMagnitude<.000025f);
             return mate?.id??0;
         }
 

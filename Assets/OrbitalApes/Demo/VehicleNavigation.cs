@@ -233,7 +233,9 @@ namespace OrbitalApes.Demo
         {
             if(mode==Mount.Side && Workbench.Partners>1)nextMount=Mount.Bottom;
             string help=Workbench.Partners>1?"Связано   × "+Workbench.Partners+"   ·   Продолжи сборку снизу":null;
-            if(Picked?.kind==ModuleKind.Radial)help="Теперь выбери боковой бак";
+            if(Picked?.kind==ModuleKind.Radial)
+                help=Drawing.parts.Exists(p=>p.parent==Picked.id)?
+                    "Блок установлен   ·   T    Настроить ступени":"Теперь выбери боковой бак";
             RefreshDrawing(help);
         }
         void ExtractModule()
@@ -509,11 +511,12 @@ namespace OrbitalApes.Demo
             else CheckDrop(moving);
             HintInvalid=hintReason!=null;
             stage.Show(trial.Drawing,trial.Selected);
-            stage.Preview(trial.Active,joinHost,HintInvalid);
+            stage.Preview(draggedIds,Drawing,joinHost,HintInvalid);
         }
 
         static void RotateBranch(VehicleWorkshop w,Quaternion delta)
         {
+            if(w.TurnAroundTank(delta))return;
             var r=w.Active.rotation;
             w.TurnBank(Quaternion.Inverse(r)*delta*r);
         }

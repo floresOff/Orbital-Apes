@@ -51,7 +51,7 @@ namespace OrbitalApes.Demo
             public string vehicle,blueprint;
             public int stage,commandRow;
             public long[] tankStart;
-            public bool lit,clamp,released,spent,waiting;
+            public bool lit,clamp,released,spent,waiting,stageLock;
             public Sas assist;
             public LaunchPhase program;
             public RecoveryState recovery;
@@ -102,6 +102,7 @@ namespace OrbitalApes.Demo
                         record.tankStart=m.Feed.Save();
                     }
                     record.waiting=m.Waiting;
+                    record.stageLock=sim.Vehicle!=null && stagingLocked;
                     record.recovery=sim.RecoveryKnot;
                     record.stand=sim.Stand;
                     record.lit=cmd.Ignition;record.clamp=cmd.Clamp;record.assist=cmd.Assist;
@@ -205,6 +206,7 @@ namespace OrbitalApes.Demo
                 Clock.Seek(instant);
                 Snapshot=date;
                 StartRocket(sim);
+                stagingLocked=modular && r.stageLock;
                 StepProbes();
                 return true;
             }

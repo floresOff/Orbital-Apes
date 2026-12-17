@@ -98,6 +98,59 @@ namespace OrbitalApes.Celestial
             foreach(var row in rows)row.Sort((a,b)=>Priority(a).CompareTo(Priority(b)));
         }
 
+        // Keep authored timing when the builder adds a new physical segment.
+        // Match the existing actions by part ID, never by display number.
+        // Only open new slots where topology has introduced an ignition.
+        internal static void Extend(VehicleDrawing previous,VehicleDrawing added)
+        {
+            if(previous.sequenceSize==0 || !added.parts.Skip(previous.parts.Count).Any(Commandable))return;
+            var oldOrder=new StageSequence(previous);
+            var priorShape=new StageSequence(previous,true);
+            var shape=new StageSequence(added,true);
+            int extra=Math.Max(0,shape.Count-priorShape.Count);
+            if(oldOrder.Count+extra>Limit)return; // Keep existing order for manual correction.
+            added.sequenceSize=oldOrder.Count+extra;
+            int first=previous.parts.Count;
+            int at=oldOrder.Count,slot=priorShape.Count;
+            for(int i=0;i<first;i++)
+            {
+                var p=added.parts[i];
+                if(!Commandable(p))continue;
+                int ordinal=priorShape.At(p.id);
+                if(shape.At(p.id)<=ordinal || ordinal>slot)continue;
+                if(ordinal<slot)at=oldOrder.Count;
+                slot=ordinal;
+                at=Math.Min(at,oldOrder.At(p.id));
+            }
+            var anchors=new Dictionary<int,int>();
+            for(int i=0;i<first;i++)
+            {
+                var p=added.parts[i];
+                if(!Commandable(p))continue;
+                int was=oldOrder.At(p.id);
+                p.command=1+was+(was>=at?extra:0);
+                // A manual coast can move the next motor later than its cut.
+                // New actions associated with separation follow the cut.
+                int target=shape.At(p.id);
+                if(IsCut(p) || !anchors.ContainsKey(target))anchors[target]=p.command;
+            }
+            for(int i=first;i<added.parts.Count;i++)
+            {
+                var p=added.parts[i];
+                if(!Commandable(p))continue;
+                int target=shape.At(p.id);
+                if(anchors.TryGetValue(target,out int peer))p.command=peer;
+                else if(target>=slot && target<slot+extra)p.command=at+1+target-slot;
+                else
+                {
+                    int next=target+1;
+                    while(next<shape.Count && !anchors.ContainsKey(next))next++;
+                    p.command=next==shape.Count?Math.Min(target+1,added.sequenceSize):
+                        Math.Max(1,anchors[next]-(next-target));
+                }
+            }
+        }
+
         static int Priority(VehiclePart p)=>IsCut(p)?0:p.Spec.Motor?1:p.kind==ModuleKind.Cabin?2:3;
 
         public List<int> Group(int id)

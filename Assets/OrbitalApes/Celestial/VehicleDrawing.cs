@@ -287,6 +287,7 @@ namespace OrbitalApes.Celestial
                 if(attached && mount==Mount.Bottom)InsertBelow(d,parent,node);
                 d.parts.Add(node);
             }
+            StageSequence.Extend(Drawing,d);
             Replace(d,select);
             return select;
         }
@@ -323,6 +324,19 @@ namespace OrbitalApes.Celestial
             }
             Replace(d,pivot.id);
             return true;
+        }
+
+        // A yaw gesture on an attached rail edits its azimuth about the
+        // host. Turning about the narrow rail itself would bury the tank.
+        public bool TurnAroundTank(Quaternion turn)
+        {
+            var rail=Active;
+            if(rail?.kind!=ModuleKind.Radial)return false;
+            var host=Drawing.Find(rail.parent);
+            if(host==null || host.Spec.Capacity<=0 || Vector3.Dot(turn*host.Axis,host.Axis)<.999999f)return false;
+            var offset=rail.position-host.position;
+            float theta=SurfaceMount.Angle(Quaternion.Inverse(host.rotation)*(turn*offset));
+            return SlideBank(host.id,theta,Vector3.Dot(offset,host.Axis));
         }
 
         public void OffsetBank(Vector3 localDelta)

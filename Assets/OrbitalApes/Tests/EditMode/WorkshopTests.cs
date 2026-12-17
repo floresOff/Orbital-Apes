@@ -212,6 +212,47 @@ namespace OrbitalApes.Tests
             Assert.Throws<FormatException>(()=>VehiclePlan.Compile(d));
         }
 
+        [Test] public void NewBoostersPreserveExistingCoastAndCanopyOrder()
+        {
+            var w=Ship();
+            w.MoveActions(new[]{5},2,true);
+            w.MoveActions(new[]{2},4,true);
+            var manual=w.Drawing.Encode();
+            var rack=RadialShip();
+            rack.Selected=9;
+            w.Selected=7;
+            w.PlaceBranch(rack.CaptureBranch(),Mount.Side,2,53,default,.7f);
+            var plan=VehiclePlan.Compile(VehicleDrawing.Decode(w.Drawing.Encode()));
+            Assert.AreEqual(6,plan.Sequence.Count);
+            Assert.AreEqual(0,plan.Sequence.At(15));
+            Assert.AreEqual(1,plan.Sequence.At(9));
+            Assert.AreEqual(1,plan.Sequence.At(8));
+            Assert.AreEqual(2,plan.Sequence.At(6));
+            Assert.AreEqual(3,plan.Sequence.At(5));
+            Assert.AreEqual(4,plan.Sequence.At(1));
+            Assert.AreEqual(5,plan.Sequence.At(2));
+            Assert.True(plan.Stages[2].WaitForIgnition);
+            Assert.True(plan.SeparateCanopy);
+            w.History(false);
+            Assert.AreEqual(manual,w.Drawing.Encode());
+        }
+
+        [Test] public void NewCoreBelowCustomStackOpensOnlyOneIgnitionRow()
+        {
+            var w=Ship();
+            w.MoveActions(new[]{5},2,true);
+            w.Selected=8;
+            var release=w.Add(ModuleKind.Decoupler);
+            w.Add(ModuleKind.TankL);
+            var motor=w.Add(ModuleKind.MotorL);
+            var plan=VehiclePlan.Compile(w.Drawing);
+            Assert.AreEqual(5,plan.Sequence.Count);
+            Assert.AreEqual(0,plan.Sequence.At(motor));
+            Assert.AreEqual(1,plan.Sequence.At(release));
+            Assert.AreEqual(1,plan.Sequence.At(8));
+            Assert.AreEqual(3,plan.Sequence.At(5));
+        }
+
         [Test] public void StagingRowsDefaultAndRoundTrip()
         {
             var w=Ship();
@@ -285,6 +326,21 @@ namespace OrbitalApes.Tests
             Assert.AreEqual(VehicleWorkshop.Pattern.Custom,w.LaunchPattern());
             w.History(false);
             Assert.AreEqual(VehicleWorkshop.Pattern.Transfer,w.LaunchPattern());
+        }
+
+        [Test] public void TurningLinkedRailsChangesBearingWithoutBreakingTangency()
+        {
+            var w=RadialShip();
+            w.Selected=10;
+            var q=UnityEngine.Quaternion.AngleAxis(47,UnityEngine.Vector3.up);
+            var centre=w.Drawing.Find(7).position;
+            var previous=w.Drawing;
+            Assert.True(w.TurnAroundTank(q));
+            foreach(var p in previous.parts.Where(p=>p.id>=9))
+                Assert.Less((w.Drawing.Find(p.id).position-centre-q*(p.position-centre)).magnitude,.0001f);
+            Assert.AreEqual(3,VehiclePlan.Compile(w.Drawing).Stages.Count);
+            w.History(false);
+            Assert.AreSame(previous,w.Drawing);
         }
 
         [Test] public void DelayedIgnitionCoastsThenBurns()
@@ -460,10 +516,13 @@ namespace OrbitalApes.Tests
             Assert.False(p.Motor.Waiting);
         }
 
-        [Test] public void FourWayStagingReleasesOppositePairsWithoutChangingGeometry()
+        [TestCase(0f)]
+        [TestCase(.32f)]
+        [TestCase(-2.01f)]
+        public void FourWayStagingReleasesOppositePairsWithoutChangingGeometry(float height)
         {
             var w=Ship();w.Selected=7;
-            int mount=w.Add(ModuleKind.Radial,Mount.Side,4,36);
+            int mount=w.Add(ModuleKind.Radial,Mount.Side,4,36,height:height);
             w.Add(ModuleKind.TankS,Mount.Side);
             w.Add(ModuleKind.MotorS);
             w.LaunchOrder(true,true);

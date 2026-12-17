@@ -22,8 +22,7 @@ namespace OrbitalApes.Demo
             string step=next<0?"Финиш":$"Ступень   {sequence.Number(next):00}";
             ui.Button(stage,step,9,7,170,39,sim.Mode==PhysicsMode.Active?()=>OpenStageDesk(true):null,
                 false,"Pencil",false,"Изменить оставшиеся команды    T");
-            ui.Button(stage,stagingLocked?"Закрыто":released && sim.Stack.Automatic && next==sim.Stack.ExitRow?
-                "Автосброс":"Вручную",186,7,136,39,ToggleStagingLock,false,null,stagingLocked,
+            ui.Button(stage,stagingLocked?"Снять защиту":"Защитить",186,7,136,39,ToggleStagingLock,false,null,stagingLocked,
                 "Защитить от ручного сброса    Alt + L");
             string Code(int i)=>string.Join(" + ",sequence[i].Select(p=>p.Spec.Code).Distinct());
             string action=next<0?"—":Code(next);
@@ -42,7 +41,9 @@ namespace OrbitalApes.Demo
                 var hardware=sim.Vehicle.Stages[bank];
                 var engines=hardware.Parts.Where(p=>p.Spec.Motor && !sim.Vehicle.Stages.Skip(bank+1)
                     .Any(q=>q.Parts.Contains(p))).ToList();
-                string title=engines.Count==1?engines[0].Spec.Code:engines[0].Spec.Code+" ×"+engines.Count;
+                bool mixed=engines.Any(p=>p.kind!=engines[0].kind);
+                string title=mixed?"Блок "+sequence.Number(hardware.ExitRow).ToString("00"):
+                    engines.Count==1?engines[0].Spec.Code:engines[0].Spec.Code+" ×"+engines.Count;
                 var line=ui.CaptionAt(stage,title,17,144+i*29,88,16,null,700);
                 var gauge=ui.Meter(stage,106,141+i*29,108,6,Lavender);
                 var percent=ui.CaptionAt(stage,"",219,144+i*29,96,16,Secondary,600,Middle);
@@ -52,16 +53,19 @@ namespace OrbitalApes.Demo
                     double kg=m.Feed.Supply(bank,m.Fuel);
                     gauge(kg/hardware.Capacity);
                     percent.text=$"{kg:N0} кг";
-                    line.color=kg==0?Warning:m.Spool>.001 && m.Feed.Engines.Contains(engines[0])?Success:Secondary;
+                    line.color=kg==0?Warning:m.Spool>.001 && engines.Exists(e=>m.Feed.Engines.Contains(e))?Success:Secondary;
                 };
             }
             onTelemetry+=()=>{
                 var m=sim.Motor;
-                string mode=m.Feed.FeedingAcross?"Переток":"Подача";
-                status.text=stagingLocked?"Пуск закрыт   ·   Alt + L":!m.Released?"Пробел    ·    Старт":
+                bool cut=next==sim.Stack.ExitRow && sim.HasNextStage;
+                bool dry=cut && m.Feed.Supply(sim.StageIndex,m.Fuel)<=0;
+                string mode=cut && sim.Stack.Automatic?"Автосброс":m.Feed.FeedingAcross?"Переток":"Подача";
+                status.text=stagingLocked?"Ручной шаг закрыт   ·   Alt + L":!m.Released?"Пробел    ·    Старт":
                     m.Waiting?"Баллистика   ·   Ждём зажигания":
+                    dry?"Блок пуст   ·   Пробел для сброса":
                     m.Fuel<=0?"Нет подачи   ·   Проверь ступень":$"{mode}    ·    Сопла    {(m.Spool>.001?m.Feed.Engines.Count:0)}";
-                status.color=stagingLocked || m.Waiting?Warning:Secondary;
+                status.color=stagingLocked || m.Waiting || dry?Warning:Secondary;
             };
         }
 
@@ -165,7 +169,7 @@ namespace OrbitalApes.Demo
                     ui.Button(page,stagingLocked?"Закрыто    Alt + L":"Автоматика P1    Пробел",x,H-136,332,50,
                         stagingLocked?ToggleStagingLock:AdvanceSequence,true,"Umbrella");
                 else ui.Button(page,"Запрос купола    P",x,H-136,332,50,()=>ContactFlight.ChuteCommand(true,true),true);
-                ui.Button(page,"Автовозврат",x,H-78,163,46,()=>ContactFlight.ChuteCommand(false,false));
+                ui.Button(page,"Автовозврат",x,H-78,163,46,stagingLocked && ContactFlight.NextEvent>=0?null:()=>ContactFlight.ChuteCommand(false,false));
                 ui.Button(page,"Новый старт",x+169,H-78,163,46,Relaunch);
             }
             else if(!returning)

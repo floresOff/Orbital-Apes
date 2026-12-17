@@ -103,6 +103,7 @@ namespace OrbitalApes.Celestial
                         p.bank=bank;
                     }
             }
+            StageSequence.Extend(Drawing,d);
             Replace(d,trial.Selected);
         }
 

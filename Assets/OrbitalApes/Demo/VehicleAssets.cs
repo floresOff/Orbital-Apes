@@ -210,11 +210,11 @@ namespace OrbitalApes.Demo
                 Kit.Select(pair.Value,ids!=null && ids.Contains(pair.Key)?2:pair.Key==selected?1:0);
         }
 
-        public void Preview(VehiclePart p,int host,bool invalid)
+        public void Preview(HashSet<int> moved,VehicleDrawing original,int host,bool invalid)
         {
             foreach(var part in cached.parts)
             {
-                bool carried=part==p || p.bank!=0 && part.bank==p.bank;
+                bool carried=moved.Contains(part.id) || original.Find(part.id)==null;
                 if(carried || part.id==host)Kit.Select(objects[part.id],carried?(invalid?3:2):1);
             }
         }

@@ -218,6 +218,7 @@ namespace OrbitalApes.Demo
                         throw new Exception("Vertical slide failed");
                     TapAt(10,"Rotate3D");
                     DragTo(12,"Ось Y",u=>targetPos+Vector2.right*(Screen.height*.11f*u),63);
+                    if(At(17) && view.BuildPlan==null)throw new Exception("D2 yaw disconnected: "+view.BuildIssue);
                     TapAt(17,"Undo2");
                     TapAt(19,"Готово");
                     break;

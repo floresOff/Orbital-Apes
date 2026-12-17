@@ -86,7 +86,7 @@ namespace OrbitalApes.Demo
 
         void StartAdjustment(Vector2 screen)
         {
-            axisCentre=ScreenPoint(Picked.position);
+            axisCentre=ScreenPoint(HandleOrigin(Picked));
             lever=Mathf.Max(1,(ScreenPoint(Picked.position+Center.Workshop.Root.InverseTransformDirection(lens.transform.right))-axisCentre).magnitude);
             axisScreen=AimAxis(axisFilter,Picked.position);
             valueShown=angleTotal=0;
@@ -114,6 +114,13 @@ namespace OrbitalApes.Demo
                 turn=angleTotal;
             }
             return valueShown=Mathf.Round(turn/step)*step;
+        }
+
+        V HandleOrigin(VehiclePart p)
+        {
+            if(buildTool==BuildTool.Rotate && p.kind==ModuleKind.Radial && Drawing.Find(p.parent) is VehiclePart tank)
+                return tank.position+V.Project(p.position-tank.position,tank.Axis);
+            return p.position;
         }
 
         void Handles()
@@ -152,7 +159,7 @@ namespace OrbitalApes.Demo
                 {
                     overlay.gameObject.SetActive(false);return;
                 }
-                var pos=ScreenPoint(part.position);
+                var pos=ScreenPoint(HandleOrigin(part));
                 float x=pos.x*W/Screen.width,y=pos.y*H/Screen.height-H;
                 bool visible=onHandle || x>305 && x<W-325 && y<0 && y>-H;
                 if(visible!=overlay.gameObject.activeSelf)overlay.gameObject.SetActive(visible);
