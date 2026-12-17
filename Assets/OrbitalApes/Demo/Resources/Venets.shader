@@ -62,11 +62,17 @@ Shader "Orbital Apes/Venets"
             half4 Frag(Data i):SV_Target
             {
                 // Section cut through foreground service galleries when orbiting a tall stack.
-                if(_Anim.z>.5 && _PortConditions.w==0 && i.local.y>.55 && i.local.y<143)
+                if(_Anim.z>.5 && _PortConditions.w==0 && i.local.y>.07 && i.local.y<143)
                 {
                     float2 eye=TransformWorldToObject(GetCameraPositionWS()).xz;
+                    // Roller gates span the entire service lane. Cut away
+                    // the front gate as one unit instead of bisecting panels.
+                    if(abs(abs(i.local.z)-43)<1.3 && abs(i.local.x)<36.5 &&
+                       i.local.z*eye.y>0 && abs(eye.y)>40) discard;
                     float dist=length(i.local.xz);
-                    if(dist>10 && dist<105 && dot(eye,i.local.xz)>.18*length(eye)*dist) discard;
+                    float along=dot(eye,i.local.xz)/max(.001,length(eye));
+                    float across=abs(eye.x*i.local.z-eye.y*i.local.x)/max(.001,length(eye));
+                    if(dist>10 && dist<105 && along>1 && across<9+along*.22) discard;
                 }
                 float kind=round(i.tint.a*255);
                 float3 colour=SRGBToLinear(i.tint.rgb);

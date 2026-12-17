@@ -222,13 +222,18 @@ namespace OrbitalApes.Demo
             return floor;
         }
 
+        // The large, instanced bay extends beyond the graded exterior lot.
+        // Its slab must clear the highest adjacent terrace, including the
+        // snapped near terrain. Keep the entrance, pad and planet untouched.
+        internal static V InteriorOrigin(int id)=>Sites[id].At+(id==0?V.up*16:V.zero);
+
         public void Enter(int id,bool capsule)
         {
             Exit();
             if(id<0 || id>4) return;
             RoomId=id;
             grounds.gameObject.SetActive(false);
-            room=Group(Root,"Интерьер · "+Sites[id].Name,Sites[id].At);
+            room=Group(Root,"Интерьер · "+Sites[id].Name,InteriorOrigin(id));
             var b=new VenetsMesh();b.Room(id);
             Part(room,"Зал",b.Finish("Room"),interior,transient);
             if(id==0) Workshop=new VehicleDisplay(room,interior);

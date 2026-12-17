@@ -276,12 +276,12 @@ namespace OrbitalApes.Demo
             if(InRoom){
                 bool big=Center.RoomId is 0 or 3;
                 bool c1=Center.RoomId==3 && PortState.capsule;
-                aim=Venets.Sites[Center.RoomId].At+V.up*(big?(c1?1.8f:9.55f):3.1f);
-                if(Center.RoomId==0)aim=Venets.Sites[0].At+bayTarget;
+                var room=Venets.InteriorOrigin(Center.RoomId);
+                aim=room+V.up*(big?(c1?1.8f:9.55f):3.1f);
+                if(Center.RoomId==0)aim=room+bayTarget;
                 float zoom=c1?insideRange*.25f:insideRange;
                 eye=aim-Quaternion.Euler(insidePitch,insideYaw,0)*V.forward*zoom;
-                eye.y=Mathf.Clamp(eye.y,Venets.Sites[Center.RoomId].At.y+(Center.RoomId==0?.64f:1.3f),
-                    Venets.Sites[Center.RoomId].At.y+141);
+                eye.y=Mathf.Clamp(eye.y,room.y+(Center.RoomId==0?.64f:1.3f),room.y+141);
             }
             else{
                 aim=eyeAim;

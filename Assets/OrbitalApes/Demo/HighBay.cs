@@ -66,6 +66,33 @@ namespace OrbitalApes.Demo
                     Box(9.15f*s,.037f,i*4,.26f,.04f,1.8f,White);
                     Box(10.73f*s,.034f,i*4,.21f,.046f,.55f,Lamp);
                 }
+                // Painted side berths, rail carts and wheel stops. Keep the
+                // centre lane and the sightlines to all assembly sockets clear.
+                for(int j=-2;j<=2;j++)
+                {
+                    float z=j*16;
+                    Box(32*s,.012f,z,32,.012f,12,Truss);
+                    Box(32*s,.024f,z,31.52f,.01f,11.52f,Road);
+                    Box(16.2f*s,.033f,z,.3f,.02f,12,Gold);
+                    for(int k=0;k<8;k++)
+                        Box(17.2f*s,.035f,z+k*1.5f-5.3f,1.3f,.02f,.65f,Gold);
+                    for(int k=0;k<2;k++)
+                    {
+                        Box(34*s,.038f,z-4+8*k,27,.02f,.11f,Zinc);
+                        Box(47*s,.22f,z-3+6*k,.46f,.43f,3,Ochre);
+                    }
+                    if(j==0 || j==-1 && s==1)continue;
+                    float cart=(30+4*j)*s;
+                    Box(cart,.53f,z,12,1,6,Coal);
+                    Box(cart,1.13f,z,12.4f,.24f,6.36f,Ochre);
+                    for(int k=0;k<3;k++)
+                    {
+                        float cargoX=cart+(k-1)*3.94f;
+                        Box(cargoX,2.4f,z,3.8f,2.28f,5.75f,k==0?Steel:Blue);
+                        Box(cargoX,3.56f,z,3.86f,.11f,5.84f,Zinc);
+                        Box(cargoX,2.88f,z-2.9f,2.9f,.22f,.07f,White);
+                    }
+                }
                 for(int i=-3;i<=3;i++)
                 {
                     float z=33*i;
