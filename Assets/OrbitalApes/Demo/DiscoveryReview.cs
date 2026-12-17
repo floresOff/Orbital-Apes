@@ -101,6 +101,20 @@ namespace OrbitalApes.Demo
             yield return ShowResult(Q.Telemetry,"Protocol");
         }
 
+        IEnumerator RepeatAtmosphere()
+        {
+            var a=view.Research;
+            var study=a.Graph.Programs.First(d=>d.Kind==Q.RepeatProfile);
+            if(study.Ready)throw new InvalidOperationException("Validation without analysis");
+            var incoming=a.Items.First(n=>n.Data.kind==K.Densimeter && !n.Studied);
+            if(a.StudySeries(incoming.Data.id)<3 || !study.Ready)
+                throw new InvalidOperationException("Independent profile is incomplete");
+            yield return ShowResult(Q.RepeatProfile,"CheckForecast",study.Forecast.MaximumError<=.2);
+            var replay=new ResearchArchive(Path.GetFullPath("expedition.log"));
+            if(replay.Error!=null || replay.Graph.Find(study.Id)?.Conclusion!=study.Conclusion)
+                throw new IOException("Forecast replay");
+        }
+
         IEnumerator CompassReview()
         {
             var lab=view.Payload;

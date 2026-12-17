@@ -14,10 +14,11 @@ namespace OrbitalApes.Demo
             "Физика","Планетология","Инженерия","Информатика"};
         int branchIndex;
         string inspected;
-        bool showMission;
+        bool showMission,hideForecast;
         void InspectProgram(Discovery d)
         {
             inspected=d?.Id;
+            hideForecast=false;
             branchIndex=0;
             ChangeSciencePage(LabPage.Knowledge);
         }
@@ -153,19 +154,51 @@ namespace OrbitalApes.Demo
                 }
             }
             else ui.Rule(map,26,447,w-52);
+            if(focus.Forecast is { } model)
+            {
+                ui.Button(map,hideForecast?"График":"Программы",w-221,457,192,50,()=>
+                {hideForecast=!hideForecast;uiDirty=true;},false,hideForecast?"Layers":"ChevronRight");
+                if(!hideForecast)
+                {
+                    ForecastPanel(map,model,w,h);
+                    DiscoveryCard(notes,h,focus);
+                    return;
+                }
+            }
             ui.CaptionAt(map,"Программы    /    "+nodes.Length,29,482,w-58,21,null,700);
             var list=ui.Scroll(map,16,518,w-32,h-540,nodes.Length*67+6);
+            int firstVisible=Math.Max(0,Array.IndexOf(nodes,focus)-Math.Max(0,(int)((h-540)/134)));
+            list.anchoredPosition=new Vector2(0,Mathf.Min(firstVisible*67,Mathf.Max(0,nodes.Length*67+6-h+540)));
             int row=0;
             foreach(var d in nodes)
             {
                 var pick=ui.Hit(list,d.Title+" · "+d.Subject,6,row++*67,w-55,60,()=>
-                {inspected=d.Id;uiDirty=true;},d==focus?Active:SecondaryButton);
+                {inspected=d.Id;hideForecast=false;uiDirty=true;},d==focus?Active:SecondaryButton);
                 ui.CaptionAt(pick.transform,PartSpec.Get(d.Source.First.kind).Code,18,30,53,17,null,700);
                 ui.CaptionAt(pick.transform,d.Title,79,30,w-475,18,null,700);
                 ui.CaptionAt(pick.transform,d.Subject,w-382,30,118,17,Secondary);
                 ui.CaptionAt(pick.transform,StatusOf(d),w-261,30,183,17,d==focus?OaTheme.Text:Hue(d),600,TextAnchor.MiddleRight);
             }
             DiscoveryCard(notes,h,focus);
+        }
+
+        void ForecastPanel(Transform p,DensityForecast model,float w,float h)
+        {
+            ui.CaptionAt(p,"Плотность    /    кг/м³    /    лог. шкала",30,481,w-262,20,null,700);
+            var plot=OaControls.Node(p,"Прогноз плотности",126,536,w-157,h-680).gameObject.AddComponent<OaSciencePlot>();
+            plot.Points.AddRange(model.Checks);
+            plot.Forecast=model;
+            plot.Focus=model.Worst;
+            plot.Select=point=>ChangeSciencePage(LabPage.Archive,point);
+            plot.Plot(false);
+            ui.CaptionAt(p,Math.Pow(10,plot.High).ToString("G3"),9,546,109,16,Secondary,600,TextAnchor.MiddleRight);
+            ui.CaptionAt(p,Math.Pow(10,plot.Low).ToString("G3"),9,h-153,109,16,Secondary,600,TextAnchor.MiddleRight);
+            ui.CaptionAt(p,$"{plot.Left/1000:F2} км",126,h-122,185,16,Secondary);
+            ui.CaptionAt(p,$"{plot.Right/1000:F2} км",w-218,h-122,187,16,Secondary,600,TextAnchor.MiddleRight);
+            ui.CaptionAt(p,"Линия    /    прогноз до старта",28,h-79,301,17,OaTheme.Focus,700);
+            ui.CaptionAt(p,"Точки    /    измерения M3",338,h-79,w-367,17,Lavender,700);
+            ui.CaptionAt(p,model.Count>0?"Выделена наибольшая ошибка. Нажми точку для просмотра записи.":
+                "Нужны данные другого полёта. Исходная кривая уже зафиксирована.",28,h-40,w-56,17,Secondary);
         }
 
         void DiscoveryCard(Transform p,float h,Discovery d)
@@ -220,7 +253,7 @@ namespace OrbitalApes.Demo
             else
             {
                 var unread=Research.Items.FirstOrDefault(x=>!x.Studied && (x.Data.kind==r.kind || x.Data.kind==d.Partner) && x.Data.body==r.body &&
-                    x.Data.target==r.target && (!r.Physical || x.Data.mode==r.mode));
+                    (x.Data.target??"")== (r.target??"") && (!r.Physical || x.Data.mode==r.mode));
                 ui.Button(p,unread==null?"Посмотреть данные":"Перейти к анализу",26,h-91,536,63,
                     ()=>ChangeSciencePage(LabPage.Archive,unread?.Data??r),unread!=null,"FolderOpen");
             }

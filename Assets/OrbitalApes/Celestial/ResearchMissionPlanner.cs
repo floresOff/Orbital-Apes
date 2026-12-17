@@ -20,7 +20,7 @@ namespace OrbitalApes.Celestial
             Sensor=r.kind;
             Samples=task.Kind switch
             {
-                Q.MaxLoads or Q.ThermalLag=>4,Q.Polarity=>6,Q.Layers=>5,Q.Field or Q.Scale or Q.Gas or Q.Diameter=>3,
+                Q.MaxLoads or Q.ThermalLag=>4,Q.Polarity=>6,Q.Layers=>5,Q.Field or Q.RepeatProfile or Q.Scale or Q.Gas or Q.Diameter=>3,
                 Q.Sample or Q.Transect=>1,_=>2
             };
             Installed=Array.IndexOf(kit.Sensors,Sensor)>=0;
@@ -37,7 +37,8 @@ namespace OrbitalApes.Celestial
             }
             Powered=kit.BatteryWh>=BudgetWh;
             Quiet=Sensor!=K.Magnetometer || kit.Clearance>=.75;
-            Conditions=task.Conditions;
+            Conditions=task.Forecast is { } model?
+                $"Новый рейс с M3. Изучи три слоя внутри диапазона {model.Bottom.altitude/1000:F2}–{model.Top.altitude/1000:F2} км. Шаг слоёв 1 км.":task.Conditions;
             Interference=Sensor switch
             {
                 K.ImpactProbe or K.Pyrometer=>"Дай обоим приборам одинаковый шаг до старта. Начни на паузе. Пробы разных рейсов не образуют пару.",

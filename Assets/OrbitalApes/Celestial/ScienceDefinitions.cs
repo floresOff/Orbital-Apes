@@ -32,6 +32,9 @@ namespace OrbitalApes.Celestial
                 "Верхняя проба менее плотная, чем нижняя?","Сними профиль при наборе высоты. Разнеси замеры хотя бы на 2 км.",0),
             Q.Uniform=>(D.Physics,"Однородная оболочка",
                 "Достаточно ли одной плотности для расчёта всего слоя с точностью 5 %?","Сопоставь плотность в двух точках с перепадом от 2 км.",0),
+            Q.RepeatProfile=>(D.Planetology|D.Computing,"Контрольный рейс",
+                "Сработает ли сохранённый прогноз плотности на другом аппарате с ошибкой до 20 %?",
+                "Новый запуск с M3. Изучи минимум три разных слоя внутри диапазона прогноза. У каждой высоты учитывается первый замер в километровом слое.",0),
             Q.Scale=>(D.Planetology|D.Computing,"Высота спада",
                 "Предскажет ли одна экспонента плотность в промежуточных слоях с ошибкой до 20 %?",
                 "Нужны три километровых слоя с общим перепадом не менее 5 км.",0),
@@ -88,6 +91,7 @@ namespace OrbitalApes.Celestial
                 Q.Density or Q.Uniform=>e.Span>=2000,
                 Q.Scale=>e.Span>=5000 && e.Coverage>=3,
                 Q.Layers=>e.Coverage>=5,
+                Q.RepeatProfile=>d.Forecast.Count>=3,
                 Q.Gas=>e.Coverage>=3,
                 Q.Habitat=>e.Low.altitude<=500 && e.High.altitude>=2000,
                 Q.Gravity=>e.Span>=30000,
@@ -116,8 +120,7 @@ namespace OrbitalApes.Celestial
                 var a=segmented?samples[i-1]:samples[0];
                 var b=segmented?samples[i+1]:samples[samples.Length-1];
                 var point=samples[i];
-                double f=(point.altitude-a.altitude)/(b.altitude-a.altitude);
-                double predicted=Math.Exp(Math.Log(a.value)*(1-f)+Math.Log(b.value)*f);
+                double predicted=DensityForecast.Between(a,b,point.altitude);
                 double error=Math.Abs(predicted/point.value-1);
                 if(error>worst){worst=error;height=point.altitude;}
                 tested++;
@@ -143,6 +146,8 @@ namespace OrbitalApes.Celestial
         internal static string Progress(Discovery d)
         {
             var e=d.Source;
+            if(d.Forecast is { } model)
+                return $"Контроль   {model.Count} сл.    /    {model.Bottom.altitude/1000:F2}–{model.Top.altitude/1000:F2} км";
             if(d.Partner.HasValue)return $"D3 + T1     /     синхронных пар   {d.CurrentPass?.Pairs??0}";
             if(e.First.Physical && !e.Material)return "Нужна доставленная и изученная проба";
             if(e.Analyzed==0)return $"Получено {e.Received}   /   нужен анализ";
@@ -182,6 +187,10 @@ namespace OrbitalApes.Celestial
                 case Q.Scale:
                 case Q.Layers:
                     return Fit(e,d.Kind==Q.Layers);
+                case Q.RepeatProfile:
+                    var fit=d.Forecast;
+                    var probe=fit.Worst;
+                    return (fit.MaximumError<=.2,$"Макс. ошибка {fit.MaximumError:P1} на {probe.altitude/1000:F2} км. Прогноз {fit.Predict(probe.altitude):G4} кг/м³, M3 измерил {probe.value:G4} кг/м³. Допуск 20 %.");
                 case Q.Gas:
                     foreach(var r in e.Samples)Add(r.aux/(r.value*r.third));
                     return (Spread(lo,hi)<=.02,$"Удельная газовая постоянная {lo:F2}–{hi:F2} Дж/(кг·К). Эти измерения не разделяют компоненты смеси.");

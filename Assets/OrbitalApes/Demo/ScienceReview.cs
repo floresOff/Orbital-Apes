@@ -145,7 +145,8 @@ namespace OrbitalApes.Demo
             }
             Debug.Log($"Research science packets {lab.Sent}, topics {lab.Archive.Topics}, day {lit}, night {shadow}, occulted {blackout}");
             if(!shadow || !lit || !blackout || lab.Sent<sent+10)throw new InvalidOperationException("Incomplete orbit");
-            if(Arg("-knowledge"))yield return ReviewAtmosphere();
+            if(Arg("-labRepeat"))yield return RepeatAtmosphere();
+            else if(Arg("-knowledge"))yield return ReviewAtmosphere();
             if(Arg("-labMetrics"))Debug.Log("Research bench archive count "+lab.Archive.Items.Count);
             foreach(var item in lab.Archive.Items)
                 if(!item.Studied && lab.Archive.StudySeries(item.Data.id)==0)
@@ -286,6 +287,71 @@ namespace OrbitalApes.Demo
             if(revision!=copy.Graph.Revision)throw new InvalidOperationException("Reading a graph triggered writes");
         }
 
+        // Stress only. Repeat measured packets with new identities inside a
+        // disposable review journal. These are not new scientific observations.
+        IEnumerator StressJournal()
+        {
+            var a=view.Research;
+            var rows=a.Items.Select(f=>f.Data).ToArray();
+            if(rows.Length!=400 || Arg("-labContinue"))throw new InvalidOperationException("Run on a clean benchmark");
+            var point=rows.Last(r=>r.kind==K.Radiometer);
+            view.ResearchPage(-1);
+            using var log=new StreamWriter("lab-stress.csv");
+            log.WriteLine("size,page,cycle,tick,frame_ms,retained_us,gc_B");
+            using var gc=Unity.Profiling.ProfilerRecorder.StartNew(Unity.Profiling.ProfilerCategory.Memory,"GC Allocated In Frame");
+            foreach(int size in new[]{400,4000})
+            {
+                if(size>400)
+                {
+                    for(int i=1;i<10;i++)
+                    {
+                        string id=Guid.NewGuid().ToString("N");
+                        for(int j=0;j<rows.Length;j+=16)
+                        {
+                            using(var pass=a.Delivery())
+                            {
+                                for(int k=j;k<j+16;k++)
+                                {
+                                    var packet=rows[k].Copy();
+                                    packet.flight=id;
+                                    packet.id=Guid.NewGuid().ToString("N");
+                                    if(!a.Receive(packet,false) || !a.Study(packet.id))
+                                        throw new IOException("Synthetic archive load failed");
+                                }
+                            }
+                            yield return null;
+                        }
+                    }
+                    if(a.Items.Count!=size)throw new IOException("Invalid test size");
+                }
+                yield return Wait(14);
+                int revision=a.Graph.Revision;
+                // Include transition frames, with two frames of grace for recorder latency.
+                var pages=new[]{"knowledge","archive","projects","closed"};
+                var results=new (double frame,double cpu,long bytes)[4*6*8];
+                int n=0;
+                for(int i=0;i<6;i++)
+                for(int p=0;p<4;p++)
+                {
+                    view.ResearchPage(p switch {0=>6,1=>2,2=>3,_=>-1},point,K.Radiometer);
+                    for(int t=0;t<8;t++)
+                    {
+                        yield return null;
+                        yield return end;
+                        results[n++]=(Time.unscaledDeltaTime*1000d,view.RetainedUs,gc.LastValue);
+                    }
+                }
+                if(revision!=a.Graph.Revision)throw new InvalidOperationException("UI navigation modified evidence");
+                for(int i=0;i<results.Length;i++)
+                {
+                    var r=results[i];
+                    log.WriteLine(FormattableString.Invariant($"{size},{pages[i/8%4]},{i/32},{i%8},{r.frame:R},{r.cpu:R},{r.bytes}"));
+                }
+                log.Flush();
+            }
+            Debug.Log("Research UI stress 400 and 4000 synthetic packets");
+        }
+
         IEnumerator LabBench()
         {
             const int count=90;
@@ -346,7 +412,16 @@ namespace OrbitalApes.Demo
             recordFilm=Arg("-labFilm") && !Arg("-labMetrics");
             if(recordFilm)StartCoroutine(FilmScience());
             yield return Wait(14);
-            if(Arg("-knowledge"))yield return DiscoveryIntro(incoming);
+            if(Arg("-labRepeat"))
+            {
+                var study=incoming.Graph.Programs.First(d=>d.Kind==Inquiry.RepeatProfile);
+                if(study.Resolved || study.Forecast.Count!=0 || !incoming.Choose(study.Id))
+                    throw new InvalidOperationException("Need a new prediction");
+                view.SeeProgram(study);
+                yield return Exhibit("Forecast");
+                view.ResearchPage(-1);
+            }
+            else if(Arg("-knowledge"))yield return DiscoveryIntro(incoming);
             view.SelectFacility(0);view.EnterFacility();view.CompleteTransition();
             if(Arg("-compass"))view.DiscoveryExample();
             else view.ScienceExample();
@@ -367,7 +442,7 @@ namespace OrbitalApes.Demo
             if(lab==null || !lab.Capture(K.Densimeter))throw new InvalidOperationException("Payload");
             lab.QueueAll();
             lab.Relay=true;
-            lab.Series(K.Densimeter,2);
+            lab.Series(K.Densimeter,Arg("-labRepeat")?3:2);
             view.ResearchPage(0);
             yield return Wait(hold);Shot("Readout");
             if(Arg("-labOrbit"))
@@ -376,7 +451,12 @@ namespace OrbitalApes.Demo
                 yield return Wait(hold);Shot("Programs");
                 yield return ScienceOrbit();
                 recordFilm=false;
-                if(Arg("-labMetrics")){yield return LabBench();yield return MeasureKnowledge();}
+                if(Arg("-labMetrics"))
+                {
+                    yield return LabBench();
+                    yield return MeasureKnowledge();
+                    if(Arg("-labLong"))yield return StressJournal();
+                }
                 yield break;
             }
             decimal begin=view.Snapshot.Instant.Total;

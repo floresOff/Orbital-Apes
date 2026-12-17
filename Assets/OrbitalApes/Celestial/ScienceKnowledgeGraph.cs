@@ -12,7 +12,7 @@ namespace OrbitalApes.Celestial
     public enum Inquiry
     {
         Density, Uniform, Scale, Gas, Habitat, Gravity, Disk, Diameter, Sample, Transect,
-        Field, Polarity, Telemetry, Economy, Layers, MaxLoads, ThermalLag
+        Field, Polarity, Telemetry, Economy, Layers, MaxLoads, ThermalLag, RepeatProfile
     }
     public enum NodeKind { Observation, Lead, Hypothesis, Experiment, Knowledge, Application }
     public enum Verdict { Open, Confirmed, Refuted }
@@ -24,6 +24,8 @@ namespace OrbitalApes.Celestial
     {
         public readonly ScienceReading First;
         internal FlightLoads Loads;
+        internal HashSet<string> DensityFlights;
+        internal Discovery Replication;
         public ScienceReading Low {get;private set;}
         public ScienceReading High {get;private set;}
         public bool Material {get;private set;}
@@ -48,13 +50,19 @@ namespace OrbitalApes.Celestial
         internal void Include(Finding f,bool study,bool upgrade)
         {
             var r=f.Data;
-            if(!study){if(!upgrade)Received++;return;}
+            if(!study)
+            {
+                if(!upgrade)Received++;
+                if(r.kind==K.Densimeter)(DensityFlights??=new()).Add(r.flight);
+                return;
+            }
             if(r.Physical && !f.Material)return;
             Material|=f.Material;
             Analyzed++;
             if(r.kind==K.Magnetometer && !r.UsableField)return;
             if(r.kind==K.Densimeter && (r.value<=0 || r.third<=0 || r.aux<=0))return;
             if(r.kind==K.Telescope && (r.value<=0 || r.value>=180))return;
+            if(Replication is { Resolved:false })Replication.Forecast.Include(r);
             int cell=Cell(r);
             if(!samples.TryGetValue(cell,out var prior) || r.kind==K.Magnetometer && r.third>prior.third)
                 samples[cell]=r;
@@ -86,6 +94,7 @@ namespace OrbitalApes.Celestial
         internal FlightLoads.Pass Pass {get;private set;}
         internal FlightLoads.Pass CurrentPass=>Pass??(Kind==Inquiry.ThermalLag?Parent.Pass:Source.Loads?.Best);
         public string Subject=>string.IsNullOrEmpty(Source.First.targetName)?Source.First.name:Source.First.targetName;
+        public DensityForecast Forecast {get;internal set;}
         public ScienceReading WitnessA {get;private set;}
         public ScienceReading WitnessB {get;private set;}
         public string TestedRange {get;private set;}
@@ -93,6 +102,7 @@ namespace OrbitalApes.Celestial
         public (ScienceReading,ScienceReading) Witnesses()
         {
             if(WitnessA!=null)return (WitnessA,WitnessB);
+            if(Forecast!=null)return Forecast.Worst!=null?(Forecast.Worst,null):(Forecast.Bottom,Forecast.Top);
             if((Kind==Inquiry.Field || Kind==Inquiry.Polarity) && Source.Coverage>0)
             {
                 double Component(ScienceReading r)=>Kind==Inquiry.Polarity?r.aux:r.value;
@@ -175,6 +185,11 @@ namespace OrbitalApes.Celestial
             if(!index.ContainsKey(key))
             {
                 var node=new Discovery(key,kind,source,parent,other);
+                if(kind==Inquiry.RepeatProfile)
+                {
+                    node.Forecast=new DensityForecast(source,parent.Kind==Inquiry.Layers);
+                    source.Replication=node;
+                }
                 if(node.Grants!=0)
                 {
                     // Several scientific methods can qualify the same engineering test.
@@ -212,6 +227,10 @@ namespace OrbitalApes.Celestial
             Capabilities|=node.Grants;
             switch(node.Kind)
             {
+                case Inquiry.Scale:
+                case Inquiry.Layers:
+                    Add(Inquiry.RepeatProfile,evidence,node);
+                    break;
                 case Inquiry.Density:
                     Add(Inquiry.Scale,evidence,node);
                     Add(Inquiry.Gas,evidence,node);

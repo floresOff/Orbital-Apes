@@ -14,6 +14,8 @@ namespace OrbitalApes.Demo
     {
         public readonly List<ScienceReading> Points=new();
         public ScienceReading Focus;
+        [NonSerialized] public DensityForecast Forecast;
+        double Ordinate(ScienceReading r)=>Forecast==null?ScienceTable.Value(r,channel):Math.Log10(r.value);
         public Action<ScienceReading> Select;
         public double Low,High,Left,Right;
         bool time;
@@ -28,17 +30,29 @@ namespace OrbitalApes.Demo
             foreach(var r in Points)
             {
                 double x=X(r);
-                double y=ScienceTable.Value(r,channel);
+                double y=Ordinate(r);
                 Low=Math.Min(Low,y);High=Math.Max(High,y);
                 Left=Math.Min(Left,x);Right=Math.Max(Right,x);
             }
+            if(Forecast!=null)
+            {
+                Left=Forecast.Bottom.altitude;
+                Right=Forecast.Top.altitude;
+                for(int i=0;i<=128;i++)
+                {
+                    double y=ForecastPoint(i);
+                    Low=Math.Min(Low,y);High=Math.Max(High,y);
+                }
+            }
             SetVerticesDirty();
         }
-        Vector2 At(ScienceReading r)
+        double ForecastPoint(int i)=>Math.Log10(Forecast.Predict(i==128?Right:Left+(Right-Left)*i/128));
+        Vector2 At(ScienceReading r)=>At(X(r),Ordinate(r));
+        Vector2 At(double valueX,double valueY)
         {
             Rect rect=rectTransform.rect;
-            float x=Right-Left<.0001?.5f:(float)((X(r)-Left)/(Right-Left));
-            float y=High-Low<1e-12?.5f:(float)((ScienceTable.Value(r,channel)-Low)/(High-Low));
+            float x=Right-Left<.0001?.5f:(float)((valueX-Left)/(Right-Left));
+            float y=High-Low<1e-12?.5f:(float)((valueY-Low)/(High-Low));
             return new Vector2(rect.xMin+8+x*(rect.width-16),rect.yMin+8+y*(rect.height-16));
         }
         public void OnPointerClick(PointerEventData e)
@@ -84,6 +98,16 @@ namespace OrbitalApes.Demo
                 float y=rect.yMin+8+(rect.height-16)*i/4;
                 Bar(new Vector2(x,rect.yMin+8),new Vector2(x,rect.yMax-8),1,OaTheme.Line);
                 Bar(new Vector2(rect.xMin+8,y),new Vector2(rect.xMax-8,y),1,OaTheme.Line);
+            }
+            if(Forecast!=null)
+            {
+                Vector2 prev=At(Left,ForecastPoint(0));
+                for(int i=1;i<=128;i++)
+                {
+                    Vector2 next=At(Left+(Right-Left)*i/128,ForecastPoint(i));
+                    Bar(prev,next,3,OaTheme.Focus);
+                    prev=next;
+                }
             }
             for(int i=0;i<Points.Count;i++)
             {

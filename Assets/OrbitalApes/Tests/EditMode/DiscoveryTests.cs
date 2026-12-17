@@ -389,5 +389,45 @@ namespace OrbitalApes.Tests
             }
             finally{File.Delete(path);}
         }
+
+        [Test] public void ForecastMustBeBlindToAnIndependentFlightAndSurviveReload()
+        {
+            string path=Path.Combine(Application.temporaryCachePath,Guid.NewGuid()+".log");
+            try
+            {
+                var a=new ResearchArchive(path);
+                foreach(int h in new[]{10,3200,7500})Record(a,K.Densimeter,h);
+                Resolve(a,Q.Density);
+                Resolve(a,Q.Scale);
+                var validation=Program(a,Q.RepeatProfile);
+                var forecast=validation.Forecast;
+                double before=forecast.Predict(3900);
+                Assert.That(before,Is.GreaterThan(0));
+                Assert.True(double.IsNaN(forecast.Predict(7800)));
+                Record(a,K.Densimeter,1100);
+                Assert.Zero(forecast.Count);
+                string independent=Guid.NewGuid().ToString("N");
+                foreach(int h in new[]{9000,1100,1150,2600,4200})
+                {
+                    var r=ScienceReading.Measure(K.Densimeter,Site(h,t:h),default);
+                    r.flight=independent;
+                    r.id=Guid.NewGuid().ToString("N");
+                    Assert.True(a.Receive(r,false));
+                    Assert.False(validation.Ready);
+                    Assert.True(a.Study(r.id));
+                }
+                Assert.AreEqual(3,forecast.Count);
+                Assert.AreEqual(before,forecast.Predict(3900));
+                Resolve(a,Q.RepeatProfile);
+                var replay=new ResearchArchive(path);
+                Assert.Null(replay.Error);
+                var copy=Program(replay,Q.RepeatProfile);
+                Assert.AreEqual(validation.Conclusion,copy.Conclusion);
+                Assert.AreEqual(validation.WitnessA.id,copy.WitnessA.id);
+                Assert.AreEqual(before,copy.Forecast.Predict(3900));
+                Assert.AreEqual(3,copy.Forecast.Count);
+            }
+            finally{File.Delete(path);}
+        }
     }
 }
