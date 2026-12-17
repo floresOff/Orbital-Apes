@@ -207,6 +207,61 @@ namespace OrbitalApes.Demo
             }
         }
 
+        // Serial operations on a disposable journal. Keep the measurement boundaries
+        // narrow. No screenshots, string formatting or logging inside the timed interval.
+        IEnumerator MeasureKnowledge()
+        {
+            var a=view.Research;
+            var rows=a.Items.Select(f=>f.Data).ToArray();
+            var copy=new ResearchArchive();
+            string scratch=Path.GetFullPath("write-test.log");
+            if(File.Exists(scratch))throw new IOException("Fresh directory required");
+            var disk=new ResearchArchive(scratch);
+            using var log=new StreamWriter("lab-operations.csv");
+            log.WriteLine("phase,batch,count,wall_us,thread_B");
+            void TimeIt(string phase,int group,int count,Action run)
+            {
+                long before=GC.GetAllocatedBytesForCurrentThread();
+                long start=System.Diagnostics.Stopwatch.GetTimestamp();
+                run();
+                long endTick=System.Diagnostics.Stopwatch.GetTimestamp();
+                long allocated=GC.GetAllocatedBytesForCurrentThread()-before;
+                double micros=(endTick-start)*1e6/System.Diagnostics.Stopwatch.Frequency;
+                log.WriteLine(FormattableString.Invariant($"{phase},{group},{count},{micros:R},{allocated}"));
+            }
+            const int batch=10;
+            for(int i=0;i<rows.Length;i+=batch)
+            {
+                int limit=Math.Min(rows.Length,i+batch);
+                TimeIt("receive",i,limit-i,()=>
+                {
+                    for(int j=i;j<limit;j++)copy.Receive(rows[j],false);
+                });
+                TimeIt("append",i,limit-i,()=>
+                {
+                    for(int j=i;j<limit;j++)disk.Receive(rows[j],false);
+                });
+                TimeIt("study",i,limit-i,()=>
+                {
+                    for(int j=i;j<limit;j++)copy.Study(rows[j].id);
+                });
+                yield return null;
+            }
+            if(disk.Error!=null || disk.Items.Count!=rows.Length)throw new IOException("Failed to append observations");
+            foreach(var d in copy.Graph.Programs.ToArray())
+                if(d.Ready)TimeIt("decision",0,1,()=>copy.Test(d.Id));
+            var revision=copy.Graph.Revision;
+            for(int i=0;i<10;i++)
+            {
+                TimeIt("panel-read",i,copy.Graph.Programs.Count,()=>
+                {
+                    foreach(var d in copy.Graph.Programs) _=d.State;
+                });
+                yield return null;
+            }
+            if(revision!=copy.Graph.Revision)throw new InvalidOperationException("Reading a graph triggered writes");
+        }
+
         IEnumerator LabBench()
         {
             const int count=90;
@@ -297,7 +352,7 @@ namespace OrbitalApes.Demo
                 yield return Wait(hold);Shot("Programs");
                 yield return ScienceOrbit();
                 recordFilm=false;
-                if(Arg("-labMetrics"))yield return LabBench();
+                if(Arg("-labMetrics")){yield return LabBench();yield return MeasureKnowledge();}
                 yield break;
             }
             decimal begin=view.Snapshot.Instant.Total;

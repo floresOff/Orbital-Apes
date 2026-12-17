@@ -25,8 +25,6 @@ namespace OrbitalApes.Celestial
         public readonly ScienceReading First;
         public ScienceReading Low {get;private set;}
         public ScienceReading High {get;private set;}
-        public ScienceReading Minimum {get;private set;}
-        public ScienceReading Maximum {get;private set;}
         public bool Material {get;private set;}
         public int Received {get;private set;}
         public int Analyzed {get;private set;}
@@ -53,7 +51,7 @@ namespace OrbitalApes.Celestial
             if(r.Physical && !f.Material)return;
             Material|=f.Material;
             Analyzed++;
-            if(r.kind==K.Magnetometer && (r.altitude<90000 || r.altitude>450000 || r.third<75))return;
+            if(r.kind==K.Magnetometer && !r.UsableField)return;
             if(r.kind==K.Densimeter && (r.value<=0 || r.third<=0 || r.aux<=0))return;
             if(r.kind==K.Telescope && (r.value<=0 || r.value>=180))return;
             int cell=Cell(r);
@@ -61,8 +59,6 @@ namespace OrbitalApes.Celestial
                 samples[cell]=r;
             if(Low==null || Axis(r)<Axis(Low))Low=r;
             if(High==null || Axis(r)>Axis(High))High=r;
-            if(Minimum==null || r.aux<Minimum.aux)Minimum=r;
-            if(Maximum==null || r.aux>Maximum.aux)Maximum=r;
         }
     }
 
@@ -92,14 +88,14 @@ namespace OrbitalApes.Celestial
         public (ScienceReading,ScienceReading) Witnesses()
         {
             if(WitnessA!=null)return (WitnessA,WitnessB);
-            if(Kind==Inquiry.Polarity)return (Source.Minimum??Source.First,Source.Maximum);
-            if(Kind==Inquiry.Field && Source.Coverage>0)
+            if((Kind==Inquiry.Field || Kind==Inquiry.Polarity) && Source.Coverage>0)
             {
+                double Component(ScienceReading r)=>Kind==Inquiry.Polarity?r.aux:r.value;
                 ScienceReading low=null,high=null;
                 foreach(var sample in Source.Samples)
                 {
-                    if(low==null || low.value>sample.value)low=sample;
-                    if(high==null || high.value<sample.value)high=sample;
+                    if(low==null || Component(low)>Component(sample))low=sample;
+                    if(high==null || Component(high)<Component(sample))high=sample;
                 }
                 return (low,high);
             }

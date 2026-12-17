@@ -279,7 +279,7 @@ namespace OrbitalApes.Demo
             ui.Button(p,f.Studied?(f.StudyPoints>0?$"Изучено    /    +{f.StudyPoints} науки":"Заключение готово"):gain>0?$"Провести анализ    +{gain} науки":"Разобрать повторный замер",
                 27,h-87,w-54,59,f.Studied?null:()=>{Research.Study(r.id);uiDirty=true;},!f.Studied,"FlaskConical");
             var q=ui.Panel(recordLayer,W-w-32,126,w,h,CardArt);
-            int channels=r.Physical?1:r.kind==K.Telescope?5:3;
+            int channels=r.Physical?1:ScienceTable.ChannelCount(r.kind);
             if(plotChannel>=channels)plotChannel=0;
             string axis=ScienceTable.Channel(r.kind,plotChannel);
             ui.CaptionAt(q,r.Physical?"История проб":"Профиль измерений",28,41,w-235,23,null,700);

@@ -206,8 +206,8 @@ namespace OrbitalApes.Demo
 
             bool selected=graph.Active==d;
             if(d.Grants==0)
-                ui.Button(p,selected?"В плане цеха":"Выбрать программу",26,h-160,536,54,
-                    selected?null:()=>{Research.Choose(d.Id);uiDirty=true;},false,"Target",selected);
+                ui.Button(p,selected?"Снять с плана цеха":"Выбрать программу",26,h-160,536,54,
+                    ()=>{if(selected)Research.Unpin();else Research.Choose(d.Id);uiDirty=true;},false,"Target",selected);
             else ui.CaptionAt(p,"Стендовое испытание    /    A2   A9   A30",31,h-131,526,18,Lavender,700);
             if(d.Ready)
                 ui.Button(p,d.Grants==0?"Проверить гипотезу":"Испытать протокол",26,h-91,536,63,()=>

@@ -19,7 +19,7 @@ namespace OrbitalApes.Demo
                 CancelDrag();
                 detailStats=snapMenu=showFiles=showTree=false;
                 buildTool=BuildTool.Select;
-                scienceStep=linkTrial=previewSensor=0;
+                scienceStep=linkTrial=0;previewSensor=-1;
                 showMission=Research.Graph.Active!=null;
             }
             planningScience=open;
@@ -47,7 +47,7 @@ namespace OrbitalApes.Demo
             ui.Icon(root,"FlaskConical",47,48,29,Lavender);
             ui.CaptionAt(root,"План исследований",78,37,390,25,null,700);
             ui.CaptionAt(root,draftName+"     /     Комплектация",79,66,407,16,Secondary);
-            void Step(int side){scienceStep=(scienceStep+side+n+1)%(n+1);previewSensor=0;uiDirty=true;}
+            void Step(int side){scienceStep=(scienceStep+side+n+1)%(n+1);previewSensor=-1;uiDirty=true;}
             ui.Tool(root,"ChevronLeft",531,49,()=>Step(-1),"Назад на этап");
             string leg=plan==null?"Черновик":scienceStep==0?"Старт":scienceStep==n?"Возврат капсулы":$"После разделения {scienceStep}";
             ui.CaptionAt(root,leg,567,48,310,21,null,700,TextAnchor.MiddleCenter);
@@ -72,6 +72,8 @@ namespace OrbitalApes.Demo
             if(kit.Sensors.Length==0)
                 Paragraph(root,"Нет приборов. Для первого опыта установи на бак плотномер M3 и батарею B1. В полёте запусти серию замеров. Верни кабину или добавь антенну A2.",36,309,642,200,20);
             int i=0;
+            if(previewSensor<0)
+                previewSensor=mission==null?0:Math.Max(0,Array.IndexOf(kit.Sensors,mission.Source.First.kind));
             previewSensor=Math.Min(previewSensor,Math.Max(0,kit.Sensors.Length-1));
             foreach(var kind in kit.Sensors)
             {

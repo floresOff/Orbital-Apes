@@ -20,7 +20,7 @@ namespace OrbitalApes.Celestial
             Sensor=r.kind;
             Samples=task.Kind switch
             {
-                Q.Polarity=>6,Q.Field or Q.Scale or Q.Gas or Q.Diameter=>3,
+                Q.Polarity=>6,Q.Layers=>5,Q.Field or Q.Scale or Q.Gas or Q.Diameter=>3,
                 Q.Sample or Q.Transect=>1,_=>2
             };
             Installed=Array.IndexOf(kit.Sensors,Sensor)>=0;

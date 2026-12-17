@@ -58,7 +58,7 @@ namespace OrbitalApes.Celestial
                 "Верни тот же тип материала из второй ячейки 5° × 5°. Для воды нужна известная глубина.",0),
             Q.Field=>(D.Physics|D.Planetology,"Карта поля · тест",
                 "Меняется ли величина тестового поля от сектора к сектору более чем на 1 %?",
-                "Орбита 90–450 км. Три сектора по 30°. Выключи передачу и держи ориентацию 3 с.",0),
+                "Вся орбита в пределах 90–450 км. Три сектора по 30°. Выключи передачу и держи ориентацию 3 с.",0),
             Q.Polarity=>(D.Planetology|D.Physics,"Два полюса · тест",
                 "Меняет ли радиальная компонента тестового поля знак на протяжении витка?",
                 "Собери пригодные замеры хотя бы в шести долготных секторах.",0),
@@ -191,10 +191,13 @@ namespace OrbitalApes.Celestial
                     Pair(e,out var x,out var y);
                     return (Math.Abs(Level(x)-Level(y))>5,$"В двух районах значения {Level(x):F1} и {Level(y):F1} м. Сравнение относится только к этим точкам.");
                 case Q.Field:
-                    foreach(var r in e.Samples)Add(r.value);
-                    return (Spread(lo,hi)>.01,$"Тестовый диполь. Диапазон {lo:F2}–{hi:F2} мкТл. Вклад меняющейся высоты не исключён.");
+                    var (weak,strong)=d.Witnesses();
+                    double lower=strong.value-strong.ErrorBand,upper=weak.value+weak.ErrorBand;
+                    return (lower>upper*1.01,$"Тестовый диполь. От {weak.value:F2} ± {weak.ErrorBand:F2} до {strong.value:F2} ± {strong.ErrorBand:F2} мкТл. Учтён допуск B0. Высота тоже влияет на поле.");
                 case Q.Polarity:
-                    return (e.Minimum.aux<0 && e.Maximum.aux>0,$"Радиальное поле от {e.Minimum.aux:F2} до {e.Maximum.aux:F2} мкТл. Знак отсчитан наружу.");
+                    var (inward,outward)=d.Witnesses();
+                    return (inward.aux+inward.ErrorBand<0 && outward.aux-outward.ErrorBand>0,
+                        $"Радиальное поле от {inward.aux:F2} до {outward.aux:F2} мкТл. Проверен знак с учётом допуска прибора.");
                 case Q.Telemetry:
                 case Q.Economy:
                     return RadioEngineering.Trial(d);

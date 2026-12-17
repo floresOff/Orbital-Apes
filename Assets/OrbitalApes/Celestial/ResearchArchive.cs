@@ -64,7 +64,8 @@ namespace OrbitalApes.Celestial
             r.revision==CelestialSystem.AurelisRevision && (uint)r.nanos<1000000000 &&
             r.kind>=K.Gravimeter && r.kind<=K.Magnetometer &&
             (r.kind!=K.Magnetometer || r.model==PlanetScienceProfile.Model && r.body=="elyria" &&
-             r.value>0 && Math.Abs(r.aux)<=r.value+1e-8 && r.third>=0 && r.third<=100) && (uint)r.mode<=3 &&
+             r.value>0 && Math.Abs(r.aux)<=r.value+1e-8 && r.third>=0 && r.third<=100 &&
+             Math.Abs(r.eastField*r.eastField+r.northField*r.northField+r.aux*r.aux-r.value*r.value)<1e-6) && (uint)r.mode<=3 &&
             (!r.Physical || r.mode is SiteMode.Ground or SiteMode.Water) &&
             Math.Abs(r.latitude)<=90 && Math.Abs(r.longitude)<=180 && Math.Abs(r.altitude)<1e16 &&
             Math.Abs(r.value)<1e32 && Math.Abs(r.aux)<1e32 && Math.Abs(r.third)<1e32 &&
@@ -91,7 +92,7 @@ namespace OrbitalApes.Celestial
     // never from a saved balance. Separate recording and study ledgers allow later sample returns.
     public sealed class ResearchArchive
     {
-        enum ActionKind { Radio, Recovery, Study, Series, Select, Test }
+        enum ActionKind { Radio, Recovery, Study, Series, Select, Test, Unpin }
         [Serializable] sealed class Entry
         {
             public int version=1;
@@ -131,7 +132,8 @@ namespace OrbitalApes.Celestial
                     {
                         var node=Graph.Find(entry.program);
                         if(entry.rules!=PlanetScienceProfile.Rules || node==null ||
-                           entry.action!=ActionKind.Select && entry.action!=ActionKind.Test ||
+                           entry.action!=ActionKind.Select && entry.action!=ActionKind.Test && entry.action!=ActionKind.Unpin ||
+                           entry.action==ActionKind.Unpin && node!=Graph.Active ||
                            entry.action==ActionKind.Test && !node.Ready)throw new InvalidDataException();
                         Apply(entry);
                         continue;
@@ -198,6 +200,9 @@ namespace OrbitalApes.Celestial
         public bool Choose(string program)=>Graph.Find(program) is { } d && d!=Graph.Active &&
             Record(new Entry{version=2,rules=PlanetScienceProfile.Rules,action=ActionKind.Select,program=program});
 
+        public bool Unpin()=>Graph.Active is { } d &&
+            Record(new Entry{version=2,rules=PlanetScienceProfile.Rules,action=ActionKind.Unpin,program=d.Id});
+
         public bool Test(string program)=>Graph.Find(program)?.Ready==true &&
             Record(new Entry{version=2,rules=PlanetScienceProfile.Rules,action=ActionKind.Test,program=program});
 
@@ -223,6 +228,7 @@ namespace OrbitalApes.Celestial
 
         void Apply(Entry e)
         {
+            if(e.action==ActionKind.Unpin){Graph.Choose(null);return;}
             if(e.action==ActionKind.Select){Graph.Choose(Graph.Find(e.program));return;}
             if(e.action==ActionKind.Test){Graph.Test(Graph.Find(e.program));return;}
             if(e.action==ActionKind.Series)

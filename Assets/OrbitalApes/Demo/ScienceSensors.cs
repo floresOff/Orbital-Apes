@@ -30,7 +30,15 @@ namespace OrbitalApes.Demo
                 planTransmit=lab.Relay;
                 ChangeSciencePage(LabPage.Programs);
             },false,"Layers");
-            float row=Mathf.Min(65,(height-135)/Mathf.Max(1,sensors.Length));
+            float shelf=height-135;
+            if(Research.Graph.Active is {Resolved:false} mission)
+            {
+                var wanted=PartSpec.Get(mission.Source.First.kind);
+                string cue=lab.Bus.First(wanted.Kind)==null?"Нужен "+wanted.Code:wanted.Code;
+                shelf-=53;
+                ui.Button(left,cue+"    /    "+mission.Title,17,height-113,404,45,()=>InspectProgram(mission),false,"Target");
+            }
+            float row=Mathf.Min(65,shelf/Mathf.Max(1,sensors.Length));
             if(sensors.Length==0)
             {
                 Paragraph(left,lab.Broken?"Капсула потеряна. Все успешно переданные записи остались в архиве.":
@@ -126,6 +134,7 @@ namespace OrbitalApes.Demo
                 latest.text=r==null?"ОЖИДАНИЕ ЗАМЕРА":$"ПОСЛЕДНИЙ ЗАМЕР    /    {FieldNotes.Height(r.altitude)}";
                 value.text=r==null?rule.Channel:FieldNotes.Value(r);
                 detail.text=r==null?"Единица измерения    "+rule.Unit:
+                    instrument==K.Magnetometer?$"±{r.ErrorBand:F2} мкТл    /    Изоляция {r.third:F0} %    /    "+(r.UsableField?"Для карты":r.surveyOrbit?"Помехи":"Вне орбиты"):
                     $"{rule.Second}    {FieldNotes.Number(r.aux)}      /      {rule.Third}    {FieldNotes.Number(r.third)}";
                 note.text=r==null?"Включи серию, чтобы проследить изменения":
                     $"Замеров   {chart.Points.Count}     /     {chart.Right:F1} с     ·     Нажми точку для разбора";

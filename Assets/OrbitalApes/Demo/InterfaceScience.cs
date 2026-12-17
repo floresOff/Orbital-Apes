@@ -40,6 +40,8 @@ namespace OrbitalApes.Demo
         {
             if(!archive && Payload==null || overlay || stageDesk)return;
             scienceOpen=true;atLaboratory=archive;
+            if(!archive && Research.Graph.Active is {Resolved:false} plan && Payload.Bus.First(plan.Source.First.kind)!=null)
+                instrument=plan.Source.First.kind;
             labPage=archive?LabPage.Archive:Payload.Broken?LabPage.Cargo:LabPage.Sensors;
             selectedReading=referenceReading=null;
             ResetFilter();

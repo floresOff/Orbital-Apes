@@ -97,6 +97,11 @@ namespace OrbitalApes.Celestial
     public sealed class ScienceReading
     {
         public string id,flight,revision,body,name,target,targetName;
+        // Test instrument only. No relation to forces or the navigation solution.
+        public double eastField,northField;
+        public bool surveyOrbit;
+        public double ErrorBand=>.1+4*math.square(1-third*.01);
+        public bool UsableField=>kind==K.Magnetometer && mode==SiteMode.Flight && surveyOrbit && third>=75;
         public double range,rangeRate;
         public long seconds;
         public int model,nanos,region,biome,water,climate,relief;
@@ -128,6 +133,12 @@ namespace OrbitalApes.Celestial
                     var field=profile.Field(site.FixedUp,gas.Altitude);
                     r.value=math.length(field);
                     r.aux=math.dot(field,site.FixedUp);
+                    var tangent=new SolarSite(site.FixedUp,gas.Altitude+profile.Radius).East;
+                    r.eastField=math.dot(field,tangent);
+                    r.northField=math.dot(field,math.cross(site.FixedUp,tangent));
+                    var orbit=new UniversalArc(site.Local,site.Body.Mu,site.Frame.Instant);
+                    r.surveyOrbit=orbit.Periapsis>=profile.Radius+profile.GasTop &&
+                        orbit.Apoapsis<=profile.Radius+450000;
                     break;
                 case K.Gravimeter:
                     r.value=site.Gravity;

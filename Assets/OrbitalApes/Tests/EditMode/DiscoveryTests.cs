@@ -130,6 +130,9 @@ namespace OrbitalApes.Tests
                 Assert.AreEqual(E.PacketCoding,replay.Graph.Capabilities);
                 Assert.AreEqual(old.Points,replay.Points);
                 Assert.False(replay.Test(g.Id));
+                Assert.True(replay.Unpin());
+                Assert.False(replay.Unpin());
+                Assert.Null(new ResearchArchive(path).Graph.Active);
                 File.AppendAllText(path,"truncated");
                 var corrupt=new ResearchArchive(path);
                 Assert.NotNull(corrupt.Error);
@@ -197,7 +200,10 @@ namespace OrbitalApes.Tests
             }
             foreach(int lon in new[]{180,-180,-90,-60,0,45,95,130})
             {
-                var site=Site(190000,lon,t:1000000);
+                var pos=Site(190000,lon,t:1000000);
+                var radius=math.length(pos.Local.Position);
+                var v=math.normalize(math.cross(pos.Local.Position,new double3(0,1,0)))*math.sqrt(pos.Body.Mu/radius);
+                var site=new ScienceSite(pos.Frame,pos.Primary,new Cartesian(pos.Local.Position,v),double3x3.identity);
                 var r=ScienceReading.Measure(K.Magnetometer,site,default);
                 r.flight=mission;
                 r.id=Guid.NewGuid().ToString("N");
