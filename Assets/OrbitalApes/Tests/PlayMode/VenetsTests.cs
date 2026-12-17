@@ -16,7 +16,7 @@ using UnityEngine.UI;
 
 namespace OrbitalApes.PlayTests
 {
-    public sealed class VenetsTests
+    public sealed partial class VenetsTests
     {
         const string Key="OA.Venets.Session.1";
         string previous;

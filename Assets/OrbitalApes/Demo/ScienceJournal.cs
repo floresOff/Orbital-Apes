@@ -1,0 +1,275 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using OrbitalApes.Celestial;
+using UnityEngine;
+using static OrbitalApes.Demo.OaTheme;
+using K=OrbitalApes.Celestial.ModuleKind;
+using ScienceRule=OrbitalApes.Celestial.Experiment;
+using Note=OrbitalApes.Demo.FieldNotes;
+
+namespace OrbitalApes.Demo
+{
+    public sealed partial class AurelisView
+    {
+        K? filterInstrument;
+        string filterWorld;
+        bool unreadOnly;
+        int sciencePage;
+
+        void ResetFilter()
+        {
+            filterInstrument=null;filterWorld=null;
+            unreadOnly=confirmErase=false;
+            sciencePage=0;
+        }
+
+        void ReadPacket(ScienceReading r)
+        {
+            if(referenceReading!=null && (referenceReading.kind!=r?.kind || r?.kind==K.Telescope && referenceReading.target!=r.target))referenceReading=null;
+            selectedReading=r;
+            uiDirty=true;
+            confirmErase=false;
+        }
+
+        void LogBook(bool ground)
+        {
+            var data=ground?Research.Items.Select(f=>f.Data).ToList():Payload.Records.Select(p=>p.data).ToList();
+            var kinds=data.Select(r=>r.kind).Distinct().OrderBy(k=>k).ToList();
+            var worlds=data.Select(r=>r.name).Distinct().ToList();
+            bool Fits(ScienceReading r)=>(!filterInstrument.HasValue || filterInstrument.Value==r.kind)
+                && (filterWorld==null || filterWorld==r.name) &&
+                (!ground || !unreadOnly || !Research.Lookup(r.id).Studied);
+            var records=data.Where(Fits).Reverse().ToList();
+            float h=ground?H-154:H-376;
+            var left=ui.Panel(page,32,126,440,h,CardArt);
+            ui.CaptionAt(left,ground?"Архив открытий":"Память аппарата",24,36,291,23,null,700);
+            var count=ui.CaptionAt(left,records.Count.ToString("N0"),317,36,95,20,Lavender,700,TextAnchor.MiddleRight);
+            void Filter()
+            {
+                sciencePage=0;
+                ReadPacket(null);
+                referenceReading=null;
+            }
+            ui.Button(left,filterInstrument==null?"Все приборы":PartSpec.Get(filterInstrument.Value).Name,
+                18,71,216,44,()=>
+                {
+                    int i=filterInstrument==null?0:kinds.IndexOf(filterInstrument.Value)+1;
+                    filterInstrument=i>=kinds.Count?null:kinds[i];
+                    Filter();
+                },false,"Scan",filterInstrument.HasValue,"Переключить прибор");
+            if(ground)
+            {
+                ui.Button(left,filterWorld??"Все миры",242,71,180,44,()=>
+                {
+                    int i=filterWorld==null?0:worlds.IndexOf(filterWorld)+1;
+                    filterWorld=i>=worlds.Count?null:worlds[i];
+                    Filter();
+                },false,"Globe",filterWorld!=null,"Переключить мир");
+                ui.Button(left,unreadOnly?"Показать весь архив":"Только без анализа",18,125,404,42,
+                    ()=>{unreadOnly=!unreadOnly;Filter();},false,null,unreadOnly);
+            }
+            else
+            {
+                ui.Button(left,"Отправить все",242,71,180,44,()=>{Payload.QueueAll();uiDirty=true;},false,"RadioTower");
+                ui.Button(left,Payload.PreferRecorder?"Писать сначала на Q1":"Писать сначала в C1",18,125,404,42,
+                    Payload.Bus.First(K.Recorder)==null?null:()=>{Payload.PreferRecorder=!Payload.PreferRecorder;uiDirty=true;},
+                    false,"Save",Payload.PreferRecorder,"Если место закончилось, используется другой носитель");
+            }
+
+            int n=Mathf.Max(1,Mathf.FloorToInt((h-250)/78));
+            if(selectedReading==null || !records.Contains(selectedReading))
+                selectedReading=records.Count>0?records[Math.Min(sciencePage*n,records.Count-1)]:null;
+            int pages=Math.Max(1,(records.Count+n-1)/n);
+            sciencePage=selectedReading==null?0:records.IndexOf(selectedReading)/n;
+            for(int i=0;i<n && sciencePage*n+i<records.Count;i++)
+            {
+                var r=records[sciencePage*n+i];
+                var spec=PartSpec.Get(r.kind);
+                var cell=ui.Hit(left,"Запись "+r.id,15,183+i*78,410,70,()=>ReadPacket(r),
+                    selectedReading==r?Active:SecondaryButton);
+                var ink=selectedReading==r?OaTheme.Text:Secondary;
+                ui.CaptionAt(cell.transform,spec.Name,15,22,182,17,null,700);
+                ui.CaptionAt(cell.transform,Note.Value(r),201,22,193,17,null,700,TextAnchor.MiddleRight);
+                ui.CaptionAt(cell.transform,$"{(r.kind==K.Telescope?r.targetName:r.name)}   /   {Note.Height(r.altitude)}",15,48,223,15,ink);
+                var status=ui.CaptionAt(cell.transform,"",222,48,172,15,ink,600,TextAnchor.MiddleRight);
+                if(ground)
+                {
+                    var item=Research.Lookup(r.id);
+                    status.text=item.Studied?$"Изучено    +{item.Total}":"Ждёт анализа";
+                    if(!item.Studied && r!=selectedReading)status.color=Success;
+                }
+                else
+                {
+                    var p=Payload.Records.First(x=>x.data==r);
+                    onTelemetry+=()=>
+                    {
+                        if(Payload?.Bus.Find(p.carrier) is not { } carrier)return;
+                        string note=p.sent?"В архиве":p.pending?$"{p.uploaded/p.Size:P0}":"Хранится";
+                        status.text=carrier.Spec.Code+"   /   "+note;
+                    };
+                }
+            }
+
+            void Go(int step)=>ReadPacket(records[(sciencePage+step)*n]);
+            ui.Button(left,"‹",16,h-61,74,43,sciencePage>0?()=>Go(-1):null);
+            ui.CaptionAt(left,$"{sciencePage+1}     /     {pages}",96,h-40,248,17,Secondary,600,Middle);
+            ui.Button(left,"›",350,h-61,74,43,sciencePage+1<pages?()=>Go(1):null);
+            if(!ground || !atLaboratory)
+            {
+                int qty=data.Count;
+                onTelemetry+=()=>
+                {
+                    if(qty!=(ground?Research.Items.Count:Payload?.Records.Count))uiDirty=true;
+                };
+            }
+            if(selectedReading==null)
+            {
+                Paragraph(left,records.Count==data.Count?"Записей пока нет.":"По фильтру нет записей. Сними ограничение или выбери другой прибор.",25,205,381,128);
+                EmptyResearch(ground);
+                return;
+            }
+            if(ground)StudyDesk(data);
+            else CargoDesk(Payload.Records.First(p=>p.data==selectedReading));
+        }
+
+        void EmptyResearch(bool ground)
+        {
+            var empty=ui.Panel(page,W-650,126,618,457,CardArt);
+            ui.Icon(empty,"FlaskConical",49,51,31);
+            ui.CaptionAt(empty,ground?"Как получить первые данные":"Как сохранить замер",85,51,487,25,null,700);
+            Paragraph(empty,ground?
+                "Собери аппарат с источником энергии и прибором. Для первого опыта в цехе открой «Спектр». Выбери плотномер, включи серию и запусти ракету.":
+                "Открой приборы, выбери датчик и сними показания. Первые 12 записей поместятся в кабину. Для длинных серий добавь регистратор Q1.",
+                34,101,548,123,20);
+            ui.Rule(empty,34,240,548);
+            Paragraph(empty,"Передай записи через антенну или верни их в целой кабине на Элирию. В архиве можно сравнить показания, построить профиль и получить очки за анализ.",34,269,548,120,19);
+            if(!atLaboratory)ui.Button(empty,"К приборам",34,378,548,52,()=>ChangeSciencePage(LabPage.Sensors),true,"Scan");
+        }
+
+        void ReadingHeader(RectTransform p,ScienceReading r,float width)
+        {
+            var rule=ScienceRule.For(r.kind);
+            var spec=PartSpec.Get(r.kind);
+            ui.Photo(p,r.kind==K.Telescope?r.target:r.body,26,23,76);
+            ui.CaptionAt(p,spec.Code+"    /    "+spec.Name+(r.kind!=K.Telescope?"":"   ·   "+r.targetName),122,45,width-145,24,null,700);
+            ui.CaptionAt(p,r.name+"     /     "+Note.Layer(r),122,79,width-145,17,Secondary);
+            ui.Rule(p,27,118,width-54);
+            ui.CaptionAt(p,Note.Value(r),26,164,width-52,36,OaTheme.Focus,700);
+            ui.CaptionAt(p,r.Physical?$"{rule.Channel}    {Note.Number(r.value)} {rule.Unit}":rule.Channel,
+                28,201,width-58,17,Secondary);
+            void Row(int y,string label,string val)
+            {
+                ui.CaptionAt(p,label,28,y,width*.46f,17,Secondary);
+                ui.CaptionAt(p,val,width*.44f,y,width*.56f-27,17,null,700,TextAnchor.MiddleRight);
+            }
+            Row(244,rule.Second,Note.Number(r.aux));
+            if(r.Physical && r.mode==SiteMode.Water && r.waterDepth>0)Row(278,"Глубина воды",Note.Height(r.waterDepth));
+            else if(!r.Physical || r.surveyed && r.mode!=SiteMode.Water)Row(278,rule.Third,Note.Number(r.third));
+            Row(312,"Высота",Note.Height(r.altitude));
+            Row(346,"Момент AE0",$"{r.Instant.Total:N2} с");
+            ui.CaptionAt(p,Note.Coordinates(r.latitude,r.longitude),27,391,width-54,18,null,600);
+            ui.CaptionAt(p,Note.Area(r),27,424,width-54,17,Lavender);
+            ui.Rule(p,27,456,width-54);
+        }
+
+        void CargoDesk(Specimen p)
+        {
+            float h=H-154;
+            var panel=ui.Panel(page,W-602,126,570,h,CardArt);
+            var lab=Payload;
+            var r=p.data;
+            ReadingHeader(panel,r,570);
+            var carrier=lab.Bus.Find(p.carrier);
+            string where=ContactFlight.Stack.IsReturned(carrier)?"Возвращается с кабиной":"Останется на ступени";
+            ui.CaptionAt(panel,carrier.Spec.Code+"    /    "+where,28,490,510,18,null,700);
+            var state=ui.CaptionAt(panel,"",28,527,516,17,Secondary);
+            var progress=ui.Meter(panel,28,555,514,6,Accent);
+            var note=Paragraph(panel,r.Physical?"Радио передаст только паспорт места отбора. Полная ценность доступна после доставки K1.":
+                "Для сохранения отправь данные или верни их в кабине. Сброс носителя уничтожит оставшиеся на нём записи.",28,581,515,h-746,17);
+            bool done=p.sent;
+            onTelemetry+=()=>
+            {
+                if(done!=p.sent)uiDirty=true;
+                var f=Research.Lookup(r.id);
+                state.text=f!=null?$"В архиве    /    +{f.ReceivedPoints} за доставку":
+                    $"{(p.pending?"В очереди":"На борту")}    /    {p.uploaded:F1} из {p.Size} КиБ    /    До +{Research.Possible(r,false)} науки";
+                progress(p.sent?1:p.uploaded/p.Size);
+            };
+            ui.Button(panel,p.sent?"Изучить в архиве":p.pending?"Прервать передачу":r.Physical?"Передать паспорт":"Передать запись",
+                27,h-147,516,55,()=>
+                {
+                    if(p.sent)ChangeSciencePage(LabPage.Archive,r);
+                    else{lab.Queue(p,!p.pending);uiDirty=true;}
+                },true,p.sent?"FolderOpen":"RadioTower");
+            ui.Button(panel,carrier.kind==K.Cabin?"В регистратор Q1":"В кабину C1",27,h-79,252,48,
+                r.Physical?null:()=>{lab.Move(p);uiDirty=true;},false,"Copy");
+            ui.Button(panel,confirmErase?"Удалить навсегда":"Освободить место",289,h-79,254,48,()=>
+            {
+                if(confirmErase){lab.Discard(p);ReadPacket(null);}
+                else confirmErase=true;
+                uiDirty=true;
+            },false,null,confirmErase,"Переданные записи останутся в архиве");
+        }
+
+        void StudyDesk(List<ScienceReading> data)
+        {
+            var r=selectedReading;
+            var f=Research.Lookup(r.id);
+            float h=H-154,w=(W-546)*.5f;
+            var p=ui.Panel(page,490,126,w,h,CardArt);
+            ReadingHeader(p,r,w);
+            string source=f.Material?"Образец доставлен":r.Physical?"Паспорт пробы":f.Returned?"Возвращено":"Принято по радио";
+            if(f.Returned && f.ReceivedPoints==0 && !r.Physical)source="Повторный замер";
+            ui.CaptionAt(p,source,28,492,w-250,19,null,700);
+            ui.CaptionAt(p,"Доставка    +"+f.ReceivedPoints,w-226,492,198,16,Success,700,TextAnchor.MiddleRight);
+            Paragraph(p,f.Studied?Note.Insight(r,f.Material):Note.Hint(r.kind),28,526,w-56,144,19);
+            int gain=Research.Possible(r,f.Returned,true);
+            ui.CaptionAt(p,f.Studied?"Заключение записано в архив":
+                gain>0?"Есть новые данные для исследования":"Тема уже изучена. Запись пригодится для сравнения",
+                28,h-122,w-56,17,f.Studied?Success:Secondary);
+            ui.Button(p,f.Studied?$"Изучено    /    +{f.StudyPoints} науки":gain>0?$"Провести анализ    +{gain} науки":"Разобрать повторный замер",
+                27,h-87,w-54,59,f.Studied?null:()=>{Research.Study(r.id);uiDirty=true;},!f.Studied,"FlaskConical");
+            var q=ui.Panel(page,W-w-32,126,w,h,CardArt);
+            ui.CaptionAt(q,r.Physical?"История проб":"Профиль измерений",28,41,w-56,23,null,700);
+            ui.CaptionAt(q,r.name+"    /    "+ScienceRule.For(r.kind).Channel+", "+ScienceRule.For(r.kind).Unit,
+                28,81,w-56,17,Lavender);
+            ui.Button(q,"По времени",25,111,(w-60)/2,45,()=>{plotTime=true;uiDirty=true;},false,"Icons/Flight/Clock",plotTime);
+            ui.Button(q,"По высоте",35+(w-60)/2,111,(w-60)/2,45,()=>{plotTime=false;uiDirty=true;},false,"ArrowUpFromDot",!plotTime);
+            float graphH=h-600;
+            var plot=OaControls.Node(q,"Профиль измерений",122,184,w-152,graphH).gameObject.AddComponent<OaSciencePlot>();
+            var series=data.Where(a=>a.kind==r.kind && a.body==r.body && a.target==r.target && (!plotTime || a.flight==r.flight))
+                .OrderBy(a=>a.Instant.Total).ToList();
+            int first=Math.Clamp(series.IndexOf(r)-128,0,Math.Max(0,series.Count-256));
+            plot.Points.AddRange(series.Skip(first).Take(256));
+            plot.Focus=r;
+            plot.Select=ReadPacket;
+            plot.Plot(plotTime);
+            ui.CaptionAt(q,Note.Number(plot.High),12,192,103,16,Secondary,600,TextAnchor.MiddleRight);
+            if(plot.Low!=plot.High)ui.CaptionAt(q,Note.Number(plot.Low),12,176+graphH,103,16,Secondary,600,TextAnchor.MiddleRight);
+            string Scale(double x)=>plotTime?$"{x:N1} с":Note.Height(x);
+            ui.CaptionAt(q,Scale(plot.Left),125,212+graphH,184,15,Secondary);
+            if(plot.Right>plot.Left)ui.CaptionAt(q,Scale(plot.Right),w-220,212+graphH,192,15,Secondary,600,TextAnchor.MiddleRight);
+            ui.CaptionAt(q,$"{(plotTime?"Один полёт":"Все полёты")}    /    {plot.Points.Count} из {series.Count}    /    Нажми точку",26,h-343,w-52,16,Secondary);
+            ui.Rule(q,26,h-307,w-52);
+            ui.CaptionAt(q,"Сравнение",27,h-268,w-54,22,null,700);
+            bool pinned=referenceReading!=null;
+            var other=referenceReading??series.FirstOrDefault(x=>x!=r);
+            bool show=other!=null && other!=r && other.kind==r.kind;
+            if(show)
+            {
+                ui.CaptionAt(q,$"{(pinned?"Опора":"Первая точка")}    /    {other.name}    /    {Note.Height(other.altitude)}",
+                    27,h-226,w-54,17,Lavender);
+                double delta=r.value-other.value;
+                string unit=ScienceRule.For(r.kind).Unit;
+                ui.CaptionAt(q,$"{Note.Number(other.value)}   →   {Note.Number(r.value)}  {unit}",27,h-183,w-54,21,null,700);
+                string relative=other.value==0?"":$"     /     {delta/other.value:+0.00%;-0.00%;0%}";
+                ui.CaptionAt(q,"Изменение    "+(delta>0?"+":"")+Note.Number(delta)+" "+unit+relative,27,h-143,w-54,17,Secondary);
+            }
+            else Paragraph(q,pinned?"Выбери другую запись того же прибора. Точка отсчёта сохранится при смене высоты и места.":
+                "Сохрани ещё один замер этим прибором. Можно сравнивать разные высоты и миры.",27,h-228,w-54,105,19);
+            ui.Button(q,pinned?"Снять отметку":"Сделать точкой отсчёта",26,h-87,w-52,59,
+                ()=>{referenceReading=pinned?null:r;uiDirty=true;},false,"Target",pinned);
+        }
+    }
+}

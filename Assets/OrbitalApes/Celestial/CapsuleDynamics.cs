@@ -24,6 +24,7 @@ namespace OrbitalApes.Celestial
 
         // Four stations, sampled in quadrants. Immersion is measured at
         // their centres so the pointed end also displaces water after a roll.
+        public const double WaterDensity=1000;
         static double3 FloatContact(double3x3 axes,double3 up,double3 w,Cartesian local,
             double radius,double gravity,ref RecoveryState state,out double3 moment)
         {
@@ -48,7 +49,7 @@ namespace OrbitalApes.Celestial
                     if(j!=1)state.Depth+=depth*.25;
                     var velocity=local.Velocity+math.cross(w,arm);
                     double wet=math.saturate(depth/section.z);
-                    var force=up*(1000*gravity*depth*section.w);
+                    var force=up*(WaterDensity*gravity*depth*section.w);
                     var vertical=up*math.dot(up,velocity);
                     var slip=velocity-vertical;
                     force-=wet*(vertical*(470+260*math.length(vertical))+slip*(185+85*math.length(slip)));

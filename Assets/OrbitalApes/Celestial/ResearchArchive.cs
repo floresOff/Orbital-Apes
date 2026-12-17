@@ -26,6 +26,7 @@ namespace OrbitalApes.Celestial
             K.Radiometer=>new(150,160,6,"Прямой поток","Вт/м²","Без затенения, Вт/м²","Открыто диска, %"),
             K.Radar=>new(820,352,8,"Высота над точкой","м","Отметка, м","Уклон, °"),
             K.ImpactProbe=>new(80,64,6,"Скоростной напор","Па","Скорость потока, м/с","Число Маха"),
+            K.Telescope=>new(540,480,12,"Диаметр диска","°","Высота, °","Азимут, °"),
             K.Sampler=>new(3600,256,32,"Поле в точке отбора","м/с²","Отметка прибора, м","Уклон в точке, °"),
             _=>throw new ArgumentOutOfRangeException(nameof(k))
         };
@@ -46,7 +47,7 @@ namespace OrbitalApes.Celestial
             int local=layer<=4?r.biome*10+r.water:0;
             int light=r.kind==K.Radiometer?(r.third>=99.99?2:r.third>0?1:0):0;
             int speed=r.kind==K.ImpactProbe?(r.third>=5?2:r.third>=1?1:0):0;
-            return FormattableString.Invariant($"{r.body}/{(int)r.kind}/{sector}/{layer}/{local}/{light}/{speed}");
+            return FormattableString.Invariant($"{r.body}/{(int)r.kind}/{sector}/{layer}/{local}/{light}/{speed}/{r.target}");
         }
 
         public static int Credit(ScienceReading r,bool physical)
@@ -57,12 +58,14 @@ namespace OrbitalApes.Celestial
         }
 
         public static bool Valid(ScienceReading r)=>
-            r!=null && Guid.TryParseExact(r.id,"N",out _) && !string.IsNullOrEmpty(r.body) &&
+            r!=null && Guid.TryParseExact(r.id,"N",out _) && Guid.TryParseExact(r.flight,"N",out _) && !string.IsNullOrEmpty(r.body) &&
             r.revision==CelestialSystem.AurelisRevision && (uint)r.nanos<1000000000 &&
-            r.kind>=K.Gravimeter && r.kind<=K.Sampler && (uint)r.mode<=3 &&
+            r.kind>=K.Gravimeter && r.kind<=K.Telescope && (uint)r.mode<=3 &&
             (!r.Physical || r.mode is SiteMode.Ground or SiteMode.Water) &&
             Math.Abs(r.latitude)<=90 && Math.Abs(r.longitude)<=180 && Math.Abs(r.altitude)<1e16 &&
             Math.Abs(r.value)<1e32 && Math.Abs(r.aux)<1e32 && Math.Abs(r.third)<1e32 &&
+            r.waterDepth>=-1 && r.waterDepth<1e6 && (r.kind!=K.Telescope || !string.IsNullOrEmpty(r.target) && r.target!=r.body &&
+            r.range>0 && r.range<1e16 && Math.Abs(r.rangeRate)<1e8) &&
             Math.Abs(r.solarElevation)<=90 && (uint)r.region<=6 && (uint)r.biome<=10 &&
             (uint)r.water<=2 && (uint)r.climate<=11 && (uint)r.relief<=11;
     }

@@ -19,7 +19,7 @@ namespace OrbitalApes.Demo
         {
             double a=Math.Abs(n);
             if(a>0 && a<.0001 || a>=1e7)return n.ToString("0.000E+0");
-            return n.ToString(a>=100?"N1":a>=1?"N3":"0.0#######");
+            return n.ToString(a>=100?"N1":a>=1?"N3":a>=.01?"0.0000":"0.0000###");
         }
         public static string Value(ScienceReading r)=>r.Physical?
             (r.mode==SiteMode.Water?"Проба воды":"Проба грунта"):
@@ -29,7 +29,7 @@ namespace OrbitalApes.Demo
         {
             if(!r.surveyed)return r.name;
             if(r.water==2)return "Внутренние воды";
-            if(r.water==0)return Regions[0];
+            if(r.water==0)return r.waterDepth>=0?"Побережье Венца   /   Океан":Regions[0];
             return Regions[r.region]+"   /   "+Biomes[r.biome];
         }
         public static string Layer(ScienceReading r)
@@ -54,6 +54,7 @@ namespace OrbitalApes.Demo
             K.Radiometer=>"Сравни освещённую и теневую части орбиты. Измеряется поток на площадку поперёк лучей.",
             K.Radar=>"Сравни высоту над точкой с отсчётом от уровня моря. Радиус отсчитывается от центра Элирии.",
             K.ImpactProbe=>"Следи за напором при разгоне. Рост скорости борется с разрежением воздуха. Найди максимум серии.",
+            K.Telescope=>"Выбери мир и измерь диаметр видимого диска. Наблюдению может помешать тело на луче к центру цели.",
             K.Sampler=>"После мягкой посадки возьми грунт или воду. По радио уйдёт паспорт места. Для полного анализа нужен контейнер.",
             _=>""
         };
@@ -86,9 +87,15 @@ namespace OrbitalApes.Demo
                     return $"Высота прибора относительно уровня моря {Height(r.altitude)}. Под аппаратом {Area(r).ToLowerInvariant()}. Разность между высотой прибора и отметкой поверхности даёт радиальный просвет.";
                 case K.ImpactProbe:
                     return $"Режим потока — {(r.third>=5?"гиперзвуковой":r.third>=1?"сверхзвуковой":"дозвуковой")}. Если при той же плотности удвоить скорость, напор вырастет в четыре раза. При наборе высоты это соотношение меняет падение плотности.";
+                case K.Telescope:
+                    return $"{r.targetName}  /  до центра {r.range/1000:N1} км. Расстояние {(r.rangeRate<0?"сокращается":"растёт")} на {Math.Abs(r.rangeRate):N1} м/с. Видимый диаметр при той же физической величине растёт с приближением.";
                 case K.Sampler:
                     if(!material)return "Доступен паспорт пробы. Известны координаты и условия отбора. Для исследования материала верни целый K1 на Элирию.";
-                    if(r.mode==SiteMode.Water)return "В лабораторию доставлена вода. Сохранены место приводнения и условия отбора. Состав и солёность пока не моделируются.";
+                    if(r.mode==SiteMode.Water)
+                    {
+                        string depth=r.waterDepth>0?$"Глубина {r.waterDepth:F1} м. У дна расчётная прибавка давления воды {r.waterDepth*r.value*ProbeFlight.WaterDensity*.001:F1} кПа. ":"";
+                        return $"Плотность воды в модели плавучести {ProbeFlight.WaterDensity:N0} кг/м³. "+depth+"Состав и солёность пока не моделируются.";
+                    }
                     return "Материал доставлен. "+(r.surveyed?$"В месте отбора уклон {r.third:F1}°. Сверь участок с биомом и отметкой на карте. ":"Координаты отмечены на теле. ")+"Минеральный состав пока не моделируется.";
                 default:return "";
             }

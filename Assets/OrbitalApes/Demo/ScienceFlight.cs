@@ -32,6 +32,11 @@ namespace OrbitalApes.Demo
             var a=ground.Atlas.At(n);
             double height=ground.Atlas.Sample(n,PlanetAtlas.ReferenceRadius,out var normal);
             double slope=math.degrees(math.acos(math.clamp(math.dot(n,normal),-1,1)));
+            if(ground.Ocean(n))
+            {
+                double bed=ground.BedHeight(n);
+                return new Survey(0,0,0,0,0,height,slope,double.IsFinite(bed)?math.max(0,-bed):-1);
+            }
             return new Survey(a.Landmass,a.Biome,a.Water,a.Climate,a.Relief,height,slope);
         }
 
@@ -52,8 +57,10 @@ namespace OrbitalApes.Demo
 
         void ReleasePayload()
         {
+            if(Payload!=null)uiDirty=true;
             Payload=null;
             scienceOpen=false;
+            selectedReading=referenceReading=null;
             foreach(var t in solarWings)if(t)Destroy(t.gameObject);
             solarWings.Clear();
             if(solarArray)Destroy(solarArray);

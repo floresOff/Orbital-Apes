@@ -133,6 +133,7 @@ namespace OrbitalApes.Demo
 
         bool RocketInput(Keyboard k)
         {
+            if(Payload!=null && k.nKey.wasPressedThisFrame){OpenScience(false);return true;}
             if(CloseProbe && k.cKey.wasPressedThisFrame){CycleShot();return true;}
             if(ContactFlight.Vehicle!=null)
             {

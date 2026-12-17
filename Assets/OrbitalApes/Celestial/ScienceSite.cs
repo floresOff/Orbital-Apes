@@ -72,13 +72,13 @@ namespace OrbitalApes.Celestial
     public readonly struct Survey
     {
         public readonly int Region,Biome,Water,Climate,Relief;
-        public readonly double Height,Slope;
+        public readonly double Height,Slope,WaterDepth;
         public readonly bool Valid;
-        public Survey(int region,int biome,int water,int climate,int relief,double height,double slope)
+        public Survey(int region,int biome,int water,int climate,int relief,double height,double slope,double waterDepth=-1)
         {
             Valid=true;
             Region=region;Biome=biome;Water=water;Climate=climate;Relief=relief;
-            Height=height;Slope=slope;
+            Height=height;Slope=slope;WaterDepth=waterDepth;
         }
     }
 
@@ -87,17 +87,18 @@ namespace OrbitalApes.Celestial
     [Serializable]
     public sealed class ScienceReading
     {
-        public string id,revision,body,name;
+        public string id,flight,revision,body,name,target,targetName;
+        public double range,rangeRate;
         public long seconds;
         public int nanos,region,biome,water,climate,relief;
-        public double latitude,longitude,altitude,solarElevation,value,aux,third;
+        public double latitude,longitude,altitude,solarElevation,value,aux,third,waterDepth;
         public bool surveyed;
         public K kind;
         public SiteMode mode;
         public SimulationInstant Instant=>new(seconds,nanos);
         public bool Physical=>kind==K.Sampler;
 
-        public static ScienceReading Measure(K k,in ScienceSite site,in Survey survey)
+        public static ScienceReading Measure(K k,in ScienceSite site,in Survey survey,int target=-1)
         {
             string reason=site.Blocked(k,survey.Valid);
             if(reason!=null)throw new InvalidOperationException(reason);
@@ -108,7 +109,7 @@ namespace OrbitalApes.Celestial
                 seconds=site.Frame.Instant.Seconds,nanos=site.Frame.Instant.Nanos,
                 latitude=site.Latitude,longitude=site.Longitude,altitude=gas.Altitude,
                 solarElevation=site.SolarElevation,mode=site.Mode,kind=k,
-                surveyed=survey.Valid,region=survey.Region,biome=survey.Biome,water=survey.Water,
+                surveyed=survey.Valid,waterDepth=survey.Valid?survey.WaterDepth:-1,region=survey.Region,biome=survey.Biome,water=survey.Water,
                 climate=survey.Climate,relief=survey.Relief
             };
             switch(k)
@@ -130,9 +131,9 @@ namespace OrbitalApes.Celestial
                     break;
                 case K.Anemometer:
                     var wind=math.mul(math.transpose(site.Frame[site.Primary].Rotation.Axes),gas.Wind);
-                    var east=math.normalizesafe(math.cross(site.FixedUp,new double3(0,1,0)),new double3(1,0,0));
+                    var east=new SolarSite(site.FixedUp,r.altitude+site.Body.Radius).East;
                     r.value=math.length(wind);r.aux=math.dot(wind,east);
-                    r.third=math.dot(wind,math.cross(east,site.FixedUp));
+                    r.third=math.dot(wind,math.cross(site.FixedUp,east));
                     break;
                 case K.VacuumGauge:
                     r.value=gas.Pressure;r.aux=gas.Density;r.third=gas.Top;
@@ -145,6 +146,16 @@ namespace OrbitalApes.Celestial
                     break;
                 case K.Radar:
                     r.value=math.max(0,gas.Altitude-survey.Height);r.aux=survey.Height;r.third=survey.Slope;
+                    break;
+                case K.Telescope:
+                    var observation=new ScienceSky(site,target);
+                    if(observation.Obstacle!=null)throw new InvalidOperationException(observation.Obstacle);
+                    var body=site.Frame[target].Body;
+                    r.target=body.Id;r.targetName=body.Name;
+                    r.value=math.degrees(observation.Direction.Diameter);
+                    r.aux=math.degrees(observation.Direction.Altitude);
+                    r.third=math.degrees(observation.Direction.Azimuth);
+                    r.range=observation.Range;r.rangeRate=observation.RangeRate;
                     break;
                 case K.Sampler:
                     r.value=site.Gravity;r.aux=gas.Altitude;r.third=survey.Slope;

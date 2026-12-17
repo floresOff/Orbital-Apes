@@ -21,6 +21,8 @@ namespace OrbitalApes.Celestial
     {
         [Serializable] sealed class Log
         {
+            public string flight=Guid.NewGuid().ToString("N");
+            public int target=-1;
             public int version=1,lost,interval=10,transmissions,recovered;
             public List<ScienceCell> cells=new();
             public List<Specimen> records=new();
@@ -37,6 +39,12 @@ namespace OrbitalApes.Celestial
         public readonly ResearchArchive Archive;
         public readonly ScienceBus Bus;
         public ScienceSite Site=>site;
+        public int Target=>log.target;
+        public void Aim(int step,bool visibleOnly)
+        {
+            log.target=ScienceSky.Next(site,Target,step,visibleOnly);
+            Revision++;
+        }
         public bool Broken=>log.broken;
         public int Lost=>log.lost;
         public int Sent=>log.transmissions;
@@ -73,6 +81,7 @@ namespace OrbitalApes.Celestial
             log.broken|=destroyed;
             Bus.Connect(stage.Parts,capsule,Broken,saved==null,stage.ReturnRack);
             if(saved!=null)Validate();
+            else if(Bus.First(K.Telescope)!=null)Aim(1,true);
             Bus.Deployed=log.deployed;
             Bus.Sample(site,station);
         }
@@ -90,6 +99,7 @@ namespace OrbitalApes.Celestial
             if(Bus.First(k)==null)return "Прибор отсутствует";
             string why=site.Blocked(k,surface!=null && site.Body.Id=="elyria");
             if(why!=null)return why;
+            if(k==K.Telescope && new ScienceSky(site,Target).Obstacle is { } obstacle)return "Цель закрыта   /   "+obstacle;
             if(Bus.Charge<Experiment.For(k).Joules)return Bus.Capacity==0?"Нет батареи":"Недостаточно энергии";
             if(Carrier(k)==null)return k==K.Sampler?"Контейнер уже заполнен":"Память заполнена";
             return null;
@@ -118,7 +128,8 @@ namespace OrbitalApes.Celestial
         {
             string reason=Blocked(k);
             if(reason!=null)return Notify(reason);
-            var data=ScienceReading.Measure(k,site,Terrain());
+            var data=ScienceReading.Measure(k,site,Terrain(),Target);
+            data.flight=log.flight;
             data.id=Guid.NewGuid().ToString("N");
             var item=new Specimen{data=data,carrier=Carrier(k).id,pending=Relay};
             Bus.Flow(-Experiment.For(k).Joules);
@@ -298,9 +309,11 @@ namespace OrbitalApes.Celestial
 
         void Validate()
         {
-            if(log.lost<0 || log.recovered<0 || log.transmissions<0 || log.interval<1 || log.interval>3600 ||
+            if(Bus.First(K.Telescope)!=null && (Target<0 || Target>=site.Frame.System.Count || Target==site.Primary))
+                throw new InvalidDataException("Invalid target");
+            if(!Guid.TryParseExact(log.flight,"N",out _) || log.lost<0 || log.recovered<0 || log.transmissions<0 || log.interval<1 || log.interval>3600 ||
                log.deployed && !Bus.HasWing ||
-               Automatic && (Sensor<K.Gravimeter || Sensor>=K.Sampler || Bus.First(Sensor)==null ||
+               Automatic && (Sensor<K.Gravimeter || (Sensor==K.Sampler || Sensor>K.Telescope) || Bus.First(Sensor)==null ||
                !(log.next>=0 && log.next<=log.interval+1e-7)))throw new InvalidDataException("Science state");
             var ids=new HashSet<string>();
             foreach(var p in Bus.Parts)
@@ -316,7 +329,7 @@ namespace OrbitalApes.Celestial
             var used=new Dictionary<int,int>();
             foreach(var p in log.records)
             {
-                if(p==null || !Experiment.Valid(p.data) || !ids.Add(p.data.id) ||
+                if(p==null || !Experiment.Valid(p.data) || log.flight!=p.data.flight || !ids.Add(p.data.id) ||
                    p.data.Instant.Total>site.Frame.Instant.Total || !(p.uploaded>=0 && p.uploaded<=p.Size) ||
                    p.sent && p.pending || Bus.Find(p.carrier)==null)throw new InvalidDataException("Invalid packet");
                 var k=Bus.Find(p.carrier).kind;

@@ -149,8 +149,8 @@ namespace OrbitalApes.Demo
             }
             else if(id==2)
             {
-                row.text="Лаборатория образцов   /   Аравея";
-                ui.Button(box,"Исследования   ·   скоро",22,148,344,52,null);
+                row.text=$"В архиве   {Research.Items.Count}     /     Наука   {Research.Points}";
+                ui.Button(box,"Научный архив",22,148,344,52,()=>OpenScience(true),true,"FlaskConical");
                 ui.Button(box,"Карта Элирии",22,218,344,56,PortMap,false,"Map");
             }
             else

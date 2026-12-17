@@ -105,6 +105,7 @@ namespace OrbitalApes.Demo
             Install(kit,ModuleKind.Densimeter,90,0);
             Install(kit,ModuleKind.Whip,0,0);
             Install(kit,ModuleKind.Battery,180,0);
+            Install(rack,ModuleKind.Telescope,90,.56f);
             Install(rack,ModuleKind.Barometer,90,0);
             Install(rack,ModuleKind.Thermometer,90,-.55f);
             Install(kit,ModuleKind.Gravimeter,270,0);

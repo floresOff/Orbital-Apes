@@ -101,6 +101,7 @@ namespace OrbitalApes.Demo
                 return;
             }
 
+            if(Payload!=null)ResearchButton();
             var mission=ui.Panel(page,32,28,256,68,"Panels/Panel-256x68-r34-747481-1");
             ui.Image(mission,"Characters/Pilot",10,9,50,50);
             ui.CaptionAt(mission,vessel,72,23,146,19,null,700);

@@ -409,6 +409,7 @@ namespace OrbitalApes.Demo
         {
             var k=Keyboard.current;
             if (k==null) return;
+            if(scienceOpen && !overlay){ScienceInput(k);return;}
             if(stageDesk && !overlay){DeskInput(k);return;}
             if (WindowInput(k)) return;
             if(AtCenter){PortInput(k);return;}
