@@ -19,16 +19,21 @@ namespace OrbitalApes.Celestial
     // Only the payload travels with a save. The receiving archive belongs to the player.
     public sealed class SciencePayload
     {
+        [Serializable] sealed class Schedule
+        {
+            public K sensor;
+            public int period;
+            public double next;
+        }
         [Serializable] sealed class Log
         {
             public string flight=Guid.NewGuid().ToString("N");
             public int target=-1;
-            public int version=1,lost,interval=10,transmissions,recovered;
+            public int version=2,lost,transmissions,recovered;
             public List<ScienceCell> cells=new();
             public List<Specimen> records=new();
-            public bool deployed,recorder,recording,relay,broken;
-            public K automatic;
-            public double next;
+            public bool deployed,recorder,relay,broken;
+            public List<Schedule> programs=new();
         }
         readonly Log log;
         readonly Func<double3,Survey> surface;
@@ -49,9 +54,12 @@ namespace OrbitalApes.Celestial
         public int Lost=>log.lost;
         public int Sent=>log.transmissions;
         public int Recovered=>log.recovered;
-        public int Interval=>log.interval;
-        public bool Automatic=>log.recording;
-        public K Sensor=>log.automatic;
+        public bool Automatic=>log.programs.Count>0;
+        public int Interval(K k)
+        {
+            foreach(var p in log.programs)if(p.sensor==k)return p.period;
+            return 0;
+        }
         public IReadOnlyList<Specimen> Records=>log.records;
         public bool PreferRecorder {get=>log.recorder;set=>log.recorder=value;}
         public bool Relay {get=>log.relay;set=>log.relay=value;}
@@ -119,8 +127,19 @@ namespace OrbitalApes.Celestial
             return null;
         }
 
-        public VehiclePart Carrier(K k)=>k==K.Sampler?Free(k):
-            PreferRecorder?Free(K.Recorder)??Free(K.Cabin):Free(K.Cabin)??Free(K.Recorder);
+        Specimen Reusable()
+        {
+            foreach(var p in log.records)
+                if(p.sent && !p.data.Physical && Archive.Lookup(p.data.id)!=null)return p;
+            return null;
+        }
+
+        public VehiclePart Carrier(K k)
+        {
+            if(k==K.Sampler)return Free(k);
+            var slot=PreferRecorder?Free(K.Recorder)??Free(K.Cabin):Free(K.Cabin)??Free(K.Recorder);
+            return slot??(Reusable() is { } copy?Bus.Find(copy.carrier):null);
+        }
 
         bool Notify(string message,bool ok=false){Message=message;Revision++;return ok;}
 
@@ -132,6 +151,8 @@ namespace OrbitalApes.Celestial
             data.flight=log.flight;
             data.id=Guid.NewGuid().ToString("N");
             var item=new Specimen{data=data,carrier=Carrier(k).id,pending=Relay};
+            var spec=ScienceSpec.For(Bus.Find(item.carrier).kind);
+            if(Used(item.carrier)==spec.Slots)log.records.Remove(Reusable());
             Bus.Flow(-Experiment.For(k).Joules);
             log.records.Add(item);
             Notify(PartSpec.Get(k).Code+"   ·   "+Bus.Find(item.carrier).Spec.Code+"   ·   записано",true);
@@ -141,9 +162,10 @@ namespace OrbitalApes.Celestial
 
         public bool Series(K k,int seconds)
         {
-            if(seconds==0){log.recording=false;return Notify("Серия остановлена",true);}
-            if(seconds<1 || seconds>3600 || k==K.Sampler || !PartSpec.Get(k).Instrument || Bus.First(k)==null)return false;
-            log.recording=true;log.automatic=k;log.interval=seconds;log.next=seconds;
+            if(seconds<0 || seconds>3600 || k==K.Sampler || k<K.Gravimeter || k>K.Telescope || Bus.First(k)==null)return false;
+            log.programs.RemoveAll(p=>p.sensor==k);
+            if(seconds==0)return Notify("Серия остановлена",true);
+            log.programs.Add(new Schedule{sensor=k,period=seconds,next=seconds});
             return Notify(PartSpec.Get(k).Code+"   ·   шаг "+seconds+" с",true);
         }
 
@@ -200,7 +222,7 @@ namespace OrbitalApes.Celestial
                 log.records.RemoveAt(i);
             }
             if(Bus.First(K.Recorder)==null)PreferRecorder=false;
-            if(Automatic && Bus.First(Sensor)==null)log.recording=false;
+            log.programs.RemoveAll(p=>Bus.First(p.sensor)==null);
             Notify(Broken?"Разрушение   ·   груз утрачен":"Состав борта изменился");
         }
 
@@ -257,11 +279,14 @@ namespace OrbitalApes.Celestial
             if(dt<=0)return;
             Radio(dt);
             if(!Automatic)return;
-            log.next-=dt;
-            if(log.next>1e-8)return;
-            log.next+=Interval*Math.Max(1,1+Math.Floor(-log.next/Interval));
-            // No fabricated duplicate samples when many intervals passed in one frame.
-            if(Blocked(Sensor)==null)Capture(Sensor);
+            foreach(var program in log.programs)
+            {
+                program.next-=dt;
+                if(program.next>1e-8)continue;
+                // Move to the next grid point. A long jump must not duplicate a single measurement.
+                program.next+=program.period*Math.Max(1,1+Math.Floor(-program.next/program.period));
+                if(Blocked(program.sensor)==null)Capture(program.sensor);
+            }
         }
 
         public void Advance(in ScienceSite now,VehicleStage retained,bool capsule,bool destroyed,bool rails)
@@ -302,7 +327,7 @@ namespace OrbitalApes.Celestial
                encoded.Substring(0,64)!=CelestialSystem.Hash(encoded.Substring(65)))
                 throw new InvalidDataException("Science checksum");
             var state=JsonUtility.FromJson<Log>(encoded.Substring(65));
-            if(state==null || state.version!=1 || state.cells==null || state.records==null ||
+            if(state==null || state.version!=2 || state.programs==null || state.cells==null || state.records==null ||
                state.cells.Exists(c=>c==null))throw new InvalidDataException("Science schema");
             return state;
         }
@@ -311,10 +336,14 @@ namespace OrbitalApes.Celestial
         {
             if(Bus.First(K.Telescope)!=null && (Target<0 || Target>=site.Frame.System.Count || Target==site.Primary))
                 throw new InvalidDataException("Invalid target");
-            if(!Guid.TryParseExact(log.flight,"N",out _) || log.lost<0 || log.recovered<0 || log.transmissions<0 || log.interval<1 || log.interval>3600 ||
-               log.deployed && !Bus.HasWing ||
-               Automatic && (Sensor<K.Gravimeter || (Sensor==K.Sampler || Sensor>K.Telescope) || Bus.First(Sensor)==null ||
-               !(log.next>=0 && log.next<=log.interval+1e-7)))throw new InvalidDataException("Science state");
+            if(!Guid.TryParseExact(log.flight,"N",out _) || log.lost<0 || log.recovered<0 || log.transmissions<0 ||
+               log.deployed && !Bus.HasWing)throw new InvalidDataException("Science state");
+            var programmed=new HashSet<K>();
+            foreach(var q in log.programs)
+                if(q==null || !programmed.Add(q.sensor) || q.period<1 || q.period>3600 ||
+                    q.sensor<K.Gravimeter || q.sensor==K.Sampler || q.sensor>K.Telescope ||
+                    Bus.First(q.sensor)==null || !(q.next>0 && q.next<=q.period+1e-7))
+                    throw new InvalidDataException("Invalid acquisition schedule");
             var ids=new HashSet<string>();
             foreach(var p in Bus.Parts)
             {

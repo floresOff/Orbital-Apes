@@ -45,7 +45,7 @@ namespace OrbitalApes.Demo
                 var state=ui.CaptionAt(b.transform,"",315,cy,80,14,Secondary,600,TextAnchor.MiddleRight);
                 onTelemetry+=()=>
                 {
-                    bool running=lab.Automatic && lab.Sensor==k;
+                    bool running=lab.Interval(k)>0;
                     bool available=lab.Blocked(k)==null;
                     state.text=running?(available?"Серия":"Ожидание"):available?"Готов":"—";
                     state.color=running?(available?Success:Warning):available?OaTheme.Text:Secondary;
@@ -54,7 +54,7 @@ namespace OrbitalApes.Demo
             if(lab.Bus.HasWing)
                 ui.Button(left,lab.Bus.Deployed?"Сложить крылья":"Раскрыть крылья",18,height-60,403,44,
                     ()=>{lab.Extend(!lab.Bus.Deployed);uiDirty=true;},false,"Sun",lab.Bus.Deployed,"Автозащита при напоре выше 240 Па");
-            else ui.CaptionAt(left,"Датчики расходуют заряд при замере",23,height-34,396,16,Secondary);
+            else ui.CaptionAt(left,lab.Automatic?"Серия активна    /    "+sensors.Count(k=>lab.Interval(k)>0):"Датчики расходуют заряд при замере",23,height-34,396,16,Secondary);
             if(sensors.Length==0)return;
             var part=PartSpec.Get(instrument);
             var rule=ScienceRule.For(instrument);
@@ -86,8 +86,10 @@ namespace OrbitalApes.Demo
             ui.Button(p,instrument==K.Sampler?"Взять пробу":"Снять показания",28,h-148,284,56,Acquire,true,"FlaskConical",false,"Разовый замер    Enter");
             ui.Button(p,lab.Relay?"Автосвязь   вкл":"Автосвязь   выкл",322,h-148,219,56,
                 ()=>{lab.Relay=!lab.Relay;uiDirty=true;},false,"RadioTower",lab.Relay,"Передавать новые записи при первой возможности");
-            bool active=lab.Automatic && lab.Sensor==instrument;
-            ui.Button(p,active?"Остановить серию":lab.Automatic?"Сменить прибор серии":"Запустить серию",28,h-79,284,49,
+            int period=lab.Interval(instrument);
+            bool active=period>0;
+            if(active)intervalChoice=Math.Max(0,Array.IndexOf(Cadence,period));
+            ui.Button(p,active?"Остановить серию":"Запустить серию",28,h-79,284,49,
                 instrument==K.Sampler?null:()=>{lab.Series(instrument,active?0:Cadence[intervalChoice]);uiDirty=true;},
                 false,active?"Pause":"Play-Bold",active,"Серия работает и при закрытой панели");
             ui.Button(p,$"Шаг   {Cadence[intervalChoice]} с",322,h-79,219,49,instrument==K.Sampler?null:()=>

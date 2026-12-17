@@ -264,6 +264,122 @@ namespace OrbitalApes.Tests
             finally{if(File.Exists(file))File.Delete(file);}
         }
 
+
+        [Test] public void SkyMatchesEphemerisForEveryTargetAndRejectsOcclusion()
+        {
+            var a=Site(-17000,200);
+            for(int i=0;i<system.Count;i++)
+            {
+                if(i==a.Primary)continue;
+                var body=a.Frame[i];
+                var vector=body.Position-a.Frame[a.Primary].Position-a.Local.Position;
+                var sky=new ScienceSky(a,i);
+                var site=new SolarSite(a.FixedUp,math.length(a.Local.Position));
+                var reference=site.Observe(a.Frame[a.Primary],body);
+                Assert.AreEqual(math.length(vector),sky.Range,1e-4);
+                Assert.AreEqual(reference.Diameter,sky.Direction.Diameter,1e-12);
+                Assert.AreEqual(reference.Azimuth,sky.Direction.Azimuth,1e-12);
+                if(sky.Obstacle!=null)
+                {
+                    Assert.Throws<InvalidOperationException>(()=>ScienceReading.Measure(K.Telescope,a,default,i));
+                    continue;
+                }
+                var shot=ScienceReading.Measure(K.Telescope,a,default,i);
+                Assert.AreEqual(body.Body.Id,shot.target);
+                Assert.AreEqual(2*math.degrees(math.asin(body.Body.Radius/sky.Range)),shot.value,1e-9);
+            }
+            int target=ScienceSky.Next(a,-1,1,true);
+            Assert.IsNull(new ScienceSky(a,target).Obstacle);
+            var night=Site(-17000,90000,math.mul(math.transpose(a.Frame[a.Primary].Rotation.Axes),-a.Light.Direction));
+            Assert.AreEqual(a.Body.Name,new ScienceSky(night,0).Obstacle);
+        }
+
+        [Test] public void PairedInvestigationNeedsStudyAndKeepsEvidence()
+        {
+            var lab=Lab();
+            lab.Advance(Site(0,40),plan.Stages[0],false,false,false);
+            lab.Relay=true;
+            lab.Capture(K.Densimeter);
+            lab.Advance(Site(5,400),plan.Stages[0],false,false,false);
+            lab.Capture(K.Densimeter);
+            lab.Advance(Site(10,500),plan.Stages[0],false,false,false);
+            lab.Capture(K.Densimeter);
+            lab.Advance(Site(15,600),plan.Stages[0],false,false,false);
+            var book=lab.Archive;
+            var question=book.Projects.Single(x=>x.Sensor==K.Densimeter);
+            Assert.AreEqual(0,question.Progress);
+            Assert.IsTrue(book.Study(book.Items[1].Data.id));
+            Assert.AreEqual(1,question.Progress);
+            Assert.IsTrue(book.Study(book.Items[0].Data.id));
+            Assert.IsTrue(question.Complete);
+            Assert.AreEqual(6+question.Reward,book.Points);
+            Assert.IsTrue(book.Study(book.Items[2].Data.id));
+            Assert.AreEqual(6+question.Reward,book.Points);
+            Assert.AreEqual(book.Items[1].Data.id,question.Second.id);
+            Assert.AreEqual(book.Points,book.Items.Sum(x=>x.Total));
+            Assert.IsNotEmpty(question.Conclusion);
+        }
+
+        [Test] public void NewSiteSameHeightKeepsDensityAndMeasuresRealWind()
+        {
+            var a=Site(500,1325);
+            var b=Site(500,1325,PlanetAtlas.Direction(42,-30));
+            var da=ScienceReading.Measure(K.Densimeter,a,default);
+            var db=ScienceReading.Measure(K.Densimeter,b,default);
+            Assert.AreEqual(da.value,db.value,1e-10);
+            Assert.AreNotEqual(Experiment.Topic(da),Experiment.Topic(db));
+            var w=ScienceReading.Measure(K.Anemometer,b,default);
+            var east=new SolarSite(b.FixedUp,math.length(b.Local.Position)).East;
+            Assert.AreEqual(math.dot(math.mul(b.Frame["elyria"].Rotation.Axes,east),b.Air.Wind),w.aux,1e-9);
+            Assert.Greater(math.length(a.Air.Wind-b.Air.Wind),.01);
+        }
+
+        [Test] public void IndependentSchedulesSurviveSavesAndDetachSeparately()
+        {
+            var lab=Lab();
+            lab.Series(K.Gravimeter,3);
+            lab.Series(K.Densimeter,5);
+            for(int i=1;i<=7;i++)lab.Advance(Site(i),plan.Stages[0],false,false,false);
+            var resumed=new SciencePayload(lab.Archive,Station,null,Site(7),plan.Stages[0],saved:lab.Save());
+            for(int i=8;i<=15;i++)resumed.Advance(Site(i),plan.Stages[0],false,false,false);
+            Assert.AreEqual(5,resumed.Records.Count(x=>x.data.kind==K.Gravimeter));
+            Assert.AreEqual(3,resumed.Records.Count(x=>x.data.kind==K.Densimeter));
+            resumed.Advance(Site(16),plan.Stages[1],true,false,false);
+            Assert.AreEqual(5,resumed.Interval(K.Densimeter));
+            Assert.Zero(resumed.Interval(K.Gravimeter));
+        }
+
+        [Test] public void NeverRecycleUndeliveredOrPhysicalPackets()
+        {
+            var lab=Lab();
+            lab.Advance(Site(1),plan.Stages[1],true,false,false);
+            for(int i=0;i<12;i++)Assert.True(lab.Capture(K.Densimeter));
+            Assert.IsFalse(lab.Capture(K.Densimeter));
+            var first=lab.Records[0];
+            var second=lab.Records[1];
+            lab.Queue(first,true);
+            lab.Advance(Site(7),plan.Stages[1],true,false,false);
+            Assert.True(first.sent);
+            Assert.True(lab.Capture(K.Densimeter));
+            Assert.AreEqual(second,lab.Records[0]);
+            Assert.AreEqual(12,lab.Records.Count);
+            Assert.NotNull(lab.Archive.Lookup(first.data.id));
+            Assert.False(lab.Capture(K.Densimeter));
+        }
+
+        [Test] public void InterruptedTransferNeverDeliversAfterDestruction()
+        {
+            var lab=Lab();
+            lab.Relay=true;
+            Assert.IsTrue(lab.Capture(K.Gravimeter));
+            lab.Advance(Site(1),plan.Stages[0],false,false,false);
+            Assert.Greater(lab.Active.uploaded,0);
+            lab.Advance(Site(2),plan.Stages[0],false,true,false);
+            Assert.AreEqual(0,lab.Archive.Points);
+            Assert.IsEmpty(lab.Records);
+            Assert.AreEqual(1,lab.Lost);
+        }
+
         [Test] public void SeriesPausesAndTracksChangesInHeight()
         {
             var lab=Lab();

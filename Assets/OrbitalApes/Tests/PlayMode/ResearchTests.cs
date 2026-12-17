@@ -19,7 +19,7 @@ namespace OrbitalApes.PlayTests
             Tap("FolderOpen");yield return null;
             Tap("Спектр");yield return null;
             Assert.IsNotNull(view.BuildPlan,view.BuildIssue);
-            Assert.AreEqual(27,view.Workbench.Drawing.parts.Count);
+            Assert.AreEqual(29,view.Workbench.Drawing.parts.Count);
             Tap("На стартовую А");yield return null;yield return null;
             Assert.IsNotNull(view.Payload);
             Tap("Наука    N");yield return null;

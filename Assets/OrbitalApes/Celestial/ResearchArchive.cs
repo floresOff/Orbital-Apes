@@ -76,8 +76,9 @@ namespace OrbitalApes.Celestial
         public bool Returned {get;internal set;}
         public bool Studied {get;internal set;}
         public int ReceivedPoints {get;internal set;}
+        public int ProjectPoints {get;internal set;}
         public int StudyPoints {get;internal set;}
-        public int Total=>ReceivedPoints+StudyPoints;
+        public int Total=>ReceivedPoints+StudyPoints+ProjectPoints;
         public bool Material=>Data.Physical && Returned;
         internal Finding(ScienceReading r) { Data=r; }
     }
@@ -99,6 +100,7 @@ namespace OrbitalApes.Celestial
         readonly Dictionary<string,int> delivered=new(),studied=new();
         readonly string file;
         public IReadOnlyList<Finding> Items=>list;
+        public IReadOnlyList<Investigation> Projects {get;}=Investigation.Campaign();
         public int Points {get;private set;}
         public int Topics=>delivered.Count;
         public string Error {get;private set;}
@@ -190,7 +192,17 @@ namespace OrbitalApes.Celestial
                 book[Experiment.Topic(item.Data)]=Experiment.Credit(item.Data,item.Returned)/2;
                 Points+=award;
             }
-            if(study){item.Studied=true;item.StudyPoints+=award;}
+            if(study)
+            {
+                item.Studied=true;
+                item.StudyPoints+=award;
+                foreach(var project in Projects)
+                {
+                    int bonus=project.Consider(item);
+                    item.ProjectPoints+=bonus;
+                    Points+=bonus;
+                }
+            }
             else item.ReceivedPoints+=award;
         }
     }

@@ -9,7 +9,7 @@ namespace OrbitalApes.Demo
 {
     public sealed partial class AurelisView
     {
-        enum LabPage { Sensors, Cargo, Archive }
+        enum LabPage { Sensors, Cargo, Archive, Projects }
         LabPage labPage;
         bool atLaboratory,plotTime=true,confirmErase;
         K instrument=K.Densimeter;
@@ -20,7 +20,7 @@ namespace OrbitalApes.Demo
 
         void ResearchButton()
         {
-            var p=ui.Panel(page,W-364,H-458,332,112,CardArt);
+            var p=ui.Panel(page,W-364,H-522,332,112,CardArt);
             ui.Button(p,"Наука    N",12,9,306,45,()=>OpenScience(false),false,"FlaskConical");
             var message=ui.CaptionAt(p,"",20,74,293,16,Secondary);
             var fill=ui.Meter(p,20,94,292,5,OaTheme.Focus);
@@ -76,7 +76,7 @@ namespace OrbitalApes.Demo
         void ScienceDesk()
         {
             if(!atLaboratory && Payload==null){CloseScience();return;}
-            bool library=labPage==LabPage.Archive;
+            bool library=labPage is LabPage.Archive or LabPage.Projects;
             if(library)ui.Image(page,null,0,0,W,H,new Color(Ink.r,Ink.g,Ink.b,.68f));
             var top=ui.Panel(page,32,24,W-64,82,CardArt);
             ui.Icon(top,"FlaskConical",43,41,31);
@@ -84,11 +84,12 @@ namespace OrbitalApes.Demo
             var context=ui.CaptionAt(top,"",76,56,335,15,Secondary);
             if(!atLaboratory)
             {
-                void Tab(LabPage tab,string text,string icon,int x)=>ui.Button(top,text,x,17,181,48,
+                void Tab(LabPage tab,string text,string icon,int x)=>ui.Button(top,text,x,17,153,48,
                     ()=>ChangeSciencePage(tab),false,icon,labPage==tab);
-                Tab(LabPage.Sensors,"Приборы","Scan",425);
-                Tab(LabPage.Cargo,"На борту","Layers",614);
-                Tab(LabPage.Archive,"Архив","FolderOpen",803);
+                Tab(LabPage.Sensors,"Приборы","Scan",382);
+                Tab(LabPage.Cargo,"На борту","Layers",543);
+                Tab(LabPage.Archive,"Архив","FolderOpen",704);
+                Tab(LabPage.Projects,"Задачи","Target",865);
                 var warp=ui.CaptionAt(top,"",W-687,41,234,17,Lavender,700,TextAnchor.MiddleRight);
                 ui.Tool(top,"Minus",W-422,41,()=>Clock.Step(-1),"Замедлить");
                 var clock=ui.Icon(top,"Pause",W-373,41);
@@ -103,11 +104,17 @@ namespace OrbitalApes.Demo
                     context.text=site.Body.Name+"    /    "+FieldNotes.Height(site.Air.Altitude);
                 };
             }
-            else context.text="Венец     /     Аравея";
+            else
+            {
+                context.text="Венец     /     Аравея";
+                ui.Button(top,"Архив",400,15,203,52,()=>ChangeSciencePage(LabPage.Archive),false,"FolderOpen",labPage==LabPage.Archive);
+                ui.Button(top,"Исследования",614,15,240,52,()=>ChangeSciencePage(LabPage.Projects),false,"Target",labPage==LabPage.Projects);
+            }
             var score=ui.CaptionAt(top,"",W-285,41,142,19,Success,700,Middle);
             onTelemetry+=()=>score.text=$"Наука    {Research.Points:N0}";
             ui.Tool(top,"X",W-105,41,CloseScience,"Закрыть    Esc");
             if(labPage==LabPage.Sensors)SensorShelf();
+            else if(labPage==LabPage.Projects)StudyQuestions();
             else LogBook(library);
             if(!library)PowerPanel();
         }

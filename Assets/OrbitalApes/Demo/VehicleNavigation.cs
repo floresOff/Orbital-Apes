@@ -114,6 +114,7 @@ namespace OrbitalApes.Demo
             Install(rack,ModuleKind.ImpactProbe,45,.15f);
             Install(rack,ModuleKind.Anemometer,225,.15f);
             int tank=w.Drawing.parts.Find(p=>p.kind==ModuleKind.TankS).id;
+            Install(tank,ModuleKind.SolarWing,90,0,2);
             Install(tank,ModuleKind.Dish,0,.70f);
             Install(tank,ModuleKind.Recorder,180,.70f);
             Install(tank,ModuleKind.Radar,180,-.64f);

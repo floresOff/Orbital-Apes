@@ -118,9 +118,10 @@ namespace OrbitalApes.Demo
             if(!ground || !atLaboratory)
             {
                 int qty=data.Count;
+                string newest=qty>0?data[qty-1].id:null;
                 onTelemetry+=()=>
                 {
-                    if(qty!=(ground?Research.Items.Count:Payload?.Records.Count))uiDirty=true;
+                    if(qty!=(ground?Research.Items.Count:Payload?.Records.Count) || !ground && qty>0 && Payload.Records[qty-1].data.id!=newest)uiDirty=true;
                 };
             }
             if(selectedReading==null)
@@ -225,10 +226,16 @@ namespace OrbitalApes.Demo
             ui.CaptionAt(p,"Доставка    +"+f.ReceivedPoints,w-226,492,198,16,Success,700,TextAnchor.MiddleRight);
             Paragraph(p,f.Studied?Note.Insight(r,f.Material):Note.Hint(r.kind),28,526,w-56,144,19);
             int gain=Research.Possible(r,f.Returned,true);
-            ui.CaptionAt(p,f.Studied?"Заключение записано в архив":
+            if(f.ProjectPoints>0)
+                ui.Button(p,$"Исследование завершено    +{f.ProjectPoints} науки",27,h-162,w-54,54,()=>
+                {
+                    projectIndex=Research.Projects.ToList().FindIndex(g=>g.Sensor==r.kind);
+                    ChangeSciencePage(LabPage.Projects);
+                },false,"CircleCheck");
+            else ui.CaptionAt(p,f.Studied?"Заключение записано в архив":
                 gain>0?"Есть новые данные для исследования":"Тема уже изучена. Запись пригодится для сравнения",
                 28,h-122,w-56,17,f.Studied?Success:Secondary);
-            ui.Button(p,f.Studied?$"Изучено    /    +{f.StudyPoints} науки":gain>0?$"Провести анализ    +{gain} науки":"Разобрать повторный замер",
+            ui.Button(p,f.Studied?(f.StudyPoints>0?$"Изучено    /    +{f.StudyPoints} науки":"Заключение готово"):gain>0?$"Провести анализ    +{gain} науки":"Разобрать повторный замер",
                 27,h-87,w-54,59,f.Studied?null:()=>{Research.Study(r.id);uiDirty=true;},!f.Studied,"FlaskConical");
             var q=ui.Panel(page,W-w-32,126,w,h,CardArt);
             ui.CaptionAt(q,r.Physical?"История проб":"Профиль измерений",28,41,w-56,23,null,700);
