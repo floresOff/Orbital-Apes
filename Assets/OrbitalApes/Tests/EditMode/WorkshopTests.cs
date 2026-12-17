@@ -212,6 +212,139 @@ namespace OrbitalApes.Tests
             Assert.Throws<FormatException>(()=>VehiclePlan.Compile(d));
         }
 
+        [Test] public void StagingRowsDefaultAndRoundTrip()
+        {
+            var w=Ship();
+            var initial=w.Drawing.Encode();
+            var order=new StageSequence(w.Drawing);
+            Assert.AreEqual(3,order.Count);
+            CollectionAssert.AreEquivalent(new[]{8},order[0].Select(p=>p.id));
+            CollectionAssert.AreEquivalent(new[]{5,6},order[1].Select(p=>p.id));
+            CollectionAssert.AreEquivalent(new[]{1,2},order[2].Select(p=>p.id));
+            Assert.False(w.RemoveEmpty(0));
+            Assert.True(w.InsertEvent(2));
+            Assert.True(w.MoveActions(new[]{5},2));
+            Assert.True(w.MoveActions(new[]{2},4,true));
+            Assert.False(w.MoveActions(new[]{9},0));
+            var encoded=w.Drawing.Encode();
+            var plan=VehiclePlan.Compile(VehicleDrawing.Decode(encoded));
+            Assert.AreEqual(5,plan.Sequence.Count);
+            Assert.AreEqual(1,plan.Stages[1].EnterRow);
+            Assert.AreEqual(2,plan.Stages[1].BurnRow);
+            Assert.True(plan.SeparateCanopy);
+            Assert.True(w.MoveEvent(2,0));
+            Assert.Throws<FormatException>(()=>VehiclePlan.Compile(w.Drawing));
+            w.History(false);Assert.AreEqual(encoded,w.Drawing.Encode());
+            w.ResetEvents();Assert.AreEqual(initial,w.Drawing.Encode());
+            w.History(false);Assert.AreEqual(encoded,w.Drawing.Encode());
+            w.InsertEvent(0);
+            Assert.True(w.RemoveEmpty(0));
+            Assert.AreEqual(encoded,w.Drawing.Encode());
+        }
+
+        [Test] public void InvalidCommandsNeverArm()
+        {
+            var w=Ship();
+            w.MoveActions(new[]{2},0);
+            Assert.Throws<FormatException>(()=>VehiclePlan.Compile(w.Drawing),"P1 before C1");
+            w.ResetEvents();
+            w.MoveActions(new[]{6},0);
+            Assert.Throws<FormatException>(()=>VehiclePlan.Compile(w.Drawing),"D1 on pad");
+            w.ResetEvents();
+            w.MoveActions(new[]{5},0);
+            Assert.Throws<FormatException>(()=>VehiclePlan.Compile(w.Drawing),"E9 firing into D1");
+            w.Drawing.parts[0].command=50;
+            Assert.Throws<FormatException>(()=>VehicleDrawing.Decode(w.Drawing.Encode()));
+            w.ResetEvents();
+            w.Drawing.parts[0].command=-1;
+            Assert.Throws<FormatException>(()=>VehicleDrawing.Decode(w.Drawing.Encode()));
+        }
+
+        ProbeFlight LaunchSequence(VehicleWorkshop w)
+        {
+            system??=CelestialSystem.Aurelis(Resources.Load<TextAsset>("Aurelis").text);
+            var p=ProbeFlight.OnPad(Date(0),system.Index("elyria"),new RecoveryTests.Sphere(),new double3(1201308,0,0),
+                vehicle:VehiclePlan.Compile(VehicleDrawing.Decode(w.Drawing.Encode())));
+            var o=p.Orders;o.Ignition=true;
+            p.Command(Date(0),o);
+            Assert.True(p.Advance(Date(7),400));
+            return p;
+        }
+
+        [Test] public void DelayedIgnitionCoastsThenBurns()
+        {
+            var w=Ship();
+            w.MoveActions(new[]{5},2,true);
+            w.MoveActions(new[]{2},4,true);
+            var s=LaunchSequence(w);
+            Assert.AreEqual(1,s.NextEvent);
+            Assert.True(s.ExecuteEvent(Date(7)));
+            Assert.True(s.Motor.Waiting);
+            Assert.AreEqual(2,s.NextEvent);
+            Assert.False(s.Stage(Date(7)));
+            Assert.True(s.Advance(Date(9),150));
+            Assert.AreEqual(3850,s.Motor.Fuel);
+            Assert.Zero(s.Thrust);
+            Assert.False(s.ExecuteEvent(Date(7)));
+            Assert.True(s.ExecuteEvent(Date(9)));
+            Assert.False(s.Motor.Waiting);
+            Assert.True(s.Advance(Date(10),100));
+            Assert.Greater(s.Thrust,0);
+            Assert.Less(s.Motor.Fuel,3850);
+            Assert.AreEqual(3,s.NextEvent);
+            Assert.True(s.ExecuteEvent(Date(10)));
+            Assert.True(s.Recovery.Detached);
+            Assert.True(s.Recovery.Manual);
+            Assert.AreEqual(4,s.NextEvent);
+            Assert.True(s.ExecuteEvent(Date(10)));
+            Assert.False(s.Recovery.Manual);
+            Assert.AreEqual(-1,s.NextEvent);
+            s.Rewind();
+            Assert.AreEqual(0,s.NextEvent);
+        }
+
+        [Test] public void ParallelCoreFeedsFromBoostersThenTransfersToMain()
+        {
+            var w=RadialShip();
+            Assert.True(w.MoveActions(new[]{8},0));
+            var s=LaunchSequence(w);
+            Assert.AreEqual(3,s.Stack.Engines.Count);
+            Assert.True(s.Stack.Crossfeed);
+            Assert.AreEqual(420,s.Engine.Flow,1e-8);
+            Assert.AreEqual(31500,s.Stack.Capacity);
+            var spool=s.Motor.Spool;
+            double prior=s.Motor.Mass.Mass;
+            Assert.True(s.ExecuteEvent(Date(7)));
+            Assert.AreEqual(1,s.Stack.Engines.Count);
+            Assert.AreEqual(spool,s.Motor.Spool);
+            Assert.AreEqual(15750,s.Motor.Fuel);
+            Assert.AreEqual(prior,s.Motor.Mass.Mass+s.DiscardedKg,1e-7);
+        }
+
+        [Test] public void TwoIndependentPairsMaySwapReleaseOrder()
+        {
+            var w=RadialShip();
+            w.Selected=7;
+            var mount=w.Add(ModuleKind.Radial,Mount.Side,2,110,height:-1);
+            w.Add(ModuleKind.TankS,Mount.Side);
+            w.Add(ModuleKind.MotorS);
+            var order=new StageSequence(w.Drawing);
+            var group=order.Group(mount);
+            Assert.AreEqual(2,group.Count);
+            Assert.True(w.MoveActions(group,1,true));
+            var plan=VehiclePlan.Compile(w.Drawing);
+            Assert.AreEqual(4,plan.Stages.Count);
+            Assert.AreEqual(7700,plan.Stages[0].Capacity);
+            Assert.AreEqual(31500,plan.Stages[1].Capacity);
+            Assert.AreEqual(4,plan.Stages[0].Engines.Count);
+            Assert.True(w.MoveEvent(1,2));
+            Assert.AreEqual(3,VehiclePlan.Compile(w.Drawing).Stages[1].Engines.Count);
+            w.MoveActions(new[]{8},2);
+            var reversed=VehiclePlan.Compile(w.Drawing);
+            Assert.AreEqual(31500,reversed.Stages[0].Capacity);
+            Assert.AreEqual(7700,reversed.Stages[1].Capacity);
+        }
+
         CelestialSystem system;
         CelestialSnapshot Date(decimal t)=>CelestialEphemeris.EvaluateAll(system,SimulationInstant.FromSeconds(t));
 

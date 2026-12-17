@@ -34,7 +34,8 @@ namespace OrbitalApes.Celestial
             var old=Stack;
             var prior=motor.Mass;
             ConfigureStack(StageIndex+1);
-            motor=new MotorState{Stage=Stack,Fuel=loaded,Released=true,
+            motor=new MotorState{Stage=Stack,Fuel=loaded,Released=true,Waiting=Stack.WaitForIgnition,
+                Spool=old.Crossfeed && !Stack.WaitForIgnition?motor.Spool:0,
                 Phase=motor.Phase==LaunchPhase.Abort?LaunchPhase.Hand:motor.Phase};
             var after=motor.Mass;
             double offset=Stack.Base-old.Base+after.Centre-prior.Centre;
@@ -58,19 +59,64 @@ namespace OrbitalApes.Celestial
             node=trialNode.Motion;
         }
 
+        public int NextEvent
+        {
+            get
+            {
+                if(Vehicle==null)return -1;
+                if(Recovery.Detached)
+                    return Recovery.Manual && !Recovery.Drogue.Active && !Recovery.Main.Active &&
+                           !Recovery.Success && Recovery.Phase!=ReturnPhase.Failed?Vehicle.CanopyRow:-1;
+                if(Recovery.Phase!=ReturnPhase.None)return -1;
+                if(!Motor.Released)return Stack.BurnRow;
+                return Motor.Waiting?Stack.BurnRow:Stack.ExitRow;
+            }
+        }
+
+        // Executes one line of the saved command stack. Pad ignition is
+        // handled by the existing launch controls, including time unpause.
+        public bool ExecuteEvent(CelestialSnapshot date)
+        {
+            if(NextEvent<0 || !Motor.Released || !date.Instant.Equals(State.Instant) || date.System!=System)return false;
+            if(Recovery.Detached)
+            {
+                if(Mode!=PhysicsMode.Active)return false;
+                ChuteCommand(false,false);
+                return true;
+            }
+            if(Motor.Waiting)
+            {
+                if(Phase>=ContactPhase.Contact || Motor.Fuel<=0)return false;
+                var orders=Orders;orders.Ignition=true;
+                // Rebase an in-flight command without re-running the pad's
+                // launch readiness checks. Continue the existing guidance.
+                var phase=Motor.Phase;
+                Command(date,orders,LaunchPhase.Hand);
+                motorKnot.Phase=phase;
+                motorKnot.Waiting=false;
+                Motor=motorKnot;
+                return true;
+            }
+            if(HasNextStage)return Stage(date);
+            if(!Stage(date,true))return false;
+            if(Vehicle.SeparateCanopy)ChuteCommand(true,false);
+            return true;
+        }
+
         public bool Stage(CelestialSnapshot date,bool escape=false)
         {
             if(Vehicle==null || !Motor.Released || Recovery.Phase!=ReturnPhase.None ||
                 !date.Instant.Equals(State.Instant) || date.System!=System ||
-                Phase>=ContactPhase.Contact || Clearance<5 || (!escape && !HasNextStage)) return false;
+                Phase>=ContactPhase.Contact || Clearance<5 || (!escape && (!HasNextStage || Motor.Waiting))) return false;
             var orders=Orders;
             var phase=Motor.Phase;
             if(escape){orders.Ignition=false;phase=LaunchPhase.Hand;}
+            else if(!Vehicle.Stages[StageIndex+1].WaitForIgnition)orders.Ignition=true;
             Command(date,orders,LaunchPhase.Hand);
             if(escape)
             {
                 trialMotor=motorKnot;
-                trialMotor.Spool=0;
+                trialMotor.Spool=0;trialMotor.Waiting=false;
                 trialRecovery=PrepareRecovery(trialMotor.Fuel);
                 Separate(ref airKnot);
                 Recovery=recoveryKnot=trialRecovery;

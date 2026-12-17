@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using UnityEngine;
 using OrbitalApes.Planets;
 using Unity.Mathematics;
@@ -96,9 +97,16 @@ namespace OrbitalApes.Demo
                 var sim=ContactFlight;
                 bool released=sim.Motor.Released;
                 var stage=ui.Panel(page,32,541,332,136,CardArt);
-                ui.CaptionAt(stage,$"Ступень   {sim.StageIndex+1} / {sim.Vehicle.Stages.Count}",21,24,181,17,null,700);
-                ui.CaptionAt(stage,sim.HasNextStage?(sim.Stack.Automatic?"Авто":"Вручную"):"Верхняя",189,24,121,15,Lavender,600,TextAnchor.MiddleRight);
-                ui.Button(stage,"Разделить    J",16,45,300,38,released && sim.HasNextStage?()=>TriggerStage():null,false,"Unplug");
+                var sequence=sim.Vehicle.Sequence;
+                int next=sim.NextEvent;
+                string step=next<0?"Финиш":$"Ступень   {sequence.Number(next):00}";
+                ui.CaptionAt(stage,step,20,24,163,18,null,700);
+                ui.Button(stage,stagingLocked?"Блокировка":released && sim.Stack.Automatic && !sim.Motor.Waiting?
+                    "Автосброс":"Вручную",186,5,131,37,ToggleStagingLock,false,null,stagingLocked,"Блокировка ручного пуска и разделения    Alt+L");
+                string action=next<0?"—":string.Join(" + ",sequence[next].Select(p=>p.Spec.Code).Distinct());
+                if(action.Length>20)action=action.Substring(0,19)+"…";
+                ui.Button(stage,action+"    J",16,45,300,38,!stagingLocked && next>=0?AdvanceSequence:null,false,
+                    !released || sim.Motor.Waiting?"Flame":"Unplug",false,"Следующая команда    Пробел / J");
                 ui.Button(stage,"Отделить кабину    Shift + J",16,89,300,38,released?()=>TriggerStage(true):null,false,"Umbrella");
             }
             if(!returning && !ContactFlight.Motor.Released && ContactFlight.Vehicle==null)
@@ -124,6 +132,7 @@ namespace OrbitalApes.Demo
             {
             ui.Button(page,"Двигатель   Z / X",x,H-136,332,50,()=>{
                 var s=ContactFlight;
+                if(s.Motor.Waiting){AdvanceSequence();return;}
                 var o=s.Orders;
                 o.Ignition=s.Motor.Spool<.001 && !o.Ignition;
                 s.Command(Snapshot,o);

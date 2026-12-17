@@ -99,7 +99,9 @@ Shader "Orbital Apes/Vehicle"
                 float3 reflection=(f0+(1-f0)*edge*.52)*(environment+studio*(panels+fill*.23));
                 float3 c=indirect+reflection+direct*float3(3.21,3.04,2.85)*_LightDir.w;
                 c+=float3(1,.21,.03)*(_Motor.x*exp(-abs(i.local.y)*1.6)*.46+_Heat);
-                c+=_Selected*float3(.24,.56,1)*(.055+edge*.65);
+                float3 accent=_Selected>2.5?float3(1,.21,.05):
+                    _Selected>1.5?float3(.19,1,.48):float3(.24,.56,1);
+                c+=saturate(_Selected)*accent*((_Selected>1.5?.24:.065)+edge*.78);
                 return half4(c,1);
             }
             ENDHLSL

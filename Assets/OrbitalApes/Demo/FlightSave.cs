@@ -50,7 +50,7 @@ namespace OrbitalApes.Demo
             public int contactVersion,airVersion,rocketVersion;
             public string vehicle,blueprint;
             public int stage;
-            public bool lit,clamp,released,spent;
+            public bool lit,clamp,released,spent,waiting;
             public Sas assist;
             public LaunchPhase program;
             public RecoveryState recovery;
@@ -95,6 +95,7 @@ namespace OrbitalApes.Demo
                     record.vehicle=sim.Vehicle==null?"OA-R1.1":"OA-VE.1";
                     record.blueprint=sim.Vehicle?.Blueprint;
                     record.stage=sim.StageIndex;
+                    record.waiting=m.Waiting;
                     record.recovery=sim.RecoveryKnot;
                     record.stand=sim.Stand;
                     record.lit=cmd.Ignition;record.clamp=cmd.Clamp;record.assist=cmd.Assist;
@@ -177,7 +178,7 @@ namespace OrbitalApes.Demo
                 var sim=ProbeFlight.OnPad(origin,earth,ground,r.stand,vehicle:vehicle);
                 double3 h=q.temperatures,m=r.motor;
                 var node=new AirNode(q.node,q.rate,q.orientation,q.angular,new ThermalState(h.x,h.y,h.z));
-                var motor=new MotorState{Fuel=m.x,Spool=m.y,Phase=r.program,Spent=r.spent,Released=r.released};
+                var motor=new MotorState{Fuel=m.x,Spool=m.y,Phase=r.program,Spent=r.spent,Released=r.released,Waiting=r.waiting};
                 var orders=new FlightOrders{Throttle=m.z,Ignition=r.lit,Clamp=r.clamp,Stick=r.stick,Hold=r.hold,Assist=r.assist};
                 var hit=new GroundImpact(new SimulationInstant(r.strike,r.subsecond),r.point,r.normal,r.incoming,r.impulse);
                 sim.ResumePowered(date,new SimulationInstant(q.segment,q.segmentNanos),q.steps,q.revision,

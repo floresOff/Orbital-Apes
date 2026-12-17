@@ -13,7 +13,9 @@ namespace OrbitalApes.Celestial
         public readonly IReadOnlyList<VehiclePart> Parts;
         public readonly IReadOnlyList<VehiclePart> Engines;
         public readonly RocketEngine Engine;
-        public readonly int Separator;
+        public readonly int Separator,EnterRow,BurnRow,ExitRow;
+        public bool WaitForIgnition=>BurnRow>EnterRow;
+        public readonly bool Crossfeed;
         public readonly bool Automatic,Radial;
         public readonly double Capacity,Base,Height,PodCentre,Area,Pivot;
         public readonly Vector3 AxisOrigin;
@@ -23,12 +25,14 @@ namespace OrbitalApes.Celestial
         public double DeltaV(double fuel,double pressure=0)=>
             Engine.Isp(pressure)*RocketEngine.Standard*math.log(1+fuel/fixedMass);
 
-        internal VehicleStage(List<VehiclePart> retained,List<VehiclePart> active,VehiclePart cabin,VehiclePart cut)
+        internal VehicleStage(List<VehiclePart> retained,List<VehiclePart> active,VehiclePart cabin,VehiclePart cut,
+            List<VehiclePart> engines,int enterRow,int burnRow,int exitRow)
         {
             Radial=cut?.kind==ModuleKind.Radial;
             Separator=cut?.id??0;Automatic=cut?.automatic??false;
             Parts=retained.AsReadOnly();
-            var engines=active.FindAll(p=>p.Spec.Motor);
+            EnterRow=enterRow;BurnRow=burnRow;ExitRow=exitRow;
+            Crossfeed=engines.Exists(p=>!active.Contains(p));
             Engines=engines.AsReadOnly();
             if(engines.Count==0) throw new FormatException("Добавь двигатель на ступень");
             Base=retained.Min(p=>p.Bottom.y);
@@ -45,7 +49,12 @@ namespace OrbitalApes.Celestial
                 var e=p.Spec.Engine;
                 flow+=e.Flow;vacuum+=e.VacuumIsp*e.Flow;sea+=e.SeaIsp*e.Flow;
                 thrust+=(p.position-AxisOrigin)*(float)(e.Flow*e.SeaIsp);
-                if(math.abs(p.Bottom.y-Base)>.005) throw new FormatException("Выровняй сопла внизу ступени");
+                // A booster may sit higher than the core. Only hardware in
+                // the exhaust column obstructs the nozzle.
+                if(retained.Exists(q=>q!=p && q.Top.y<=p.Bottom.y+.005f &&
+                    Vector2.Distance(new Vector2(q.position.x,q.position.z),new Vector2(p.position.x,p.position.z))
+                        <p.Spec.Radius+q.Spec.Radius-.005f))
+                    throw new FormatException("Освободи пространство под соплом "+p.Spec.Code);
             }
             thrust/=(float)sea;
             if(math.length(new float2(thrust.x,thrust.z))>.004f) throw new FormatException("Смести тягу на ось");
@@ -132,14 +141,18 @@ namespace OrbitalApes.Celestial
     public sealed class VehiclePlan
     {
         public readonly string Blueprint;
+        public readonly StageSequence Sequence;
+        public readonly int PodRow,CanopyRow;
+        public bool SeparateCanopy=>CanopyRow>PodRow;
         public readonly double Ablator;
         public readonly IReadOnlyList<VehicleStage> Stages;
         public double DeltaV=>Stages.Sum(s=>s.DeltaV(s.Capacity));
         public double LaunchTwr=>Stages[0].Engine.Thrust(101325,1)/(Stages[0].MassAt(Stages[0].Capacity).Mass*9.4);
 
-        VehiclePlan(string blueprint,List<VehicleStage> stages)
+        VehiclePlan(string blueprint,List<VehicleStage> stages,StageSequence sequence,int podRow,int canopyRow)
         {
             Blueprint=blueprint;Stages=stages.AsReadOnly();
+            Sequence=sequence;PodRow=podRow;CanopyRow=canopyRow;
             Ablator=stages[0].Parts.FirstOrDefault(p=>p.kind==ModuleKind.Shield)?.Spec.Dry??0;
         }
 
@@ -202,8 +215,9 @@ namespace OrbitalApes.Celestial
                     {
                         var direction=q.rotation*Vector3.right;
                         if(!lateral || p.Spec.Capacity==0 ||
-                           (p.position-q.position-direction*(p.Spec.Radius+q.Spec.Radius)).sqrMagnitude>.000025f ||
-                           Vector3.Dot(direction,(q.position-d.Find(q.parent).position).normalized)<.9999f)
+                           Vector3.ProjectOnPlane(p.position-q.position,q.Axis).sqrMagnitude<.000025f ||
+                           Vector3.Dot(direction,Vector3.ProjectOnPlane(p.position-q.position,q.Axis).normalized)<.99999f ||
+                           Vector3.Dot(direction,Vector3.ProjectOnPlane(q.position-d.Find(q.parent).position,q.Axis).normalized)<.99999f)
                             throw new FormatException("Бак ставится снаружи D2");
                     }
                     if(p.kind==ModuleKind.Nose)
@@ -229,33 +243,65 @@ namespace OrbitalApes.Celestial
                 }
             }
 
+            var sequence=new StageSequence(d);
+            int podRow=sequence.At(cabin.id),canopyRow=sequence.At(chute.id);
+            if(canopyRow<podRow)throw new FormatException("P1 включается с кабиной или позже");
             var stages=new List<VehicleStage>();
             var current=all;
-            // A radial bank is an independent launch stage. The centre motor
-            // stays cold until separation. Attached tanks without D2 still
-            // share the main manifold and fire alongside the central engine.
+            int gate=sequence.First;
+            var lit=new HashSet<int>();
+            // An action can separate a group and light the retained motors, or
+            // leave them waiting. Motors started early use the active bank's
+            // manifold; upper reserves stay intact until the bank separates.
+            void Segment(List<VehiclePart> active,VehiclePart cut)
+            {
+                var bank=active.FindAll(p=>p.Spec.Motor);
+                if(bank.Count==0)throw new FormatException("Добавь двигатель на ступень");
+                int fire=sequence.At(bank[0].id);
+                if(bank.Exists(p=>sequence.At(p.id)!=fire))
+                    throw new FormatException("Объедини зажигание двигателей одной группы");
+                int row=Math.Max(fire,gate);
+                int exit=cut==null?podRow:sequence.At(cut.id);
+                if(stages.Count==0 && fire!=gate || fire<gate && !lit.Contains(bank[0].id))
+                    throw new FormatException("Сначала запуск нижней группы");
+                if(row>=exit)
+                    throw new FormatException(cut==null?"Отдели C1 после зажигания":cut.Spec.Code+" должен идти после запуска");
+                var firing=current.FindAll(p=>p.Spec.Motor && sequence.At(p.id)<=row);
+                foreach(var engine in firing)
+                {
+                    if(sequence.At(engine.id)<row && !lit.Contains(engine.id))
+                        throw new FormatException("Совмести зажигание с запуском или отделением");
+                    lit.Add(engine.id);
+                }
+                stages.Add(new VehicleStage(current,active,cabin,cut,firing,gate,row,exit));
+                gate=exit;
+            }
+
             void PeelBoosters(List<VehiclePart> segment)
             {
-                var mounts=segment.FindAll(p=>p.kind==ModuleKind.Radial);
-                if(mounts.Count==0)return;
+                var groups=segment.Where(p=>p.kind==ModuleKind.Radial)
+                    .GroupBy(p=>sequence.At(p.id)).OrderBy(g=>g.Key);
+                foreach(var bank in groups)PeelBank(bank.ToList());
+            }
+
+            void PeelBank(List<VehiclePart> mounts)
+            {
                 var first=mounts[0];
-                if(mounts.Count<2 || mounts.Exists(p=>p.parent!=first.parent || p.automatic!=first.automatic) ||
-                    Distance(d.Find(first.parent),cabin)>.005f)
-                    throw new FormatException("Ставь D2 парой на один бак");
+                if(mounts.Count<2 || mounts.Exists(p=>p.automatic!=first.automatic ||
+                    Distance(d.Find(p.parent),cabin)>.005f))
+                    throw new FormatException("Сгруппируй парные D2 в одном режиме");
                 var ids=new HashSet<int>();
                 foreach(var ring in mounts)
                 {
                     var pack=d.Branch(ring.id);
                     if(pack.Count(p=>p.Spec.Motor)!=1 || pack.Count(p=>p.Spec.Capacity>0)==0 ||
-                       pack.Exists(p=>p.kind==ModuleKind.Decoupler))
+                       pack.Exists(p=>p.kind==ModuleKind.Decoupler || p.kind==ModuleKind.Radial && p!=ring))
                         throw new FormatException("На каждом D2 нужны бак и двигатель");
                     foreach(var node in pack)ids.Add(node.id);
                 }
                 var drop=current.FindAll(p=>ids.Contains(p.id));
                 var keep=current.FindAll(p=>!ids.Contains(p.id));
-                if(Math.Abs(keep.Min(p=>p.Bottom.y)-drop.Min(p=>p.Bottom.y))>.005)
-                    throw new FormatException("Выровняй ускорители по столу");
-                stages.Add(new VehicleStage(current,drop,cabin,first));
+                Segment(drop,first);
                 current=keep;
             }
             foreach(var cut in all.Where(p=>p.kind==ModuleKind.Decoupler).OrderBy(p=>p.position.y))
@@ -268,12 +314,12 @@ namespace OrbitalApes.Celestial
                 var keep=current.FindAll(p=>!drop.Contains(p));
                 if(keep.Min(p=>p.Bottom.y)<drop.Max(p=>p.Top.y)-.005f)
                     throw new FormatException("Боковая деталь пересекает стык");
-                stages.Add(new VehicleStage(current,drop,cabin,cut));
+                Segment(drop,cut);
                 current=keep;
             }
             PeelBoosters(current);
-            stages.Add(new VehicleStage(current,current,cabin,null));
-            return new VehiclePlan(json,stages);
+            Segment(current,null);
+            return new VehiclePlan(json,stages,sequence,podRow,canopyRow);
         }
     }
 }

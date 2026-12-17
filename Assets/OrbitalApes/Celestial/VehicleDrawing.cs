@@ -49,6 +49,7 @@ namespace OrbitalApes.Celestial
     public sealed class VehiclePart
     {
         public int id,parent,bank;
+        public int command; // 0 derives placement, positive values are one-based
         public ModuleKind kind;
         public Vector3 position;
         public Quaternion rotation=Quaternion.identity;
@@ -65,25 +66,27 @@ namespace OrbitalApes.Celestial
     [Serializable]
     public sealed class VehicleDrawing
     {
-        public int version;
+        public int version,sequenceSize;
         public List<VehiclePart> parts;
         public VehicleDrawing(){version=1;parts=new List<VehiclePart>();}
         public VehiclePart Find(int id)=>parts.Find(p=>p.id==id);
-        public VehicleDrawing Copy()=>new(){parts=parts.ConvertAll(p=>p.Copy())};
+        public VehicleDrawing Copy()=>new(){version=version,sequenceSize=sequenceSize,parts=parts.ConvertAll(p=>p.Copy())};
         public string Encode()=>JsonUtility.ToJson(this);
         public static VehicleDrawing Decode(string source)
         {
             if(string.IsNullOrWhiteSpace(source)) throw new FormatException("Нет чертежа");
             var d=JsonUtility.FromJson<VehicleDrawing>(source);
-            if(d==null || d.version!=1 || d.parts==null) throw new FormatException("Версия чертежа");
+            if(d==null || d.parts==null || !(d.version==1 && d.sequenceSize==0 ||
+                d.version==2 && d.sequenceSize>0 && d.sequenceSize<=StageSequence.Limit)) throw new FormatException("Версия чертежа");
             var nodes=new Dictionary<int,int>();
             var banks=new Dictionary<int,ModuleKind>();
             foreach(var p in d.parts)
             {
-                if(p==null || p.id<=0 || p.id>int.MaxValue-100000 || p.bank<0 || p.bank>p.id || !nodes.TryAdd(p.id,p.parent) ||
+                if(p==null || p.command<0 || p.command>d.sequenceSize || p.id<=0 || p.id>int.MaxValue-100000 || p.bank<0 || p.bank>p.id || !nodes.TryAdd(p.id,p.parent) ||
                     (uint)p.kind>=PartSpec.All.Count || !(p.fill>=0 && p.fill<=1) ||
                     !(p.position.sqrMagnitude<1e8f) || !(Mathf.Abs(Quaternion.Dot(p.rotation,p.rotation)-1)<.0001f))
                     throw new FormatException("Некорректная деталь");
+                if(p.command>0 && !StageSequence.Commandable(p))throw new FormatException("Неизвестная команда");
                 if(p.bank!=0)
                 {
                     if(banks.TryGetValue(p.bank,out var type) && p.kind!=type)
@@ -137,7 +140,7 @@ namespace OrbitalApes.Celestial
     }
 
     // One edit, including every symmetry partner and all descendants, is one undo step.
-    public sealed class VehicleWorkshop
+    public sealed partial class VehicleWorkshop
     {
         readonly List<VehicleDrawing> undo=new(),redo=new();
         public VehicleDrawing Drawing {get;private set;}=new();
@@ -165,10 +168,10 @@ namespace OrbitalApes.Celestial
             Drawing=src[^1];src.RemoveAt(src.Count-1);
             if(Active==null) Selected=Drawing.parts.Count==0?0:Drawing.parts[^1].id;
         }
-        public static Vector3 Snap(VehiclePart p,PartSpec child,Mount mount,float angle)
+        public static Vector3 Snap(VehiclePart p,PartSpec child,Mount mount,float angle,float height=0)
         {
             var offset=Vector3.up*((p.Spec.Height+child.Height)*.5f);
-            if(mount==Mount.Side)offset=Quaternion.AngleAxis(angle,Vector3.up)*Vector3.right*(p.Spec.Radius+child.Radius);
+            if(mount==Mount.Side)offset=Quaternion.AngleAxis(angle,Vector3.up)*Vector3.right*(p.Spec.Radius+child.Radius)+Vector3.up*height;
             return p.position+p.rotation*(mount==Mount.Bottom?-offset:offset);
         }
         public static Vector3 Grid(Vector3 point,float step)
@@ -231,7 +234,7 @@ namespace OrbitalApes.Celestial
             Replace(d,Selected);
         }
 
-        public int Add(ModuleKind kind,Mount mount=Mount.Bottom,int symmetry=1,float angle=0,Vector3 free=default)
+        public int Add(ModuleKind kind,Mount mount=Mount.Bottom,int symmetry=1,float angle=0,Vector3 free=default,float height=0)
         {
             var d=Drawing.Copy();
             var host=Active;
@@ -250,7 +253,7 @@ namespace OrbitalApes.Celestial
                 var parent=linked?parents[i]:host;
                 var node=new VehiclePart{id=checked(first+i),kind=kind,parent=attached?parent.id:0,
                     bank=count>1?first:0,
-                    position=attached?Snap(parent,spec,mount,a):free,
+                    position=attached?Snap(parent,spec,mount,a,height):free,
                     rotation=attached?parent.rotation*(side?Quaternion.AngleAxis(a,Vector3.up):Quaternion.identity):Quaternion.identity};
                 if(linked && parent.id==Selected)select=node.id;
                 if(attached && mount==Mount.Bottom)InsertBelow(d,parent,node);
@@ -259,25 +262,73 @@ namespace OrbitalApes.Celestial
             Replace(d,select);
             return select;
         }
+        static void TransformBranch(VehicleDrawing drawing,VehiclePart pivot,Vector3 delta,Quaternion turn)
+        {
+            var origin=pivot.position;
+            foreach(var p in drawing.Branch(pivot.id))
+            {
+                p.position=origin+delta+turn*(p.position-origin);
+                p.rotation=(turn*p.rotation).normalized;
+            }
+        }
+
+        // Re-seat a complete radial group without detaching its tanks or
+        // destroying sibling links. The original signed offsets are preserved.
+        public bool SlideBank(int hostId,float angle,float height)
+        {
+            var pivot=Active;
+            var target=Drawing.Find(hostId);
+            if(pivot==null || pivot.kind!=ModuleKind.Radial || target==null || target.Spec.Capacity==0)return false;
+            var from=Drawing.Find(pivot.parent);
+            if(from==null || pivot.bank==0)return Join(hostId,Mount.Side,angle,height);
+            var d=Drawing.Copy();
+            var inv=Quaternion.Inverse(pivot.rotation);
+            foreach(var p in Drawing.parts)
+            {
+                if(p.bank!=pivot.bank)continue;
+                if(p.parent!=from.id || Drawing.Branch(p.id).Contains(target))return false;
+                float a=angle+SurfaceMount.Angle(inv*(p.rotation*Vector3.right));
+                var turn=target.rotation*Quaternion.AngleAxis(a,Vector3.up)*Quaternion.Inverse(p.rotation);
+                var delta=Snap(target,p.Spec,Mount.Side,a,height)-p.position;
+                TransformBranch(d,p,delta,turn);
+                d.Find(p.id).parent=hostId;
+            }
+            Replace(d,pivot.id);
+            return true;
+        }
+
+        public void OffsetBank(Vector3 localDelta)
+        {
+            if(Active==null)return;
+            var d=Drawing.Copy();
+            var pivot=Active;
+            foreach(var p in Drawing.parts)
+                if(p==pivot || pivot.bank!=0 && p.bank==pivot.bank)
+                    TransformBranch(d,p,p.rotation*localDelta,Quaternion.identity);
+            Replace(d,pivot.id);
+        }
+        public void Unlink()
+        {
+            if(Active==null || Active.bank==0)return;
+            var d=Drawing.Copy();
+            foreach(var p in d.Branch(Selected))p.bank=0;
+            Replace(d,Selected);
+        }
+
         public void Move(Vector3 delta,Quaternion turn)
         {
             if(Active==null)return;
             var d=Drawing.Copy();
-            var pivot=Active.position;
             d.Find(Selected).bank=0;
-            foreach(var p in d.Branch(Selected))
-            {
-                p.position=pivot+delta+turn*(p.position-pivot);
-                p.rotation=(turn*p.rotation).normalized;
-            }
+            TransformBranch(d,Active,delta,turn);
             Replace(d,Selected);
         }
-        public bool Join(int hostId,Mount mount,float angle=0)
+        public bool Join(int hostId,Mount mount,float angle=0,float height=0)
         {
             if(Active==null || Drawing.Find(hostId)==null || Drawing.Branch(Selected).Exists(p=>p.id==hostId))return false;
             var host=Drawing.Find(hostId);
             var rot=host.rotation*(mount==Mount.Side?Quaternion.AngleAxis(angle,Vector3.up):Quaternion.identity);
-            Move(Snap(host,Active.Spec,mount,angle)-Active.position,rot*Quaternion.Inverse(Active.rotation));
+            Move(Snap(host,Active.Spec,mount,angle,height)-Active.position,rot*Quaternion.Inverse(Active.rotation));
             Active.parent=hostId;
             return true;
         }
@@ -291,11 +342,14 @@ namespace OrbitalApes.Celestial
             if(Active==null)return;
             var d=Drawing.Copy();d.Reroot(Selected);Replace(d,Selected);
         }
-        public void Delete()
+        public void Delete()=>Delete(false);
+        public void Delete(bool linked)
         {
             if(Active==null)return;
             var d=Drawing.Copy();
-            foreach(var p in d.Branch(Selected))d.parts.Remove(p);
+            foreach(var root in Drawing.parts)
+                if(root.id==Selected || linked && Active.bank!=0 && root.bank==Active.bank)
+                    foreach(var p in d.Branch(root.id))d.parts.Remove(p);
             if(Active.bank>0 && d.parts.Count(p=>p.bank==Active.bank)==1)
                 d.parts.Find(p=>p.bank==Active.bank).bank=0;
             Replace(d,Active.parent);

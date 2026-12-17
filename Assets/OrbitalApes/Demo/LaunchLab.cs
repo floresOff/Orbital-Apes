@@ -86,6 +86,7 @@ namespace OrbitalApes.Demo
         void StartRocket(ProbeFlight sim)
         {
             Experiment=Trial.Landing;
+            stagingLocked=false;
             flightNote=null;autoReference=MultiCheck=false;
             choice=0;reference=earth;
             LandingSite=sim.Rack.c2;
@@ -131,8 +132,17 @@ namespace OrbitalApes.Demo
         bool RocketInput(Keyboard k)
         {
             if(CloseProbe && k.cKey.wasPressedThisFrame){CycleShot();return true;}
-            if(ContactFlight.Vehicle!=null && k.jKey.wasPressedThisFrame)
-            {TriggerStage(k.shiftKey.isPressed);return true;}
+            if(ContactFlight.Vehicle!=null)
+            {
+                if(k.altKey.isPressed && k.lKey.wasPressedThisFrame){ToggleStagingLock();return true;}
+                if(k.jKey.wasPressedThisFrame && k.shiftKey.isPressed){TriggerStage(true);return true;}
+                if(k.jKey.wasPressedThisFrame || !IsMap && CloseProbe && k.spaceKey.wasPressedThisFrame && !k.ctrlKey.isPressed)
+                {
+                    AdvanceSequence();
+                    return true;
+                }
+                if(ContactFlight.Motor.Waiting && k.zKey.wasPressedThisFrame){AdvanceSequence();return true;}
+            }
             if(k.bKey.wasPressedThisFrame){StartReturn();return true;}
             if(ContactFlight.Recovery.Phase!=ReturnPhase.None) return false;
             if(k.enterKey.wasPressedThisFrame){AutoLaunch();return true;}

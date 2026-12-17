@@ -94,6 +94,7 @@ namespace OrbitalApes.Celestial
         {
             ConfigureStack(stageIndex);
             motor.Stage=Stack;
+            if(motor.Waiting && (Stack==null || !Stack.WaitForIgnition || motor.Spool>0 || !motor.Released))throw new ArgumentException();
             if(!Powered || (uint)mode>1 || (uint)motor.Phase>5 || (uint)orders.Assist>6 ||
                 steps<0 || revision<0 || segment.Total<Launch.Instant.Total || date.System!=System ||
                 !(motor.Fuel>=0 && motor.Fuel<=loaded && motor.Spool>=0 && motor.Spool<=1 &&
@@ -148,6 +149,7 @@ namespace OrbitalApes.Celestial
                 target=-velocity;
                 return BrakeDemand(x,target,time);
             }
+            if(motor.Waiting){target=x.Axes.c2;return 0;}
             if(motor.Phase==LaunchPhase.Hand)
             {
                 target=Orders.Assist switch

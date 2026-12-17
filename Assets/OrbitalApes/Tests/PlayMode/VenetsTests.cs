@@ -48,6 +48,59 @@ namespace OrbitalApes.PlayTests
             Assert.True(b.IsInteractable(),title);b.onClick.Invoke();
         }
 
+        [UnityTest] public IEnumerator PlaceRailOffCentreAndKeepCamera()
+        {
+            view.SelectFacility(0);view.EnterFacility();view.CompleteTransition();yield return null;
+            var w=view.Workbench;
+            var lens=view.GetComponent<Camera>();
+            var root=view.Center.Root.GetComponentsInChildren<Transform>().Single(x=>x.name=="Сборка");
+            var mouse=InputSystem.AddDevice<Mouse>();
+            var keys=InputSystem.AddDevice<Keyboard>();
+            try
+            {
+                var tank=w.Drawing.Find(7);
+                Vector2 OnScreen(Vector3 p)=>lens.WorldToScreenPoint(root.TransformPoint(p));
+                var reference=OnScreen(w.Drawing.Find(1).position);
+                Vector2 pixel=OnScreen(tank.position+Vector3.up*1.72f+Vector3.forward*.4f+Vector3.right*.3f);
+                void Move(Vector2 p,short button=0)=>InputSystem.QueueStateEvent(mouse,new MouseState{position=p,buttons=(ushort)button});
+                void KeyPress(params Key[] key)=>InputSystem.QueueStateEvent(keys,new KeyboardState(key));
+                Move(pixel);KeyPress(UnityEngine.InputSystem.Key.X);yield return null;KeyPress();yield return null;
+                Tap("Взять D2");yield return null;
+                Move(pixel);yield return null;
+                Assert.AreEqual(8,w.Drawing.parts.Count,"preview must not mutate the drawing");
+                Move(pixel,1);yield return null;Move(pixel);yield return null;
+                var rail=w.Active;
+                Assert.AreEqual(10,w.Drawing.parts.Count);
+                Assert.AreEqual(tank.id,rail.parent);
+                Assert.That(rail.position.y-tank.position.y,Is.InRange(1.35f,2.1f));
+                Assert.Greater(Mathf.Abs(rail.position.z-tank.position.z),.15f);
+                Assert.AreEqual(2,w.Partners);
+                Assert.Less(Vector2.Distance(reference,OnScreen(w.Drawing.Find(1).position)),.2f);
+                Tap("Взять T4");yield return null;
+                Vector2 socket=OnScreen(rail.position+rail.rotation*Vector3.right*.16f);
+                Move(socket);yield return null;
+                Move(socket,1);yield return null;Move(socket);yield return null;
+                Assert.AreEqual(12,w.Drawing.parts.Count);
+                Assert.AreEqual(rail.id,w.Active.parent);
+                Assert.AreEqual(2,w.Partners);
+                Tap("E9");yield return null;
+                Assert.AreEqual(14,w.Drawing.parts.Count);
+                Assert.IsNotNull(view.BuildPlan,view.BuildIssue);
+                Assert.AreEqual(3,view.BuildPlan.Stages.Count);
+                string original=w.Drawing.Encode();
+                Tap("Взять D2");yield return null;
+                Move(pixel+Vector2.right*Screen.width*.11f);yield return null;
+                KeyPress(UnityEngine.InputSystem.Key.Escape);yield return null;KeyPress();yield return null;
+                Assert.AreEqual(original,w.Drawing.Encode());
+                KeyPress(UnityEngine.InputSystem.Key.LeftCtrl,UnityEngine.InputSystem.Key.Z);yield return null;KeyPress();yield return null;
+                Assert.AreEqual(12,w.Drawing.parts.Count);
+                KeyPress(UnityEngine.InputSystem.Key.LeftCtrl,UnityEngine.InputSystem.Key.Y);yield return null;KeyPress();yield return null;
+                Assert.AreEqual(original,w.Drawing.Encode());
+                Assert.Less(Vector2.Distance(reference,OnScreen(w.Drawing.Find(1).position)),.2f);
+            }
+            finally{InputSystem.RemoveDevice(mouse);InputSystem.RemoveDevice(keys);}
+        }
+
         [UnityTest] public IEnumerator TallStackFitsBetweenTheBayControls()
         {
             view.SelectFacility(0);view.EnterFacility();view.CompleteTransition();yield return null;
@@ -72,6 +125,52 @@ namespace OrbitalApes.PlayTests
             Assert.False(view.RollOut());
         }
 
+        [UnityTest] public IEnumerator DragIgnitionToNewEventThenCoastAndRestore()
+        {
+            view.SelectFacility(0);view.EnterFacility();view.CompleteTransition();yield return null;
+            var w=view.Workbench;
+            var mouse=InputSystem.AddDevice<Mouse>();
+            try
+            {
+                Tap("Вставить перед 0");yield return null;
+                Assert.AreEqual(4,w.Drawing.sequenceSize);
+                Assert.IsNotNull(view.BuildPlan);
+                Vector2 Centre(string label)
+                {
+                    var r=Object.FindObjectsByType<Button>().Single(b=>b.name==label).transform as RectTransform;
+                    return r.TransformPoint(r.rect.center);
+                }
+                var from=Centre("Действие 5");
+                var to=Centre("Ступень 1");
+                void Drag(Vector2 at,short buttons)=>InputSystem.QueueStateEvent(mouse,new MouseState{position=at,buttons=(ushort)buttons});
+                Drag(from,0);yield return null;Drag(from,1);yield return null;
+                Drag(Vector2.Lerp(from,to,.5f),1);yield return null;
+                Drag(to,1);yield return null;Drag(to,0);yield return null;yield return null;
+                Assert.AreEqual(2,new StageSequence(w.Drawing).At(5),"dragged motor");
+                Assert.IsNotNull(view.BuildPlan,view.BuildIssue);
+                Assert.True(view.BuildPlan.Stages[1].WaitForIgnition);
+                Tap("Undo2");yield return null;
+                Assert.False(view.BuildPlan.Stages[1].WaitForIgnition);
+                Tap("Redo2");yield return null;
+                Assert.True(view.BuildPlan.Stages[1].WaitForIgnition);
+                Tap("На стартовую А");yield return null;yield return null;
+                var start=view.Snapshot.Instant.Total;
+                Tap("Автостарт");view.Clock.SetRate(0);
+                for(int i=1;i<=26;i++){view.Clock.Seek(SimulationInstant.FromSeconds(start+i*.2m));yield return null;}
+                Tap("D1    J");yield return null;
+                Assert.True(view.ContactFlight.Motor.Waiting);
+                var save=view.CaptureFlight();
+                Assert.True(view.RestoreFlight(save));yield return null;
+                Assert.True(view.ContactFlight.Motor.Waiting);
+                view.Clock.Seek(SimulationInstant.FromSeconds(start+5.4m));yield return null;
+                Assert.Zero(view.ContactFlight.Thrust);
+                Tap("E9    J");yield return null;
+                view.Clock.Seek(SimulationInstant.FromSeconds(start+5.6m));yield return null;
+                Assert.Greater(view.ContactFlight.Thrust,0);
+            }
+            finally{InputSystem.RemoveDevice(mouse);}
+        }
+
         [UnityTest] public IEnumerator VehicleFromCatalogToUpperStage()
         {
             const string file="OA.Workshop.Drawing.1.0";
@@ -89,8 +188,9 @@ namespace OrbitalApes.PlayTests
                 Assert.Greater(mesh.vertexCount,500);
                 var camera=view.GetComponent<Camera>();
                 var before=camera.transform.rotation;
+                float mouseX=Screen.width/2f;
                 void MouseFrame(short keys,float dx)=>InputSystem.QueueStateEvent(mouse,new MouseState{
-                    position=new Vector2(Screen.width/2f,Screen.height/2f),delta=new Vector2(dx,0),buttons=(ushort)keys});
+                    position=new Vector2(mouseX+=dx,Screen.height/2f),delta=new Vector2(dx,0),buttons=(ushort)keys});
                 MouseFrame(0,0);yield return null;MouseFrame(2,31);yield return null;
                 MouseFrame(2,31);yield return null;MouseFrame(0,0);yield return null;
                 Assert.Greater(Quaternion.Angle(before,camera.transform.rotation),1);
@@ -121,6 +221,7 @@ namespace OrbitalApes.PlayTests
                 Tap("Сохранить");yield return null;
                 Assert.AreEqual(original,PlayerPrefs.GetString(file));
                 Assert.True(view.ReadDrawing(0));yield return null;
+                Tap("Menu");yield return null;
                 Tap("Copy");yield return null;
                 Assert.IsNull(view.BuildPlan);
                 Assert.True(view.ReadDrawing(0));yield return null;
@@ -138,7 +239,7 @@ namespace OrbitalApes.PlayTests
                     view.Clock.Seek(SimulationInstant.FromSeconds(start+i*.2m));yield return null;
                 }
                 Assert.True(s.Motor.Released);
-                Tap("Разделить    J");yield return null;
+                Tap("D1 + E9    J");yield return null;
                 Assert.AreEqual(1,s.StageIndex);
                 view.Clock.Seek(SimulationInstant.FromSeconds(start+4.41m));yield return null;
                 var saved=view.CaptureFlight();

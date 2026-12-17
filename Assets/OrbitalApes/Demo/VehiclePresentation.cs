@@ -13,6 +13,32 @@ namespace OrbitalApes.Demo
         int displayedStage;
         UniversalArc discardArc;
 
+        bool stagingLocked;
+        void ToggleStagingLock(){stagingLocked=!stagingLocked;uiDirty=true;}
+
+        void AdvanceSequence()
+        {
+            var sim=ContactFlight;
+            if(!LaunchLab || sim?.Vehicle==null || stagingLocked || sim.NextEvent<0)return;
+            if(!sim.Motor.Released)
+            {
+                if(!sim.Orders.Ignition && sim.Motor.Spool==0)
+                {
+                    var orders=sim.Orders;
+                    orders.Ignition=true;orders.Clamp=false;
+                    if(orders.Throttle==0)orders.Throttle=1;
+                    sim.Command(Snapshot,orders);
+                    Clock.SetRate(1);
+                }
+            }
+            else if(!sim.ExecuteEvent(Snapshot))
+            {
+                flightNote="До отделения нужен отрыв не менее 5 м";
+                return;
+            }
+            flightNote=null;uiDirty=true;
+        }
+
         public void TriggerStage(bool escape=false)
         {
             if(!LaunchLab || ContactFlight.Vehicle==null)return;

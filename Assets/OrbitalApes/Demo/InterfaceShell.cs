@@ -141,12 +141,15 @@ namespace OrbitalApes.Demo
                 if(page){page.gameObject.SetActive(false);Destroy(page.gameObject);}
                 onTelemetry=onInstrument=null;
                 onPartSelection=null;
+                cancelEventDrag=null;
+                draggingEvent=false;
                 refreshAt=0;
                 ui.Resize(uiScale*(compact && !overlay?.91f:1));
                 ui.TextBoost=bigText?3:0;
                 page=ui.Layer(window.ToString());
                 pageFade=page.GetComponent<CanvasGroup>();
-                fadeAge=0;
+                fadeAge=AtCenter && InRoom && Center.RoomId==0 && !overlay?1:0;
+                if(fadeAge==1)pageFade.alpha=1;
                 if(ui.Events) ui.Events.GetComponent<EventSystem>().sendNavigationEvents=overlay;
                 if(overlay) DrawWindow();
                 else if(AtCenter){if(!hide) BuildPort();}

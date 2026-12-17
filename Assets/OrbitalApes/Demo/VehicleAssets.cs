@@ -115,9 +115,9 @@ namespace OrbitalApes.Demo
         }
 
         public void Light(V direction,float visibility=1)=>Paint.SetVector(Key,new Vector4(direction.x,direction.y,direction.z,visibility));
-        public void Select(MeshRenderer r,bool selected)
+        public void Select(MeshRenderer r,int state)
         {
-            block.Clear();block.SetFloat(Highlight,selected?1:0);
+            block.Clear();block.SetFloat(Highlight,state);
             r.SetPropertyBlock(block);
         }
     }
@@ -186,10 +186,24 @@ namespace OrbitalApes.Demo
                 var foot=drawing.parts.Count==0?null:drawing.parts.Aggregate((a,b)=>a.Bottom.y<b.Bottom.y?a:b);
                 hall.SetVector("_BayFoot",foot==null?Vector4.zero:new Vector4(foot.position.x,foot.position.z,
                     foot.Spec.Radius,Mathf.Min(10,bounds.size.y*.32f)));
-                Root.localPosition=V.up*(.56f-bounds.min.y);
+
             }
-            foreach(var item in objects)Kit.Select(item.Value,item.Key==id);
+            foreach(var item in objects)Kit.Select(item.Value,item.Key==id?1:0);
             cached=drawing;selected=id;
+        }
+        public void Hover(ICollection<int> ids)
+        {
+            foreach(var pair in objects)
+                Kit.Select(pair.Value,ids!=null && ids.Contains(pair.Key)?2:pair.Key==selected?1:0);
+        }
+
+        public void Preview(VehiclePart p,int host,bool invalid)
+        {
+            foreach(var part in cached.parts)
+            {
+                bool carried=part==p || p.bank!=0 && part.bank==p.bank;
+                if(carried || part.id==host)Kit.Select(objects[part.id],carried?(invalid?3:2):1);
+            }
         }
         public void Dispose(){Kit.Dispose();objects.Clear();}
     }

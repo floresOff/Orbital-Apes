@@ -67,7 +67,7 @@ namespace OrbitalApes.Celestial
     {
         public double Fuel,Spool;
         public LaunchPhase Phase;
-        public bool Released,Spent;
+        public bool Released,Spent,Waiting;
         public VehicleStage Stage;
         public MassProperties Mass=>Stage?.MassAt(Fuel)??new MassProperties(Fuel);
     }

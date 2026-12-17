@@ -76,7 +76,7 @@ namespace OrbitalApes.Demo
             var title=ui.Panel(page,32,28,385,68,BarArt);
             ui.Tool(title,"ArrowLeft",36,34,PortBack,"Космодром «Венец»    Esc");
             ui.CaptionAt(title,"Цех вертикальной сборки",71,23,278,20,null,700);
-            ui.CaptionAt(title,"Космодром «Венец»",71,47,255,15,Secondary);
+            ui.CaptionAt(title,"Венец   /   Монтаж",71,47,255,15,Secondary);
             ui.Tool(title,"Map",350,34,PortMap,"Орбитальная карта    M");
 
             var file=ui.Panel(page,W*.5f-266,18,532,58,TileArt);
@@ -103,200 +103,210 @@ namespace OrbitalApes.Demo
                 onPartSelection?.Invoke(w.Active);
             };
             CatalogPanel();
-            var tools=ui.Panel(page,437,116,64,555);
+            var tools=ui.Panel(page,catalogFolded?24:374,catalogFolded?186:112,60,advancedTools?553:339);
             void Tool(int i,string icon,Action click,string help,bool active=false)
             {
-                if(active)ui.Image(tools,Active,6,i*54+10,52,48);
-                ui.Tool(tools,icon,32,i*54+34,click,help);
+                if(active)ui.Image(tools,Active,6,i*54+10,48,48);
+                ui.Tool(tools,icon,30,i*54+34,click,help);
             }
-            void SwitchTool(BuildTool mode){buildTool=mode;uiDirty=true;}
-            Tool(0,"MousePointer2",()=>SwitchTool(BuildTool.Select),"Выбор и стыковка",buildTool==BuildTool.Select);
-            Tool(1,"Move",()=>SwitchTool(BuildTool.Translate),"Сместить группу",buildTool==BuildTool.Translate);
-            Tool(2,"Rotate3D",()=>SwitchTool(BuildTool.Rotate),"Вращать группу",buildTool==BuildTool.Rotate);
-            Tool(3,"Copy",()=>EditBranch(w.Duplicate,true),"Копировать ветвь    Ctrl + D");
-            Tool(4,"Unplug",()=>EditBranch(()=>w.Edit(p=>p.parent=0)),"Отстыковать ветвь");
-            Tool(5,"Target",()=>EditBranch(w.Root),"Сделать корневой");
-            Tool(6,"X",()=>EditBranch(w.Delete,true),"Удалить ветвь    Del");
-            Tool(7,"Undo2",w.CanUndo?()=>EditBranch(()=>w.History(false),true):null,"Отменить    Ctrl + Z");
-            Tool(8,"Redo2",w.CanRedo?()=>EditBranch(()=>w.History(true),true):null,"Повторить    Ctrl + Y");
-
-            Tool(9,"Minus",ExtractModule,"Извлечь деталь и сомкнуть стык");
-            if(nextMount==Mount.Side)
+            Tool(0,"MousePointer2",()=>SetBuildTool(BuildTool.Select),"Выбор и стыковка    1",buildTool==BuildTool.Select);
+            Tool(1,"Move",()=>SetBuildTool(BuildTool.Translate),"Сместить группу    2",buildTool==BuildTool.Translate);
+            Tool(2,"Rotate3D",()=>SetBuildTool(BuildTool.Rotate),"Вращать группу    3",buildTool==BuildTool.Rotate);
+            Tool(3,"Undo2",w.CanUndo?()=>EditBranch(()=>w.History(false)):null,"Отменить    Ctrl + Z");
+            Tool(4,"Redo2",w.CanRedo?()=>EditBranch(()=>w.History(true)):null,"Повторить    Ctrl + Y");
+            Tool(5,"Menu",()=>{advancedTools=!advancedTools;uiDirty=true;},"Другие инструменты",advancedTools);
+            if(advancedTools)
             {
-                var clock=ui.Panel(page,434,H-213,248,112,CardArt);
-                ui.CaptionAt(clock,"Положение по окружности",17,25,215,15,Secondary);
-                ui.Button(clock,"−",14,49,49,46,()=>SetSideAngle(-bayAngle));
-                ui.CaptionAt(clock,$"{sideAngle:0}°",68,72,112,17,null,700,TextAnchor.MiddleCenter);
-                ui.Button(clock,"+",185,49,49,46,()=>SetSideAngle(bayAngle));
+                Tool(6,"Copy",()=>EditBranch(w.Duplicate),"Копировать ветвь    Ctrl + D");
+                Tool(7,"Unplug",()=>EditBranch(()=>w.Edit(p=>{p.parent=0;p.bank=0;})),"Отстыковать ветвь");
+                Tool(8,"Target",()=>EditBranch(w.Root),"Сделать корневой    4");
+                Tool(9,"Minus",ExtractModule,"Извлечь деталь и сомкнуть стык");
             }
             AssemblyStats();
             AssemblyMarkers();
-            var foot=ui.Panel(page,W/2-332,H-87,664,54,TileArt);
-            if(notice!=null)ui.CaptionAt(foot,notice,19,27,519,16,OaTheme.Focus,600);
-            else ui.CaptionAt(foot,"ПКМ   Обзор     ·     СКМ   Сдвиг     ·     Колесо   Масштаб",22,27,484,16,Secondary);
-            ui.Button(foot,"В кадр   F",532,6,123,42,()=>FrameVehicle());
+            var foot=ui.Panel(page,W/2-350,H-82,700,58,TileArt);
+            var info=ui.CaptionAt(foot,"",19,29,519,17,Secondary,600);
+            ui.Button(foot,"В кадр   F",554,7,132,44,()=>FrameVehicle());
+            onInstrument+=()=>{
+                if(InHand)
+                {
+                    info.color=HintInvalid?Warning:Success;
+                    info.text=hintReason??(joinHost!=0?joinFace==Mount.Side?
+                        $"Борт {Drawing.Find(joinHost).Spec.Code}    ·    {joinHeight:+0.00;-0.00;0} м    ·    {Mathf.Repeat(joinAzimuth,360):0}°    ·    Esc отмена":
+                        (joinFace==Mount.Top?"Сверху":"Снизу")+" на "+Drawing.Find(joinHost).Spec.Code+"    ·    Esc отмена":
+                        "ЛКМ   Установить     ·     V   Свободно     ·     Esc   Отмена");
+                }
+                else
+                {
+                    info.color=notice==null?Secondary:OaTheme.Focus;
+                    info.text=notice??"ПКМ   Обзор     ·     СКМ   Сдвиг / фокус     ·     Колесо   Зум";
+                }
+            };
+            MountBar();
             if(showTree)PartsTree();
             if(showFiles)FilePanel();
         }
 
-        int catalogPage;
+        bool catalogFolded;
+        float listOffset;
+        bool snapMenu,advancedTools;
         void CatalogPanel()
         {
-            var panel=ui.Panel(page,32,116,385,H-266);
-            ui.CaptionAt(panel,"Детали",26,37,206,25,null,700);
-            var count=ui.CaptionAt(panel,"",181,38,128,16,Secondary,500,TextAnchor.MiddleCenter);
-            Action<int> flip=null;
-            ui.Tool(panel,"ChevronLeft",167,38,()=>flip(-1),"Назад");
-            ui.Tool(panel,"ChevronRight",330,38,()=>flip(1),"Ещё детали");
-            var field=ui.Field(panel,search,20,73,345,false);
+            if(catalogFolded)
+            {
+                var tab=ui.Panel(page,24,112,64,64,TileArt);
+                ui.Tool(tab,"LayoutGrid",32,32,()=>{catalogFolded=false;uiDirty=true;},"Открыть каталог");
+                return;
+            }
+            float height=H-250;
+            var panel=ui.Panel(page,24,112,338,height);
+            ui.CaptionAt(panel,"Детали",21,31,143,23,null,700);
+            var count=ui.CaptionAt(panel,"",166,31,103,16,Secondary,500,TextAnchor.MiddleRight);
+            ui.Tool(panel,"ChevronLeft",303,31,()=>{catalogFolded=true;uiDirty=true;},"Свернуть каталог");
+            var field=ui.Field(panel,search,16,62,306,false);
             field.characterLimit=32;
-            var placeholder=ui.CaptionAt(field.transform,"Найти деталь",14,21,262,16,Secondary);
+            var placeholder=ui.CaptionAt(field.transform,"Поиск по имени или коду",15,21,232,16,Secondary);
             field.placeholder=placeholder;
             placeholder.enabled=search.Length==0;
-            ui.Icon(field.transform,"Search",318,21,21,Secondary);
+            ui.Icon(field.transform,"Search",281,21,20,Secondary);
             for(int i=0;i<groups.Length;i++)
             {
                 int group=i;
-                ui.Image(panel,partGroup==i?Active:Cell,20+i*59,131,49,46);
-                ui.Tool(panel,groupArt[i],44+i*59,154,()=>{partGroup=group;catalogPage=0;search="";uiDirty=true;},groups[i]);
+                if(partGroup==i)ui.Image(panel,Active,17+i*51,117,49,44);
+                ui.Tool(panel,groupArt[i],41+i*51,139,()=>{
+                    partGroup=group;listOffset=0;search="";uiDirty=true;
+                },groups[i]);
             }
-            ui.Rule(panel,20,192,345);
+            const float rowHeight=70;
+            float visible=height-184;
+            var content=ui.Scroll(panel,6,169,326,visible+12,PartSpec.All.Count*rowHeight);
+            var scroll=content.GetComponentInParent<ScrollRect>();
+            scroll.inertia=false;
+            scroll.scrollSensitivity=46;
+            float previous=listOffset;
+            scroll.onValueChanged.AddListener(_=>listOffset=Mathf.Max(0,content.anchoredPosition.y));
             var rows=new List<(RectTransform image,PartSpec part)>();
-            int pageSize=Mathf.Clamp((int)((H-480)/70),5,PartSpec.All.Count);
-            float h=Mathf.Min(96,(H-480)/pageSize);
             foreach(var spec in PartSpec.All)
             {
                 var kind=spec.Kind;
-                var row=OaControls.Node(panel,spec.Name,15,0,355,h);
+                var row=OaControls.Node(content,spec.Name,0,0,316,rowHeight);
                 rows.Add((row,spec));
-                var highlight=ui.Image(row,Active,0,2,355,h-4,new Color(1,1,1,.46f));
+                var highlight=ui.Image(row,Active,1,2,314,rowHeight-4,new Color(1,1,1,.46f));
                 highlight.enabled=Picked?.kind==kind;
                 onPartSelection+=p=>highlight.enabled=p?.kind==kind;
-                ui.Image(row,Cell,9,h/2-26,52,52);
-                var thumb=OaControls.Node(row,"Модель",8,h/2-27,54,54).gameObject.AddComponent<RawImage>();
+                ui.Image(row,Cell,6,9,54,52);
+                var thumb=OaControls.Node(row,"Модель",5,8,56,54).gameObject.AddComponent<RawImage>();
                 thumb.texture=Center.Workshop.Kit.Icon(spec);thumb.raycastTarget=false;
-                ui.CaptionAt(row,spec.Name,73,h/2-11,223,17,null,700);
-                ui.CaptionAt(row,spec.Dry<100?$"{spec.Dry} кг":$"{spec.Dry*.001:0.###} т",234,h/2+13,68,14,Secondary,500,TextAnchor.MiddleRight);
-                string key=kind==ModuleKind.Radial?"Пусковые ускорители":
-                    kind==ModuleKind.Nose?"Носовой   ·   Ø 2 м":
-                    kind==ModuleKind.Adapter?"Ø 1,44   /   2 м":spec.Motor?$"{spec.Engine.Thrust(101325,1)/1000:0} кН   ·   у моря":
-                    spec.Capacity>0?$"{spec.Capacity:N0} кг   ·   Ø {spec.Radius*2:0.##} м":
-                    spec.Kind==ModuleKind.Shield?"Аблятор   ·   под кабиной":spec.Seats>0?"1 место   ·   щит отдельно":spec.Kind==ModuleKind.Decoupler?
-                    "Кольцо   ·   Ø 2 м":"Купол   ·   автоспуск";
-                ui.CaptionAt(row,key,73,h/2+13,161,14,Secondary);
-                ui.Rule(row,12,h-1,332);
-                var b=ui.Hit(row,spec.Code,0,0,303,h,()=>PlaceModule(kind),null,"Нажми или перетащи к стыку");
-                ui.Tool(row,"Search",327,h/2,()=>Inspect(spec),"Осмотреть деталь");
+                string title=kind switch
+                {
+                    ModuleKind.Radial=>"Боковой разделитель",
+                    ModuleKind.Decoupler=>"Разделитель оси",
+                    _=>spec.Name
+                };
+                ui.CaptionAt(row,title,69,24,194,17,null,700);
+                var caption=kind==ModuleKind.Radial?"на стенку бака":
+                    kind==ModuleKind.Nose?"на боковой бак":
+                    kind==ModuleKind.Adapter?"Ø 1,44 / 2 м":spec.Motor?$"{spec.Engine.Thrust(101325,1)/1000:0} кН":
+                    spec.Capacity>0?$"{spec.Capacity:N0} кг топлива":
+                    kind==ModuleKind.Shield?"под кабиной":kind==ModuleKind.Cabin?"1 место":kind==ModuleKind.Decoupler?
+                    "под двигателем":"над кабиной";
+                ui.CaptionAt(row,spec.Code+"   ·   "+caption,69,47,194,15,Secondary);
+                ui.Rule(row,12,rowHeight-1,291);
+                var b=ui.Hit(row,"Взять "+spec.Code,0,0,263,rowHeight,()=>TakePart(kind),null,"ЛКМ   Взять     ПКМ   Осмотреть");
+                ui.Icon(row,"Plus",288,35,22,Lavender);
+                ui.Hit(row,spec.Code,263,3,52,64,()=>PlaceModule(kind),null,"Сразу добавить к выбранной");
                 var move=b.gameObject.AddComponent<CatalogDrag>();
-                move.begin=p=>BeginPart(kind,p);move.drag=PreviewDrop;move.drop=EndDrop;
+                move.begin=p=>BeginPart(kind,p);
+                move.drag=PreviewDrop;move.drop=EndDrop;
+                move.inspect=()=>Inspect(spec);
             }
+            var empty=ui.CaptionAt(panel,"Нет совпадений",27,209,264,17,Secondary);
             void Filter(string value)
             {
-                if(search!=value)catalogPage=0;
+                if(search!=value)previous=0;
                 search=value;
                 int n=0;
-                bool Match(PartSpec p)=>(partGroup==0 || Category(p)==partGroup) &&
-                    (p.Name+" "+p.Code).IndexOf(value.Trim(),StringComparison.OrdinalIgnoreCase)>=0;
-                int hits=rows.Count(pair=>Match(pair.part));
-                int pages=Math.Max(1,(hits+pageSize-1)/pageSize);
-                catalogPage=Math.Min(catalogPage,pages-1);
-                flip=delta=>{catalogPage=(catalogPage+pages+delta)%pages;Filter(search);};
                 foreach(var (image,part) in rows)
                 {
-                    bool show=Match(part);
-                    int index=n;
-                    if(show)n++;
-                    show=show && index/pageSize==catalogPage;
+                    bool show=(partGroup==0 || Category(part)==partGroup) &&
+                        (part.Name+" "+part.Code).IndexOf(value.Trim(),StringComparison.OrdinalIgnoreCase)>=0;
                     image.gameObject.SetActive(show);
-                    if(show)image.anchoredPosition=new Vector2(15,-201-index%pageSize*h);
+                    if(show)image.anchoredPosition=new Vector2(0,-n++*rowHeight);
                 }
-                count.text=pages>1?$"{catalogPage+1} / {pages}    ·    {hits} шт.":$"{hits} из {rows.Count}";
+                empty.enabled=n==0;
+                count.text=$"{n} из {rows.Count}";
+                content.sizeDelta=new Vector2(316,n*rowHeight);
+                listOffset=Mathf.Clamp(previous,0,Mathf.Max(0,n*rowHeight-visible));
+                content.anchoredPosition=new Vector2(0,listOffset);
             }
             Filter(search);field.onValueChanged.AddListener(Filter);
+        }
 
-            var settings=ui.Panel(page,32,H-134,385,104,CardArt);
-            ui.CaptionAt(settings,"Симметрия",18,27,150,15,Secondary);
-            ui.CaptionAt(settings,"Крепление",204,27,154,15,Secondary);
-            ui.Image(settings,Cell,17,47,167,42);
-            void Sym(int dir)
+        void MountBar()
+        {
+            float x=24;
+            var settings=ui.Panel(page,x,H-124,338,100,CardArt);
+            ui.CaptionAt(settings,"Симметрия   X",18,24,145,16,Secondary);
+            ui.CaptionAt(settings,"Крепление",190,24,132,16,Secondary);
+            ui.Image(settings,Cell,12,41,160,46);
+            ui.Tool(settings,"ChevronLeft",36,64,()=>ChangeCopies(NextValue(symmetries,copies,-1)),"Назад    Shift + X");
+            ui.Tool(settings,"ChevronRight",148,64,()=>ChangeCopies(NextValue(symmetries,copies)),"Следующий вариант    X");
+            var sym=ui.CaptionAt(settings,"",58,64,70,17,Lavender,700,TextAnchor.MiddleCenter);
+            ui.Icon(settings,"Magnet",207,64,20);
+            var mode=ui.CaptionAt(settings,"",222,64,94,17,null,700,TextAnchor.MiddleCenter);
+            ui.Hit(settings,"Крепление",184,41,141,46,()=>{snapMenu=!snapMenu;uiDirty=true;},null,"Настроить привязку и сетку");
+            int prev=0,last=-1;
+            onInstrument+=()=>{
+                if(prev!=copies){sym.text=copies<0?"Зеркало":"× "+copies;prev=copies;}
+                int state=(int)nextMount+(angleLock?4:0);
+                if(last!=state)
+                {
+                    mode.text=freeMode?"Свободно":nextMount==Mount.Side?"Сбоку":nextMount==Mount.Top?"Сверху":"Авто";
+                    mode.color=angleLock?Success:OaTheme.Text;last=state;
+                }
+            };
+            if(!snapMenu)return;
+            var box=ui.Panel(page,x+344,H-318,314,294);
+            ui.CaptionAt(box,"Крепление",18,31,228,20,null,700);
+            ui.Tool(box,"X",281,31,()=>{snapMenu=false;uiDirty=true;},"Закрыть");
+            for(int i=0;i<4;i++)
             {
-                copies=NextValue(symmetries,copies,dir);
-                if(copies!=1)nextMount=Mount.Side;
-                uiDirty=true;
+                var face=(Mount)i;
+                ui.Button(box,face==Mount.Bottom?"Авто":mountNames[i],16+i%2*144,62+i/2*50,137,44,
+                    ()=>{nextMount=face;snapMenu=false;previewValid=false;uiDirty=true;},false,null,nextMount==face);
             }
-            ui.Tool(settings,"ChevronLeft",39,68,()=>Sym(-1),"Назад");
-            ui.Tool(settings,"ChevronRight",162,68,()=>Sym(1),"Радиальная / зеркальная");
-            ui.CaptionAt(settings,copies<0?"Зеркало":"× "+copies,58,68,84,17,Lavender,700,TextAnchor.MiddleCenter);
-            ui.Button(settings,mountNames[(int)nextMount],201,47,165,42,()=>{
-                nextMount=(Mount)(((int)nextMount+1)%4);
-                uiDirty=true;
-            },false,"Magnet");
+            ui.CaptionAt(box,"Сетка",20,197,136,17,Secondary);
+            ui.Button(box,bayStep==0?"Плавно":$"{bayStep:0.##} м",162,174,132,44,()=>{
+                bayStep=NextValue(distances,bayStep);previewValid=false;uiDirty=true;});
+            ui.Button(box,"Привязка  C",16,231,137,44,()=>{
+                angleLock=!angleLock;previewValid=false;uiDirty=true;},false,null,angleLock);
+            ui.Button(box,bayAngle+"°",162,231,132,44,()=>{
+                bayAngle=NextValue(angles,bayAngle);angleLock=true;previewValid=false;uiDirty=true;});
         }
         void AssemblyStats()
         {
-            float x=W-408;
+            float x=W-376;
+            EventStack(x,H-483);
             var parts=Drawing.parts;
-            var stack=BuildPlan?.Stages[0];
-            float panelHeight=Mathf.Clamp(H-784,194,327);
-            var stages=ui.Panel(page,x,116,376,panelHeight);
-            ui.CaptionAt(stages,"Ступени",24,35,194,23,null,700);
-            ui.Button(stages,"Состав",231,14,127,42,()=>{showTree=!showTree;uiDirty=true;},false,"ListTree",showTree);
-            ui.Rule(stages,21,68,332);
-            if(BuildPlan!=null)
+            var plan=BuildPlan;
+            var panel=ui.Panel(page,x,H-169,352,145);
+            bool good=plan!=null && plan.LaunchTwr>1 && plan.Ablator>0;
+            string reason=BuildIssue??(plan.LaunchTwr<=1?"Тяга меньше веса":plan.Ablator==0?"Нет теплового щита H1":"К запуску готово");
+            ui.Icon(panel,good?"CircleCheck":"CircleDashed",27,29,22,good?Success:Warning);
+            var status=ui.CaptionAt(panel,reason,48,29,248,17,good?Success:Warning,600);
+            status.resizeTextForBestFit=true;status.resizeTextMinSize=13;status.resizeTextMaxSize=17;
+            ui.Tool(panel,"SlidersHorizontal",321,29,()=>{detailStats=!detailStats;uiDirty=true;},"Характеристики и центры");
+            ui.Hit(panel,"Характеристики",10,5,281,46,()=>{detailStats=!detailStats;uiDirty=true;},null,reason);
+            ui.Rule(panel,18,57,316);
+            void Stat(float left,string label,string value,float width)
             {
-                var set=BuildPlan.Stages;
-                float rowH=Mathf.Min(65,(panelHeight-124)/set.Count);
-                var list=stages;
-                int y=74;
-                if(rowH<44)
-                {
-                    rowH=52;
-                    list=ui.Scroll(stages,12,70,352,panelHeight-124,set.Count*rowH+8);
-                    y=0;
-                }
-                for(int i=0;i<set.Count;i++)
-                {
-                    var stage=set[i];
-                    int key=i;
-                    var text=stage.Engines[0].Spec.Code+"   ×"+stage.Engines.Count;
-                    var row=OaControls.Node(list,"Ступень "+(i+1),list==stages?16:0,y+i*rowH,342,rowH-3);
-                    var highlight=ui.Image(row,Active,0,0,342,rowH-3,new Color(1,1,1,.48f));
-                    void Mark(VehiclePart selected)
-                    {
-                        highlight.enabled=selected!=null && (stage.Separator==selected.id || stage.Engines.Any(e=>e.id==selected.id));
-                    }
-                    Mark(Picked);
-                    onPartSelection+=Mark;
-                    ui.Icon(row,"Flame",24,rowH*.5f,20,i==0?Warning:Lavender);
-                    ui.CaptionAt(row,$"{key+1:00}   {text}",45,rowH*.5f,114,16,null,700);
-                    ui.CaptionAt(row,stage.Separator==0?"Финиш":stage.Automatic?"Авто":"Ручная",151,rowH*.5f,74,14,Secondary);
-                    ui.CaptionAt(row,$"{stage.DeltaV(stage.Capacity):N0} м/с",221,rowH*.5f,108,16,null,600,TextAnchor.MiddleRight);
-                    ui.Hit(row,"Ступень "+(i+1),0,0,342,rowH-3,()=>PickModule(stage.Separator!=0?stage.Separator:stage.Engines[0].id),null,
-                        stage.Separator!=0?"Настроить разделитель":"Выбрать двигатель");
-                }
+                ui.CaptionAt(panel,label,left,79,width,15,Secondary);
+                ui.CaptionAt(panel,value,left,110,width,19,null,700);
             }
-            else
-            {
-                ui.Icon(stages,"Layers",38,105,22);
-                ui.CaptionAt(stages,"D1   /   под верхним двигателем",61,104,289,16,Secondary);
-            }
-            ui.Rule(stages,22,panelHeight-52,331);
-            ui.CaptionAt(stages,"Запас Δv   ·   вакуум",24,panelHeight-27,179,15,Secondary);
-            ui.CaptionAt(stages,BuildPlan==null?"—":$"{BuildPlan.DeltaV:N0} м/с",195,panelHeight-27,156,20,null,700,TextAnchor.MiddleRight);
+            Stat(19,"Масса, т",$"{parts.Sum(p=>p.Spec.Dry+p.Fuel)*.001:N2}",115);
+            Stat(133,"TWR",plan==null?"—":$"{plan.LaunchTwr:F2}",75);
+            Stat(213,"Δv, м/с",plan==null?"—":$"{plan.DeltaV:N0}",121);
 
-            var stats=ui.Panel(page,x,128+panelHeight,376,245);
-            ui.CaptionAt(stats,"Характеристики",24,34,296,22,null,700);
-            ui.CaptionAt(stats,"Элирия    /    уровень моря",24,65,283,15,Lavender);
-            ui.Rule(stats,22,86,331);
-            double fuel=parts.Sum(p=>p.Fuel),kg=parts.Sum(p=>p.Spec.Dry)+fuel;
-            double thrust=stack?.Engine.Thrust(101325,1)??0;
-            ui.Value(stats,"Полная масса",111,376).text=$"{kg/1000:0.00} т";
-            ui.Value(stats,"Топливо",139,376).text=$"{fuel:N0} кг";
-            ui.Value(stats,"Тяга  /  TWR",168,376).text=stack==null?"—":$"{thrust/1000:F1} кН   /   {BuildPlan.LaunchTwr:F2}";
-            ui.Value(stats,"Высота",196,376).text=$"{Drawing.Bounds().size.y:F2} м";
-            ui.Value(stats,"Деталей",224,376).text=parts.Count.ToString();
-
-            float y0=385+panelHeight;
             RectTransform card=null;
             void Inspector(VehiclePart p)
             {
@@ -305,57 +315,67 @@ namespace OrbitalApes.Demo
                     card.gameObject.SetActive(false);
                     Destroy(card.gameObject);
                 }
-                card=ui.Panel(page,x,y0,376,H-y0-188);
-                if(p!=null)
+                if(detailStats)
                 {
-                    ui.CaptionAt(card,p.Spec.Code+"   /   "+p.Spec.Name,21,29,270,18,null,700);
-                    ui.Tool(card,"LocateFixed",338,29,()=>FrameVehicle(true),"Приблизить деталь");
-                    string joint=Workbench.Partners>1?"Группа × "+Workbench.Partners:p.parent==0?"Корень":"Связь   "+Drawing.Find(p.parent).Spec.Code;
-                    ui.CaptionAt(card,$"№ {p.id}     ·     {joint}     ·     {p.Spec.Dry:N0} кг",21,56,334,15,Secondary);
+                    card=ui.Panel(page,x,H-364,352,183);
+                    ui.Value(card,"Топливо",26,352).text=$"{parts.Sum(q=>q.Fuel):N0} кг";
+                    ui.Value(card,"Тяга у моря",56,352).text=plan==null?"—":$"{plan.Stages[0].Engine.Thrust(101325,1)/1000:N1} кН";
+                    ui.Value(card,"Высота",86,352).text=$"{Drawing.Bounds().size.y:F2} м";
+                    ui.CaptionAt(card,parts.Count+" дет.   ·   "+(plan?.Stages.Any(s=>s.Crossfeed)==true?
+                        "Питание из ускорителей":"Δv в вакууме"),18,113,322,15,Secondary);
+                    ui.Button(card,"Центр масс",12,134,160,40,()=>{showMass=!showMass;uiDirty=true;},false,"Crosshair",showMass);
+                    ui.Button(card,"Центр тяги",180,134,160,40,()=>{showThrust=!showThrust;uiDirty=true;},false,"ArrowUpFromDot",showThrust);
+                    return;
+                }
+                if(p==null)return;
+                bool gizmo=buildTool!=BuildTool.Select;
+                bool stage=StageSequence.IsCut(p);
+                bool fill=p.Spec.Capacity>0;
+                bool link=Workbench.Partners>1;
+                float height=gizmo?175:stage || fill || link?130:78;
+                card=ui.Panel(page,x,H-181-height,352,height);
+                ui.CaptionAt(card,p.Spec.Code+"   "+p.Spec.Name,17,25,265,18,null,700);
+                ui.Tool(card,"LocateFixed",318,28,()=>FrameVehicle(true),"Приблизить деталь    Shift+F");
+                string joint=link?"Группа × "+Workbench.Partners:p.parent==0?"Корень":"Связь   "+Drawing.Find(p.parent).Spec.Code;
+                ui.CaptionAt(card,$"№ {p.id}     ·     {joint}     ·     {p.Spec.Dry:N0} кг",17,53,314,15,Secondary);
+                if(gizmo)
+                {
+                    bool rotate=buildTool==BuildTool.Rotate;
                     void Increment(int sign)
                     {
-                        bool rotate=buildTool==BuildTool.Rotate;
-                        float step=bayStep==0?.01f:bayStep;
-                        EditBranch(()=>Workbench.Move(rotate?V.zero:BuildAxis*(step*sign),
-                            rotate?Quaternion.AngleAxis(sign*bayAngle,BuildAxis):Quaternion.identity));
+                        if(rotate)EditBranch(()=>Workbench.Move(V.zero,Quaternion.AngleAxis(sign*bayAngle,BuildAxis)));
+                        else EditBranch(()=>TranslateBranch(Workbench,BuildAxis*((bayStep==0?.01f:bayStep)*sign)));
                     }
-                    bool rotating=buildTool==BuildTool.Rotate;
-                    ui.Button(card,rotating?"Угол":"Сдвиг",18,77,92,42,()=>{
-                        buildTool=rotating?BuildTool.Translate:BuildTool.Rotate;uiDirty=true;});
-                    ui.Button(card,"XYZ"[axisFilter].ToString(),116,77,46,42,()=>{axisFilter=(axisFilter+1)%3;uiDirty=true;},false,null,true);
-                    ui.Button(card,"−",169,77,44,42,()=>Increment(-1));
-                    ui.Button(card,rotating?bayAngle+"°":bayStep==0?"Без шага":$"{bayStep:0.##} м",217,77,94,42,()=>{
-                        if(rotating)bayAngle=NextValue(angles,bayAngle);
+                    ui.Button(card,rotate?"Угол":"Сдвиг",14,72,80,40,()=>SetBuildTool(rotate?BuildTool.Translate:BuildTool.Rotate));
+                    ui.Button(card,"XYZ"[axisFilter].ToString(),99,72,44,40,()=>{axisFilter=(axisFilter+1)%3;uiDirty=true;},false,null,true);
+                    ui.Button(card,"−",148,72,45,40,()=>Increment(-1));
+                    ui.Button(card,rotate?bayAngle+"°":bayStep==0?"Плавно":$"{bayStep:0.##} м",197,72,89,40,()=>{
+                        if(rotate)bayAngle=NextValue(angles,bayAngle);
                         else bayStep=NextValue(distances,bayStep);
                         uiDirty=true;
                     },false,null,false,"Изменить шаг");
-                    ui.Button(card,"+",315,77,44,42,()=>Increment(1));
-                    if(p.Spec.Capacity>0)
-                    {
-                        void Fill(float change)=>EditBranch(()=>Workbench.SetFill(change));
-                        ui.Button(card,"−",18,132,46,44,()=>Fill(-.1f));
-                        ui.CaptionAt(card,$"Заправка   {p.fill:P0}",75,154,225,17,null,600,TextAnchor.MiddleCenter);
-                        ui.Button(card,"+",313,132,46,44,()=>Fill(.1f));
-                    }
-                    else if(p.kind==ModuleKind.Decoupler || p.kind==ModuleKind.Radial)
-                        ui.Button(card,p.automatic?"Авто   /   пустой бак":"Вручную   /   по команде",18,132,340,44,
-                            ()=>EditBranch(Workbench.ToggleAutomatic),false,"Unplug",p.automatic);
-                    else ui.CaptionAt(card,p.Spec.Motor?$"УИ   {p.Spec.Engine.VacuumIsp:N0} с    ·    {p.Spec.Engine.Flow:N0} кг/с":
-                        p.kind==ModuleKind.Nose?"Уменьшает лобовое сопротивление":
-                        p.kind==ModuleKind.Adapter?"Диаметр   /   1,44 → 2 м":
-                        p.kind==ModuleKind.Shield?"18 кг аблятора   ·   снизу C1":p.Spec.Seats>0?"Система отделения капсулы":"Раскрытие при безопасном напоре",22,151,335,16,Lavender);
+                    ui.Button(card,"+",292,72,45,40,()=>Increment(1));
+                    ui.Button(card,"Готово",14,121,323,41,()=>SetBuildTool(BuildTool.Select),false,"Check");
                 }
-                else ui.CaptionAt(card,"Выбери деталь или добавь новую",21,39,329,17,Secondary);
+                else if(fill)
+                {
+                    void Fill(float change)=>EditBranch(()=>Workbench.SetFill(change));
+                    ui.Button(card,"−",13,73,44,42,()=>Fill(-.1f));
+                    ui.CaptionAt(card,$"Заправка   {p.fill:P0}",62,94,link?146:222,16,null,600,TextAnchor.MiddleCenter);
+                    ui.Button(card,"+",link?220:293,73,44,42,()=>Fill(.1f));
+                }
+                else if(stage)
+                    ui.Button(card,p.automatic?"Авто   /   пустой бак":"Вручную   /   по команде",13,73,link?258:325,42,
+                        ()=>EditBranch(Workbench.ToggleAutomatic),false,"Unplug",p.automatic);
+                else if(link)
+                    ui.CaptionAt(card,"Действия для всей группы",18,94,232,16,Secondary);
+                if(!gizmo && link)
+                    ui.Tool(card,"Unplug",307,94,()=>EditBranch(Workbench.Unlink),"Отвязать от симметрии");
             }
             Inspector(Picked);
             onPartSelection+=Inspector;
-            var verdict=ui.Panel(page,x,H-176,376,72,BarArt);
-            string reason=BuildIssue??(BuildPlan.LaunchTwr<=1?"Тяга меньше веса":BuildPlan.Ablator==0?"Без щита H1 • риск перегрева":null);
-            ui.Icon(verdict,reason==null?"CircleCheck":"CircleDashed",35,36,26,reason==null?Success:Warning);
-            ui.CaptionAt(verdict,reason??"Проверки пройдены",61,36,290,17,null,600);
-            ui.Button(page,"Центр масс",x,H-88,183,56,()=>{showMass=!showMass;uiDirty=true;},false,"Crosshair",showMass);
-            ui.Button(page,"Центр тяги",x+190,H-88,186,56,()=>{showThrust=!showThrust;uiDirty=true;},false,"ArrowUpFromDot",showThrust);
         }
+
         void AssemblyMarkers()
         {
             var layerUi=OaControls.Node(page,"Узлы",0,0,W,H);
@@ -371,14 +391,14 @@ namespace OrbitalApes.Demo
                 }
                 onInstrument+=()=>{
                     if(Center?.Workshop==null)return;
-                    if(module!=0 && module!=Workbench.Selected && !draggingPart.HasValue && !dragged)
+                    if(module!=0 && (draggedIds.Contains(module) || draggingPart==ModuleKind.Radial || (!InHand && module!=Workbench.Selected)))
                     {
                         if(node.gameObject.activeSelf)node.gameObject.SetActive(false);
                         return;
                     }
                     var point=lens.WorldToScreenPoint(Center.Workshop.Root.TransformPoint(where));
                     float x=point.x*W/Screen.width,y=H-point.y*H/Screen.height;
-                    bool available=point.z>0 && x>504 && x<W-430 && y>100 && y<H-110 &&
+                    bool available=point.z>0 && x>(catalogFolded?98:371) && x<W-419 && y>100 && y<H-110 &&
                         (module==0 || module==Workbench.Selected || draggingPart.HasValue || dragged) &&
                         !showFiles && !showTree;
                     if(node.gameObject.activeSelf!=available)node.gameObject.SetActive(available);
@@ -386,19 +406,23 @@ namespace OrbitalApes.Demo
                     if(available)node.anchoredPosition=new Vector2(x-17,17-y);
                 };
             }
+            var snapPin=OaControls.Node(layerUi,"Точка контакта",0,0,34,34);
+            var pip=ui.Icon(snapPin,"Crosshair",17,17,30,Success);
+            onInstrument+=()=>{
+                bool shown=InHand && joinHost!=0 && Ghost!=null && !showFiles;
+                if(snapPin.gameObject.activeSelf!=shown)snapPin.gameObject.SetActive(shown);
+                if(!shown)return;
+                var screen=ScreenPoint(joinPoint);
+                snapPin.anchoredPosition=new Vector2(screen.x*W/Screen.width-17,screen.y*H/Screen.height-H+17);
+                pip.color=HintInvalid?Warning:Success;
+            };
             foreach(var p in Drawing.parts)
             {
-                if(p!=active && !draggingPart.HasValue && !dragged && Drawing.parts.Count>128)continue;
-                if(nextMount!=Mount.Side && nextMount!=Mount.Free)
+                if(p.kind==ModuleKind.Radial)Pin(Side(p,0),"Plus",null,Success,p.id);
+                else
                 {
-                    if(!Drawing.parts.Exists(q=>p!=q && (q.Bottom-p.Top).sqrMagnitude<.000025f))
-                        Pin(p.Top,"CircleDashed",null,Success,p.id);
-                    Pin(p.Bottom,"CircleDashed",null,Lavender,p.id);
-                }
-                if(nextMount==Mount.Side || copies==1 && p.Spec.Capacity>0 && nextMount!=Mount.Free)
-                {
-                    Pin(Side(p,sideAngle),"Plus",null,Warning,p.id);
-                    Pin(Side(p,sideAngle+180),"Plus",null,Warning,p.id);
+                    if(SocketOpen(p,Mount.Top,false))Pin(p.Top,"CircleDashed",null,Success,p.id);
+                    if(SocketOpen(p,Mount.Bottom,false))Pin(p.Bottom,"CircleDashed",null,Success,p.id);
                 }
             }
             if(showMass && Drawing.parts.Count>0)
@@ -422,25 +446,7 @@ namespace OrbitalApes.Demo
                 var s=BuildPlan.Stages[0];
                 Pin(s.AxisOrigin+V.up*(float)s.Pivot,"ArrowUpFromDot","Тяга",OaTheme.Focus);
             }
-            if(active==null)return;
-            var callout=ui.Image(layerUi,TileArt,0,0,154,39);
-            var caption=ui.CaptionAt(callout.transform,active.Spec.Code+"   ·   № "+active.id,14,20,127,16,Lavender,700,TextAnchor.MiddleCenter);
-            onPartSelection+=p=>{
-                active=p;
-                if(p!=null)caption.text=p.Spec.Code+"   ·   № "+p.id;
-            };
-            onInstrument+=()=>{
-                if(Center?.Workshop==null)return;
-                if(active==null){callout.gameObject.SetActive(false);return;}
-                var c=ScreenPoint(active.position);
-                float y=H-c.y*H/Screen.height;
-                float x=c.x*W/Screen.width+98;
-                bool show=y>110 && y<H-112 && x+154<W-423 && x>530 && !dragged && !showFiles && !showTree;
-                if(callout.gameObject.activeSelf!=show)callout.gameObject.SetActive(show);
-                if(show)callout.rectTransform.anchoredPosition=new Vector2(x,20-y);
-            };
         }
-
         void PartsTree()
         {
             var tree=ui.Panel(page,W-832,116,407,H-238);
