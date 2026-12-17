@@ -43,7 +43,7 @@ namespace OrbitalApes.Celestial
     public sealed class RadarSurvey
     {
         public static bool Accepts(ScienceReading r)=>r!=null && r.kind==ModuleKind.Radar &&
-            r.body=="elyria" && r.surveyed && r.third>=0 && r.third<=90 && r.value>=0 && Experiment.Valid(r);
+            r.surveyed && r.third>=0 && r.third<=90 && r.value>=0 && Experiment.Valid(r);
 
         public readonly struct Spot
         {
@@ -72,7 +72,7 @@ namespace OrbitalApes.Celestial
             foreach(var item in archive.Items)
             {
                 var b=item.Data;
-                if(!Accepts(b))continue;
+                if(b.body!=a.body || !Accepts(b))continue;
                 number++;
                 if(sameFlight && b.flight!=a.flight || selected!=null && !selected.Contains(b.id))continue;
                 var leg=new SurfaceLeg(a.latitude,a.longitude,b.latitude,b.longitude,radius);

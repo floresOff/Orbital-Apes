@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using OrbitalApes.Celestial;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -26,7 +25,7 @@ namespace OrbitalApes.Demo
             new(K.Barometer,"Давление","Па","Давление воздуха на высоте полёта."),
             new(K.Densimeter,"Плотность воздуха","кг/м³","Плотность газа на высоте прибора."),
             new(K.Anemometer,"Ветер","м/с","Скорость ветра относительно поверхности на высоте замера."),
-            new(K.Gravimeter,"Гравитация","м/с²","Ускорение поля в месте полёта зависит от высоты."),
+            new(K.Gravimeter,"Гравитация","м/с²","Модель учитывает массу мира и расстояние до центра. На одной высоте притяжение везде одинаково."),
             new(K.Radiometer,"Свет Аурелиса","Вт/м²","Прямой поток в момент замера с учётом затенения."),
             new(K.Magnetometer,"Магнитное поле","мкТл","Тестовая модель поля. Сравнивай высоту и качество сигнала."),
             new(K.VacuumGauge,"Остаточный газ","Па","Вакуумметр работает при давлении не выше 1 000 Па.")
@@ -48,10 +47,10 @@ namespace OrbitalApes.Demo
                 hide=false;
             }
             globeReturn=labPage;
-            globeLayers=globeFollow=false;
+            globeChooser=globeLayers=globeFollow=false;
             globePick=-1;
             var flight=atLaboratory?null:Payload;
-            globeBody=flight?.Site.Body.Id??"elyria";
+            globeBody=flight?.Site.Body.Id??PlanetScienceProfile.Home;
             int layer=0;
             if(flight!=null)
             {
@@ -70,7 +69,7 @@ namespace OrbitalApes.Demo
                 for(int i=Research.Items.Count-1;i>=0;i--)
                 {
                     var r=Research.Items[i].Data;
-                    if(!SurveyGrid.Supports(r.kind))continue;
+                    if(!SurveyGrid.Supports(r.kind) || SurveyBody(r.body)<0)continue;
                     globeBody=r.body;
                     layer=Array.FindIndex(surveyChannels,c=>c.Sensor==r.kind);
                     break;
@@ -82,11 +81,13 @@ namespace OrbitalApes.Demo
 
         void SelectLayer(int index,bool centre=false)
         {
+            globeTrial=null;
             globeChannel=index;
             globeLayers=false;
             globePick=-1;
             if(centre)
             {
+                globeGrid=globeBody!=PlanetScienceProfile.Home;
                 var flight=atLaboratory?null:Payload;
                 if(flight!=null)globePose.Aim(flight.Site.Latitude,flight.Site.Longitude);
                 else
@@ -105,8 +106,10 @@ namespace OrbitalApes.Demo
 
         void CloseGlobe()
         {
+            if(globeChooser){globeChooser=false;uiDirty=true;return;}
             if(globeLayers){globeLayers=false;uiDirty=true;return;}
             if(globePick>=0){globePick=-1;uiDirty=true;return;}
+            if(globeTrial!=null){globeTrial=null;uiDirty=true;return;}
             if(globeDirect)CloseScience();
             else {labPage=globeReturn;uiDirty=true;}
         }
@@ -121,11 +124,13 @@ namespace OrbitalApes.Demo
         {
             SkyBackdrop();
             var root=FitBoard(page,W,H);
+            if(globeChooser){SurveyChooser(root);return;}
             var channel=surveyChannels[globeChannel];
             var survey=new PlanetSurvey(globeBody,channel.Sensor,channel.Slope);
             var flight=atLaboratory?null:Payload;
-            survey.Rebuild(Research,flight);
-            bool home=globeBody=="elyria";
+            if(globeTrial!=null)survey.Rebuild(globeTrial.Rig.Archive,globeTrial.Rig);
+            else survey.Rebuild(Research,flight);
+            bool home=globeBody==PlanetScienceProfile.Home;
             if(home && !researchRelief)researchRelief=ScienceMap.Relief(elyria.Atlas);
             var field=OaControls.Node(root,"Обзор съёмки",518,86,1348,868);
             field.gameObject.AddComponent<RectMask2D>();
@@ -138,7 +143,7 @@ namespace OrbitalApes.Demo
             if(globePick>=0 && survey[globePick].Reading==null)globePick=-1;
             ink.Selected=globePick;
             globe.Pose=globePose;
-            globe.Relief=home?researchRelief:Texture2D.grayTexture;
+            globe.Relief=home?researchRelief:null;
             globe.Overlay=ink;
             globe.Point=id=>
             {
@@ -151,33 +156,7 @@ namespace OrbitalApes.Demo
             var back=ui.Panel(root,46,38,413,72,TileArt);
             ui.Tool(back,"ArrowLeft",36,36,CloseGlobe,"Назад    Esc");
             ui.CaptionAt(back,"Планетарная съёмка",83,36,308,22,null,700);
-            var worlds=new List<string>{"elyria"};
-            string world=home?"Элирия":flight?.Site.Body.Name??globeBody;
-            if(flight==null)foreach(var packet in Research.Items)
-            {
-                var r=packet.Data;
-                if(!SurveyGrid.Supports(r.kind))continue;
-                if(!worlds.Contains(r.body))worlds.Add(r.body);
-                if(!home && r.body==globeBody)world=r.name;
-            }
-            if(worlds.Count>1)
-            {
-                void SwitchWorld(int d)
-                {
-                    globeBody=worlds[(worlds.IndexOf(globeBody)+worlds.Count+d)%worlds.Count];
-                    int target=0;
-                    for(int i=Research.Items.Count-1;i>=0;i--)
-                    {
-                        var r=Research.Items[i].Data;
-                        if(r.body!=globeBody || !SurveyGrid.Supports(r.kind))continue;
-                        target=Array.FindIndex(surveyChannels,q=>q.Sensor==r.kind);break;
-                    }
-                    SelectLayer(target,true);
-                }
-                ui.Tool(root,"ChevronLeft",1003,57,()=>SwitchWorld(-1),"Предыдущий мир");
-                ui.Tool(root,"ChevronRight",1377,57,()=>SwitchWorld(1),"Следующий мир");
-            }
-            ui.CaptionAt(root,world,1035,57,310,27,null,700,Middle);
+            SurveyTitle(root,atLaboratory);
             var dock=ui.Panel(root,1638,39,232,64,TileArt);
             ui.Tool(dock,"Minus",33,32,()=>globe.Magnify(-1),"Отдалить");
             var zoom=ui.CaptionAt(dock,"",57,32,57,16,null,600,Middle);
@@ -207,11 +186,21 @@ namespace OrbitalApes.Demo
 
             SurveySidebar(root,channel,survey,flight,out var onSamplesChanged);
             if(globeLayers)LayerMenu(root,flight);
+            if(globeTrial!=null)
+            {
+                onInstrument+=()=>SurveyOrbitStep(survey,ink,onSamplesChanged);
+                return;
+            }
             int old=flight?.Revision??-1,count=Research.Items.Count;
             bool scanning=flight?.Mapping(channel.Sensor)==true;
             bool available=flight?.Bus.First(channel.Sensor)!=null;
             onTelemetry+=()=>
             {
+                if(flight!=null && flight.Site.Body.Id!=globeBody && SurveyBody(flight.Site.Body.Id)>=0)
+                {
+                    globeBody=flight.Site.Body.Id;
+                    SelectLayer(globeChannel,true);return;
+                }
                 if(count!=Research.Items.Count || old!=(flight?.Revision??-1))
                 {
                     if(scanning!=(flight?.Mapping(channel.Sensor)==true) || available!=(flight?.Bus.First(channel.Sensor)!=null))

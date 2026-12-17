@@ -37,7 +37,7 @@ namespace OrbitalApes.Celestial
             public List<Schedule> programs=new();
         }
         readonly Log log;
-        readonly Func<double3,Survey> surface;
+        readonly SurveyWorlds worlds;
         readonly double3 station;
         VehicleStage stage;
         bool detached;
@@ -122,11 +122,14 @@ namespace OrbitalApes.Celestial
         }
 
         public SciencePayload(ResearchArchive archive,double3 stationUp,Func<double3,Survey> geography,
-            in ScienceSite initial,VehicleStage initialStage,bool capsule=false,bool destroyed=false,string saved=null)
+            in ScienceSite initial,VehicleStage initialStage,bool capsule=false,bool destroyed=false,string saved=null,SurveyWorlds worlds=null)
         {
             Archive=archive;
             station=stationUp;
-            surface=geography;
+            if(worlds!=null && geography!=null)throw new ArgumentException("Supply only one terrain adapter");
+            this.worlds=worlds??new SurveyWorlds();
+            // The original delegate describes the home atlas only.
+            if(geography!=null)this.worlds.WithSurface(PlanetScienceProfile.Home,geography);
             log=saved==null?new Log():Decode(saved);
             Bus=new ScienceBus(log.cells);
             site=initial;
@@ -147,12 +150,12 @@ namespace OrbitalApes.Celestial
             return false;
         }
 
-        public Survey Terrain()=>site.Body.Id=="elyria" && surface!=null?surface(site.FixedUp):default;
+        public Survey Terrain()=>worlds.Terrain(site);
         public string Blocked(K k)
         {
             if(Broken)return "Груз утрачен";
             if(Bus.First(k)==null)return "Прибор отсутствует";
-            string why=site.Blocked(k,surface!=null && site.Body.Id=="elyria");
+            string why=site.Blocked(k,worlds.Mapped(site.Body.Id));
             if(why!=null)return why;
             if(k==K.Telescope && new ScienceSky(site,Target).Obstacle is { } obstacle)return "Цель закрыта   /   "+obstacle;
             if(Bus.Charge<Experiment.For(k).Joules)return Bus.Capacity==0?"Нет батареи":"Недостаточно энергии";
@@ -194,7 +197,9 @@ namespace OrbitalApes.Celestial
         {
             string reason=Blocked(k);
             if(reason!=null)return Notify(reason);
-            var data=ScienceReading.Measure(k,site,Terrain(),Target);
+            var terrain=Terrain();
+            if(k==K.Radar && !terrain.Valid)return Notify("Нет отражения в этой точке");
+            var data=ScienceReading.Measure(k,site,terrain,Target);
             if(k==K.Magnetometer)data.third=MagneticQuality;
             data.flight=log.flight;
             data.id=Guid.NewGuid().ToString("N");
@@ -330,7 +335,7 @@ namespace OrbitalApes.Celestial
 
         void Recover()
         {
-            if(site.Body.Id!="elyria" || site.Mode is not (SiteMode.Ground or SiteMode.Water) || Broken ||
+            if(site.Body.Id!=PlanetScienceProfile.Home || site.Mode is not (SiteMode.Ground or SiteMode.Water) || Broken ||
                Archive.Error!=null)return;
             int before=Archive.Points,count=0;
             foreach(var p in log.records)

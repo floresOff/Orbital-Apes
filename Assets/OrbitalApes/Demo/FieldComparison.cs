@@ -113,14 +113,14 @@ namespace OrbitalApes.Demo
             onTelemetry+=()=>
             {
                 var sim=ContactFlight;
-                if(sim==null || sim.State.Primary!=earth || sim.Recovery.Hull.Failed || Payload?.Broken==true)
+                if(sim==null || Snapshot[sim.State.Primary].Body.Id!=target.body || sim.Recovery.Hull.Failed || Payload?.Broken==true)
                 {
                     if(p.gameObject.activeSelf)p.gameObject.SetActive(false);
                     return;
                 }
                 if(!p.gameObject.activeSelf)p.gameObject.SetActive(true);
-                var centre=Snapshot[earth];
-                var relative=sim.Field.Multiple?sim.State.RelativeTo(Snapshot,earth):sim.Working;
+                var centre=Snapshot[sim.State.Primary];
+                var relative=sim.Field.Multiple?sim.State.RelativeTo(Snapshot,sim.State.Primary):sim.Working;
                 var up=math.mul(math.transpose(centre.Rotation.Axes),math.normalizesafe(relative.Position));
                 ScienceSite.Coordinates(up,out var lat,out var lon);
                 var leg=new SurfaceLeg(lat,lon,target.latitude,target.longitude,centre.Body.Radius);

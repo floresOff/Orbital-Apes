@@ -90,6 +90,8 @@ namespace OrbitalApes.Celestial
         public int Total=>OnBoard+Received;
         public double Low {get;private set;}
         public double High {get;private set;}
+        public double LowAltitude {get;private set;}
+        public double HighAltitude {get;private set;}
         public int Latest {get;private set;}=-1;
 
         public PlanetSurvey(string body,K sensor,bool slope=false)
@@ -133,7 +135,7 @@ namespace OrbitalApes.Celestial
             Received=packets;
             OnBoard=0;
             Latest=-1;
-            Low=High=0;
+            Low=High=LowAltitude=HighAltitude=0;
             for(int i=0;i<transmitted.Length;i++)
                 if(transmitted[i]!=null)
                 {
@@ -147,6 +149,8 @@ namespace OrbitalApes.Celestial
             foreach(int i in occupied)
             {
                 var r=sectors[i].Reading;
+                LowAltitude=Latest<0?r.altitude:Math.Min(LowAltitude,r.altitude);
+                HighAltitude=Latest<0?r.altitude:Math.Max(HighAltitude,r.altitude);
                 double v=Value(r);
                 Low=Latest<0?v:Math.Min(Low,v);
                 High=Latest<0?v:Math.Max(High,v);

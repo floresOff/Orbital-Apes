@@ -16,10 +16,14 @@ namespace OrbitalApes.Demo
         public bool Grid=true;
         public static Color Ramp(float t)=>t<.5f?Color.Lerp(OaTheme.Lavender,OaTheme.Focus,2*t):
             Color.Lerp(OaTheme.Focus,OaTheme.Warning,2*t-1);
+        // Keep sub-resolution fluctuations from painting a uniform orbit in unrelated colours.
+        public static bool HasSpread(PlanetSurvey s)=>s.High>s.Low &&
+            (s.Sensor!=ModuleKind.Gravimeter || Math.Round(s.High,4)>Math.Round(s.Low,4));
+
         public Color Colour(double v)
         {
             double lo=Survey.Low,hi=Survey.High;
-            return Ramp(hi>lo?(float)((v-lo)/(hi-lo)):.5f);
+            return Ramp(HasSpread(Survey)?(float)((v-lo)/(hi-lo)):.5f);
         }
 
         protected override void OnPopulateMesh(VertexHelper m)

@@ -12,15 +12,17 @@ namespace OrbitalApes.Celestial
         public const int Model=1,Rules=1;
         public readonly string BodyId;
         public readonly double Radius,GasTop;
-        public readonly bool Mapped,TestDipole;
+        public readonly bool Mapped,TestDipole,WindModel;
+        public const string Home="elyria";
 
         public PlanetScienceProfile(BodyDefinition body)
         {
             BodyId=body.Id;
             Radius=body.Radius;
             GasTop=AtmosphereProfile.For(body.Id).Top;
-            Mapped=BodyId=="elyria";
-            TestDipole=BodyId=="elyria"; // exercise only, never enters forces, climate or the catalogue
+            Mapped=BodyId==Home;
+            WindModel=BodyId==Home;
+            TestDipole=BodyId==Home; // exercise only, never enters forces, climate or the catalogue
         }
 
         // Diagnostic axial dipole with an inclined moment. B in microtesla,

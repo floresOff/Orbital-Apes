@@ -150,7 +150,8 @@ namespace OrbitalApes.Demo
                 float facing=Mathf.Clamp01(n.z);
                 float light=.48f+.51f*Mathf.Clamp01(Vector3.Dot(n,axis));
                 float rim=Mathf.Pow(1-facing,4);
-                var tone=Color.Lerp(Color.white*light,OaTheme.Lavender,rim*.68f);
+                var surface=Relief ? Color.white : Color.Lerp(OaTheme.Ink,OaTheme.Lavender,.24f);
+                var tone=Color.Lerp(surface*light,OaTheme.Lavender,rim*(Relief ? .68f : .2f));
                 tone.a=1;
                 m.AddVert(centre+new Vector2(n.x,n.y)*radius,tone,uv);
                 if(i==0 || j==0)continue;

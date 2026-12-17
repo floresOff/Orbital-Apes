@@ -8,10 +8,11 @@ namespace OrbitalApes.Demo
 {
     public sealed partial class AurelisView
     {
-        static readonly double[] surveyRanges={25,50,100,150,250,350,500,650,800,1000,1500,2500,5000,7500,10000,15000,25000,50000,100000,150000,250000,500000,750000,1000000,1500000,2000000,3000000,4000000};
+        static readonly double[] surveyRanges={25,50,100,150,250,350,500,650,800,1000,1500,2500,5000,7500,10000,15000,25000,50000,100000,150000,250000,500000,750000,1000000,1500000,2000000,3000000,4000000,6000000,10000000,15000000,25000000,50000000,100000000,150000000,250000000,500000000};
         static readonly double[] surveyCircles={25,100,500,2000,10000};
         const int RadarRows=8;
         RadarSurvey radar;
+        BodyDefinition radarWorld;
         int radarPick,radarPage,radarZoom,radarCircle=1;
         string radarNote;
         bool radarFlight,radarDirect;
@@ -23,6 +24,10 @@ namespace OrbitalApes.Demo
         void OpenRadar(ScienceReading r,string note=null)
         {
             if(!RadarSurvey.Accepts(r) || Research.Lookup(r.id)==null)return;
+            int world=0;
+            while(world<Catalogue.Count && Catalogue[world].Id!=r.body)world++;
+            if(world==Catalogue.Count || Catalogue[world].Orbit==null)return;
+            radarWorld=Catalogue[world];
             radarDirect=!scienceOpen;
             if(radarDirect)
             {
@@ -45,7 +50,7 @@ namespace OrbitalApes.Demo
         void CentreRadar(string centre,string selected,bool all=false)
         {
             var note=Journal.Find(radarNote);
-            radar=new RadarSurvey(Research,centre,Catalogue[earth].Radius,radarFlight,note);
+            radar=new RadarSurvey(Research,centre,radarWorld.Radius,radarFlight,note);
             radarPick=radar.IndexOf(selected);
             if(radarPick<0)radarPick=radar.Origin;
             radarPage=radarPick/RadarRows;
@@ -104,8 +109,8 @@ namespace OrbitalApes.Demo
             var a=radar.Points[radar.Origin];
             var b=radar.Points[radarPick];
             var note=Journal.Find(radarNote);
-            ui.Photo(root,"elyria",496,42,60);
-            ui.CaptionAt(root,"Элирия     /     Радиовысотомер H2",575,55,655,22,null,700);
+            ui.Photo(root,radarWorld.Id,496,42,60);
+            ui.CaptionAt(root,radarWorld.Name+"     /     Радиовысотомер H2",575,55,655,22,null,700);
             string track=note==null?"Порядок приёма в архиве":NoteLabel(note.Title,56);
             ui.CaptionAt(root,track,575,90,730,17,Secondary);
             ui.Button(root,"Открыть замер",1362,44,240,57,!atLaboratory && Payload==null?null:()=>
@@ -119,7 +124,7 @@ namespace OrbitalApes.Demo
                 var label=clock.GetComponentInChildren<UnityEngine.UI.Text>();
                 onTelemetry+=()=>label.text=Clock.Paused?"Продолжить":Clock.Rate+"×    Пауза";
             }
-            else ui.Button(root,"На карте Элирии",1622,44,250,57,()=>
+            else ui.Button(root,"На карте мира",1622,44,250,57,()=>
             {
                 radar=null;
                 currentTrip=false;researchZoom=1;

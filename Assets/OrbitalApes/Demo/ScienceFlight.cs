@@ -51,27 +51,28 @@ namespace OrbitalApes.Demo
         static bool LostCargo(ProbeFlight sim)=>sim.Recovery.Hull.Failed ||
             !sim.Recovery.Detached && sim.LastImpact.NormalSpeed>12;
 
-        public static Survey SurveyPoint(TerrainColliders ground,double3 n)
+        public static Survey SurveyPoint(TerrainColliders ground,double3 n)=>SampleHome(ground.Atlas,n,ground.BedHeight(n));
+
+        static Survey SampleHome(PlanetAtlas atlas,double3 n,double bed)
         {
-            var a=ground.Atlas.At(n);
-            double height=ground.Atlas.Sample(n,PlanetAtlas.ReferenceRadius,out var normal);
+            var a=atlas.At(n);
+            double height=atlas.Sample(n,PlanetAtlas.ReferenceRadius,out var normal);
             double slope=math.degrees(math.acos(math.clamp(math.dot(n,normal),-1,1)));
-            if(ground.Ocean(n))
-            {
-                double bed=ground.BedHeight(n);
+            if(atlas.Ocean(n))
                 return new Survey(0,0,0,0,0,height,slope,double.IsFinite(bed)?math.max(0,-bed):-1);
-            }
             // The port grading can expose dry ground inside a coarse ocean texel.
-            // Use the same signed local bed as the contact solver for the water flag.
-            int water=a.Water==0 && ground.BedHeight(n)>0?1:a.Water;
+            int water=a.Water==0 && bed>0?1:a.Water;
             return new Survey(a.Landmass,a.Biome,water,a.Climate,a.Relief,height,slope);
         }
+
+        static SurveyWorlds ScienceSurfaces(PlanetAtlas atlas)=>new SurveyWorlds().WithSurface(
+            PlanetScienceProfile.Home,n=>SampleHome(atlas,n,TerrainColliders.LocalBed(atlas,n)));
 
         SciencePayload CreatePayload(ProbeFlight sim,CelestialSnapshot date,TerrainColliders ground,string saved=null)
         {
             if(!SciencePayload.Installed(sim.Vehicle?.Stages[0]))return null;
-            return new SciencePayload(Research,Venets.Up,n=>SurveyPoint(ground,n),
-                ScienceSite.Accepted(date,sim),sim.Stack,sim.Recovery.Detached,LostCargo(sim),saved);
+            return new SciencePayload(Research,Venets.Up,null,
+                ScienceSite.Accepted(date,sim),sim.Stack,sim.Recovery.Detached,LostCargo(sim),saved,ScienceSurfaces(ground.Atlas));
         }
 
 #if DEVELOPMENT_BUILD
@@ -96,6 +97,7 @@ namespace OrbitalApes.Demo
             if(Payload!=null)uiDirty=true;
             Payload=null;
             radar=null;
+            globeTrial=null;
             scienceOpen=false;
             selectedReading=referenceReading=null;
             foreach(var t in solarWings)if(t)Destroy(t.gameObject);

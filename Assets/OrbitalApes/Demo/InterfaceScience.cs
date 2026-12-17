@@ -67,6 +67,7 @@ namespace OrbitalApes.Demo
         void CloseScience()
         {
             radar=null;
+            globeTrial=null;
             scienceOpen=false;
             selectedReading=referenceReading=null;
             uiDirty=true;

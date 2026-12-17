@@ -77,7 +77,7 @@ namespace OrbitalApes.Demo
             map.Entries=readings;
             map.Focus=r;
             picture.uvRect=map.SetArea(researchZoom);
-            if(r.body=="elyria")
+            if(r.body==PlanetScienceProfile.Home)
             {
                 if(!researchRelief)researchRelief=ScienceMap.Relief(elyria.Atlas);
                 picture.texture=researchRelief;

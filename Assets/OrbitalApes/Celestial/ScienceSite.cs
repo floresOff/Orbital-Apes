@@ -8,6 +8,7 @@ namespace OrbitalApes.Celestial
     public enum SiteMode { Flight, Stand, Ground, Water }
     public readonly struct ScienceSite
     {
+        public const double RadarRange=250000;
         public readonly CelestialSnapshot Frame;
         public readonly int Primary;
         public readonly Cartesian Local;
@@ -74,10 +75,10 @@ namespace OrbitalApes.Celestial
                 when !KnownGas=>"Нет модели газа для этого мира",
             K.Barometer or K.Thermometer or K.Densimeter or K.Anemometer or K.ImpactProbe
                 when Air.Vacuum=>"Нет газа. Нужен вакуумметр",
-            K.Anemometer when Body.Id!="elyria"=>"Нет модели ветра",
+            K.Anemometer when !new PlanetScienceProfile(Body).WindModel=>"Нет модели ветра",
             K.VacuumGauge when Air.Pressure>1000=>"Давление выше 1 000 Па",
             K.Radar when !surveyed=>"Нет отражающей поверхности",
-            K.Radar when Air.Altitude>250000=>"Вне дальности 250 км",
+            K.Radar when Air.Altitude>RadarRange=>"Вне дальности 250 км",
             K.Sampler when Mode==SiteMode.Flight=>"Нужна мягкая посадка",
             K.Sampler when Mode==SiteMode.Stand=>"Стартовый стол закрывает грунт",
             _=>null

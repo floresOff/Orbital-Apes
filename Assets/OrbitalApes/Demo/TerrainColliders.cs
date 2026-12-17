@@ -52,9 +52,10 @@ namespace OrbitalApes.Demo
             physics=scene.GetPhysicsScene();
         }
 
-        public double BedHeight(double3 n)
+        public double BedHeight(double3 n)=>LocalBed(Atlas,n);
+        internal static double LocalBed(PlanetAtlas atlas,double3 n)
         {
-            if(!Atlas.HasVenets || math.distancesq(n,VenetsRelief.Up)>6e-6)return double.NegativeInfinity;
+            if(!atlas.HasVenets || math.distancesq(n,VenetsRelief.Up)>6e-6)return double.NegativeInfinity;
             var q=VenetsRelief.Project(n);
             return math.lengthsq(q)<=2750*2750?VenetsRelief.Bed(q.x,q.y):double.NegativeInfinity;
         }

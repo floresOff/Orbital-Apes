@@ -90,7 +90,7 @@ namespace OrbitalApes.PlayTests
                 Tap("Ориентир в полёте");yield return null;
                 var waypoint=a.Items[29].Data;
                 Assert.AreEqual(waypoint,a.Notebook.Waypoint);
-                Tap("На карте Элирии");yield return null;
+                Tap("На карте мира");yield return null;
                 Assert.True(Has("Точка наблюдения"));
                 Tap("Открыть запись");yield return null;
                 Tap("В блокнот");yield return null;

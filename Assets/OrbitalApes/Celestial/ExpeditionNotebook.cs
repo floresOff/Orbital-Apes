@@ -102,7 +102,7 @@ namespace OrbitalApes.Celestial
         {
             if(ReadOnly)return false;
             var target=owner.Lookup(id)?.Data;
-            if(id!=null && !RadarSurvey.Accepts(target))return Fail("Нужен принятый замер H2 над Элирией.");
+            if(id!=null && !RadarSurvey.Accepts(target))return Fail("Нужен принятый замер H2 с поверхности.");
             return Commit(pages,Pinned?.Id,target);
         }
 

@@ -36,6 +36,7 @@ namespace OrbitalApes.Demo
         static string Readout(Channel c,double v)=>c.Sensor switch
         {
             K.Radar=>c.Slope?$"{v:F1}°":$"{v:N0} м",
+            K.Gravimeter=>$"{v:F4} м/с²",
             K.Thermometer=>$"{v:F1} °C",
             _=>FieldNotes.Number(v)+" "+c.Unit
         };
@@ -54,7 +55,7 @@ namespace OrbitalApes.Demo
                 var cell=survey[globePick];
                 var r=cell.Reading;
                 var detail=ui.Panel(root,46,242,431,505,CardArt);
-                ui.CaptionAt(detail,cell.OnBoard?"На борту":"В архиве",28,45,300,18,Secondary);
+                ui.CaptionAt(detail,globeTrial!=null?"Расчётное значение":cell.OnBoard?"На борту":"В архиве",28,45,300,18,Secondary);
                 ui.Tool(detail,"X",390,45,CloseGlobe,"Общий вид");
                 ui.CaptionAt(detail,Readout(c,survey.Value(r)),26,110,382,32,OaTheme.Focus,700);
                 ui.CaptionAt(detail,FieldNotes.Area(r),28,180,377,19,null,700);
@@ -62,7 +63,8 @@ namespace OrbitalApes.Demo
                 ui.Rule(detail,26,252,379);
                 ui.CaptionAt(detail,spec.Code+"    /    "+spec.Name,28,292,382,18);
                 ui.CaptionAt(detail,"Высота прибора    "+FieldNotes.Height(r.altitude),28,332,390,17,Secondary);
-                if(c.Sensor==K.Radar && !cell.OnBoard && RadarSurvey.Accepts(r))
+                if(globeTrial!=null)ui.Button(detail,"Вернуться к витку",26,412,379,60,CloseGlobe,false,"Orbit");
+                else if(c.Sensor==K.Radar && !cell.OnBoard && RadarSurvey.Accepts(r))
                     ui.Button(detail,"Сравнить участки",26,412,379,60,()=>OpenRadar(r),false,"LocateFixed");
                 else if(!cell.OnBoard)ui.Button(detail,"Подробности замера",26,412,379,60,()=>ChangeSciencePage(LabPage.Archive,r),false,"FolderOpen");
                 else ui.Button(detail,"Память аппарата",26,412,379,60,()=>ChangeSciencePage(LabPage.Cargo,r),false,"Cylinder");
@@ -82,14 +84,22 @@ namespace OrbitalApes.Demo
             {
                 int cells=survey.Occupied.Count;
                 title.text=cells==0?"Пока нет замеров":$"Районы    {cells:N0} / {SurveyGrid.Count:N0}";
-                counts.text=cells==0?spec.Code+"     /     "+spec.Name:
+                counts.text=globeTrial!=null?$"Пробный виток    /    {survey.Total} замеров":cells==0?spec.Code+"     /     "+spec.Name:
                     $"В архиве   {survey.Received:N0}"+(flight==null?"":$"      На борту   {survey.OnBoard:N0}");
-                bool range=survey.High>survey.Low;
+                bool range=SurveyInk.HasSpread(survey);
                 gradient.gameObject.SetActive(range);
                 single.text=cells==0 || range?"":Readout(c,survey.Low);
                 low.text=Readout(c,survey.Low);
                 high.text=Readout(c,survey.High);
-                guide.text=cells==0?c.Hint: sensor==K.Radar?
+                if(cells>0 && sensor==K.Gravimeter)
+                {
+                    var lo=FieldNotes.Height(survey.LowAltitude);
+                    var hi=FieldNotes.Height(survey.HighAltitude);
+                    string heights=lo==hi?lo:lo+" — "+hi;
+                    guide.text=$"Высота замеров   {heights}\nЦвет показывает притяжение у аппарата. Чем выше орбита, тем оно слабее.";
+                    return;
+                }
+                guide.text=globeTrial!=null?"Результат расчёта для пробного аппарата. Данные экспедиции показаны отдельно.":cells==0?c.Hint: sensor==K.Radar?
                     "Цвет района показывает последний замер. Там, где нет точек, видна только базовая карта.":
                     "Цвет показывает последний замер в районе на высоте аппарата. Нажми на точку, чтобы узнать высоту.";
             }
@@ -97,6 +107,12 @@ namespace OrbitalApes.Demo
             onSamplesChanged=Totals;
             if(flight==null)
             {
+                TrialControl(root,c);
+                if(globeTrial!=null)
+                {
+                    Paragraph(root,c.Hint,65,622,399,113,18);
+                    return;
+                }
                 var r=Paragraph(root,"На борту открой «Наука» и выбери «Съёмка». Прибор запишет новые районы по пути.",65,622,399,113,18);
                 if(survey.Total!=0)r.text=c.Hint;
                 if(survey.Total>0)ui.Button(root,"Последний замер",46,762,431,54,()=>
