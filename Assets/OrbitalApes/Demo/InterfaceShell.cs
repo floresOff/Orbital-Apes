@@ -131,7 +131,7 @@ namespace OrbitalApes.Demo
             if(!ui.Root || Screen.height==0) return;
             int state=HashCode.Combine(Screen.width,Screen.height,window,hide,IsMap,LaunchLab,LabOpen,
                 IsMap?HashCode.Combine(popup,Selected,Chart.Layers,MapParent,Units.Kilograms,Chart.Following,probeSelected):0);
-            if(LaunchLab) state=HashCode.Combine(state,ContactFlight.Recovery.Detached,ContactFlight.Recovery.Phase!=ReturnPhase.None,ContactFlight.CanDrift,ContactFlight.Motor.Released);
+            if(LaunchLab) state=HashCode.Combine(state,ContactFlight.NextEvent,ContactFlight.StageIndex,ContactFlight.Recovery.Detached,ContactFlight.Recovery.Phase!=ReturnPhase.None,ContactFlight.CanDrift,ContactFlight.Motor.Released);
             if(uiDirty || previousState!=state)
             {
                 previousState=state;
@@ -148,10 +148,11 @@ namespace OrbitalApes.Demo
                 ui.TextBoost=bigText?3:0;
                 page=ui.Layer(window.ToString());
                 pageFade=page.GetComponent<CanvasGroup>();
-                fadeAge=AtCenter && InRoom && Center.RoomId==0 && !overlay?1:0;
+                fadeAge=(stageDesk || AtCenter && InRoom && Center.RoomId==0) && !overlay?1:0;
                 if(fadeAge==1)pageFade.alpha=1;
                 if(ui.Events) ui.Events.GetComponent<EventSystem>().sendNavigationEvents=overlay;
                 if(overlay) DrawWindow();
+                else if(stageDesk)StageDesk();
                 else if(AtCenter){if(!hide) BuildPort();}
                 else if(!hide)
                 {

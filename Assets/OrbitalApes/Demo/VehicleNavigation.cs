@@ -639,6 +639,7 @@ namespace OrbitalApes.Demo
                 return;
             }
             if(showFiles || showTree)return;
+            if(k.tKey.wasPressedThisFrame && !dragged){OpenStageDesk(false);return;}
             if(k.mKey.wasPressedThisFrame){CancelDrag();PortMap();return;}
             if(k.hKey.wasPressedThisFrame && !dragged){hide=!hide;uiDirty=true;}
             if(k.fKey.wasPressedThisFrame){FrameVehicle(k.shiftKey.isPressed);previewValid=false;}

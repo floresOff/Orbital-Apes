@@ -135,6 +135,7 @@ namespace OrbitalApes.Demo
             if(ContactFlight.Vehicle!=null)
             {
                 if(k.altKey.isPressed && k.lKey.wasPressedThisFrame){ToggleStagingLock();return true;}
+                if(k.tKey.wasPressedThisFrame && !IsMap){OpenStageDesk(true);return true;}
                 if(k.jKey.wasPressedThisFrame && k.shiftKey.isPressed){TriggerStage(true);return true;}
                 if(k.jKey.wasPressedThisFrame || !IsMap && CloseProbe && k.spaceKey.wasPressedThisFrame && !k.ctrlKey.isPressed)
                 {

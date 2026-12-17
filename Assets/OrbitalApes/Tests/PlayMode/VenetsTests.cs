@@ -229,6 +229,40 @@ namespace OrbitalApes.PlayTests
             finally{InputSystem.RemoveDevice(mouse);}
         }
 
+        [UnityTest] public IEnumerator ProgramFromDeskAndEditWhileAirborne()
+        {
+            view.SelectFacility(0);view.EnterFacility();view.CompleteTransition();yield return null;
+            var w=view.Workbench;
+            Tap("Ступени");yield return null;
+            Tap("Действие 5");yield return null;
+            Tap("Отдельно");yield return null;
+            Assert.True(view.BuildPlan.Stages[1].WaitForIgnition);
+            Tap("По схеме");yield return null;
+            Assert.False(view.BuildPlan.Stages[1].WaitForIgnition);
+            Tap("К сборке");yield return null;
+            Tap("На стартовую А");yield return null;yield return null;
+            decimal start=view.Snapshot.Instant.Total;
+            Tap("Автостарт");view.Clock.SetRate(0);
+            for(int i=1;i<=26;i++){view.Clock.Seek(SimulationInstant.FromSeconds(start+i*.2m));yield return null;}
+            var sim=view.ContactFlight;
+            Assert.True(sim.Motor.Released);
+            double kg=sim.Motor.Fuel;
+            Tap("Ступень   01");yield return null;
+            Assert.True(view.Clock.Paused);
+            Tap("Действие 5");yield return null;
+            Tap("Отдельно");yield return null;
+            Assert.False(sim.Vehicle.Stages[1].WaitForIgnition,"editing is provisional");
+            Tap("Применить");yield return null;
+            Assert.True(sim.Vehicle.Stages[1].WaitForIgnition);
+            Assert.AreEqual(kg,sim.Motor.Fuel,1e-6);
+            Tap("D1    J");yield return null;
+            Assert.True(sim.Motor.Waiting);
+            Assert.True(view.RestoreFlight(view.CaptureFlight()));yield return null;
+            Assert.True(view.ContactFlight.Motor.Waiting);
+            Tap("E9    J");yield return null;
+            Assert.False(view.ContactFlight.Motor.Waiting);
+        }
+
         [UnityTest] public IEnumerator VehicleFromCatalogToUpperStage()
         {
             const string file="OA.Workshop.Drawing.1.0";

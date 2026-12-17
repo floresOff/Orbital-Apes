@@ -1,0 +1,123 @@
+using System;
+using System.Linq;
+
+namespace OrbitalApes.Celestial
+{
+    public sealed partial class VehicleWorkshop
+    {
+        public void SetAutomation(bool enabled)
+        {
+            var d=Drawing.Copy();
+            foreach(var p in d.parts)if(StageSequence.IsCut(p))p.automatic=enabled;
+            Replace(d,Selected);
+        }
+
+        // Recreate a deterministic launch order without changing hardware.
+        // Leave axial ignitions above their separators. Only share fuel
+        // through a radial mount explicitly configured for that purpose.
+        public void LaunchOrder(bool concurrent,bool transfer)
+        {
+            var d=Drawing.Copy();
+            var defaults=new StageSequence(d,true);
+            d.version=2;d.sequenceSize=defaults.Count;
+            foreach(var p in d.parts)
+            {
+                if(!StageSequence.Commandable(p))continue;
+                int row=defaults.At(p.id);
+                if(p.Spec.Motor && concurrent && row>0 &&
+                   defaults[row].Any(q=>q.kind==ModuleKind.Radial))row--;
+                if(p.kind==ModuleKind.Radial)p.isolated=!transfer;
+                p.command=row+1;
+            }
+            Replace(d,Selected);
+        }
+
+        // Split a pair of opposed mounts out of the selected firing group.
+        // A bad guess must never silently break an asymmetric layout.
+        public int Opposite(int id)
+        {
+            var a=Drawing.Find(id);
+            if(a?.kind!=ModuleKind.Radial)return 0;
+            var host=Drawing.Find(a.parent);
+            if(host==null)return 0;
+            var sequence=new StageSequence(Drawing);
+            var peers=sequence[sequence.At(id)].Where(p=>p.kind==a.kind && p.parent==a.parent).ToList();
+            if(peers.Count<4)return 0;
+            var mate=peers.Find(p=>p!=a && ((a.position-host.position)+(p.position-host.position)).sqrMagnitude<.000025f);
+            return mate?.id??0;
+        }
+
+        public bool SplitPair(int id)
+        {
+            int mate=Opposite(id);
+            return mate!=0 && MoveActions(new[]{id,mate},new StageSequence(Drawing).At(id),true);
+        }
+
+        public bool CompactEvents()=>Arrange(rows=>rows.RemoveAll(row=>row.Count==0)>0);
+    }
+
+    public sealed partial class ProbeFlight
+    {
+        public int LastEvent=>Vehicle==null?-1:Recovery.Detached?NextEvent<0?Vehicle.CanopyRow:Vehicle.PodRow:
+            Motor.Released || Motor.Spool>0 || Orders.Ignition || Motor.Spent?Motor.Feed.Row:-1;
+
+        // Only command assignments are editable in flight. Validate the
+        // prefix by stable part ID; visible stage numbers count backwards
+        // and can change when a new future row is inserted.
+        public bool CheckProgram(VehicleDrawing edit,out VehiclePlan candidate,out string reason,out int row)
+        {
+            candidate=null;reason="Нужен активный полёт";row=-1;
+            if(Vehicle==null || Mode!=PhysicsMode.Active || Recovery.Phase!=ReturnPhase.None || edit==null)return false;
+            var original=VehicleDrawing.Decode(Vehicle.Blueprint);
+            original.version=edit.version;original.sequenceSize=edit.sequenceSize;
+            foreach(var p in original.parts)
+            {
+                var other=edit.Find(p.id);
+                if(other==null)return false;
+                p.command=other.command;
+            }
+            if(original.Encode()!=edit.Encode()){reason="В полёте доступен только порядок";return false;}
+            var order=new StageSequence(edit);
+            for(int i=0;i<=LastEvent;i++)
+            {
+                if(i<order.Count && Vehicle.Sequence[i].Select(p=>p.id).OrderBy(n=>n)
+                    .SequenceEqual(order[i].Select(p=>p.id).OrderBy(n=>n)))continue;
+                reason="Команда уже выполнена";row=i;return false;
+            }
+            if(!VehiclePlan.TryCompile(original,out candidate,out reason,out row))return false;
+            if(candidate.Stages.Count<=StageIndex ||
+               !candidate.Stages[StageIndex].Parts.Select(p=>p.id).SequenceEqual(Stack.Parts.Select(p=>p.id)))
+            {
+                candidate=null;reason="Нельзя изменить состав аппарата";return false;
+            }
+            if(LastEvent<0 && candidate.LaunchTwr<=1)
+            {
+                candidate=null;reason="Недостаточная тяга для отрыва";return false;
+            }
+            return true;
+        }
+
+        public bool Reprogram(CelestialSnapshot date,VehicleDrawing edit,out string reason)
+        {
+            if(!CheckProgram(edit,out var candidate,out reason,out _))return false;
+            if(!date.Instant.Equals(State.Instant) || date.System!=System){reason="Обнови время";return false;}
+            int next=LastEvent<0?candidate.Sequence.First:LastEvent;
+            var feed=PropellantInterval.Begin(candidate,StageIndex,next,Motor);
+            var m=Motor;
+            var before=m.Mass;
+            m.Connect(feed);
+            var after=m.Mass;
+            if(Math.Abs(before.Mass-after.Mass)>1e-6 || Math.Abs(before.Centre-after.Centre)>1e-6 ||
+                m.Spool>0 && feed.Engines.Count==0)
+            {
+                reason="Изменился баланс работающих двигателей";return false;
+            }
+            // Commit the displayed substep before changing any references.
+            Command(date,Orders,LaunchPhase.Hand);
+            Vehicle=candidate;
+            ConfigureStack(StageIndex);
+            Motor=motorKnot=m;
+            return true;
+        }
+    }
+}

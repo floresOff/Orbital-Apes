@@ -31,15 +31,27 @@ namespace OrbitalApes.Demo
         void EventEdit(Action change)
         {
             ClearActionMarks();
-            EditBranch(change);
+            if(flightEdit==null)EditBranch(change);
+            else {change();uiDirty=true;}
         }
 
         static string SequenceIcon(VehiclePart p)=>p.Spec.Motor?"Flame":
             p.kind==ModuleKind.Cabin?"ScanFace":p.kind==ModuleKind.Chute?"Umbrella":"Unplug";
 
-        void EventStack(float x,float limit)
+        void EventStack(float x,float limit,int error=-1)
         {
-            var sequence=new StageSequence(Drawing);
+            var book=OrderBook;
+            var model=book.Drawing;
+            var sequence=new StageSequence(model);
+            bool full=stageDesk,expanded=full && expandCommands;
+            int frozen=FrozenRow;
+            float width=full?394:352,span=full?131:110;
+            void Select(int id)
+            {
+                if(flightEdit==null)PickModule(id);
+                else book.Selected=id;
+                if(full)uiDirty=true;
+            }
             var groups=new List<List<int>>[sequence.Count];
             int total=0;
             var heights=new int[sequence.Count];
@@ -50,30 +62,51 @@ namespace OrbitalApes.Demo
                 foreach(var p in sequence[i])
                 {
                     if(!ids.Add(p.id))continue;
-                    var linked=sequence.Group(p.id);
+                    var linked=expanded?new List<int>{p.id}:sequence.Group(p.id);
                     ids.UnionWith(linked);
                     group.Add(linked);
                 }
-                heights[i]=74+49*Math.Max(0,(group.Count-1)/2);
+                heights[i]=(full?103:74)+49*Math.Max(0,(group.Count-1)/2);
                 total+=heights[i];
             }
-            float panelHeight=collapsedEvents?62:Mathf.Min(limit,156+total);
-            var panel=ui.Panel(page,x,108,352,panelHeight);
-            ui.CaptionAt(panel,"Ступени",19,32,144,22,null,700);
-            ui.Button(panel,"Состав",157,12,127,41,()=>{CancelDrag();showTree=!showTree;uiDirty=true;},false,"ListTree",showTree);
-            ui.Tool(panel,collapsedEvents?"Plus":"Minus",319,32,()=>{collapsedEvents=!collapsedEvents;uiDirty=true;},"Свернуть или раскрыть");
-            if(collapsedEvents)return;
-            var help=ui.CaptionAt(panel,"Пуск снизу   ·   тяни значок или номер",19,76,314,16,Secondary);
+            float panelHeight=full?Mathf.Min(limit,156+total):collapsedEvents?62:Mathf.Min(limit,156+total);
+            var panel=ui.Panel(page,x,108,width,panelHeight);
+            if(full)
+            {
+                ui.CaptionAt(panel,"Ступени",19,32,175,22,null,700);
+                ui.Button(panel,"Без пустых",207,12,168,41,frozen<0?()=>EventEdit(()=>book.CompactEvents()):null);
+            }
+            else
+            {
+                ui.Button(panel,"Ступени",11,12,146,41,()=>OpenStageDesk(false),false,"Pencil",false,"Настроить программу    T");
+                ui.Button(panel,"Состав",164,12,124,41,()=>{CancelDrag();showTree=!showTree;uiDirty=true;},false,"ListTree",showTree);
+                ui.Tool(panel,collapsedEvents?"Plus":"Minus",319,32,()=>{collapsedEvents=!collapsedEvents;uiDirty=true;},"Свернуть или раскрыть");
+                if(collapsedEvents)return;
+            }
+            string guide=full?"Потяни номер или отдельное действие":"Пуск снизу   ·   тяни значок или номер";
+            var help=ui.CaptionAt(panel,guide,19,76,width-34,16,Secondary);
             float slotHeight=panelHeight-156;
-            var content=ui.Scroll(panel,7,92,338,slotHeight+12,total);
+            var content=ui.Scroll(panel,7,92,width-14,slotHeight+12,total);
             var scroll=content.GetComponentInParent<ScrollRect>();
             scroll.inertia=false;
             scroll.scrollSensitivity=55;
             float max=Mathf.Max(0,total-slotHeight);
             // Store distance from launch, so inserting a new final step
             // above the viewport does not pull the first action away.
-            content.anchoredPosition=new Vector2(0,Mathf.Clamp(max-eventScroll,0,max));
-            scroll.onValueChanged.AddListener(_=>eventScroll=Mathf.Max(0,max-content.anchoredPosition.y));
+            float initial=Mathf.Clamp(max-(full?deskScroll:eventScroll),0,max);
+            int focus=sequence.At(revealId);
+            if(focus>=0)
+            {
+                float y0=total-heights.Take(focus+1).Sum();
+                if(y0<initial || y0+heights[focus]>initial+slotHeight)
+                    initial=Mathf.Clamp(y0-slotHeight*.42f,0,max);
+                revealId=0;
+            }
+            content.anchoredPosition=new Vector2(0,initial);
+            scroll.onValueChanged.AddListener(_=>{
+                float saved=Mathf.Max(0,max-content.anchoredPosition.y);
+                if(full)deskScroll=saved;else eventScroll=saved;
+            });
 
             var cards=new RectTransform[sequence.Count];
             var selection=new Image[sequence.Count];
@@ -97,7 +130,7 @@ namespace OrbitalApes.Demo
                 ghost.anchoredPosition=new Vector2(Mathf.Min(W-176,pos.x*W/Screen.width+14),pos.y*H/Screen.height-H+54);
                 int to=-1;
                 if(RectTransformUtility.RectangleContainsScreenPoint(scroll.viewport,pos))
-                    for(int i=0;i<cards.Length;i++)
+                    for(int i=frozen+1;i<cards.Length;i++)
                         if(RectTransformUtility.RectangleContainsScreenPoint(cards[i],pos)){to=i;break;}
                 Target(to);
             }
@@ -106,7 +139,7 @@ namespace OrbitalApes.Demo
                 Target(-1);
                 ghost.gameObject.SetActive(false);
                 Center?.Workshop?.Hover(null);
-                help.text="Пуск снизу   ·   тяни значок или номер";
+                help.text=guide;
             };
             onInstrument+=()=>{
                 if(!draggingEvent || Mouse.current==null)return;
@@ -129,10 +162,12 @@ namespace OrbitalApes.Demo
                 hover.show=()=>{if(!InHand && !draggingEvent)Center?.Workshop?.Hover(ids);};
                 hover.hide=()=>{if(!InHand && !draggingEvent)Center?.Workshop?.Hover(null);};
                 drag.inspect=()=>{
-                    if(module!=null){PickModule(module.id);FocusSelection(module.id);}
+                    if(module!=null){Select(module.id);if(flightEdit==null)FocusSelection(module.id);}
                 };
                 drag.begin=pos=>{
-                    CancelDrag();ui.HideTip();
+                    if(source<=frozen)return;
+                    if(flightEdit==null)CancelDrag();
+                    ui.HideTip();
                     whole=module==null;from=source;draggingEvent=true;
                     payload=(!whole && markedActions.Contains(module.id)?markedActions.ToArray():ids.ToArray());
                     ghost.gameObject.SetActive(true);
@@ -151,8 +186,8 @@ namespace OrbitalApes.Demo
                     cancelEventDrag();
                     if(to<0 || whole && from==to)return;
                     EventEdit(()=>{
-                        if(whole)Workbench.MoveEvent(from,to);
-                        else Workbench.MoveActions(payload,to);
+                        if(whole)book.MoveEvent(from,to);
+                        else book.MoveActions(payload,to);
                     });
                 };
             }
@@ -164,36 +199,38 @@ namespace OrbitalApes.Demo
                 int number=sequence.Number(i);
                 int h=heights[i];
                 var items=sequence[i];
-                var card=cards[i]=OaControls.Node(content,"Команда "+number,0,y,328,h);
-                var line=selection[i]=ui.Image(card,Active,1,1,326,h-2,new Color(1,1,1,.6f));
+                bool locked=row<=frozen;
+                bool bad=row==(full?error:problemRow);
+                var card=cards[i]=OaControls.Node(content,"Команда "+number,0,y,width-24,h);
+                var line=selection[i]=ui.Image(card,Active,1,1,width-26,h-2,new Color(1,1,1,.6f));
                 line.enabled=false;
-                ui.Icon(card,"GripVertical",13,h*.5f,15,Secondary);
-                ui.CaptionAt(card,$"{number:00}",22,h*.5f,37,18,row==sequence.First?Success:Lavender,700);
+                ui.Icon(card,locked?"Check":"GripVertical",13,h*.5f,15,locked?Success:Secondary);
+                ui.CaptionAt(card,$"{number:00}",22,h*.5f,37,18,bad?Warning:locked?Secondary:row==sequence.After(frozen)?Success:Lavender,700);
                 var preferred=items.FirstOrDefault(StageSequence.IsCut)??items.FirstOrDefault();
                 var numberHit=ui.Hit(card,"Ступень "+number,0,0,60,h,()=>{
                     ClearActionMarks();
-                    if(preferred!=null)PickModule(preferred.id);
+                    if(preferred!=null)Select(preferred.id);
                 },null,"Перенести ступень целиком");
                 Bind(numberHit,row,items.Select(p=>p.id).ToList(),null);
                 int j=0;
                 foreach(var group in groups[i])
                 {
-                    var p=Drawing.Find(group[0]);
-                    float left=61+110*(j%2),top=13+49*(j/2);
-                    var chip=ui.Image(card,Cell,left,top,105,47);
-                    var active=ui.Image(card,Active,left,top,105,47);
+                    var p=model.Find(group[0]);
+                    float left=61+span*(j%2),top=(full?39:13)+49*(j/2);
+                    var chip=ui.Image(card,Cell,left,top,span-5,47);
+                    var active=ui.Image(card,Active,left,top,span-5,47);
                     ui.Icon(card,SequenceIcon(p),left+17,top+23,18,p.Spec.Motor?Warning:Lavender);
-                    string suffix=group.Count==1?"":" ×"+group.Count;
-                    ui.CaptionAt(card,p.Spec.Code+suffix,left+33,top+23,70,17,null,700);
+                    string suffix=group.Count==1?full?" · "+p.id:"":" ×"+group.Count;
+                    ui.CaptionAt(card,p.Spec.Code+suffix,left+33,top+23,span-40,17,locked?Secondary:OaTheme.Text,700);
                     int last=-1,part=-1;
                     onInstrument+=()=>{
-                        if(last==markRevision && part==Workbench.Selected)return;
-                        part=Workbench.Selected;last=markRevision;
+                        if(last==markRevision && part==book.Selected)return;
+                        part=book.Selected;last=markRevision;
                         active.enabled=markedActions.Count>0?group.Exists(markedActions.Contains):group.Contains(part);
                         chip.enabled=!active.enabled;
                     };
-                    var button=ui.Hit(card,"Действие "+p.id,left,top,105,47,()=>{
-                        bool multi=Keyboard.current!=null && Keyboard.current.ctrlKey.isPressed;
+                    var button=ui.Hit(card,"Действие "+p.id,left,top,span-5,47,()=>{
+                        bool multi=!locked && Keyboard.current!=null && Keyboard.current.ctrlKey.isPressed;
                         if(!multi)ClearActionMarks();
                         if(multi)
                         {
@@ -201,24 +238,40 @@ namespace OrbitalApes.Demo
                             else markedActions.UnionWith(group);
                             markRevision++;
                         }
-                        PickModule(p.id);
+                        Select(p.id);
                     },null,SequenceTitle(p)+"   ·   Ctrl выбор");
                     Bind(button,row,group,p);
                     j++;
                 }
-                if(items.Count==0)
+                if(full)
                 {
-                    ui.CaptionAt(card,"Перенеси сюда",73,36,151,16,Secondary);
-                    ui.Tool(card,"Minus",249,37,()=>EventEdit(()=>Workbench.RemoveEmpty(row)),"Убрать пустую ступень");
+                    bool cut=items.Any(StageSequence.IsCut);
+                    bool fire=items.Any(p=>p.Spec.Motor);
+                    string effect=cut?fire?"Сброс и запуск":"Сброс":fire?"Зажигание":
+                        items.Any(p=>p.kind==ModuleKind.Cabin)?"Отделение кабины":items.Count>0?"Парашют":"Свободно";
+                    if(cut && items.Any(p=>StageSequence.IsCut(p) && p.automatic))effect+="   /   авто";
+                    ui.CaptionAt(card,locked?"Выполнено":bad?"Проверь порядок":effect,65,21,276,16,
+                        bad?Warning:row==sequence.After(frozen)?Success:Secondary,600);
                 }
-                ui.Icon(card,"Plus",303,h*.5f,21,Lavender);
-                ui.Hit(card,"Вставить перед "+number,281,0,46,h,()=>EventEdit(()=>Workbench.InsertEvent(row)),null,"Вставить пустую строку ниже");
-                ui.Rule(card,9,h-1,306);
+                if(items.Count==0 && !locked)
+                {
+                    ui.CaptionAt(card,"Перенеси сюда",73,full?64:36,151,16,Secondary);
+                    ui.Tool(card,"Minus",width-103,full?64:37,()=>EventEdit(()=>book.RemoveEmpty(row)),"Убрать пустую ступень");
+                }
+                if(!locked)
+                {
+                    ui.Icon(card,"Plus",width-49,h*.5f,21,Lavender);
+                    ui.Hit(card,"Вставить перед "+number,width-71,0,46,h,()=>EventEdit(()=>book.InsertEvent(row)),null,"Вставить пустую строку ниже");
+                }
+                ui.Rule(card,9,h-1,width-46);
                 y+=h;
             }
-            ui.Button(panel,"Добавить",14,panelHeight-50,162,40,()=>EventEdit(()=>Workbench.InsertEvent(sequence.Count)),false,"Plus",false,"Добавить в конец полёта");
-            ui.Button(panel,"По схеме",184,panelHeight-50,154,40,
-                Drawing.sequenceSize>0?()=>EventEdit(Workbench.ResetEvents):null,false,"Undo2",false,"Вернуть порядок по конструкции");
+            ui.Button(panel,"Добавить",14,panelHeight-50,162,40,()=>EventEdit(()=>book.InsertEvent(sequence.Count)),false,"Plus",false,"Добавить в конец полёта");
+            if(full)
+                ui.Button(panel,"После выбранной",184,panelHeight-50,196,40,sequence.At(book.Selected)>=frozen?
+                    ()=>EventEdit(()=>book.InsertEvent(sequence.At(book.Selected)+1)):null);
+            else ui.Button(panel,"По схеме",184,panelHeight-50,154,40,
+                model.sequenceSize>0?()=>EventEdit(book.ResetEvents):null,false,"Undo2",false,"Вернуть порядок по конструкции");
         }
     }
 }

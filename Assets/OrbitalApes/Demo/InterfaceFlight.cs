@@ -12,6 +12,59 @@ namespace OrbitalApes.Demo
     public sealed partial class AurelisView
     {
         bool surfaceSpeed=true;
+        void FlightStack(ProbeFlight sim)
+        {
+            bool released=sim.Motor.Released;
+            var sequence=sim.Vehicle.Sequence;
+            int next=sim.NextEvent;
+            float height=Mathf.Clamp(H-800,167,270);
+            var stage=ui.Panel(page,32,541,332,height,CardArt);
+            string step=next<0?"Финиш":$"Ступень   {sequence.Number(next):00}";
+            ui.Button(stage,step,9,7,170,39,sim.Mode==PhysicsMode.Active?()=>OpenStageDesk(true):null,
+                false,"Pencil",false,"Изменить оставшиеся команды    T");
+            ui.Button(stage,stagingLocked?"Закрыто":released && sim.Stack.Automatic && next==sim.Stack.ExitRow?
+                "Автосброс":"Вручную",186,7,136,39,ToggleStagingLock,false,null,stagingLocked,
+                "Защитить от ручного сброса    Alt + L");
+            string Code(int i)=>string.Join(" + ",sequence[i].Select(p=>p.Spec.Code).Distinct());
+            string action=next<0?"—":Code(next);
+            if(action.Length>20)action=action.Substring(0,19)+"…";
+            ui.Button(stage,action+"    J",13,54,306,42,!stagingLocked && next>=0?AdvanceSequence:null,false,
+                !released || sim.Motor.Waiting?"Flame":"Unplug",false,"Выполнить один шаг    Пробел / J");
+            var status=ui.CaptionAt(stage,"",17,116,304,16,Secondary,600);
+            int after=sequence.After(next);
+            if(height>=242 && after>=0)
+                ui.CaptionAt(stage,$"Затем    {sequence.Number(after):00}    /    {Code(after)}",18,height-74,298,16,Secondary);
+            ui.Button(stage,"Отделить кабину    Shift + J",13,height-50,306,39,released?()=>TriggerStage(true):null,false,"Umbrella");
+            int count=Mathf.Clamp((int)((height-210)/30),0,2);
+            for(int i=0;i<count && i+sim.StageIndex<sim.Vehicle.Stages.Count;i++)
+            {
+                int bank=sim.StageIndex+i;
+                var hardware=sim.Vehicle.Stages[bank];
+                var engines=hardware.Parts.Where(p=>p.Spec.Motor && !sim.Vehicle.Stages.Skip(bank+1)
+                    .Any(q=>q.Parts.Contains(p))).ToList();
+                string title=engines.Count==1?engines[0].Spec.Code:engines[0].Spec.Code+" ×"+engines.Count;
+                var line=ui.CaptionAt(stage,title,17,144+i*29,88,16,null,700);
+                var gauge=ui.Meter(stage,106,141+i*29,108,6,Lavender);
+                var percent=ui.CaptionAt(stage,"",219,144+i*29,96,16,Secondary,600,Middle);
+                onTelemetry+=()=>{
+                    var m=sim.Motor;
+                    if(m.Feed==null)return;
+                    double kg=m.Feed.Supply(bank,m.Fuel);
+                    gauge(kg/hardware.Capacity);
+                    percent.text=$"{kg:N0} кг";
+                    line.color=kg==0?Warning:m.Spool>.001 && m.Feed.Engines.Contains(engines[0])?Success:Secondary;
+                };
+            }
+            onTelemetry+=()=>{
+                var m=sim.Motor;
+                string mode=m.Feed.FeedingAcross?"Переток":"Свои баки";
+                status.text=stagingLocked?"Пуск закрыт   ·   Alt + L":!m.Released?"Пробел    ·    Старт":
+                    m.Waiting?"Баллистика   ·   Ждём зажигания":
+                    m.Fuel<=0?"Нет подачи   ·   Проверь ступень":$"{mode}    ·    Сопла    {(m.Spool>.001?m.Feed.Engines.Count:0)}";
+                status.color=stagingLocked || m.Waiting?Warning:Secondary;
+            };
+        }
+
         void BuildFlight()
         {
             float x=W-364;
@@ -92,30 +145,14 @@ namespace OrbitalApes.Demo
                 };
             }
             if(!returning && ContactFlight.CanDrift) PlanPanel();
-            if(!returning && ContactFlight.Vehicle!=null)
-            {
-                var sim=ContactFlight;
-                bool released=sim.Motor.Released;
-                var stage=ui.Panel(page,32,541,332,136,CardArt);
-                var sequence=sim.Vehicle.Sequence;
-                int next=sim.NextEvent;
-                string step=next<0?"Финиш":$"Ступень   {sequence.Number(next):00}";
-                ui.CaptionAt(stage,step,20,24,163,18,null,700);
-                ui.Button(stage,stagingLocked?"Блокировка":released && sim.Stack.Automatic && !sim.Motor.Waiting?
-                    "Автосброс":"Вручную",186,5,131,37,ToggleStagingLock,false,null,stagingLocked,"Блокировка ручного пуска и разделения    Alt+L");
-                string action=next<0?"—":string.Join(" + ",sequence[next].Select(p=>p.Spec.Code).Distinct());
-                if(action.Length>20)action=action.Substring(0,19)+"…";
-                ui.Button(stage,action+"    J",16,45,300,38,!stagingLocked && next>=0?AdvanceSequence:null,false,
-                    !released || sim.Motor.Waiting?"Flame":"Unplug",false,"Следующая команда    Пробел / J");
-                ui.Button(stage,"Отделить кабину    Shift + J",16,89,300,38,released?()=>TriggerStage(true):null,false,"Umbrella");
-            }
+            if(!returning && ContactFlight.Vehicle!=null)FlightStack(ContactFlight);
             if(!returning && !ContactFlight.Motor.Released && ContactFlight.Vehicle==null)
                 ui.Button(page,"Полная миссия   /   AE0",x,114,332,50,RunRecoveryMission,true,"Orbit");
             var motor=ui.Panel(page,x,H-334,332,184,"Panels/Panel-332x184-r20-9191FF-1.5");
             ui.Icon(motor,"Icons/Flight/Engine",33,30);
             var thrust=ui.CaptionAt(motor,"",59,30,258,17,null,700);
             ui.Rule(motor,20,57,292);
-            var fuel=ui.Value(motor,capsule?"Аблятор":"Топливо",77,332);
+            var fuel=ui.Value(motor,capsule?"Аблятор":ContactFlight.Vehicle==null?"Топливо":"До смены тяги",77,332);
             var supply=ui.Meter(motor,21,92,290,5,Success);
             var flow=ui.Value(motor,capsule?"Поток":"Расход",109,332);
             var mass=ui.Value(motor,capsule?"Опоры":"Масса / TWR",138,332);
@@ -124,7 +161,10 @@ namespace OrbitalApes.Demo
             var remaining=ui.Value(burn,capsule?"До контакта":"До выработки",27,332);
             if(capsule)
             {
-                ui.Button(page,"Запрос купола    P",x,H-136,332,50,()=>ContactFlight.ChuteCommand(true,true),true);
+                if(ContactFlight.NextEvent>=0)
+                    ui.Button(page,stagingLocked?"Закрыто    Alt + L":"Автоматика P1    Пробел",x,H-136,332,50,
+                        stagingLocked?ToggleStagingLock:AdvanceSequence,true,"Umbrella");
+                else ui.Button(page,"Запрос купола    P",x,H-136,332,50,()=>ContactFlight.ChuteCommand(true,true),true);
                 ui.Button(page,"Автовозврат",x,H-78,163,46,()=>ContactFlight.ChuteCommand(false,false));
                 ui.Button(page,"Новый старт",x+169,H-78,163,46,Relaunch);
             }
@@ -207,7 +247,8 @@ namespace OrbitalApes.Demo
                 power.text=$"РУД {s.Orders.Throttle:P0}    Тяга {m.Spool:P0}";
                 throttle(m.Spool);
                 sas.text="SAS  /  "+(m.Phase==LaunchPhase.Hand?s.Orders.Assist.ToString():"AUTO");
-                hint.text=LaunchCaption??flightNote??"WS / AD / QE    Оси      Tab    SAS      Стрелки    РУД      M    Карта";
+                hint.text=LaunchCaption??flightNote??(s.Vehicle==null?"WS / AD / QE    Оси      Tab    SAS      Стрелки    РУД      M    Карта":
+                    "Пробел   Ступень      T   Очередь      Ctrl + Пробел   Пауза      M   Карта");
                 if(returning) hint.text=LaunchCaption??$"{phase.text}    /    {s.Mode}    •    ПЦ {(s.CurrentOrbit.Periapsis-radius)/1000:F1} км";
                 if(!capsule) return;
                 var r=s.Recovery;

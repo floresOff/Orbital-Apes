@@ -392,6 +392,57 @@ namespace OrbitalApes.Tests
             Assert.AreEqual(15750-98,p.Motor.Fuel,.0001);
         }
 
+        [Test] public void ReprogramAfterLaunchKeepsConsumedFuelAndLocksPrefix()
+        {
+            var w=Ship();
+            var p=LaunchSequence(w);
+            var position=p.Working.Position;
+            var fuel=p.Motor.Fuel;
+            var revision=p.Revision;
+            w.MoveActions(new[]{5},2,true);
+            Assert.False(p.Reprogram(Date(6),w.Drawing,out _));
+            Assert.AreEqual(revision,p.Revision);
+            Assert.True(p.Reprogram(Date(7),w.Drawing,out string reason),reason);
+            Assert.AreEqual(position,p.Working.Position);
+            Assert.AreEqual(fuel,p.Motor.Fuel,.000001);
+            Assert.Greater(p.Revision,revision);
+            w.MoveEvent(0,1);
+            Assert.False(p.Reprogram(Date(7),w.Drawing,out reason));
+            Assert.That(reason,Does.Contain("выполнена"));
+            w.History(false);
+            w.Drawing.Find(7).fill=.2f;
+            Assert.False(p.Reprogram(Date(7),w.Drawing,out reason));
+            Assert.AreEqual(fuel,p.Motor.Fuel,.000001);
+            Assert.True(p.ExecuteEvent(Date(7)));
+            Assert.True(p.Motor.Waiting);
+            Assert.True(p.ExecuteEvent(Date(7)));
+            Assert.False(p.Motor.Waiting);
+        }
+
+        [Test] public void FourWayStagingReleasesOppositePairsWithoutChangingGeometry()
+        {
+            var w=Ship();w.Selected=7;
+            int mount=w.Add(ModuleKind.Radial,Mount.Side,4,36);
+            w.Add(ModuleKind.TankS,Mount.Side);
+            w.Add(ModuleKind.MotorS);
+            w.LaunchOrder(true,true);
+            Assert.AreEqual(mount+2,w.Opposite(mount));
+            Assert.True(w.SplitPair(mount));
+            Assert.False(w.SplitPair(mount));
+            var p=LaunchSequence(w);
+            Assert.AreEqual(5,p.Motor.Feed.Engines.Count);
+            Assert.AreEqual(4,p.Vehicle.Stages.Count);
+            Assert.AreEqual(2,p.Vehicle.Sequence.Group(mount).Count);
+            Assert.True(p.ExecuteEvent(Date(7)));
+            Assert.AreEqual(3,p.Motor.Feed.Engines.Count);
+            Assert.AreEqual(14,p.Stack.Parts.Count);
+            Assert.True(p.Advance(Date(8),100));
+            Assert.True(p.ExecuteEvent(Date(8)));
+            Assert.AreEqual(1,p.Motor.Feed.Engines.Count);
+            Assert.AreEqual(8,p.Stack.Parts.Count);
+            Assert.AreEqual(15750,p.Motor.Fuel);
+        }
+
         [Test] public void TwoIndependentPairsMaySwapReleaseOrder()
         {
             var w=RadialShip();

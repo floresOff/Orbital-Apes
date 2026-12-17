@@ -19,6 +19,11 @@ namespace OrbitalApes.Demo
             if(p==null)throw new Exception("Missing workshop node "+id);
             return ScreenPoint(bottom?p.Bottom:p.position);
         }
+        internal Vector2 SkinPoint(int id,float height,float clockwise)
+        {
+            var tank=Drawing.Find(id);
+            return ScreenPoint(Side(tank,clockwise)+tank.Axis*height);
+        }
         internal string RecordKey;
         internal void ResumeWorkshop(VehicleDrawing drawing)
         {
@@ -37,7 +42,7 @@ namespace OrbitalApes.Demo
     // part library, snapshots and physical flight as a regular manual session.
     public sealed partial class VenetsReview
     {
-        readonly int[] duration={18,24,24,26,21,21,22,22,24,18};
+        readonly int[] duration={18,24,24,26,23,26,22,22,24,18,24};
         Vector2 cursorPos; // bottom-left origin, Player pixels
         bool pressed;
         int movieFrame;
@@ -76,13 +81,27 @@ namespace OrbitalApes.Demo
         {
             int age=movieFrame-second*Fps;
             if(age<0 || age>=36)return;
-            if(age==0)cursorPos=targetPos=Button(code);
+            if(age==0)cursorPos=targetPos=Button("Взять "+code);
             pressed=age>=4 && age<29;
             if(age>=5 && age<29)
                 cursorPos=Vector2.Lerp(targetPos,view.WorkshopPointer(id,true),Mathf.SmoothStep(0,1,(age-5)/18f));
             if(age>=34)cursorPos=new Vector2(8,8);
         }
 
+
+        void DragTo(int second,string source,Func<float,Vector2> destination,int length=36)
+        {
+            int age=movieFrame-second*Fps;
+            if(age<0 || age>=length)return;
+            if(age==0)cursorPos=targetPos=Button(source);
+            pressed=age>=4 && age<length-7;
+            if(age>=5 && age<length-7)
+            {
+                float u=Mathf.Clamp01((age-5f)/(length-17));
+                cursorPos=Vector2.Lerp(targetPos,destination(u),Mathf.SmoothStep(0,1,u*2));
+            }
+            if(age>=length-3)cursorPos=new Vector2(8,8);
+        }
 
         void Chapter(int index,float t)
         {
@@ -129,28 +148,29 @@ namespace OrbitalApes.Demo
                         throw new Exception("Invalid recorded assembly "+view.BuildIssue);
                     break;
                 case 4:
-                    SelectAt(1,7);
-                    TapAt(3,"ChevronRight",1);
-                    TapAt(5,"ChevronRight",2);
-                    TapAt(7,"D2");
-                    TapAt(9,"ChevronLeft",2);
-                    TapAt(11,"T16");
-                    TapAt(13,"ChevronRight",2);
-                    TapAt(14.5f,"N1");
-                    TapAt(16,"ChevronLeft",2);
-                    TapAt(17.5f,"E46");
-                    if(At(20) && view.BuildPlan?.Stages.Count!=3)throw new Exception("Boosters "+view.BuildIssue);
+                    TapAt(1,"ChevronRight");
+                    DragTo(3,"Взять D2",u=>view.SkinPoint(7,Mathf.Lerp(-2.2f,.74f,Mathf.SmoothStep(0,1,(u-.5f)*2)),
+                        Mathf.Lerp(78,36,Mathf.SmoothStep(0,1,(u-.5f)*2))),85);
+                    TapAt(10,"T16");
+                    TapAt(12,"Unplug",1);
+                    TapAt(14,"N1");
+                    TapAt(16,"LayoutGrid");
+                    TapAt(18,"E46");
+                    TapAt(20,"В кадр   F");
+                    if(At(22) && view.BuildPlan?.Stages.Count!=3)throw new Exception("Boosters "+view.BuildIssue);
                     break;
                 case 5:
-                    if(t<4)view.ReviewAngle(-36+t*14,9,32,true);
-                    if(At(4))view.ReviewAngle(-8,6,31,false);
-                    TapAt(5,"Центр масс");
-                    TapAt(7,"Центр тяги");
-                    TapAt(9,"Ступень 1");
-                    TapAt(11,"Вручную   /   по команде");
-                    TapAt(13,"Состав");
-                    TapAt(16,"X",2);
-                    TapAt(18,"Undo2");
+                    TapAt(1,"Ступени");
+                    TapAt(4,"Вместе");
+                    TapAt(7,"С перетоком");
+                    TapAt(10,"По одной");
+                    TapAt(12,"Действие 9");
+                    TapAt(14,"При выработке");
+                    TapAt(16,"Вставить перед 0");
+                    DragTo(18,"Действие 5",u=>Button("Ступень 1"),50);
+                    if(At(22) && view.BuildPlan?.Stages[2].WaitForIgnition!=true)throw new Exception("Ignition was not moved");
+                    TapAt(22,"Undo2");
+                    TapAt(24,"К сборке");
                     break;
                 case 6:
                     TapAt(1,"Save");
@@ -162,6 +182,20 @@ namespace OrbitalApes.Demo
                     if(At(16) && view.ContactFlight?.Vehicle?.Stages.Count!=3)throw new Exception("No pad");
                     break;
 
+                case 10:
+                    if(At(1)){view.AutoLaunch();view.Clock.SetRate(0);}
+                    if(t>1 && t<=7)view.Clock.Seek(SimulationInstant.FromSeconds(ignition+(movieFrame-Fps)/(decimal)Fps));
+                    TapAt(8,"Ступень   02");
+                    TapAt(10,"Действие 5");
+                    TapAt(12,"Отдельно");
+                    TapAt(14,"Применить");
+                    TapAt(16,"D2 + E46    J");
+                    if(t>17)view.Clock.Seek(SimulationInstant.FromSeconds(ignition+6+(movieFrame-17*Fps)/(decimal)Fps));
+                    TapAt(18,"D1    J");
+                    if(At(20) && !view.ContactFlight.Motor.Waiting)throw new Exception("No delayed ignition");
+                    TapAt(21,"E9    J");
+                    if(At(23) && view.ContactFlight.Thrust<1)throw new Exception("No thrust");
+                    break;
                 case 7:
                     if(At(2)){view.AutoLaunch();view.Clock.SetRate(0);}
                     if(t>2)
@@ -207,7 +241,7 @@ namespace OrbitalApes.Demo
             if(!view.RollOut())throw new Exception(view.BuildIssue);
             yield return Wait(31);
             ignition=view.Snapshot.Instant.Total;
-            if(index==7)yield break;
+            if(index==7 || index==10)yield break;
             view.AutoLaunch();view.Clock.SetRate(0);
             for(int i=1;i<=80;i++)
             {
