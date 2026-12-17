@@ -55,7 +55,14 @@ namespace OrbitalApes.Planets
             }
             return VenetsPlan.GradeAt(x,z,h);
         }
-        public static double Local(double x,double z)=>max(0,Bed(x,z))-Datum-(x*x+z*z)/(2*PlanetAtlas.ReferenceRadius);
+        public static double Local(double x,double z)=>Local(x,z,out _);
+        // Return the unrounded signed bed alongside the curved local height.
+        // Consumers of both values can reuse the same terrain evaluation.
+        public static double Local(double x,double z,out double bed)
+        {
+            bed=Bed(x,z);
+            return max(0,bed)-Datum-(x*x+z*z)/(2*PlanetAtlas.ReferenceRadius);
+        }
 
         public static void Apply(double3 n,ref double height,ref double3 slope)
         {
