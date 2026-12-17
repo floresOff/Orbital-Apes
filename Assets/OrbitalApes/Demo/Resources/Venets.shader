@@ -29,6 +29,8 @@ Shader "Orbital Apes/Venets"
                 float4 _Day,_Anim;
                 float _Grove;
             CBUFFER_END
+            // Development probes change global state without touching shared material layouts.
+            float _LegacyGroves,_GroveControl;
             float3 PlantWorld(float3 p,float tag)
             {
                 float3 q=TransformObjectToWorld(p);
@@ -123,6 +125,8 @@ Shader "Orbital Apes/Venets"
                 float visibility=room?1:PortShade(i.world,n);
                 float3 solar=PortDay();
                 float3 direct=solar*2.64;
+                if(_Grove>.5 && _GroveControl==1)direct=0;
+                if(_Grove>.5 && _GroveControl==2)visibility=1;
                 float3 sky=lerp(float3(.28,.225,.134),float3(.45,.665,.98),hemi);
                 float3 indirect=sky*(.048+.72*sun)*ao*(room?1:PortSky(p));
                 if(room){
@@ -183,7 +187,7 @@ Shader "Orbital Apes/Venets"
                     float3 transmit=exp(-thickness*(1.28-colour)*1.62);
                     lit+=albedo*float3(1.38,1.26,.59)*transmit*through*visibility*direct;
                 }
-                if(!room && _PortOptions.y>=6){
+                if(!room && _PortOptions.y>=6 && (_Grove<.5 || _LegacyGroves>.5)){
                     float haze=1-exp(-length(_WorldSpaceCameraPos-i.world)*.000205);
                     lit=lerp(lit,float3(.24,.418,.63)*sun,haze);
                 }

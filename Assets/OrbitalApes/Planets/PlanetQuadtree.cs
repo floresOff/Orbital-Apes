@@ -47,14 +47,17 @@ namespace OrbitalApes.Planets
 
     public readonly struct LODView
     {
-        public readonly double3 Eye, CubeEye;
+        public readonly double3 Eye, CubeEye, Prediction;
+        public readonly int Reach;
         readonly double3 forward, right, up;
         readonly double vertical, horizontal, yScale, xScale;
         public readonly double Pixels;
 
-        public LODView(double3 eye, double3 forward, double3 up, double fov, int height, double aspect)
+        public LODView(double3 eye, double3 forward, double3 up, double fov, int height, double aspect, int reach=0, double3 prediction=default)
         {
             Eye = eye;
+            Reach=reach;
+            Prediction=prediction;
             CubeEye=eye/math.max(1e-12,math.cmax(math.abs(eye)));
             this.forward = math.normalize(forward);
             right = math.normalize(math.cross(up, this.forward));
@@ -95,6 +98,8 @@ namespace OrbitalApes.Planets
         public readonly double3 Centre;
         public readonly double Bound, Error, ErrorCeiling;
         readonly bool detailed;
+        readonly double mountain;
+        internal bool Forecast;
         readonly double lateral;
         readonly double3 cubeCentre;
         public bool Leaf => Children == null;
@@ -133,6 +138,15 @@ namespace OrbitalApes.Planets
                     Error+=atlas.Intensity*TerrainDetail.Estimate(footprint,atlas.Mode);
                 district=atlas.HasVenets && math.distance(direction,VenetsRelief.Up)*r<2200+lateral;
                 outerOffset = hi;
+                // Sample canonical curvature once per candidate node, never per frame.
+                if(detailed && key.Level>=5 && key.Level<=13){
+                    var a=key.Patch;
+                    double z=atlas.At(direction).Elevation;
+                    double bend=math.abs(atlas.At(a.Direction64(0,0,2)).Elevation+
+                        atlas.At(a.Direction64(2,2,2)).Elevation-2*z);
+                    mountain=math.saturate(math.max((z-260)/1450,bend/680));
+                    if(district)mountain=math.max(mountain,.62);
+                }
             }
             for (int i=0;i<4;i++) Adjacent[i] = key.Neighbour((ChunkEdge)i);
         }
@@ -157,6 +171,19 @@ namespace OrbitalApes.Planets
                     double score=Error*view.Pixels/math.max(math.max(.01,clearance*.65),distance);
                     // The site contains metre-scale roads and rooted vegetation even across the bay.
                     double span=district && Key.Level<=13 ? 3.25 : .94;
+                    if(view.Reach>0 && Key.Level<=13 && distance<90000){
+                        double facing=view.Alignment(Centre);
+                        double limb=1-math.saturate(math.abs(math.dot(dir,math.normalizesafe(Centre-view.Eye)))*2);
+                        double importance=(.17+.83*mountain)*(.3+.7*limb)*facing*facing;
+                        double reach=(view.Reach==1?.8:view.Reach==2?2.45:3.85)*importance;
+                        span+=reach;
+                        score*=1+reach*.6;
+                        if(math.lengthsq(view.Prediction)>0){
+                            double3 p=view.Eye+view.Prediction;
+                            double ahead=math.cmax(math.abs(p/math.cmax(math.abs(p))-cubeCentre))*(.5*Key.Side);
+                            ring=math.min(ring,ahead*1.28);
+                        }
+                    }
                     return math.min(score,3.8*math.pow(span/math.max(.05,ring),4));
                 }
             }
@@ -170,14 +197,14 @@ namespace OrbitalApes.Planets
             if (!detailed) return Pixels;
             double ring=math.cmax(math.abs(view.CubeEye-cubeCentre))*(.5*Key.Side);
             double forward=view.Alignment(Centre);
-            return Pixels*(1+forward*forward+(ring<=.5 ? 5 : 0));
+            return Pixels*(Forecast?.38:1)*(1+forward*forward+(ring<=.5 ? 5 : 0));
         }
 
         public bool WantsSplit(LODSettings settings) =>
-            Key.Level < settings.maxLevel && Visible && Pixels > settings.splitPixels;
+            Key.Level < settings.maxLevel && (Visible || Forecast) && Pixels > settings.splitPixels;
 
         public bool WantsMerge(LODSettings settings) =>
-            Key.Level >= settings.maxLevel || !Visible || Pixels < settings.mergePixels;
+            Key.Level >= settings.maxLevel || (!Visible && !Forecast) || Pixels < settings.mergePixels;
     }
 
     // Only the committed topology lives here. No reference to scenes or renderers.
@@ -216,6 +243,10 @@ namespace OrbitalApes.Planets
             {
                 node.Required=false;
                 node.Visible = view.Visible(node.Centre,node.Bound,outer,inner,margin);
+                // Predicted coverage only requests work. Visibility always comes from the current eye.
+                node.Forecast = !node.Visible && node.Key.Level<14 && view.Reach>0 &&
+                    math.lengthsq(view.Prediction)>1 && view.Alignment(node.Centre)>.12 &&
+                    math.distance(view.Eye+view.Prediction,node.Centre)<node.Bound+math.length(view.Prediction)*1.5;
                 node.Pixels = node.ScreenError(view,Radius,clearance);
             }
         }

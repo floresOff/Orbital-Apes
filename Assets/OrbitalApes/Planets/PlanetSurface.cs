@@ -115,6 +115,15 @@ namespace OrbitalApes.Planets
             Rebuild();
         }
 
+        public int TerrainReach {get;set;}
+        public double3 Prediction {get;private set;}
+        double3 previousEye;
+        public static double3 Predict(double3 delta,double seconds,int reach)
+        {
+            double length=math.length(delta);
+            if(reach<=0 || length<.001 || seconds<=0 || length>2000 || length/seconds>8000)return default;
+            return delta*math.min((.22+.16*reach)/seconds,reach*480/length);
+        }
         void LateUpdate()
         {
             if (Chunks == null) return;
@@ -123,9 +132,12 @@ namespace OrbitalApes.Planets
             var inverse = math.transpose(Chunks.Axes);
             double3 Local(Vector3 v) => math.mul(inverse,(double3)(float3)v);
             var cameraTransform = observer.transform;
-            Scheduler.Tick(new LODView(math.mul(inverse,eye.Global-body.Global),
+            var localEye=math.mul(inverse,eye.Global-body.Global);
+            Prediction=Predict(localEye-previousEye,Time.unscaledDeltaTime,TerrainReach);
+            previousEye=localEye;
+            Scheduler.Tick(new LODView(localEye,
                 Local(cameraTransform.forward),Local(cameraTransform.up),observer.fieldOfView,
-                observer.pixelHeight,observer.aspect));
+                observer.pixelHeight,observer.aspect,TerrainReach,Prediction));
         }
 
         void OnShift(OriginShift _) => Project();

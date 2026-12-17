@@ -278,6 +278,11 @@ namespace OrbitalApes.Demo
         }
         void DrawPort()
         {
+            DrawDistrict();
+            LivingTick();
+        }
+        void DrawDistrict()
+        {
             Shader.SetGlobalFloat("_PortActive",0);
             if(Center==null) return;
             var world=Snapshot[earth];

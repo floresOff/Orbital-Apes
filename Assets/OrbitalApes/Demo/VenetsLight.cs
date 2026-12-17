@@ -29,7 +29,7 @@ namespace OrbitalApes.Demo
             leaves=Canopy();
         }
         // Overlapping leaflets carry a vertical light gradient. The depth pass uses the same silhouette.
-        static Texture2D Canopy()
+        internal static Texture2D Canopy()
         {
             var t=new Texture2D(256,256,TextureFormat.RGBA32,true,true){wrapMode=TextureWrapMode.Clamp};
             var pixels=new Color32[65536];

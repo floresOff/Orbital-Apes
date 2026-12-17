@@ -303,5 +303,33 @@ Shader "Orbital Apes/Surface Check"
             float Depth(ShadowVertex i):SV_Target { return i.height; }
             ENDHLSL
         }
+        Pass
+        {
+            Name "PlantRoots"
+            Tags { "LightMode"="OrbitalRootHeight" }
+            Cull Off ZTest Always ZWrite Off Blend One One BlendOp Max
+            HLSLPROGRAM
+            #pragma target 4.5
+            #pragma vertex Place
+            #pragma fragment Height
+            float4x4 _RootFrame;
+            float _RootSpan;
+            struct PlantVertex {float4 p:SV_POSITION;float h:TEXCOORD0;};
+            PlantVertex Place(float3 p:POSITION,float4 packed:COLOR,float3 delta:TEXCOORD2)
+            {
+                float morph=_MorphStart>0?1-smoothstep(0,.15,_Time.y-_MorphStart):0;
+                float3 w=PlanetPositionWS(p+delta*max(morph,_MergeWeight),packed.rgb);
+                float3 local=mul(_RootFrame,float4(w,1)).xyz;
+                PlantVertex o;
+                o.p=float4(local.xz*2/_RootSpan,.5,1);
+                #if UNITY_UV_STARTS_AT_TOP
+                o.p.y=-o.p.y;
+                #endif
+                o.h=local.y;
+                return o;
+            }
+            float Height(PlantVertex i):SV_Target{return i.h;}
+            ENDHLSL
+        }
     }
 }

@@ -130,6 +130,7 @@ namespace OrbitalApes.Demo
         {
             if (camera!=lens || !nearAtlas) return;
             Medium();
+            living?.Prepare(context,elyria,nearAtlas);
             QueueAtmosphere(camera);
             ShadowCasters=0;
             nearAtlas.SetVector("_ShadowInfo",Vector4.zero);
@@ -192,6 +193,7 @@ namespace OrbitalApes.Demo
         void ReleaseShadow()
         {
             if(patch){patch.Release();Destroy(patch);patch=null;}
+            living?.Dispose();living=null;
             shadowCommands?.Release();
             shadowCommands=null;
             if (localDepth) { localDepth.Release(); Destroy(localDepth); }

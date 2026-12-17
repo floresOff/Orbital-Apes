@@ -1,0 +1,7 @@
+49152 local projections, maximum tangent component error (m) 4.153796686523492e-05
+Performance scenes 2 near grass 9304
+High scenes 14 near grass 26244
+Biomes 1-10, continents 1-4 and equatorial islands covered
+Ultra scenes 2 near grass 35211
+Show 4140 frames, low-altitude empty visible sets 0 max pending 16
+Approach 1152 frames, low-altitude empty visible sets 0 max pending 16
