@@ -42,7 +42,7 @@ namespace OrbitalApes.Celestial
             K.Radiometer=>new("Поток света","Прямой свет с учётом затмений"),
             K.Radar=>new("Просвет","Высота над рельефом Элирии"),
             K.ImpactProbe=>new("Скоростной напор","Относительно воздуха"),
-            K.Sampler=>new("1 проба  /  8 Вт·ч","Между C1 и P1   ·   с возвратом",wh:8,slots:1),
+            K.Sampler=>new("1 проба  /  8 Вт·ч","Над C1   ·   крепления малых приборов",wh:8,slots:1),
             _=>default
         };
     }

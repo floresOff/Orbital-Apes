@@ -132,7 +132,7 @@ namespace OrbitalApes.Demo
                     }
                     continue;
                 }
-                if(skin && (device?p.Spec.RailHost:p.Spec.Capacity>0) && SurfaceMount.Intersect(ray,p,out var sample,
+                if(skin && (device?p.Spec.Accepts(PartSpec.Get(kind)):p.Spec.Capacity>0) && SurfaceMount.Intersect(ray,p,out var sample,
                         p.id==old?Mathf.Min(.28f,insideRange*5/Screen.height):0) && sample.Range<surface)
                 {
                     host=p;surface=sample.Range;touch=sample;

@@ -24,7 +24,9 @@ namespace OrbitalApes.Celestial
         public bool Equipment=>Kind>=ModuleKind.Battery;
         public bool SkinMount=>Equipment && Kind!=ModuleKind.PowerBank && Kind!=ModuleKind.Sampler;
         public bool Instrument=>Kind>=ModuleKind.Gravimeter;
-        public bool RailHost=>Capacity>0 || Kind==ModuleKind.Truss || Kind==ModuleKind.Rack;
+        public bool RailHost=>Capacity>0 || Kind is ModuleKind.Truss or ModuleKind.Rack or ModuleKind.Sampler;
+        public bool Accepts(PartSpec device)=>RailHost && device.SkinMount &&
+            (Kind!=ModuleKind.Sampler || device.Height<=Height && device.Radius<=.22f);
         public bool Returns=>Kind is ModuleKind.Cabin or ModuleKind.Chute or ModuleKind.Shield or ModuleKind.Sampler;
         public bool Motor=>Engine.Flow>0;
         public float CentreOffset=>Kind==ModuleKind.Cabin?-.82f:0;
@@ -56,7 +58,7 @@ namespace OrbitalApes.Celestial
             new PartSpec(ModuleKind.SolarTile,"S1","Солнечная плитка",0.92f,0.22f,2.4),
             new PartSpec(ModuleKind.SolarStrip,"S3","Солнечная лента",2.32f,0.32f,6.6),
             new PartSpec(ModuleKind.SolarWing,"S8","Крыло «Луч»",1.38f,0.29f,13),
-            new PartSpec(ModuleKind.Whip,"A2","Антенна «Искра»",1.14f,0.12f,1.8),
+            new PartSpec(ModuleKind.Whip,"A2","Антенна «Стриж»",.68f,0.12f,1.8),
             new PartSpec(ModuleKind.Dish,"A9","Антенна «Волна»",0.8f,0.4f,9.5),
             new PartSpec(ModuleKind.DeepDish,"A30","Зеркало «Даль»",1.3f,0.65f,27),
             new PartSpec(ModuleKind.Recorder,"Q1","Регистратор",0.48f,0.2f,3.8),
@@ -69,7 +71,7 @@ namespace OrbitalApes.Celestial
             new PartSpec(ModuleKind.Radiometer,"L1","Радиометр",0.43f,0.17f,1.6),
             new PartSpec(ModuleKind.Radar,"H2","Радиовысотомер",0.58f,0.22f,4),
             new PartSpec(ModuleKind.ImpactProbe,"D3","Зонд напора",0.71f,0.12f,1.3),
-            new PartSpec(ModuleKind.Sampler,"K1","Пробоотборник",0.31f,0.55f,24)
+            new PartSpec(ModuleKind.Sampler,"K1","Пробоотборник",.72f,0.55f,24)
         });
         public static PartSpec Get(ModuleKind k)=>All[(int)k];
     }
@@ -345,7 +347,7 @@ namespace OrbitalApes.Celestial
         {
             var pivot=Active;
             var target=Drawing.Find(hostId);
-            if(pivot==null || target==null || (pivot.Spec.SkinMount?!target.Spec.RailHost:
+            if(pivot==null || target==null || (pivot.Spec.SkinMount?!target.Spec.Accepts(pivot.Spec):
                 pivot.kind!=ModuleKind.Radial || target.Spec.Capacity==0))return false;
             var from=Drawing.Find(pivot.parent);
             if(from==null || pivot.bank==0)return Join(hostId,Mount.Side,angle,height);

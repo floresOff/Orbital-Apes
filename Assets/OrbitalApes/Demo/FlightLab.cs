@@ -327,6 +327,7 @@ namespace OrbitalApes.Demo
                 p.Speed=math.length(Snapshot[state.Primary].Velocity+p.Relative.Velocity-centre.Velocity);
                 p.Height=math.distance(p.Position,centre.Position)-centre.Body.Radius;
             }
+            SyncPayload();
             if(AirLab) SampleCharts();
             if(analytic!=null)
             {

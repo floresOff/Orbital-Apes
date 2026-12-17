@@ -92,7 +92,7 @@ namespace OrbitalApes.Demo
         {
             var w=ExampleVehicle();
             var cab=w.Selected;
-            w.Add(ModuleKind.Sampler,Mount.Top);
+            int kit=w.Add(ModuleKind.Sampler,Mount.Top);
             w.Selected=w.Drawing.parts.Find(p=>p.kind==ModuleKind.Shield).id;
             w.Add(ModuleKind.PowerBank);
             int rack=w.Add(ModuleKind.Truss);
@@ -102,10 +102,12 @@ namespace OrbitalApes.Demo
                 w.Add(kind,Mount.Side,count,angle,height:height);
             }
             Install(rack,ModuleKind.SolarTile,0,0,2);
-            Install(rack,ModuleKind.Densimeter,90,.52f);
+            Install(kit,ModuleKind.Densimeter,90,0);
+            Install(kit,ModuleKind.Whip,0,0);
+            Install(kit,ModuleKind.Battery,180,0);
             Install(rack,ModuleKind.Barometer,90,0);
             Install(rack,ModuleKind.Thermometer,90,-.55f);
-            Install(rack,ModuleKind.Gravimeter,270,.51f);
+            Install(kit,ModuleKind.Gravimeter,270,0);
             Install(rack,ModuleKind.Radiometer,270,-.10f);
             Install(rack,ModuleKind.VacuumGauge,270,-.66f);
             Install(rack,ModuleKind.ImpactProbe,45,.15f);
@@ -272,9 +274,9 @@ namespace OrbitalApes.Demo
             float bearing=sideAngle;
             if(mode!=Mount.Free && PartSpec.Get(kind).SkinMount)
             {
-                if(Picked==null || !Picked.Spec.RailHost)
+                if(Picked==null || !Picked.Spec.Accepts(PartSpec.Get(kind)))
                 {
-                    RefreshDrawing("Выбери бак, ферму или приборную секцию");return;
+                    RefreshDrawing(Picked?.kind==ModuleKind.Sampler?"На K1 помещаются только малые приборы":"Выбери бак, раму или приборную секцию");return;
                 }
                 if(!TryDeviceSocket(Picked,PartSpec.Get(kind),out bearing))
                 {

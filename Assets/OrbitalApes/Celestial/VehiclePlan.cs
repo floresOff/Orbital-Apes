@@ -12,6 +12,8 @@ namespace OrbitalApes.Celestial
     {
         public readonly IReadOnlyList<VehiclePart> Parts;
         public readonly IReadOnlyList<VehiclePart> Engines;
+        public readonly int ReturnRack;
+        public bool IsReturned(VehiclePart p)=>p.Spec.Returns || ReturnRack!=0 && p.parent==ReturnRack;
         public readonly RocketEngine Engine;
         public readonly int Separator,EnterRow,BurnRow,ExitRow;
         public bool WaitForIgnition=>BurnRow>EnterRow;
@@ -45,7 +47,8 @@ namespace OrbitalApes.Celestial
             AxisOrigin=new Vector3(cabin.position.x,(float)Base,cabin.position.z);
             // The one-seat C1 carries its stores low in the service floor.
             // Keep the 0.16 m shield above the existing four 1.34 m legs.
-            var pod=retained.FindAll(p=>p.Spec.Returns);
+            ReturnRack=retained.Find(p=>p.kind==ModuleKind.Sampler)?.id??0;
+            var pod=retained.FindAll(IsReturned);
             PodCentre=pod.Sum(p=>p.Spec.Dry*(p.position.y-Base+p.Spec.CentreOffset))/pod.Sum(p=>p.Spec.Dry);
             double flow=0,vacuum=0,sea=0;
             Vector3 thrust=default;
@@ -171,7 +174,7 @@ namespace OrbitalApes.Celestial
             InitialFeed=PropellantInterval.Begin(this,0,sequence.First);
             Budgets=Forecast(0,default);
             DeltaV=Budgets.Sum(b=>b.Vacuum);
-            ReturnKit=stages[0].Parts.FirstOrDefault(p=>p.kind==ModuleKind.Sampler)?.Spec.Dry??0;
+            ReturnKit=stages[0].Parts.Where(p=>stages[0].IsReturned(p) && p.Spec.Equipment).Sum(p=>p.Spec.Dry);
             Ablator=stages[0].Parts.FirstOrDefault(p=>p.kind==ModuleKind.Shield)?.Spec.Dry??0;
         }
 
@@ -219,7 +222,7 @@ namespace OrbitalApes.Celestial
             d.Reroot(cabin.id);
             var kit=all.Find(p=>p.kind==ModuleKind.Sampler);
             if(kit!=null && (all.Count(p=>p.kind==ModuleKind.Sampler)!=1 || kit.parent!=cabin.id ||
-                (kit.Bottom-cabin.Top).magnitude>.005f || all.Exists(p=>p.parent==kit.id && p.kind!=ModuleKind.Chute)))
+                (kit.Bottom-cabin.Top).magnitude>.005f || all.Exists(p=>p.parent==kit.id && p.kind!=ModuleKind.Chute && !kit.Spec.Accepts(p.Spec))))
                 throw new FormatException("K1 ставится между кабиной и парашютом");
             var cap=kit??cabin;
             var chute=all.Find(p=>p.kind==ModuleKind.Chute);
@@ -237,7 +240,7 @@ namespace OrbitalApes.Celestial
                 var p=all[i];
                 if(p.Axis.y<.999999f)throw new FormatException("Для старта выровняй оси вертикально");
                 if(Distance(p,cabin)+p.Spec.Radius>5.5)throw new FormatException("Выход за край стола");
-                if(p!=chute && p!=cabin && p!=kit && p.Top.y>cabin.Bottom.y+.005f)
+                if(p!=chute && p!=cabin && p!=kit && p.parent!=kit?.id && p.Top.y>cabin.Bottom.y+.005f)
                     throw new FormatException("Освободи зону отделения кабины");
                 if(p.parent!=0)
                 {
@@ -247,7 +250,9 @@ namespace OrbitalApes.Celestial
                         math.min(p.Top.y,q.Top.y)-math.max(p.Bottom.y,q.Bottom.y)>.05;
                     if(p.Spec.SkinMount)
                     {
-                        if(!lateral || !q.Spec.RailHost || all.Exists(v=>v.parent==p.id) ||
+                        if(q==kit && (p.Top.y>kit.Top.y+.005 || p.Bottom.y<kit.Bottom.y-.005))
+                            throw new FormatException("Сдвинь прибор к середине K1");
+                        if(!lateral || !q.Spec.Accepts(p.Spec) || all.Exists(v=>v.parent==p.id) ||
                             Math.Abs(p.position.y-q.position.y)>q.Spec.Height*.5+.005 ||
                             Vector3.Dot(p.rotation*Vector3.right,Vector3.ProjectOnPlane(
                                 p.position-q.position,q.Axis).normalized)<.9999f)

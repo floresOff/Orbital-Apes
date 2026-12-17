@@ -43,6 +43,7 @@ namespace OrbitalApes.Demo
                 collar=null; // Child of the C1, shares its material.
             }
             for(int i=0;i<rig.Length;i++){Free(rig[i]);rig[i]=null;}
+            ReleasePayload();
             ClearDiscard();
             flightKit?.Dispose();flightKit=null;
             recoveryMission=false;
@@ -83,10 +84,11 @@ namespace OrbitalApes.Demo
             StartRocket(sim);
         }
 
-        void StartRocket(ProbeFlight sim)
+        void StartRocket(ProbeFlight sim,SciencePayload restored=null)
         {
             Experiment=Trial.Landing;
             stagingLocked=false;
+            Payload=restored??CreatePayload(sim,Snapshot,Ground);
             flightNote=null;autoReference=MultiCheck=false;
             choice=0;reference=earth;
             LandingSite=sim.Rack.c2;
@@ -259,7 +261,7 @@ namespace OrbitalApes.Demo
         {
             RocketTrack();
             var s=ContactFlight;
-            if(flightKit!=null) PresentStages(s);
+            if(flightKit!=null){PresentStages(s);RenderPanels(s.Stack);}
             satellite.gameObject.SetActive(CloseProbe && !s.Recovery.Detached);
             foreach(var item in rig) if(item && (!CloseProbe || !s.Recovery.Detached)) item.gameObject.SetActive(false);
             deck.gameObject.SetActive(false);

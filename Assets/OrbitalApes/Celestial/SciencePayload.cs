@@ -1,0 +1,330 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using Unity.Mathematics;
+using UnityEngine;
+using K=OrbitalApes.Celestial.ModuleKind;
+
+namespace OrbitalApes.Celestial
+{
+    [Serializable] public sealed class Specimen
+    {
+        public ScienceReading data;
+        public int carrier;
+        public bool pending,sent;
+        public double uploaded;
+        public int Size=>Experiment.For(data.kind).KiB;
+    }
+
+    // Only the payload travels with a save. The receiving archive belongs to the player.
+    public sealed class SciencePayload
+    {
+        [Serializable] sealed class Log
+        {
+            public int version=1,lost,interval=10,transmissions,recovered;
+            public List<ScienceCell> cells=new();
+            public List<Specimen> records=new();
+            public bool deployed,recorder,recording,relay,broken;
+            public K automatic;
+            public double next;
+        }
+        readonly Log log;
+        readonly Func<double3,Survey> surface;
+        readonly double3 station;
+        VehicleStage stage;
+        bool detached;
+        ScienceSite site;
+        public readonly ResearchArchive Archive;
+        public readonly ScienceBus Bus;
+        public ScienceSite Site=>site;
+        public bool Broken=>log.broken;
+        public int Lost=>log.lost;
+        public int Sent=>log.transmissions;
+        public int Recovered=>log.recovered;
+        public int Interval=>log.interval;
+        public bool Automatic=>log.recording;
+        public K Sensor=>log.automatic;
+        public IReadOnlyList<Specimen> Records=>log.records;
+        public bool PreferRecorder {get=>log.recorder;set=>log.recorder=value;}
+        public bool Relay {get=>log.relay;set=>log.relay=value;}
+        public string Message {get;private set;}
+        public double RadioLoad {get;private set;}
+        public int Revision {get;private set;}
+        public Specimen Active
+        {
+            get
+            {
+                for(int i=0;i<log.records.Count;i++)if(log.records[i].pending)return log.records[i];
+                return null;
+            }
+        }
+
+        public SciencePayload(ResearchArchive archive,double3 stationUp,Func<double3,Survey> geography,
+            in ScienceSite initial,VehicleStage initialStage,bool capsule=false,bool destroyed=false,string saved=null)
+        {
+            Archive=archive;
+            station=stationUp;
+            surface=geography;
+            log=saved==null?new Log():Decode(saved);
+            Bus=new ScienceBus(log.cells);
+            site=initial;
+            stage=initialStage;
+            detached=capsule;
+            log.broken|=destroyed;
+            Bus.Connect(stage.Parts,capsule,Broken,saved==null,stage.ReturnRack);
+            if(saved!=null)Validate();
+            Bus.Deployed=log.deployed;
+            Bus.Sample(site,station);
+        }
+
+        public static bool Installed(VehicleStage stage)
+        {
+            if(stage!=null)foreach(var p in stage.Parts)if(p.Spec.Equipment)return true;
+            return false;
+        }
+
+        public Survey Terrain()=>site.Body.Id=="elyria" && surface!=null?surface(site.FixedUp):default;
+        public string Blocked(K k)
+        {
+            if(Broken)return "Груз утрачен";
+            if(Bus.First(k)==null)return "Прибор отсутствует";
+            string why=site.Blocked(k,surface!=null && site.Body.Id=="elyria");
+            if(why!=null)return why;
+            if(Bus.Charge<Experiment.For(k).Joules)return Bus.Capacity==0?"Нет батареи":"Недостаточно энергии";
+            if(Carrier(k)==null)return k==K.Sampler?"Контейнер уже заполнен":"Память заполнена";
+            return null;
+        }
+
+        public int Used(int id)
+        {
+            int n=0;
+            foreach(var p in log.records)if(p.carrier==id)n++;
+            return n;
+        }
+
+        VehiclePart Free(K k)
+        {
+            foreach(var p in Bus.Parts)
+                if(p.kind==k && Used(p.id)<ScienceSpec.For(k).Slots)return p;
+            return null;
+        }
+
+        public VehiclePart Carrier(K k)=>k==K.Sampler?Free(k):
+            PreferRecorder?Free(K.Recorder)??Free(K.Cabin):Free(K.Cabin)??Free(K.Recorder);
+
+        bool Notify(string message,bool ok=false){Message=message;Revision++;return ok;}
+
+        public bool Capture(K k)
+        {
+            string reason=Blocked(k);
+            if(reason!=null)return Notify(reason);
+            var data=ScienceReading.Measure(k,site,Terrain());
+            data.id=Guid.NewGuid().ToString("N");
+            var item=new Specimen{data=data,carrier=Carrier(k).id,pending=Relay};
+            Bus.Flow(-Experiment.For(k).Joules);
+            log.records.Add(item);
+            Notify(PartSpec.Get(k).Code+"   ·   "+Bus.Find(item.carrier).Spec.Code+"   ·   записано",true);
+            Recover();
+            return true;
+        }
+
+        public bool Series(K k,int seconds)
+        {
+            if(seconds==0){log.recording=false;return Notify("Серия остановлена",true);}
+            if(seconds<1 || seconds>3600 || k==K.Sampler || !PartSpec.Get(k).Instrument || Bus.First(k)==null)return false;
+            log.recording=true;log.automatic=k;log.interval=seconds;log.next=seconds;
+            return Notify(PartSpec.Get(k).Code+"   ·   шаг "+seconds+" с",true);
+        }
+
+        public bool Queue(Specimen p,bool send)
+        {
+            if(p==null || !log.records.Contains(p) || p.sent)return false;
+            p.pending=send;
+            return Notify(send?"В очереди на передачу":"Передача приостановлена",true);
+        }
+
+        public int QueueAll()
+        {
+            int count=0;
+            foreach(var p in log.records)if(!p.sent && !p.pending){p.pending=true;count++;}
+            Notify("Добавлено в очередь   "+count,true);
+            return count;
+        }
+
+        public bool Move(Specimen item)
+        {
+            if(item==null || item.data.Physical || !log.records.Contains(item))return false;
+            var target=Free(Bus.Find(item.carrier).kind==K.Cabin?K.Recorder:K.Cabin);
+            if(target==null)return Notify("Нет свободного места на другом носителе");
+            item.carrier=target.id;
+            return Notify("Перенесено в "+target.Spec.Code,true);
+        }
+
+        public bool Discard(Specimen p)
+        {
+            if(p==null || !log.records.Remove(p))return false;
+            return Notify("Запись удалена с борта",true);
+        }
+
+        public bool Extend(bool value)
+        {
+            if(!Bus.HasWing)return false;
+            if(value && site.DynamicPressure>ScienceBus.WingLimit)return Notify("Слишком большой напор");
+            Bus.Deployed=value;
+            Bus.Sample(site,station);
+            return Notify(value?"Крылья следят за светом":"Крылья сложены",true);
+        }
+
+        void Rewire(VehicleStage current,bool capsule,bool destroyed)
+        {
+            log.broken|=destroyed;
+            stage=current;
+            detached=capsule;
+            Bus.Connect(stage.Parts,detached,Broken,false,stage.ReturnRack);
+            for(int i=log.records.Count-1;i>=0;i--)
+            {
+                var p=log.records[i];
+                if(Bus.Find(p.carrier)!=null)continue;
+                if(!p.sent || p.data.Physical && Archive.Lookup(p.data.id)?.Returned!=true)log.lost++;
+                log.records.RemoveAt(i);
+            }
+            if(Bus.First(K.Recorder)==null)PreferRecorder=false;
+            if(Automatic && Bus.First(Sensor)==null)log.recording=false;
+            Notify(Broken?"Разрушение   ·   груз утрачен":"Состав борта изменился");
+        }
+
+        void Recover()
+        {
+            if(site.Body.Id!="elyria" || site.Mode is not (SiteMode.Ground or SiteMode.Water) || Broken ||
+               Archive.Error!=null)return;
+            int before=Archive.Points,count=0;
+            foreach(var p in log.records)
+            {
+                if(Archive.Lookup(p.data.id)?.Returned==true)continue;
+                if(!Archive.Receive(p.data,true)){Notify(Archive.Error);return;}
+                p.sent=true;p.pending=false;
+                count++;log.recovered++;
+            }
+            if(count>0)Notify("Возвращено   "+count+"    +"+(Archive.Points-before)+" науки",true);
+        }
+
+        void Radio(double seconds)
+        {
+            var link=Bus.Link;
+            double remaining=seconds;
+            double on=0;
+            if(link.State==LinkState.Ready && Archive.Error==null && Bus.Capacity>0)
+            {
+                while(remaining>0 && Active is { } p)
+                {
+                    double draw=link.Watts-Bus.Generation;
+                    double duration=math.min(remaining,(p.Size-p.uploaded)/link.Rate);
+                    if(draw>0)duration=math.min(duration,Bus.Charge/draw);
+                    Bus.Flow(-draw*duration);
+                    on+=duration;
+                    remaining-=duration;
+                    p.uploaded+=link.Rate*duration;
+                    if(p.Size-p.uploaded>1e-8)break;
+                    int before=Archive.Points;
+                    if(!Archive.Receive(p.data,false)){Notify(Archive.Error);break;}
+                    p.uploaded=p.Size;
+                    p.pending=false;p.sent=true;log.transmissions++;
+                    Notify("Венец принял "+PartSpec.Get(p.data.kind).Code+"    +"+(Archive.Points-before)+" науки",true);
+                }
+            }
+            if(remaining>0)Bus.Flow(Bus.Generation*remaining);
+            RadioLoad=seconds>0?link.Watts*on/seconds:0;
+        }
+
+        void Tick(in ScienceSite next)
+        {
+            double dt=(double)(next.Frame.Instant.Total-site.Frame.Instant.Total);
+            site=next;
+            bool open=Bus.Deployed;
+            Bus.Sample(site,station);
+            if(open && !Bus.Deployed)Notify("Защита от напора   ·   S8 сложены");
+            if(dt<=0)return;
+            Radio(dt);
+            if(!Automatic)return;
+            log.next-=dt;
+            if(log.next>1e-8)return;
+            log.next+=Interval*Math.Max(1,1+Math.Floor(-log.next/Interval));
+            // No fabricated duplicate samples when many intervals passed in one frame.
+            if(Blocked(Sensor)==null)Capture(Sensor);
+        }
+
+        public void Advance(in ScienceSite now,VehicleStage retained,bool capsule,bool destroyed,bool rails)
+        {
+            if(Broken)return;
+            if(retained!=stage || capsule!=detached || destroyed)Rewire(retained,capsule,destroyed);
+            if(Broken)return;
+            decimal start=site.Frame.Instant.Total,span=now.Frame.Instant.Total-start;
+            if(span<0)throw new InvalidOperationException("Restore science and physics together");
+            if(rails && span>2 && Bus.Capacity>0 && (Bus.Charge<Bus.Capacity || Automatic || Active!=null))
+            {
+                // Coast at high warp. Reconstruct actual positions on the accepted two-body arc.
+                // Bound the integration cost after an unusually long frame.
+                int count=(int)Math.Min(64,Math.Ceiling(span/2));
+                var arc=new UniversalArc(now.Local,now.Body.Mu,now.Frame.Instant);
+                for(int i=1;i<count;i++)
+                {
+                    var date=SimulationInstant.FromSeconds(start+span*i/count);
+                    if(!arc.TryAt(date,out var state))break;
+                    var frame=CelestialEphemeris.EvaluateAll(now.Frame.System,date);
+                    Tick(new ScienceSite(frame,now.Primary,state,now.Attitude));
+                }
+            }
+            Tick(now);
+            Recover();
+        }
+
+        public string Save()
+        {
+            log.deployed=Bus.Deployed;
+            string json=JsonUtility.ToJson(log);
+            return CelestialSystem.Hash(json)+" "+json;
+        }
+
+        static Log Decode(string encoded)
+        {
+            if(encoded.Length<66 || encoded[64]!=' ' ||
+               encoded.Substring(0,64)!=CelestialSystem.Hash(encoded.Substring(65)))
+                throw new InvalidDataException("Science checksum");
+            var state=JsonUtility.FromJson<Log>(encoded.Substring(65));
+            if(state==null || state.version!=1 || state.cells==null || state.records==null ||
+               state.cells.Exists(c=>c==null))throw new InvalidDataException("Science schema");
+            return state;
+        }
+
+        void Validate()
+        {
+            if(log.lost<0 || log.recovered<0 || log.transmissions<0 || log.interval<1 || log.interval>3600 ||
+               log.deployed && !Bus.HasWing ||
+               Automatic && (Sensor<K.Gravimeter || Sensor>=K.Sampler || Bus.First(Sensor)==null ||
+               !(log.next>=0 && log.next<=log.interval+1e-7)))throw new InvalidDataException("Science state");
+            var ids=new HashSet<string>();
+            foreach(var p in Bus.Parts)
+            {
+                double cap=ScienceSpec.For(p.kind).BatteryJ;
+                if(cap==0)continue;
+                if(log.cells.FindAll(c=>c.part==p.id).Count!=1)throw new InvalidDataException("Missing battery");
+                double q=log.cells.Find(c=>c.part==p.id).joules;
+                if(!(q>=0 && q<=cap+.00001))throw new InvalidDataException("Battery state");
+            }
+            foreach(var c in log.cells)if(ScienceSpec.For(Bus.Find(c.part).kind).BatteryJ==0)
+                throw new InvalidDataException("Not a battery");
+            var used=new Dictionary<int,int>();
+            foreach(var p in log.records)
+            {
+                if(p==null || !Experiment.Valid(p.data) || !ids.Add(p.data.id) ||
+                   p.data.Instant.Total>site.Frame.Instant.Total || !(p.uploaded>=0 && p.uploaded<=p.Size) ||
+                   p.sent && p.pending || Bus.Find(p.carrier)==null)throw new InvalidDataException("Invalid packet");
+                var k=Bus.Find(p.carrier).kind;
+                used.TryGetValue(p.carrier,out int n);
+                used[p.carrier]=++n;
+                if(n>ScienceSpec.For(k).Slots || p.data.Physical!=(k==K.Sampler))
+                    throw new InvalidDataException("Invalid carrier");
+            }
+        }
+    }
+}
