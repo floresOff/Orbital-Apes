@@ -49,6 +49,64 @@ namespace OrbitalApes.Tests
             Assert.IsFalse(a.Test(d.Id));
         }
 
+        [Test] public void StudioIntersectsInstrumentTextStatusWorldAndFieldWithoutChangingThePlan()
+        {
+            var a=new ResearchArchive();
+            Record(a,K.Densimeter,10);
+            var density=Program(a,Q.Density);
+            var uniform=Program(a,Q.Uniform);
+            Assert.True(a.Choose(uniform.Id));
+            var index=new DiscoveryIndex(a.Graph);
+            Assert.True(index.Current(a.Graph));
+            Assert.AreEqual("SC-0001",index.Code(density));
+            Assert.AreSame(uniform,index.Links(density).Single());
+            Assert.AreEqual(DiscoveryIndex.Relation.SharedMeasurements,DiscoveryIndex.Connection(uniform,density));
+            var f=new DiscoveryIndex.Filter("elyria",Discipline.Physics,DiscoveryIndex.Phase.Waiting," м3 ");
+            Assert.AreEqual(2,index.Select(f).Count,"Cyrillic part code alias");
+            f=new DiscoveryIndex.Filter("elyria",Discipline.Physics,DiscoveryIndex.Phase.Waiting," m3  ВоздУХ ");
+            Assert.AreSame(density,index.Select(f).Single());
+            Assert.IsEmpty(index.Select(new DiscoveryIndex.Filter("rubis")));
+            Assert.IsEmpty(index.Select(new DiscoveryIndex.Filter(field:Discipline.Biology)));
+            Assert.IsEmpty(index.Select(default,true));
+            Record(a,K.Densimeter,3050);
+            Assert.False(index.Current(a.Graph));
+            index=new DiscoveryIndex(a.Graph);
+            Assert.IsEmpty(index.Select(f));
+            Assert.AreSame(density,index.Select(new DiscoveryIndex.Filter(status:DiscoveryIndex.Phase.Ready,search:"sc-0001")).Single());
+            Assert.AreSame(uniform,a.Graph.Active);
+            Assert.AreEqual(0,a.Graph.Reviewed);
+        }
+
+        [Test] public void StudioReviewOrderAndSourcesSurviveReloadWithoutCreditingASecondTime()
+        {
+            string path=Path.Combine(Application.temporaryCachePath,Guid.NewGuid()+".log");
+            try
+            {
+                var a=new ResearchArchive(path);
+                foreach(double h in new[]{10,3200,7400})Record(a,K.Densimeter,h);
+                Resolve(a,Q.Uniform,false);
+                Resolve(a,Q.Density);
+                Resolve(a,Q.Scale);
+                var b=new ResearchArchive(path);
+                var book=new DiscoveryIndex(b.Graph);
+                var rows=book.Select(default,true);
+                CollectionAssert.AreEqual(new[]{Q.Scale,Q.Density,Q.Uniform},rows.Select(x=>x.Kind));
+                var links=book.Links(Program(b,Q.Density));
+                Assert.True(links.Contains(Program(b,Q.Scale)));
+                Assert.True(links.Contains(Program(b,Q.Uniform)));
+                Assert.AreEqual(DiscoveryIndex.Relation.Origin,DiscoveryIndex.Connection(rows[0],rows[1]));
+                Assert.AreEqual(DiscoveryIndex.Relation.FollowUp,DiscoveryIndex.Connection(rows[1],rows[0]));
+                Assert.AreEqual("SC-0001",book.Code(rows[1]));
+                var refuted=book.Select(new DiscoveryIndex.Filter(status:DiscoveryIndex.Phase.Refuted),true);
+                Assert.AreEqual(Q.Uniform,refuted.Single().Kind);
+                Assert.False(b.Test(rows[1].Id));
+                Assert.AreEqual(a.Points,b.Points);
+                Assert.AreEqual(a.Graph.Reviewed,b.Graph.Reviewed);
+                Assert.False(book.Current(a.Graph));
+            }
+            finally{File.Delete(path);File.Delete(path+".before-discovery");}
+        }
+
         [Test] public void ForkRejectsUniformityAndTestsCrossDisciplinePrediction()
         {
             var a=new ResearchArchive();
@@ -182,6 +240,10 @@ namespace OrbitalApes.Tests
                 Assert.True(a.Study(r.id));
             }
             Resolve(a,Q.Disk);
+            var book=new DiscoveryIndex(a.Graph);
+            CollectionAssert.AreEqual(new[]{"selena"},book.Worlds);
+            Assert.AreEqual(2,book.Select(new DiscoveryIndex.Filter("selena")).Count);
+            Assert.AreEqual("elyria",Program(a,Q.Disk).Source.First.body);
             Resolve(a,Q.Diameter);
             Resolve(a,Q.Telemetry);
         }
@@ -330,6 +392,8 @@ namespace OrbitalApes.Tests
             Resolve(a,Q.Scale);
             Assert.AreEqual(1,a.Graph.Programs.Count(d=>d.Kind==Q.Telemetry));
             Assert.AreEqual(1,a.Graph.Programs.Count(d=>d.Kind==Q.Economy));
+            var sources=new DiscoveryIndex(a.Graph).Links(Program(a,Q.Economy));
+            CollectionAssert.AreEquivalent(new[]{Q.Gravity,Q.Density},sources.Select(d=>d.Kind));
         }
         [Test] public void RadioPassMakesEachPacketVisibleAndReleasesHandle()
         {

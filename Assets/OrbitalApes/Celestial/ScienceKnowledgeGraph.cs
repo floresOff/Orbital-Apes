@@ -150,7 +150,9 @@ namespace OrbitalApes.Celestial
         public IReadOnlyList<Discovery> Programs=>programs;
         public Discovery Active {get;private set;}
         public int Revision {get;private set;}
-        public int Reviewed {get;private set;}
+        readonly List<Discovery> journal=new();
+        public IReadOnlyList<Discovery> Journal=>journal;
+        public int Reviewed=>journal.Count;
         public EngineeringCapability Capabilities {get;private set;}
         public Discovery Find(string id)=>id!=null && index.TryGetValue(id,out var d)?d:null;
 
@@ -249,7 +251,7 @@ namespace OrbitalApes.Celestial
             node.Pin();
             node.Result=pass?Verdict.Confirmed:Verdict.Refuted;
             node.Conclusion=summary;
-            Reviewed++;
+            journal.Add(node);
             Revision++;
             var evidence=node.Source;
             if(node.Kind==Inquiry.MaxLoads)Add(Inquiry.ThermalLag,evidence,node);

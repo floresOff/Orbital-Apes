@@ -200,7 +200,8 @@ namespace OrbitalApes.Demo
                     pageFade=page.GetComponent<CanvasGroup>();
                     fadeAge=(scienceOpen || stageDesk || AtCenter && InRoom && Center.RoomId==0) && !overlay?1:0;
                     if(fadeAge==1)pageFade.alpha=1;
-                    if(ui.Events) ui.Events.GetComponent<EventSystem>().sendNavigationEvents=overlay;
+                    if(ui.Events) ui.Events.GetComponent<EventSystem>().sendNavigationEvents=overlay ||
+                        scienceOpen && labPage==LabPage.Studio && studioPopup==StudioPopup.Search;
                     if(overlay) DrawWindow();
                     else if(planningScience)DrawManifest();
                     else if(scienceOpen)ScienceDesk();

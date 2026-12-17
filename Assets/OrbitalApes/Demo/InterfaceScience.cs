@@ -9,7 +9,7 @@ namespace OrbitalApes.Demo
 {
     public sealed partial class AurelisView
     {
-        enum LabPage { Sensors, Cargo, Archive, Projects, Locations, Programs, Knowledge }
+        enum LabPage { Sensors, Cargo, Archive, Projects, Locations, Programs, Knowledge, Studio }
         LabPage labPage;
         bool atLaboratory,plotTime=true,confirmErase;
         K instrument=K.Densimeter;
@@ -42,6 +42,7 @@ namespace OrbitalApes.Demo
             scienceOpen=true;atLaboratory=archive;
             if(!archive && Research.Graph.Active is {Resolved:false} plan && Payload.Bus.First(plan.Source.First.kind)!=null)
                 instrument=plan.Source.First.kind;
+            else if(!archive && FirstGoal is { } goal && Payload.Bus.First(goal)!=null)instrument=goal;
             labPage=archive?LabPage.Archive:Payload.Broken?LabPage.Cargo:LabPage.Sensors;
             selectedReading=referenceReading=null;
             ResetFilter();
@@ -57,6 +58,7 @@ namespace OrbitalApes.Demo
 
         void ScienceInput(Keyboard k)
         {
+            if(labPage==LabPage.Studio){StudioInput(k);return;}
             if(k.escapeKey.wasPressedThisFrame && labPage==LabPage.Programs){ChangeSciencePage(LabPage.Sensors);return;}
             if(k.escapeKey.wasPressedThisFrame && labPage==LabPage.Locations){Locations(false);return;}
             if(k.escapeKey.wasPressedThisFrame || k.nKey.wasPressedThisFrame){CloseScience();return;}
@@ -80,8 +82,11 @@ namespace OrbitalApes.Demo
         void ScienceDesk()
         {
             if(!atLaboratory && Payload==null){CloseScience();return;}
+            recordLayer=locationLayer=null;
+            if(atLaboratory && labPage==LabPage.Studio){DrawStudio();return;}
+            if(atLaboratory)SkyBackdrop();
             bool library=labPage is LabPage.Archive or LabPage.Projects or LabPage.Locations or LabPage.Programs or LabPage.Knowledge;
-            if(library)ui.Image(page,null,0,0,W,H,new Color(Ink.r,Ink.g,Ink.b,.68f));
+            if(library && !atLaboratory)ui.Image(page,null,0,0,W,H,new Color(Ink.r,Ink.g,Ink.b,.68f));
             var top=ui.Panel(page,32,24,W-64,82,CardArt);
             ui.Icon(top,"FlaskConical",43,41,31);
             ui.CaptionAt(top,atLaboratory?"Научный центр":"Бортовая лаборатория",76,31,244,21,null,700);
@@ -115,11 +120,16 @@ namespace OrbitalApes.Demo
                 ui.Button(top,"Архив",400,15,203,52,()=>ChangeSciencePage(LabPage.Archive),false,"FolderOpen",labPage==LabPage.Archive);
                 ui.Button(top,"Исследования",614,15,240,52,()=>ChangeSciencePage(LabPage.Projects),false,"Target",labPage==LabPage.Projects);
                 ui.Button(top,"Открытия",865,15,228,52,()=>ChangeSciencePage(LabPage.Knowledge),false,"FlaskConical",labPage==LabPage.Knowledge);
+                ui.Button(top,"Лаборатория",1104,15,237,52,()=>
+                {
+                    var d=labPage==LabPage.Knowledge?Research.Graph.Find(inspected):
+                        selectedReading==null?null:Research.Graph.Relevant(selectedReading,studioId);
+                    if(d!=null)StudioItem(d);else Studio(StudioTab.Lab);
+                },false,"ListTree");
             }
             var score=ui.CaptionAt(top,"",W-285,41,142,19,Success,700,Middle);
             onTelemetry+=()=>score.text=$"Наука    {Research.Points:N0}";
             ui.Tool(top,"X",W-105,41,CloseScience,"Закрыть    Esc");
-            recordLayer=locationLayer=null;
             if(labPage==LabPage.Knowledge)KnowledgeDesk();
             else if(labPage is LabPage.Locations or LabPage.Archive)
             {
