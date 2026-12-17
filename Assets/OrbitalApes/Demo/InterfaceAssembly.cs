@@ -505,7 +505,8 @@ namespace OrbitalApes.Demo
             ui.Hit(page,"Закрыть чертежи",0,0,W,H,()=>{showFiles=false;uiDirty=true;});
             var panel=ui.Panel(page,W/2-288,H/2-296,576,592);
             ui.CaptionAt(panel,"Чертежи",27,39,248,23,null,700);
-            ui.Button(panel,"Спектр",300,15,192,48,LoadResearch,false,"FlaskConical",false,"Научная ракета");
+            ui.Button(panel,"Компас",166,15,157,48,()=>LoadLab(true),false,"Target",false,"Магнитный обзор · тест");
+            ui.Button(panel,"Спектр",334,15,158,48,LoadResearch,false,"FlaskConical",false,"Научная ракета");
             ui.Tool(panel,"X",533,40,()=>{showFiles=false;uiDirty=true;},"Закрыть");
             var name=ui.Field(panel,draftName,26,81,335,false);
             name.characterLimit=24;

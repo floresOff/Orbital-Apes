@@ -16,6 +16,7 @@ namespace OrbitalApes.Celestial
         public readonly AtmosphericSample Air;
         public readonly ThermalState? Heat;
         public readonly double HeatFlux;
+        public readonly bool EngineFiring;
         public readonly StellarLight Light;
         public readonly SiteMode Mode;
         public readonly double Gravity, Speed, Latitude, Longitude, SolarElevation;
@@ -25,13 +26,14 @@ namespace OrbitalApes.Celestial
         public double3 Observer=>Frame[Primary].Position+Local.Position;
 
         public ScienceSite(CelestialSnapshot frame,int primary,Cartesian relative,double3x3 attitude,SiteMode mode=SiteMode.Flight,
-            ThermalState? heat=null,double heatFlux=0)
+            ThermalState? heat=null,double heatFlux=0,bool engineFiring=false)
         {
             Frame=frame;
             Primary=primary;
             Local=relative;
             Heat=heat;
             HeatFlux=heatFlux;
+            EngineFiring=engineFiring;
             Attitude=attitude;
             Mode=mode;
             var centre=frame[primary];
@@ -55,12 +57,13 @@ namespace OrbitalApes.Celestial
             bool thermal=sim.Mode==PhysicsMode.Active && sim.Aircraft!=null;
             return new ScienceSite(date,sim.State.Primary,sim.Field.Multiple?
                 sim.State.RelativeTo(date,sim.State.Primary):sim.Working,sim.State.Attitude,mode,
-                thermal?sim.AirState.Heat:null,thermal?sim.Loads.Flux:0);
+                thermal?sim.AirState.Heat:null,thermal?sim.Loads.Flux:0,sim.Powered && sim.Motor.Spool>0);
         }
 
         // Do not pretend that a missing atmosphere model is an observation of vacuum.
         public string Blocked(K k,bool surveyed)=>k switch
         {
+            K.Magnetometer when !new PlanetScienceProfile(Body).TestDipole=>"Нет тестовой модели поля",
             K.Pyrometer when Heat==null=>"Нужна активная тепловая модель",
             K.Barometer or K.Thermometer or K.Densimeter or K.Anemometer or K.ImpactProbe or K.VacuumGauge
                 when !KnownGas=>"Нет модели газа для этого мира",
@@ -96,13 +99,22 @@ namespace OrbitalApes.Celestial
     public sealed class ScienceReading
     {
         public string id,flight,revision,body,name,target,targetName;
+        // Test instrument only. No relation to forces or the navigation solution.
+        public double eastField,northField;
+        public bool surveyOrbit;
+        public double ErrorBand=>.1+4*math.square(1-third*.01);
+        public bool UsableField=>kind==K.Magnetometer && mode==SiteMode.Flight && surveyOrbit && third>=75;
         public double range,rangeRate;
         public long seconds;
-        public int nanos,region,biome,water,climate,relief;
+        public int model,nanos,region,biome,water,climate,relief;
         public double latitude,longitude,altitude,solarElevation,value,aux,third,waterDepth;
         public bool surveyed;
         public K kind;
         public SiteMode mode;
+        // JsonUtility deserializes missing target strings as empty strings.
+        // Only the telescope points to a different object.
+        public bool SameChannel(ScienceReading other)=>other!=null && body==other.body &&
+            kind==other.kind && (kind!=K.Telescope || target==other.target);
         public SimulationInstant Instant=>new(seconds,nanos);
         public bool Physical=>kind==K.Sampler;
 
@@ -113,7 +125,7 @@ namespace OrbitalApes.Celestial
             var gas=site.Air;
             var light=site.Light;
             var r=new ScienceReading{
-                revision=site.Frame.Revision,body=site.Body.Id,name=site.Body.Name,
+                model=PlanetScienceProfile.Model,revision=site.Frame.Revision,body=site.Body.Id,name=site.Body.Name,
                 seconds=site.Frame.Instant.Seconds,nanos=site.Frame.Instant.Nanos,
                 latitude=site.Latitude,longitude=site.Longitude,altitude=gas.Altitude,
                 solarElevation=site.SolarElevation,mode=site.Mode,kind=k,
@@ -122,6 +134,18 @@ namespace OrbitalApes.Celestial
             };
             switch(k)
             {
+                case K.Magnetometer:
+                    var profile=new PlanetScienceProfile(site.Body);
+                    var field=profile.Field(site.FixedUp,gas.Altitude);
+                    r.value=math.length(field);
+                    r.aux=math.dot(field,site.FixedUp);
+                    var tangent=new SolarSite(site.FixedUp,gas.Altitude+profile.Radius).East;
+                    r.eastField=math.dot(field,tangent);
+                    r.northField=math.dot(field,math.cross(site.FixedUp,tangent));
+                    var orbit=new UniversalArc(site.Local,site.Body.Mu,site.Frame.Instant);
+                    r.surveyOrbit=orbit.Periapsis>=profile.Radius+profile.GasTop &&
+                        orbit.Apoapsis<=profile.Radius+450000;
+                    break;
                 case K.Gravimeter:
                     r.value=site.Gravity;
                     r.aux=math.length(site.Local.Position);

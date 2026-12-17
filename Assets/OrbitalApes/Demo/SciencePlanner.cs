@@ -19,7 +19,8 @@ namespace OrbitalApes.Demo
                 CancelDrag();
                 detailStats=snapMenu=showFiles=showTree=false;
                 buildTool=BuildTool.Select;
-                scienceStep=linkTrial=previewSensor=0;
+                scienceStep=linkTrial=0;previewSensor=-1;
+                showMission=Research.Graph.Active!=null;
             }
             planningScience=open;
             uiDirty=true;
@@ -39,14 +40,14 @@ namespace OrbitalApes.Demo
                 _=>200000
             };
             var light=new StellarLight(Snapshot,Snapshot["elyria"].Position,-1,false);
-            var kit=new ScienceManifest(Drawing,plan,scienceStep,light.Flux,distance);
-            var radio=ScienceSpec.For(kit.Radio);
+            var kit=new ScienceManifest(Drawing,plan,scienceStep,light.Flux,distance,Research.Graph.Capabilities);
+            var mission=Research.Graph.Active;
             ui.Image(page,null,0,0,W,H,new Color(Ink.r,Ink.g,Ink.b,.68f));
             var root=ui.Panel(page,W*.5f-678,H*.5f-414,1356,828,CardArt);
             ui.Icon(root,"FlaskConical",47,48,29,Lavender);
             ui.CaptionAt(root,"План исследований",78,37,390,25,null,700);
             ui.CaptionAt(root,draftName+"     /     Комплектация",79,66,407,16,Secondary);
-            void Step(int side){scienceStep=(scienceStep+side+n+1)%(n+1);previewSensor=0;uiDirty=true;}
+            void Step(int side){scienceStep=(scienceStep+side+n+1)%(n+1);previewSensor=-1;uiDirty=true;}
             ui.Tool(root,"ChevronLeft",531,49,()=>Step(-1),"Назад на этап");
             string leg=plan==null?"Черновик":scienceStep==0?"Старт":scienceStep==n?"Возврат капсулы":$"После разделения {scienceStep}";
             ui.CaptionAt(root,leg,567,48,310,21,null,700,TextAnchor.MiddleCenter);
@@ -71,6 +72,8 @@ namespace OrbitalApes.Demo
             if(kit.Sensors.Length==0)
                 Paragraph(root,"Нет приборов. Для первого опыта установи на бак плотномер M3 и батарею B1. В полёте запусти серию замеров. Верни кабину или добавь антенну A2.",36,309,642,200,20);
             int i=0;
+            if(previewSensor<0)
+                previewSensor=mission==null?0:Math.Max(0,Array.IndexOf(kit.Sensors,mission.Source.First.kind));
             previewSensor=Math.Min(previewSensor,Math.Max(0,kit.Sensors.Length-1));
             foreach(var kind in kit.Sensors)
             {
@@ -78,7 +81,7 @@ namespace OrbitalApes.Demo
                 var part=PartSpec.Get(kind);
                 var exp=OrbitalApes.Celestial.Experiment.For(kind);
                 bool present=kit.Returns.Contains(kind);
-                var b=ui.Hit(root,"Расчёт "+part.Code,24,272+row*43,746,39,
+                var b=ui.Hit(root,"Расчёт "+part.Code,24,267+row*39,746,37,
                     ()=>{previewSensor=row;uiDirty=true;},previewSensor==row?Active:SecondaryButton);
                 ui.CaptionAt(b.transform,part.Code,14,21,48,17,Lavender,700);
                 ui.CaptionAt(b.transform,part.Name,71,21,273,17,null,600);
@@ -87,6 +90,16 @@ namespace OrbitalApes.Demo
                 ui.CaptionAt(b.transform,kit.Connected?$"{exp.KiB/kit.Rate:F1} с":"—",648,21,94,16);
             }
             var p=ui.Panel(root,798,235,532,564,TileArt);
+            if(mission!=null)
+            {
+                ui.Button(root,showMission?"Связь":"Цель",967,23,145,52,()=>{showMission=!showMission;uiDirty=true;},false,showMission?"RadioTower":"Target");
+                if(showMission)
+                {
+                    MissionReport(p,mission,kit);
+                    ui.CaptionAt(root,"Оценка на один проход без подзарядки. Радиолиния при прямой видимости.",33,801,748,16,Secondary);
+                    return;
+                }
+            }
             ui.CaptionAt(p,"Линия до Венца",23,36,352,21,null,700);
             ui.Button(p,Destinations[linkTrial],21,64,489,48,()=>
             {
@@ -94,7 +107,7 @@ namespace OrbitalApes.Demo
                 uiDirty=true;
             },false,"RadioTower",false,"Изменить расчётную дистанцию");
             ui.CaptionAt(p,$"Расстояние    {distance*.001:N0} км",24,144,465,17,Secondary);
-            ui.CaptionAt(p,kit.Connected?$"{PartSpec.Get(kit.Radio).Code}     /     {kit.Rate:N1} КиБ/с     /     {radio.Watts} Вт":
+            ui.CaptionAt(p,kit.Connected?$"{PartSpec.Get(kit.Radio).Code}     /     {kit.Rate:N1} КиБ/с     /     {kit.RadioWatts:F1} Вт":
                 "Нет антенны нужной дальности",24,179,480,19,kit.Connected?Success:Warning,700);
             ui.Rule(p,22,209,486);
             if(kit.Sensors.Length>0)

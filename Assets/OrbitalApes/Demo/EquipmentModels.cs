@@ -198,6 +198,14 @@ namespace OrbitalApes.Demo
                     for(int i=0;i<5;i++)Tube(top-Y*(i*.033f),top-Y*(i*.033f-.018f),.082f,.081f,Enamel,16);
                 else Tube(top,top+Y*(.07f*h),r*.11f,r*.085f,part.Kind==K.Whip?Amber:Copper);
             }
+            else if(part.Kind==K.Magnetometer)
+            {
+                var tip=p+X*(r*.69f);
+                Tube(p,tip,.042f,.032f,Nickel);
+                Tube(tip-Y*.148f,tip+Y*.148f,.046f,.046f,Graphite);
+                for(int i=-2;i<=2;i++)
+                    Tube(tip+Y*(.05f*i-.013f),tip+Y*(.05f*i+.013f),.055f,.055f,i==0?Cyan:Copper,16);
+            }
             else if(part.Kind==K.Pyrometer)
             {
                 Tube(p,p+X*.069f,.073f,.082f,Graphite);

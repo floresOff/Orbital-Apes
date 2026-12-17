@@ -15,7 +15,8 @@ namespace OrbitalApes.Celestial
         public readonly K Antenna;
         public readonly LinkState State;
         public readonly string Obstacle;
-        public Downlink(in ScienceSite site,double3 stationUp,IReadOnlyList<VehiclePart> parts)
+        public Downlink(in ScienceSite site,double3 stationUp,IReadOnlyList<VehiclePart> parts,
+            EngineeringCapability capabilities=0)
         {
             this=default;
             var frame=site.Frame;
@@ -35,9 +36,9 @@ namespace OrbitalApes.Celestial
                     continue;
                 }
                 // Automatically choose the fastest visible service, independent of assembly order.
-                double speed=radio.Throughput(Distance);
+                double speed=RadioEngineering.Rate(radio.Throughput(Distance),capabilities);
                 if(speed<=Rate)continue;
-                State=LinkState.Ready;Rate=speed;Watts=radio.Watts;Antenna=parts[i].kind;
+                State=LinkState.Ready;Rate=speed;Watts=RadioEngineering.Watts(radio.Watts,capabilities);Antenna=parts[i].kind;
             }
             if(State!=LinkState.Ready)return;
             for(int i=0;i<frame.System.Count;i++)
@@ -121,10 +122,10 @@ namespace OrbitalApes.Celestial
             return n;
         }
 
-        internal void Sample(in ScienceSite site,double3 station)
+        internal void Sample(in ScienceSite site,double3 station,EngineeringCapability capabilities=0)
         {
             if(site.DynamicPressure>WingLimit)Deployed=false;
-            Link=new Downlink(site,station,attached);
+            Link=new Downlink(site,station,attached,capabilities);
             Generation=0;
             if(site.Light.DirectFlux==0)return;
             for(int i=0;i<attached.Count;i++)

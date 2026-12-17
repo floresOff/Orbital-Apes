@@ -10,6 +10,8 @@ namespace OrbitalApes.Demo
     // One instrument per profile. Keys are stable, captions can change with the UI.
     public static class ScienceTable
     {
+        public static int ChannelCount(K kind)=>kind switch { K.Magnetometer=>6,K.Telescope=>5,_=>3 };
+
         public static string Channel(K kind,int channel)
         {
             var rule=Experiment.For(kind);
@@ -18,6 +20,9 @@ namespace OrbitalApes.Demo
                 0=>rule.Channel+", "+rule.Unit,
                 1=>rule.Second,
                 2=>rule.Third,
+                3 when kind==K.Magnetometer=>"К востоку, мкТл",
+                4 when kind==K.Magnetometer=>"К северу, мкТл",
+                5 when kind==K.Magnetometer=>"Допуск, мкТл",
                 3 when kind==K.Telescope=>"Дальность, м",
                 4 when kind==K.Telescope=>"Изменение дальности, м/с",
                 _=>throw new ArgumentOutOfRangeException(nameof(channel))
@@ -27,6 +32,9 @@ namespace OrbitalApes.Demo
         public static double Value(ScienceReading r,int channel)=>channel switch
         {
             0=>r.value,1=>r.aux,2=>r.third,
+            3 when r.kind==K.Magnetometer=>r.eastField,
+            4 when r.kind==K.Magnetometer=>r.northField,
+            5 when r.kind==K.Magnetometer=>r.ErrorBand,
             3 when r.kind==K.Telescope=>r.range,
             4 when r.kind==K.Telescope=>r.rangeRate,
             _=>throw new ArgumentOutOfRangeException(nameof(channel))
@@ -45,7 +53,7 @@ namespace OrbitalApes.Demo
         {
             if(rows.Count==0)return "";
             var kind=rows[0].kind;
-            int channels=kind==K.Telescope?5:3;
+            int channels=ChannelCount(kind);
             var table=new StringBuilder("Полёт\tAE0, с\tМир\tШирота, °\tДолгота, °\tВысота, м\tМесто\tПрибор\tЦель");
             for(int i=0;i<channels;i++)table.Append('\t').Append(Channel(kind,i));
             table.AppendLine("\tПредел, Па\tГлубина, м\tДоставка\tНаука\tЗаключение");

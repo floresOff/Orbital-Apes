@@ -50,6 +50,17 @@ namespace OrbitalApes.Celestial
             log.target=ScienceSky.Next(site,Target,step,visibleOnly);
             Revision++;
         }
+        double clearance;
+        double settled;
+        public double MagneticClearance=>clearance;
+        // Quality is diagnostic. Never distort the sampled vector or advance the clock.
+        public double MagneticQuality=>100*math.min(1,clearance)*(settled<3?0:1)*
+            (site.EngineFiring?.2:1)*(RadioLoad>0?.35:1);
+        public string MagneticAdvice=>site.EngineFiring?"Тяга мешает B0. Дождись выключения двигателя":
+            RadioLoad>0?"Радиопомехи. Раздели съёмку и передачу":
+            clearance<.75?"Перенеси B0 дальше от двигателя и антенны":
+            settled<3?"Удерживай ориентацию 3 с для чистого замера":
+            "Условия для B0 стабильны. Проверь орбиту";
         public bool Broken=>log.broken;
         public int Lost=>log.lost;
         public int Sent=>log.transmissions;
@@ -88,10 +99,11 @@ namespace OrbitalApes.Celestial
             detached=capsule;
             log.broken|=destroyed;
             Bus.Connect(stage.Parts,capsule,Broken,saved==null,stage.ReturnRack);
+            clearance=PlanetScienceProfile.Separation(Bus.Parts);
             if(saved!=null)Validate();
             else if(Bus.First(K.Telescope)!=null)Aim(1,true);
             Bus.Deployed=log.deployed;
-            Bus.Sample(site,station);
+            Bus.Sample(site,station,Archive.Graph.Capabilities);
         }
 
         public static bool Installed(VehicleStage stage)
@@ -148,6 +160,7 @@ namespace OrbitalApes.Celestial
             string reason=Blocked(k);
             if(reason!=null)return Notify(reason);
             var data=ScienceReading.Measure(k,site,Terrain(),Target);
+            if(k==K.Magnetometer)data.third=MagneticQuality;
             data.flight=log.flight;
             data.id=Guid.NewGuid().ToString("N");
             var item=new Specimen{data=data,carrier=Carrier(k).id,pending=Relay};
@@ -162,11 +175,22 @@ namespace OrbitalApes.Celestial
 
         public bool Series(K k,int seconds)
         {
-            if(seconds<0 || seconds>3600 || k==K.Sampler || k<K.Gravimeter || k>K.Pyrometer || Bus.First(k)==null)return false;
+            if(seconds<0 || seconds>3600 || k==K.Sampler || k<K.Gravimeter || k>K.Magnetometer || Bus.First(k)==null)return false;
             log.programs.RemoveAll(p=>p.sensor==k);
             if(seconds==0)return Notify("Серия остановлена",true);
             log.programs.Add(new Schedule{sensor=k,period=seconds,next=seconds});
             return Notify(PartSpec.Get(k).Code+"   ·   шаг "+seconds+" с",true);
+        }
+
+        // Start on the same accepted tick, leaving unrelated schedules unchanged.
+        // Energy, stage retention and availability still apply to each instrument.
+        public bool LoadSeries(int seconds)
+        {
+            if(seconds<=0 || seconds>3600 || Broken || Bus.First(K.Pyrometer)==null ||
+               Bus.First(K.ImpactProbe)==null)return Notify("Для синхронизации нужны D3 и T1");
+            Series(K.Pyrometer,seconds);
+            Series(K.ImpactProbe,seconds);
+            return Notify("D3 и T1    /    общий шаг "+seconds+" с",true);
         }
 
         public void StopAll()
@@ -246,7 +270,7 @@ namespace OrbitalApes.Celestial
             if(!Bus.HasWing)return false;
             if(value && site.DynamicPressure>ScienceBus.WingLimit)return Notify("Слишком большой напор");
             Bus.Deployed=value;
-            Bus.Sample(site,station);
+            Bus.Sample(site,station,Archive.Graph.Capabilities);
             return Notify(value?"Крылья следят за светом":"Крылья сложены",true);
         }
 
@@ -315,11 +339,16 @@ namespace OrbitalApes.Celestial
         void Tick(in ScienceSite next)
         {
             double dt=(double)(next.Frame.Instant.Total-site.Frame.Instant.Total);
+            if(dt>0 && Bus.First(K.Magnetometer)!=null)
+            {
+                double alignment=math.min(math.dot(next.Attitude.c1,site.Attitude.c1),math.dot(next.Attitude.c0,site.Attitude.c0));
+                settled=alignment>=math.cos(math.radians(1)*math.min(3,dt))?settled+dt:0;
+            }
             site=next;
             bool open=Bus.Deployed;
-            Bus.Sample(site,station);
+            Bus.Sample(site,station,Archive.Graph.Capabilities);
             if(open && !Bus.Deployed)Notify("Защита от напора   ·   S8 сложены");
-            if(dt<=0){RadioLoad=0;return;}
+            if(dt<=0)return;
             Radio(dt);
             if(!Automatic)return;
             foreach(var program in log.programs)
@@ -335,8 +364,14 @@ namespace OrbitalApes.Celestial
         public void Advance(in ScienceSite now,VehicleStage retained,bool capsule,bool destroyed,bool rails)
         {
             if(Broken)return;
-            if(retained!=stage || capsule!=detached || destroyed)Rewire(retained,capsule,destroyed);
+            if(retained!=stage || capsule!=detached || destroyed)
+            {
+                Rewire(retained,capsule,destroyed);
+                clearance=PlanetScienceProfile.Separation(Bus.Parts);
+                settled=0;
+            }
             if(Broken)return;
+            using var pass=Archive.Delivery();
             decimal start=site.Frame.Instant.Total,span=now.Frame.Instant.Total-start;
             if(span<0)throw new InvalidOperationException("Restore science and physics together");
             if(rails && span>2 && Bus.Capacity>0 && (Bus.Charge<Bus.Capacity || Automatic || Active!=null))
@@ -384,7 +419,7 @@ namespace OrbitalApes.Celestial
             var programmed=new HashSet<K>();
             foreach(var q in log.programs)
                 if(q==null || !programmed.Add(q.sensor) || q.period<1 || q.period>3600 ||
-                    q.sensor<K.Gravimeter || q.sensor==K.Sampler || q.sensor>K.Pyrometer ||
+                    q.sensor<K.Gravimeter || q.sensor==K.Sampler || q.sensor>K.Magnetometer ||
                     Bus.First(q.sensor)==null || !(q.next>0 && q.next<=q.period+1e-7))
                     throw new InvalidDataException("Invalid acquisition schedule");
             var ids=new HashSet<string>();
