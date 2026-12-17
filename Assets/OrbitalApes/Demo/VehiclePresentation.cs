@@ -170,7 +170,7 @@ namespace OrbitalApes.Demo
         }
 
         Mesh PodMesh(VehicleStage stage)=>flightKit.Combine(
-            stage.Parts.Where(p=>p.kind==ModuleKind.Cabin || p.kind==ModuleKind.Chute || p.kind==ModuleKind.Shield),
+            stage.Parts.Where(p=>p.Spec.Returns),
             stage.AxisOrigin+Vector3.up*(float)stage.PodCentre);
     }
 }

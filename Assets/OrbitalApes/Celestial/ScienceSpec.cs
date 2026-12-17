@@ -1,0 +1,49 @@
+using System;
+using K=OrbitalApes.Celestial.ModuleKind;
+
+namespace OrbitalApes.Celestial
+{
+    // Equipment ratings are balance data. Positions, radiation and gas samples
+    // are read from the same world as the spacecraft, never from this table.
+    public readonly struct ScienceSpec
+    {
+        public readonly double BatteryJ,Area,Efficiency,Watts,Range,Rate;
+        public readonly int Slots;
+        public readonly string Brief, Mounting;
+        public bool Antenna=>Range>0;
+
+        ScienceSpec(string brief,string mounting,double wh=0,double area=0,double efficiency=0,
+            double watts=0,double range=0,double rate=0,int slots=0)
+        {
+            Brief=brief;Mounting=mounting;BatteryJ=3600*wh;Area=area;Efficiency=efficiency;
+            Watts=watts;Range=range;Rate=rate;Slots=slots;
+        }
+
+        public static ScienceSpec For(K kind)=>kind switch
+        {
+            K.Cabin=>new("Защищённая память","Возвращается с кабиной",slots:12),
+            K.Truss=>new("Открытая рама","В осевую колонну под H1"),
+            K.Rack=>new("Приборный пояс","В осевую колонну под H1"),
+            K.Battery=>new("60 Вт·ч","Сбоку на бак или ферму",wh:60),
+            K.PowerBank=>new("480 Вт·ч","В осевую колонну",wh:480),
+            K.SolarTile=>new("0,32 м²  /  24 %","Сбоку, лицом к свету",area:.32,efficiency:.24),
+            K.SolarStrip=>new("1,2 м²  /  26 %","Сбоку, лицом к свету",area:1.2,efficiency:.26),
+            K.SolarWing=>new("4,8 м²  /  28 %","Раскрой при малом напоре",area:4.8,efficiency:.28),
+            K.Whip=>new("8 тыс. км  /  24 Вт","Ближняя связь   ·   сбоку",watts:24,range:8e6,rate:24),
+            K.Dish=>new("1,8 млн км  /  95 Вт","Связь со спутниками   ·   сбоку",watts:95,range:1.8e9,rate:112),
+            K.DeepDish=>new("1,8 млрд км  /  440 Вт","Дальняя связь   ·   сбоку",watts:440,range:1.8e12,rate:320),
+            K.Recorder=>new("128 записей","Скопируй важное в C1 до сброса",slots:128),
+            K.Gravimeter=>new("Поле тяготения","Измеряет g центрального тела"),
+            K.Barometer=>new("Давление газа","Статическое давление в Па"),
+            K.Thermometer=>new("Температура","Нужен окружающий газ"),
+            K.Densimeter=>new("Плотность газа","Профиль атмосферы по высоте"),
+            K.Anemometer=>new("Ветер","Скорость относительно грунта"),
+            K.VacuumGauge=>new("Остаточный газ","Контроль разрежения в полёте"),
+            K.Radiometer=>new("Поток света","Прямой свет с учётом затмений"),
+            K.Radar=>new("Просвет","Высота над рельефом Элирии"),
+            K.ImpactProbe=>new("Скоростной напор","Относительно воздуха"),
+            K.Sampler=>new("1 проба  /  8 Вт·ч","Между C1 и P1   ·   с возвратом",wh:8,slots:1),
+            _=>default
+        };
+    }
+}

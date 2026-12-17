@@ -112,7 +112,7 @@ namespace OrbitalApes.Celestial
         public bool Reconnect(int hostId,Mount face,float angle,float height)
         {
             if(Active==null)return false;
-            if(Active.kind==ModuleKind.Radial)return SlideBank(hostId,angle,height);
+            if(Active.kind==ModuleKind.Radial || Active.Spec.SkinMount)return SlideBank(hostId,angle,height);
             if(Partners<2)return Join(hostId,face,angle,height);
             var host=Drawing.Find(hostId);
             if(host==null)return false;

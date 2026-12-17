@@ -7,7 +7,10 @@ namespace OrbitalApes.Celestial
 {
     // Stable identifiers are part of the file format. +Y is the assembly axis,
     // part origins are at geometric centres, all positions in metres.
-    public enum ModuleKind { Cabin, Chute, TankS, TankL, MotorS, MotorL, Decoupler, Shield, Radial, Nose, Adapter }
+    public enum ModuleKind { Cabin, Chute, TankS, TankL, MotorS, MotorL, Decoupler, Shield, Radial, Nose, Adapter,
+        Truss, Rack, Battery, PowerBank, SolarTile, SolarStrip, SolarWing,
+        Whip, Dish, DeepDish, Recorder, Gravimeter, Barometer, Thermometer,
+        Densimeter, Anemometer, VacuumGauge, Radiometer, Radar, ImpactProbe, Sampler }
     public enum Mount { Top, Bottom, Side, Free }
 
     public sealed class PartSpec
@@ -18,6 +21,11 @@ namespace OrbitalApes.Celestial
         public readonly double Dry,Capacity;
         public readonly int Seats;
         public readonly RocketEngine Engine;
+        public bool Equipment=>Kind>=ModuleKind.Battery;
+        public bool SkinMount=>Equipment && Kind!=ModuleKind.PowerBank && Kind!=ModuleKind.Sampler;
+        public bool Instrument=>Kind>=ModuleKind.Gravimeter;
+        public bool RailHost=>Capacity>0 || Kind==ModuleKind.Truss || Kind==ModuleKind.Rack;
+        public bool Returns=>Kind is ModuleKind.Cabin or ModuleKind.Chute or ModuleKind.Shield or ModuleKind.Sampler;
         public bool Motor=>Engine.Flow>0;
         public float CentreOffset=>Kind==ModuleKind.Cabin?-.82f:0;
         PartSpec(ModuleKind kind,string code,string name,float height,float radius,double dry,
@@ -40,7 +48,28 @@ namespace OrbitalApes.Celestial
             new PartSpec(ModuleKind.Shield,"H1","Тепловой щит",.16f,1,18),
             new PartSpec(ModuleKind.Radial,"D2","Боковой разделитель",1.82f,.16f,46),
             new PartSpec(ModuleKind.Nose,"N1","Обтекатель",2.32f,1,62),
-            new PartSpec(ModuleKind.Adapter,"A1","Переходник",.86f,1,54)
+            new PartSpec(ModuleKind.Adapter,"A1","Переходник",.86f,1,54),
+            new PartSpec(ModuleKind.Truss,"F2","Несущая ферма",1.85f,0.72f,41),
+            new PartSpec(ModuleKind.Rack,"F1","Приборная секция",1.25f,1f,29),
+            new PartSpec(ModuleKind.Battery,"B1","Батарея",0.54f,0.18f,4),
+            new PartSpec(ModuleKind.PowerBank,"B8","Блок батарей",0.39f,0.72f,37),
+            new PartSpec(ModuleKind.SolarTile,"S1","Солнечная плитка",0.92f,0.22f,2.4),
+            new PartSpec(ModuleKind.SolarStrip,"S3","Солнечная лента",2.32f,0.32f,6.6),
+            new PartSpec(ModuleKind.SolarWing,"S8","Крыло «Луч»",1.38f,0.29f,13),
+            new PartSpec(ModuleKind.Whip,"A2","Антенна «Искра»",1.14f,0.12f,1.8),
+            new PartSpec(ModuleKind.Dish,"A9","Антенна «Волна»",0.8f,0.4f,9.5),
+            new PartSpec(ModuleKind.DeepDish,"A30","Зеркало «Даль»",1.3f,0.65f,27),
+            new PartSpec(ModuleKind.Recorder,"Q1","Регистратор",0.48f,0.2f,3.8),
+            new PartSpec(ModuleKind.Gravimeter,"G1","Гравиметр",0.48f,0.19f,4.2),
+            new PartSpec(ModuleKind.Barometer,"M1","Барометр",0.32f,0.14f,1.1),
+            new PartSpec(ModuleKind.Thermometer,"M2","Термометр",0.56f,0.105f,0.7),
+            new PartSpec(ModuleKind.Densimeter,"M3","Плотномер",0.42f,0.15f,1.5),
+            new PartSpec(ModuleKind.Anemometer,"M4","Анемометр",0.62f,0.175f,1.6),
+            new PartSpec(ModuleKind.VacuumGauge,"V1","Вакуумметр",0.56f,0.155f,2.2),
+            new PartSpec(ModuleKind.Radiometer,"L1","Радиометр",0.43f,0.17f,1.6),
+            new PartSpec(ModuleKind.Radar,"H2","Радиовысотомер",0.58f,0.22f,4),
+            new PartSpec(ModuleKind.ImpactProbe,"D3","Зонд напора",0.71f,0.12f,1.3),
+            new PartSpec(ModuleKind.Sampler,"K1","Пробоотборник",0.31f,0.55f,24)
         });
         public static PartSpec Get(ModuleKind k)=>All[(int)k];
     }
@@ -285,6 +314,15 @@ namespace OrbitalApes.Celestial
                     rotation=attached?parent.rotation*(side?Quaternion.AngleAxis(a,Vector3.up):Quaternion.identity):Quaternion.identity};
                 if(linked && parent.id==Selected)select=node.id;
                 if(attached && mount==Mount.Bottom)InsertBelow(d,parent,node);
+                if(attached && mount==Mount.Top && kind==ModuleKind.Sampler && parent.kind==ModuleKind.Cabin)
+                {
+                    var pack=d.parts.Find(p=>p.parent==parent.id && p.kind==ModuleKind.Chute);
+                    if(pack!=null)
+                    {
+                        pack.parent=node.id;
+                        pack.position+=node.Axis*node.Spec.Height;
+                    }
+                }
                 d.parts.Add(node);
             }
             StageSequence.Extend(Drawing,d);
@@ -307,7 +345,8 @@ namespace OrbitalApes.Celestial
         {
             var pivot=Active;
             var target=Drawing.Find(hostId);
-            if(pivot==null || pivot.kind!=ModuleKind.Radial || target==null || target.Spec.Capacity==0)return false;
+            if(pivot==null || target==null || (pivot.Spec.SkinMount?!target.Spec.RailHost:
+                pivot.kind!=ModuleKind.Radial || target.Spec.Capacity==0))return false;
             var from=Drawing.Find(pivot.parent);
             if(from==null || pivot.bank==0)return Join(hostId,Mount.Side,angle,height);
             var d=Drawing.Copy();
@@ -331,9 +370,9 @@ namespace OrbitalApes.Celestial
         public bool TurnAroundTank(Quaternion turn)
         {
             var rail=Active;
-            if(rail?.kind!=ModuleKind.Radial)return false;
+            if(rail==null || rail.kind!=ModuleKind.Radial && !rail.Spec.SkinMount)return false;
             var host=Drawing.Find(rail.parent);
-            if(host==null || host.Spec.Capacity<=0 || Vector3.Dot(turn*host.Axis,host.Axis)<.999999f)return false;
+            if(host==null || !host.Spec.RailHost || Vector3.Dot(turn*host.Axis,host.Axis)<.999999f)return false;
             var offset=rail.position-host.position;
             float theta=SurfaceMount.Angle(Quaternion.Inverse(host.rotation)*(turn*offset));
             return SlideBank(host.id,theta,Vector3.Dot(offset,host.Axis));

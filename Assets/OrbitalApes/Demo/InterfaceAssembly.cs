@@ -12,9 +12,9 @@ namespace OrbitalApes.Demo
     public sealed partial class AurelisView
     {
         static readonly string[] mountNames={"Сверху","Снизу","Сбоку","Свободно"};
-        static readonly string[] groups={"Все детали","Кабины","Баки","Двигатели","Конструкция","Возвращение"};
-        static readonly string[] groupArt={"LayoutGrid","ScanFace","Cylinder","Flame","Unplug","Umbrella"};
-        static int Category(PartSpec p)=>p.Motor?3:p.Capacity>0?2:p.Seats>0?1:(p.Kind==ModuleKind.Chute || p.Kind==ModuleKind.Shield)?5:4;
+        static readonly string[] groups={"Все детали","Кабины","Баки","Двигатели","Конструкция","Возвращение","Энергия и связь","Наука"};
+        static readonly string[] groupArt={"LayoutGrid","ScanFace","Cylinder","Flame","Unplug","Umbrella","Icons/Flight/Battery","FlaskConical"};
+        static int Category(PartSpec p)=>p.Instrument?7:p.Equipment?6:p.Motor?3:p.Capacity>0?2:p.Seats>0?1:(p.Kind==ModuleKind.Chute || p.Kind==ModuleKind.Shield)?5:4;
 
         void InspectionPanel()
         {
@@ -49,6 +49,7 @@ namespace OrbitalApes.Demo
                     ModuleKind.Nose=>new[]{"Закрывает торец ускорителя","Снижает сопротивление в воздухе"},
                     ModuleKind.Adapter=>new[]{"Переход с 1,44 на 2,00 м","Между узкой и широкой секциями"},
                     ModuleKind.Radial=>new[]{"Парный сброс по команде или авто","Сбоку на бак, затем бак и двигатель"},
+                    _ when p.Kind>=ModuleKind.Truss=>new[]{ScienceSpec.For(p.Kind).Brief,ScienceSpec.For(p.Kind).Mounting},
                     _=>new[]{"Разделение по команде или авто","Ставится под верхним двигателем"}
                 };
                 ui.CaptionAt(stats,lines[0],24,199,314,16,Lavender);
@@ -185,10 +186,11 @@ namespace OrbitalApes.Demo
             for(int i=0;i<groups.Length;i++)
             {
                 int group=i;
-                if(partGroup==i)ui.Image(panel,Active,17+i*51,117,49,44);
-                ui.Tool(panel,groupArt[i],41+i*51,139,()=>{
+                if(partGroup==i)ui.Image(panel,Active,10+i*40,117,38,44);
+                ui.Icon(panel,groupArt[i],29+i*40,139,22,partGroup==i?Color.white:Secondary);
+                ui.Hit(panel,groups[i],10+i*40,116,39,46,()=>{
                     partGroup=group;listOffset=0;search="";uiDirty=true;
-                },groups[i]);
+                },null,groups[i]);
             }
             const float rowHeight=70;
             float visible=height-184;
@@ -217,7 +219,7 @@ namespace OrbitalApes.Demo
                     _=>spec.Name
                 };
                 ui.CaptionAt(row,title,69,24,194,17,null,700);
-                var caption=kind==ModuleKind.Radial?"на стенку бака":
+                var caption=kind>=ModuleKind.Truss?ScienceSpec.For(kind).Brief:kind==ModuleKind.Radial?"на стенку бака":
                     kind==ModuleKind.Nose?"на боковой бак":
                     kind==ModuleKind.Adapter?"Ø 1,44 / 2 м":spec.Motor?$"{spec.Engine.Thrust(101325,1)/1000:0} кН":
                     spec.Capacity>0?$"{spec.Capacity:N0} кг топлива":
@@ -505,9 +507,10 @@ namespace OrbitalApes.Demo
             }
             ui.CaptionAt(panel,replaceSlot==slot?$"Ячейка {slot+1:00} занята. Заменить существующий чертёж?":
                 $"Сохранение в ячейку {slot+1:00}",26,474,521,16,replaceSlot==slot?OaTheme.Focus:Secondary);
-            ui.Button(panel,"Новый чертёж",26,506,185,58,()=>{showFiles=false;ClearVehicle();},false,"Plus");
-            ui.Button(panel,"Вектор",218,506,155,58,()=>LoadExample(false),false,"Rocket",false,"Две ступени");
-            ui.Button(panel,"Стрела",380,506,170,58,()=>LoadExample(true),false,"Rocket",false,"Два боковых ускорителя");
+            ui.Button(panel,"Новый",26,506,129,58,()=>{showFiles=false;ClearVehicle();},false,"Plus");
+            ui.Button(panel,"Вектор",162,506,118,58,()=>LoadExample(false),false,"Rocket",false,"Две ступени");
+            ui.Button(panel,"Стрела",287,506,118,58,()=>LoadExample(true),false,"Rocket",false,"Два боковых ускорителя");
+            ui.Button(panel,"Спектр",412,506,138,58,LoadResearch,false,"FlaskConical",false,"Научная ракета");
         }
     }
 }
