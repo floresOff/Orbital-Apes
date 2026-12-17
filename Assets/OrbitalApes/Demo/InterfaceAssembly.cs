@@ -124,11 +124,18 @@ namespace OrbitalApes.Demo
             }
             AssemblyStats();
             AssemblyMarkers();
+            Handles();
             var foot=ui.Panel(page,W/2-350,H-82,700,58,TileArt);
             var info=ui.CaptionAt(foot,"",19,29,519,17,Secondary,600);
             ui.Button(foot,"В кадр   F",554,7,132,44,()=>FrameVehicle());
             onInstrument+=()=>{
-                if(InHand)
+                if(InHand && buildTool!=BuildTool.Select)
+                {
+                    info.color=Success;
+                    string unit=buildTool==BuildTool.Translate?" м":"°";
+                    info.text=$"Ось {"XYZ"[axisFilter]}    {valueShown:+0.00;-0.00;0}{unit}    ·    Shift    Точно    ·    Esc    Отменить";
+                }
+                else if(InHand)
                 {
                     info.color=HintInvalid?Warning:Success;
                     info.text=hintReason??(joinHost!=0?joinFace==Mount.Side?
@@ -360,7 +367,8 @@ namespace OrbitalApes.Demo
                         uiDirty=true;
                     },false,null,false,"Изменить шаг");
                     ui.Button(card,"+",292,72,45,40,()=>Increment(1));
-                    ui.Button(card,"Готово",14,121,323,41,()=>SetBuildTool(BuildTool.Select),false,"Check");
+                    ui.Button(card,localAxes?"Локально":"По цеху",14,121,148,41,()=>{localAxes=!localAxes;uiDirty=true;},false,null,localAxes,"Система координат");
+                    ui.Button(card,"Готово",171,121,165,41,()=>SetBuildTool(BuildTool.Select),false,"Check");
                 }
                 else if(fill)
                 {
@@ -384,9 +392,9 @@ namespace OrbitalApes.Demo
         void AssemblyMarkers()
         {
             var layerUi=OaControls.Node(page,"Узлы",0,0,W,H);
-            var active=Picked;
-            void Pin(V where,string icon,string label,Color ink,int module=0)
+            void Pin(V where,string icon,string label,Color ink,VehiclePart host=null,Mount face=Mount.Free,bool occupied=false)
             {
+                int module=host?.id??0;
                 var node=OaControls.Node(layerUi,icon,0,0,34,34);
                 ui.Icon(node,icon,17,17,24,ink);
                 if(label!=null)
@@ -396,7 +404,8 @@ namespace OrbitalApes.Demo
                 }
                 onInstrument+=()=>{
                     if(Center?.Workshop==null)return;
-                    if(module!=0 && (draggedIds.Contains(module) || draggingPart==ModuleKind.Radial || (!InHand && module!=Workbench.Selected)))
+                    if(module!=0 && (buildTool!=BuildTool.Select || freeMode || draggedIds.Contains(module) ||
+                        (InHand?!OffersGuide(host,face,occupied):occupied || module!=Workbench.Selected)))
                     {
                         if(node.gameObject.activeSelf)node.gameObject.SetActive(false);
                         return;
@@ -423,11 +432,15 @@ namespace OrbitalApes.Demo
             };
             foreach(var p in Drawing.parts)
             {
-                if(p.kind==ModuleKind.Radial)Pin(Side(p,0),"Plus",null,Success,p.id);
+                if(p.kind==ModuleKind.Radial)
+                {
+                    if(!Drawing.parts.Any(q=>q.parent==p.id))Pin(Side(p,0),"Plus",null,Success,p,Mount.Side);
+                }
                 else
                 {
-                    if(SocketOpen(p,Mount.Top,false))Pin(p.Top,"CircleDashed",null,Success,p.id);
-                    if(SocketOpen(p,Mount.Bottom,false))Pin(p.Bottom,"CircleDashed",null,Success,p.id);
+                    if(SocketOpen(p,Mount.Top,false))Pin(p.Top,"CircleDashed",null,Success,p,Mount.Top);
+                    if(SocketOpen(p,Mount.Bottom,false))Pin(p.Bottom,"CircleDashed",null,Success,p,Mount.Bottom);
+                    else if(SocketOpen(p,Mount.Bottom,true))Pin(p.Bottom,"Plus",null,Lavender,p,Mount.Bottom,true);
                 }
             }
             if(showMass && Drawing.parts.Count>0)

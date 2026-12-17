@@ -5,7 +5,8 @@ namespace OrbitalApes.Celestial
     // earliest opportunity. Real flight always accounts actual consumption.
     public sealed class StageBudget
     {
-        public readonly double Seconds,Vacuum,Sea,StartMass,EndMass,Twr;
+        public readonly double Seconds,Vacuum,Sea,StartMass,EndMass,Twr,VacuumTwr;
+        public readonly System.Collections.Generic.IReadOnlyList<VehiclePart> Running;
         public readonly int Index,Row;
         public readonly bool AssumesEarlyIgnition;
 
@@ -21,6 +22,8 @@ namespace OrbitalApes.Celestial
             ledger.Connect(feed);
             StartMass=ledger.Mass.Mass;
             Twr=feed.Engines.Count==0?0:feed.Engine.Thrust(101325,1)/(StartMass*9.4);
+            VacuumTwr=feed.Engines.Count==0?0:feed.Engine.Thrust(0,1)/(StartMass*9.4);
+            Running=feed.Engines;
             for(int n=0;n<plan.Circuits.Count;n++)
             {
                 if(feed.Engines.Count==0 || feed.Supply(index,ledger.Fuel)<=0)break;

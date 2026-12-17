@@ -27,6 +27,7 @@ namespace OrbitalApes.Demo
                 EndRehearsal();uiDirty=true;
                 return;
             }
+            ClearActionMarks();
             rehearsal=row;
             var order=plan.Sequence;
             var gone=new HashSet<int>();
@@ -38,7 +39,9 @@ namespace OrbitalApes.Demo
                 int exit=pod?int.MaxValue:plan.Stages.Last(s=>s.Parts.Contains(p)).ExitRow;
                 if(exit<row)gone.Add(p.id);
                 else if(exit==row)released.Add(p.id);
-                else if(p.Spec.Motor && order.At(p.id)<=row)enabled.Add(p.id);
+                else if(p.Spec.Motor && order.At(p.id)<=row &&
+                    plan.Budgets.First(b=>plan.Stages[b.Index].ExitRow>row).Running.Any(engine=>engine.id==p.id))
+                    enabled.Add(p.id);
                 else if(pod && order.At(p.id)==row)enabled.Add(p.id);
             }
             Center.Workshop.Demonstrate(gone,released,enabled);
@@ -47,6 +50,41 @@ namespace OrbitalApes.Demo
             rehearsalLine=$"Ступень {order.Number(row):00}    /    {actions}";
             revealId=order[row][0].id;
             uiDirty=true;
+        }
+
+        void DescribeRehearsal(Transform card,VehiclePlan plan)
+        {
+            var sequence=plan.Sequence;
+            var commands=sequence[rehearsal];
+            int i=0;
+            while(i<plan.Stages.Count && plan.Stages[i].ExitRow<=rehearsal)i++;
+            bool separated=i>0 && plan.Stages[i-1].ExitRow==rehearsal;
+            bool cabin=i==plan.Stages.Count;
+            var budget=cabin?null:plan.Budgets[i];
+            bool coast=!cabin && rehearsal<budget.Row;
+            string title=cabin?rehearsal==plan.PodRow?"Отделение кабины":"Страховка спуска":
+                separated?coast?"Сброс и полёт без тяги":commands.Any(p=>p.Spec.Motor)?"Сброс и зажигание":"Сброс блока":"Зажигание";
+            ui.CaptionAt(card,title,19,29,395,21,null,700);
+            if(cabin)
+            {
+                ui.CaptionAt(card,plan.Ablator>0?"С кабиной остаются щит и купол":"Кабина без теплового щита",19,68,396,17,plan.Ablator>0?Secondary:Warning);
+                ui.CaptionAt(card,rehearsal==plan.CanopyRow?"Купол ждёт безопасных условий":"Купол включится отдельным шагом",19,102,396,17,Secondary);
+            }
+            else
+            {
+                var ready=budget.Running.Where(p=>sequence.At(p.id)<=rehearsal).ToArray();
+                string engines=ready.Length==0?coast?"Ожидание запуска":"Нет подачи топлива":
+                    "Тяга   /   "+string.Join("   +   ",ready.GroupBy(p=>p.Spec.Code).Select(group=>group.Key+" ×"+group.Count()));
+                ui.CaptionAt(card,engines,19,67,394,18,ready.Length>0?Success:Warning,600);
+                string kg=budget.StartMass.ToString("N0");
+                ui.CaptionAt(card,"Масса блока с грузом    "+kg+" кг",19,101,395,16,Secondary);
+                string fuel=budget.Seconds==0?"Проверь расход и переток":coast?"Дождись команды зажигания":
+                    "Работа блока    ≈ "+budget.Seconds.ToString("F1")+" с";
+                ui.CaptionAt(card,fuel,19,130,395,16,Secondary);
+            }
+            int next=sequence.After(rehearsal);
+            ui.Rule(card,18,153,396);
+            ui.CaptionAt(card,next<0?"Конец программы":$"Далее   {sequence.Number(next):00}    /    "+SequenceTitle(sequence[next][0]),19,179,395,18,Lavender,600);
         }
 
         void TraceControls()

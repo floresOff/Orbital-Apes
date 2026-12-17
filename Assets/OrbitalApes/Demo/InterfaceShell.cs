@@ -122,6 +122,7 @@ namespace OrbitalApes.Demo
         {
             if(ui==null || Snapshot==null) return;
             if(overlay && window==Window.Menu && !resumeSession && (LabOpen || !IsMap)){window=Window.Play;resumeSession=true;}
+            SyncPlacement();
             RefreshInterface();
         }
 

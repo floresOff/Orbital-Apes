@@ -117,6 +117,48 @@ namespace OrbitalApes.PlayTests
             finally{InputSystem.RemoveDevice(mouse);InputSystem.RemoveDevice(keys);}
         }
 
+        [UnityTest] public IEnumerator AxisGestureEditsOnceAndEscRestoresBranch()
+        {
+            view.SelectFacility(0);view.EnterFacility();view.CompleteTransition();yield return null;
+            var w=view.Workbench;
+            var mouse=InputSystem.AddDevice<Mouse>();
+            var keys=InputSystem.AddDevice<Keyboard>();
+            try
+            {
+                void Press(params Key[] key)=>InputSystem.QueueStateEvent(keys,new KeyboardState(key));
+                void Move(Vector2 at,ushort b)=>InputSystem.QueueStateEvent(mouse,new MouseState{position=at,buttons=b});
+                w.Selected=7;
+                string original=w.Drawing.Encode();
+                var engine=w.Drawing.Find(8).position;
+                Press(UnityEngine.InputSystem.Key.Digit2);yield return null;Press();yield return null;
+                Vector2 Tip(string axis)
+                {
+                    var r=(RectTransform)Object.FindObjectsByType<Button>().Single(b=>b.name=="Ось "+axis).transform;
+                    return r.TransformPoint(r.rect.center);
+                }
+                var from=Tip("Y");
+                var end=from+Vector2.up*(Screen.height*.04f);
+                Move(from,0);yield return null;Move(from,1);yield return null;
+                Move(end,1);yield return null;yield return null;
+                Assert.AreEqual(original,w.Drawing.Encode(),"preview only");
+                Move(end,0);yield return null;yield return null;
+                var delta=w.Drawing.Find(8).position-engine;
+                Assert.Greater(delta.y,.01f,"move entire subtree");
+                Assert.That(delta.x,Is.Zero.Within(.0001));
+                Assert.That(delta.z,Is.Zero.Within(.0001));
+                Tap("Undo2");yield return null;
+                Assert.AreEqual(original,w.Drawing.Encode());
+                w.Selected=7;
+                Press(UnityEngine.InputSystem.Key.Digit3);yield return null;Press();yield return null;
+                from=Tip("X");
+                Move(from,0);yield return null;Move(from,1);yield return null;
+                Move(end,1);yield return null;Press(UnityEngine.InputSystem.Key.Escape);yield return null;
+                Press();Move(end,0);yield return null;
+                Assert.AreEqual(original,w.Drawing.Encode(),"releasing after cancel must not edit");
+            }
+            finally{InputSystem.RemoveDevice(mouse);InputSystem.RemoveDevice(keys);}
+        }
+
         [UnityTest] public IEnumerator StoreAndPlaceBoosterInOneUndoStep()
         {
             const string file="OA.Workshop.Drawing.1.0.subassembly.1";
@@ -181,6 +223,36 @@ namespace OrbitalApes.PlayTests
             view.PlaceModule(ModuleKind.TankL);
             Assert.IsNull(view.BuildPlan);
             Assert.False(view.RollOut());
+        }
+
+        [UnityTest] public IEnumerator DropOnPlusCreatesSeparateRowInOneGesture()
+        {
+            view.SelectFacility(0);view.EnterFacility();view.CompleteTransition();yield return null;
+            var w=view.Workbench;
+            var mouse=InputSystem.AddDevice<Mouse>();
+            try
+            {
+                Tap("Ступени");yield return null;
+                string original=w.Drawing.Encode();
+                Vector2 Centre(string label)
+                {
+                    var r=(RectTransform)Object.FindObjectsByType<Button>().Single(b=>b.name==label).transform;
+                    return r.TransformPoint(r.rect.center);
+                }
+                var from=Centre("Действие 5");
+                var to=Centre("Вставить перед 0");
+                void Drag(Vector2 at,ushort b)=>InputSystem.QueueStateEvent(mouse,new MouseState{position=at,buttons=b});
+                Drag(from,0);yield return null;Drag(from,1);yield return null;
+                Drag(Vector2.Lerp(from,to,.5f),1);yield return null;
+                Drag(to,1);yield return null;Drag(to,0);yield return null;yield return null;
+                Assert.AreEqual(4,w.Drawing.sequenceSize);
+                Assert.AreEqual(2,new StageSequence(w.Drawing).At(5));
+                Assert.AreEqual(5,w.Selected);
+                Assert.True(view.BuildPlan.Stages[1].WaitForIgnition);
+                Tap("Undo2");yield return null;
+                Assert.AreEqual(original,w.Drawing.Encode());
+            }
+            finally{InputSystem.RemoveDevice(mouse);}
         }
 
         [UnityTest] public IEnumerator DragIgnitionToNewEventThenCoastAndRestore()

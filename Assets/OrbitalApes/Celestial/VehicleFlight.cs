@@ -72,7 +72,7 @@ namespace OrbitalApes.Celestial
             {
                 if(Vehicle==null)return -1;
                 if(Recovery.Detached)
-                    return Recovery.Manual && !Recovery.Drogue.Active && !Recovery.Main.Active &&
+                    return Recovery.AwaitingCanopy && !Recovery.Drogue.Active && !Recovery.Main.Active &&
                            !Recovery.Success && Recovery.Phase!=ReturnPhase.Failed?Vehicle.CanopyRow:-1;
                 if(Recovery.Phase!=ReturnPhase.None)return -1;
                 if(!Motor.Released)return Stack.BurnRow;
@@ -109,7 +109,12 @@ namespace OrbitalApes.Celestial
             }
             if(HasNextStage)return Stage(date);
             if(!Stage(date,true))return false;
-            if(Vehicle.SeparateCanopy)ChuteCommand(true,false);
+            if(Vehicle.SeparateCanopy)
+            {
+                ChuteCommand(true,false);
+                recoveryKnot.AwaitingCanopy=true;
+                Recovery=recoveryKnot;
+            }
             return true;
         }
 

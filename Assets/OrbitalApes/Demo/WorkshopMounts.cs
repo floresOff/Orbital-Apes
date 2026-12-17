@@ -80,6 +80,17 @@ namespace OrbitalApes.Demo
             _=>"Наведи на узел   ·   V    Поставить свободно"
         };
 
+        bool OffersGuide(VehiclePart p,Mount face,bool occupied)
+        {
+            var type=draggingPart??Picked?.kind;
+            if(!type.HasValue || type==ModuleKind.Radial)return false;
+            if(occupied && (!draggingPart.HasValue || inBundle!=null))return false;
+            bool tank=PartSpec.Get(type.Value).Capacity>0;
+            if(face==Mount.Side)return tank;
+            if(tank && nextMount==Mount.Side || nextMount==Mount.Top && face!=Mount.Top)return false;
+            return CanMate(type.Value,p,face);
+        }
+
         void FindMount(Vector2 screen,VehiclePart moving)
         {
             int old=joinHost;

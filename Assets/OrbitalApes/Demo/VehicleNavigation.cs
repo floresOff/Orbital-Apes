@@ -16,7 +16,7 @@ namespace OrbitalApes.Demo
         public Action<Vector2> begin,drag,drop;
         public Action inspect;
         public void OnPointerClick(PointerEventData e){if(e.button==PointerEventData.InputButton.Right)inspect?.Invoke();}
-        public void OnBeginDrag(PointerEventData e){e.eligibleForClick=false;if(e.button==PointerEventData.InputButton.Left)begin(e.position);}
+        public void OnBeginDrag(PointerEventData e){e.eligibleForClick=false;if(e.button==PointerEventData.InputButton.Left)begin(e.pressPosition);}
         public void OnDrag(PointerEventData e){if(e.button==PointerEventData.InputButton.Left)drag(e.position);}
         public void OnEndDrag(PointerEventData e){if(e.button==PointerEventData.InputButton.Left)drop(e.position);}
     }
@@ -350,7 +350,17 @@ namespace OrbitalApes.Demo
         int pickupFrame;
         Quaternion handRotation=Quaternion.identity;
         Vector2 lastPreview;
-        bool previewValid;
+        bool previewValid,refreshMount;
+        bool returnToSelect;
+
+        void SyncPlacement()
+        {
+            if(!refreshMount)return;
+            refreshMount=false;
+            if(!InHand || buildTool!=BuildTool.Select || !InRoom || Mouse.current==null)return;
+            previewValid=false;
+            PreviewDrop(Mouse.current.position.ReadValue());
+        }
         bool HintInvalid;
         string hintReason;
         VehiclePart Ghost=>trial?.Active;
@@ -365,7 +375,8 @@ namespace OrbitalApes.Demo
         int previousCopies=2;
         void CancelDrag()
         {
-            dragId=joinHost=sourceId=0;draggingPart=null;trial=null;dragged=false;
+            if(returnToSelect){uiDirty=true;returnToSelect=false;}
+            onHandle=false;dragId=joinHost=sourceId=0;draggingPart=null;trial=null;dragged=false;
             previewValid=carrying=HintInvalid=false;inBundle=null;
             handRotation=Quaternion.identity;hintReason=null;
             draggedIds.Clear();
@@ -384,6 +395,7 @@ namespace OrbitalApes.Demo
         void BeginPart(ModuleKind kind,Vector2 screen)
         {
             CancelDrag();
+            returnToSelect=buildTool!=BuildTool.Select;
             draggingPart=kind;dragged=true;startPointer=screen;
             buildTool=BuildTool.Select;
             ui.HideTip();
@@ -408,7 +420,7 @@ namespace OrbitalApes.Demo
             return uiObjects.Count==0;
         }
 
-        V BuildAxis=>axisFilter==0?V.right:axisFilter==1?V.up:V.forward;
+        V BuildAxis=>Axis(axisFilter);
         void CheckDrop(VehiclePart moving)
         {
             hintReason=null;
@@ -446,7 +458,7 @@ namespace OrbitalApes.Demo
             if(previewValid && lastPreview==screen)return;
             previewValid=true;lastPreview=screen;
             var stage=Center.Workshop;
-            if(!OverWorkbench(screen))
+            if(!onHandle && !OverWorkbench(screen))
             {
                 trial=null;joinHost=0;stage.Show(Drawing,Workbench.Selected);return;
             }
@@ -465,8 +477,7 @@ namespace OrbitalApes.Demo
                 trial.Selected=joinHost;
                 if(inBundle!=null)trial.PlaceBranch(inBundle,joinHost==0?Mount.Free:joinFace,copies,joinAzimuth,
                     VehicleWorkshop.Grid(point,grid),joinHeight);
-                else
-                trial.Add(draggingPart.Value,joinHost==0?Mount.Free:joinFace,copies,joinAzimuth,
+                else trial.Add(draggingPart.Value,joinHost==0?Mount.Free:joinFace,copies,joinAzimuth,
                     VehicleWorkshop.Grid(point,grid),joinHeight);
             }
             else
@@ -474,7 +485,7 @@ namespace OrbitalApes.Demo
                 if(buildTool==BuildTool.Rotate)
                 {
                     float step=fine?1:bayAngle;
-                    float turn=Mathf.Round((screen.x-startPointer.x)*.5f/step)*step;
+                    float turn=Rotation(screen,step);
                     RotateBranch(trial,Quaternion.AngleAxis(turn,BuildAxis));
                 }
                 else if(joinHost!=0)
@@ -483,8 +494,7 @@ namespace OrbitalApes.Demo
                 }
                 else if(buildTool==BuildTool.Translate)
                 {
-                    float amount=Vector3.Dot(point-localStart,BuildAxis);
-                    if(grid>0)amount=Mathf.Round(amount/grid)*grid;
+                    float amount=Translation(screen,grid);
                     TranslateBranch(trial,BuildAxis*amount);
                 }
                 else
@@ -552,7 +562,7 @@ namespace OrbitalApes.Demo
             var p=Drawing.Find(id);
             if(p!=null)bayTarget=p.position+Center.Workshop.Root.localPosition;
             else bayTarget=BayCentre();
-            previewValid=false;
+            refreshMount=true;
         }
 
         void BayCamera(Mouse m,Vector2 screen,bool canvas)
@@ -572,7 +582,7 @@ namespace OrbitalApes.Demo
                     var origin=Center.Workshop.Root.localPosition;
                     var point=LocalPoint(screen,bayTarget-origin)+origin;
                     bayTarget+=(point-bayTarget)*(1-next/insideRange);
-                    insideRange=next;previewValid=false;
+                    insideRange=next;refreshMount=true;
                 }
             }
             if(orbitHeld)
@@ -582,7 +592,7 @@ namespace OrbitalApes.Demo
                 {
                     insideYaw+=delta.x*.27f;
                     insidePitch=Mathf.Clamp(insidePitch-delta.y*.19f,-78,78);
-                    previewValid=false;
+                    refreshMount=true;
                 }
                 if(!m.rightButton.isPressed)
                 {
@@ -602,7 +612,7 @@ namespace OrbitalApes.Demo
                 {
                     var shift=Quaternion.Euler(insidePitch,insideYaw,0)*new V(-delta.x,-delta.y,0);
                     bayTarget+=shift*(insideRange*2*Mathf.Tan(lens.fieldOfView*Mathf.Deg2Rad*.5f)/Screen.height);
-                    previewValid=false;
+                    refreshMount=true;
                 }
                 if(!m.middleButton.isPressed)
                 {
@@ -638,11 +648,11 @@ namespace OrbitalApes.Demo
                 else PortBack();
                 return;
             }
-            if(showFiles || showTree)return;
+            if(onHandle || showFiles || showTree)return;
             if(k.tKey.wasPressedThisFrame && !dragged){OpenStageDesk(false);return;}
             if(k.mKey.wasPressedThisFrame){CancelDrag();PortMap();return;}
             if(k.hKey.wasPressedThisFrame && !dragged){hide=!hide;uiDirty=true;}
-            if(k.fKey.wasPressedThisFrame){FrameVehicle(k.shiftKey.isPressed);previewValid=false;}
+            if(k.fKey.wasPressedThisFrame){FrameVehicle(k.shiftKey.isPressed);refreshMount=true;}
             if(k.ctrlKey.isPressed)
             {
                 if(k.sKey.wasPressedThisFrame){CancelDrag();StoreDrawing();}
@@ -720,6 +730,7 @@ namespace OrbitalApes.Demo
             startPointer=screen;
             sourceId=dragId=id;
             localStart=LocalPoint(screen,Picked.position);
+            if(buildTool!=BuildTool.Select)StartAdjustment(screen);
             if(k.altKey.isPressed)
             {
                 TakeBundle(Workbench.CaptureBranch());

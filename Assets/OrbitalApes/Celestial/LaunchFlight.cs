@@ -95,6 +95,9 @@ namespace OrbitalApes.Celestial
         public void ResumePowered(CelestialSnapshot date,SimulationInstant segment,int steps,int revision,
             PhysicsMode mode,AirNode node,MotorState motor,FlightOrders orders,ContactPhase phase,GroundImpact impact,RecoveryState recovery=default,int stageIndex=0)
         {
+            if(recovery.AwaitingCanopy && (Vehicle?.SeparateCanopy!=true || !recovery.Detached ||
+                !recovery.Manual || recovery.Request || stageIndex!=Vehicle.Stages.Count-1))
+                throw new ArgumentException("Неверная команда парашюта");
             ConfigureStack(stageIndex);
             motor.Stage=Stack;
             if(Stack!=null)

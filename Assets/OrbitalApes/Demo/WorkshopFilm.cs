@@ -24,6 +24,19 @@ namespace OrbitalApes.Demo
             var tank=Drawing.Find(id);
             return ScreenPoint(Side(tank,clockwise)+tank.Axis*height);
         }
+        internal void HoldRailForReview()=>TakePart(ModuleKind.Radial);
+        internal void StopCarryForReview()=>CancelDrag();
+        internal void ProgramForReview(bool open)
+        {
+            if(open)OpenStageDesk(false);
+            else CloseStageDesk(false);
+        }
+        internal void ReviewOrder(bool insert)
+        {
+            if(insert)EventEdit(()=>Workbench.MoveActions(new[]{5},3,true));
+            else EventEdit(()=>Workbench.History(false));
+        }
+
         internal string RecordKey;
         internal void ResumeWorkshop(VehicleDrawing drawing)
         {
@@ -42,7 +55,7 @@ namespace OrbitalApes.Demo
     // part library, snapshots and physical flight as a regular manual session.
     public sealed partial class VenetsReview
     {
-        readonly int[] duration={18,24,24,26,23,26,22,22,24,18,24,25};
+        readonly int[] duration={18,24,24,26,23,26,22,22,24,18,24,25,28,21};
         Vector2 cursorPos; // bottom-left origin, Player pixels
         bool pressed;
         int movieFrame;
@@ -182,6 +195,32 @@ namespace OrbitalApes.Demo
                     if(At(16) && view.ContactFlight?.Vehicle?.Stages.Count!=3)throw new Exception("No pad");
                     break;
 
+                case 12:
+                    TapAt(1,"Сборки");
+                    TapAt(3,"ChevronRight");
+                    TapAt(4.3f,"ChevronRight");
+                    TapAt(5.6f,"ChevronRight");
+                    DragTo(8,"Большой блок",u=>view.SkinPoint(7,.32f,45),64);
+                    if(At(13) && view.Workbench.Drawing.parts.Count!=24)throw new Exception("Missing four booster groups");
+                    TapAt(13,"Ступени");
+                    TapAt(15,"С перетоком");
+                    TapAt(17,"Действие 9");
+                    TapAt(19,"Отделить пару раньше");
+                    TapAt(21,"Проверить по шагам");
+                    TapAt(23,"Далее");
+                    TapAt(26,"Далее");
+                    break;
+                case 13:
+                    TapAt(1,"Действие 9");
+                    TapAt(3,"Move");
+                    DragTo(5,"Ось Y",u=>targetPos+Vector2.up*(Screen.height*.047f*u),65);
+                    if(At(10) && view.Workbench.Drawing.Find(9).position.y<=view.Workbench.Drawing.Find(7).position.y+.01f)
+                        throw new Exception("Vertical slide failed");
+                    TapAt(10,"Rotate3D");
+                    DragTo(12,"Ось Y",u=>targetPos+Vector2.right*(Screen.height*.11f*u),63);
+                    TapAt(17,"Undo2");
+                    TapAt(19,"Готово");
+                    break;
                 case 11:
                     TapAt(1,"Ступени");
                     TapAt(3,"С перетоком");
@@ -245,9 +284,9 @@ namespace OrbitalApes.Demo
             if(index>=4 && Arg("-resumeCraft"))
                 // A short Player session can resume the actual on-screen assembly.
                 view.ResumeWorkshop(VehicleDrawing.Decode(File.ReadAllText("incoming.json")));
-            else if(index>=5)view.ReviewHeavy();
+            else if(index>=5 && index!=12)view.ReviewHeavy();
             yield return Wait(12);
-            if(index<7 || index==11)yield break;
+            if(index<7 || index>=11)yield break;
             if(!view.RollOut())throw new Exception(view.BuildIssue);
             yield return Wait(31);
             ignition=view.Snapshot.Instant.Total;
@@ -321,7 +360,7 @@ namespace OrbitalApes.Demo
                 if(index>=3)
                 {
                     var drawing=view.Workbench.Drawing;
-                    if(index>=4 && (drawing.parts.Count!=16 || view.BuildPlan?.Stages.Count!=3))
+                    if(index>=4 && (drawing.parts.Count!=(index==12?24:16) || view.BuildPlan?.Stages.Count!=(index==12?4:3)))
                         throw new Exception("Invalid vehicle at end of chapter");
                     File.WriteAllText("drawing.json",drawing.Encode());
                 }
@@ -353,21 +392,35 @@ namespace OrbitalApes.Demo
         IEnumerator WorkshopBench()
         {
             const int count=114;
-            var samples=new VehicleFrame[4*count];
-            var labels=new[]{"orbit","edit","pad","launch"};
+            var labels=new[]{"orbit","edit","carry","sequence","pad","launch"};
+            var samples=new VehicleFrame[labels.Length*count];
             yield return Approach(5);
             using var gc=ProfilerRecorder.StartNew(ProfilerCategory.Memory,"GC Allocated In Frame");
             using var draws=new DrawMetrics();
             draws.Start();
             var timing=new FrameTiming[1];
-            for(int j=0;j<4;j++)
+            for(int j=0;j<labels.Length;j++)
             {
                 if(j==2)
                 {
+                    // Carry an actual rail across the host at 114 distinct
+                    // heights and angles without inserting it into the drawing.
+                    view.HoldRailForReview();
+                    yield return Wait(4);
+                }
+                if(j==3)
+                {
+                    view.StopCarryForReview();
+                    view.ProgramForReview(true);
+                    yield return Wait(8);
+                }
+                if(j==4)
+                {
+                    view.ProgramForReview(false);
                     if(!view.RollOut())throw new Exception(view.BuildIssue);
                     yield return Wait(42);
                 }
-                if(j==3)
+                if(j==5)
                 {
                     view.AutoLaunch();view.Clock.SetRate(0);ignition=view.Snapshot.Instant.Total;
                 }
@@ -375,7 +428,9 @@ namespace OrbitalApes.Demo
                 {
                     if(j==0)view.ReviewAngle(i*1.35f,12,34);
                     if(j==1 && i%10==0)view.ReviewPick(1+i/10);
-                    if(j==3)
+                    if(j==2)Point(view.SkinPoint(7,Mathf.Lerp(-2.2f,2.2f,i/(float)count),53+25*Mathf.Sin(i*.13f)),false);
+                    if(j==3 && i%10==0)view.ReviewOrder(i/10%2==0);
+                    if(j==5)
                     {
                         if(i==63)view.TriggerStage();
                         view.Clock.Seek(SimulationInstant.FromSeconds(ignition+(i+1)*.1m));

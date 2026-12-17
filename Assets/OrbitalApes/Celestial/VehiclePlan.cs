@@ -7,7 +7,7 @@ using UnityEngine;
 namespace OrbitalApes.Celestial
 {
     // A stage describes the entire retained vehicle until the next cut. Only
-    // tanks below that cut feed the active manifold. Upper fuel is payload.
+    // The active fuel circuits are resolved separately for each command.
     public sealed class VehicleStage
     {
         public readonly IReadOnlyList<VehiclePart> Parts;
@@ -169,16 +169,19 @@ namespace OrbitalApes.Celestial
             Sequence=sequence;PodRow=podRow;CanopyRow=canopyRow;
             for(int i=0;i<stages.Count;i++)FuelCircuit.Build(this,i);
             InitialFeed=PropellantInterval.Begin(this,0,sequence.First);
-            var ledger=default(MotorState);
-            var budgets=new List<StageBudget>();
-            for(int i=0;i<stages.Count;i++)
-            {
-                var estimate=new StageBudget(this,i,ref ledger);
-                DeltaV+=estimate.Vacuum;
-                budgets.Add(estimate);
-            }
-            Budgets=budgets.AsReadOnly();
+            Budgets=Forecast(0,default);
+            DeltaV=Budgets.Sum(b=>b.Vacuum);
             Ablator=stages[0].Parts.FirstOrDefault(p=>p.kind==ModuleKind.Shield)?.Spec.Dry??0;
+        }
+
+        // Project a candidate order from current inventories by tank ID.
+        // Neither the running flight nor the as-built budget is modified.
+        public IReadOnlyList<StageBudget> Forecast(int first,MotorState ledger)
+        {
+            if((uint)first>=Stages.Count || first>0 && ledger.Feed==null)throw new ArgumentOutOfRangeException(nameof(first));
+            var budgets=new List<StageBudget>();
+            for(int i=first;i<Stages.Count;i++)budgets.Add(new StageBudget(this,i,ref ledger));
+            return budgets.AsReadOnly();
         }
 
         public static bool TryCompile(VehicleDrawing drawing,out VehiclePlan plan,out string error)

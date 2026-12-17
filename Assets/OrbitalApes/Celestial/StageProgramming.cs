@@ -15,6 +15,33 @@ namespace OrbitalApes.Celestial
         // Recreate a deterministic launch order without changing hardware.
         // Leave axial ignitions above their separators. Only share fuel
         // through a radial mount explicitly configured for that purpose.
+        static int IgnitionRow(StageSequence defaults,VehiclePart p,bool concurrent)
+        {
+            int row=defaults.At(p.id);
+            return p.Spec.Motor && concurrent && row>0 &&
+                   defaults[row].Any(q=>q.kind==ModuleKind.Radial)?row-1:row;
+        }
+
+        public enum Pattern { Structure, Sequential, Parallel, Transfer, Custom }
+        public Pattern LaunchPattern()
+        {
+            if(Drawing.sequenceSize==0)return Pattern.Structure;
+            var defaults=new StageSequence(Drawing,true);
+            if(defaults.Count!=Drawing.sequenceSize)return Pattern.Custom;
+            bool serial=true,parallel=true,open=true,closed=true;
+            foreach(var p in Drawing.parts)
+            {
+                if(!StageSequence.Commandable(p))continue;
+                serial&=p.command-1==defaults.At(p.id);
+                parallel&=p.command-1==IgnitionRow(defaults,p,true);
+                if(p.kind==ModuleKind.Radial){open&=!p.isolated;closed&=p.isolated;}
+            }
+            if(serial && closed)return Pattern.Sequential;
+            if(parallel && open)return Pattern.Transfer;
+            if(parallel && closed)return Pattern.Parallel;
+            return Pattern.Custom;
+        }
+
         public void LaunchOrder(bool concurrent,bool transfer)
         {
             var d=Drawing.Copy();
@@ -23,9 +50,7 @@ namespace OrbitalApes.Celestial
             foreach(var p in d.parts)
             {
                 if(!StageSequence.Commandable(p))continue;
-                int row=defaults.At(p.id);
-                if(p.Spec.Motor && concurrent && row>0 &&
-                   defaults[row].Any(q=>q.kind==ModuleKind.Radial))row--;
+                int row=IgnitionRow(defaults,p,concurrent);
                 if(p.kind==ModuleKind.Radial)p.isolated=!transfer;
                 p.command=row+1;
             }

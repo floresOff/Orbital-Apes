@@ -87,6 +87,8 @@ namespace OrbitalApes.Celestial
         public double3 DiscardPosition,DiscardVelocity;
         public int Feet;
         public bool Bare,NoMain,Manual,Request,Water;
+        // A scheduled arming event is distinct from choosing manual control.
+        public bool AwaitingCanopy;
         public bool Detached=>DiscardMass>0;
         public bool Success=>Phase==ReturnPhase.Landed || Phase==ReturnPhase.Floating;
         public double Mass=>1232+Shield+Flood;
@@ -169,6 +171,7 @@ namespace OrbitalApes.Celestial
         {
             if(!Recovery.Detached || Mode!=PhysicsMode.Active) return;
             var s=Recovery;
+            s.AwaitingCanopy=recoveryKnot.AwaitingCanopy=false;
             s.Manual=recoveryKnot.Manual=manual;
             s.Request=recoveryKnot.Request=request;
             Recovery=s;

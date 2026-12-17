@@ -271,6 +271,22 @@ namespace OrbitalApes.Tests
             return p;
         }
 
+        [Test] public void IdentifyPresetFromSavedCommandsInsteadOfLastButton()
+        {
+            var w=RadialShip();
+            Assert.AreEqual(VehicleWorkshop.Pattern.Structure,w.LaunchPattern());
+            w.LaunchOrder(false,false);
+            Assert.AreEqual(VehicleWorkshop.Pattern.Sequential,w.LaunchPattern());
+            w.LaunchOrder(true,false);
+            Assert.AreEqual(VehicleWorkshop.Pattern.Parallel,w.LaunchPattern());
+            w.LaunchOrder(true,true);
+            Assert.AreEqual(VehicleWorkshop.Pattern.Transfer,w.LaunchPattern());
+            w.MoveActions(new[]{5},3,true);
+            Assert.AreEqual(VehicleWorkshop.Pattern.Custom,w.LaunchPattern());
+            w.History(false);
+            Assert.AreEqual(VehicleWorkshop.Pattern.Transfer,w.LaunchPattern());
+        }
+
         [Test] public void DelayedIgnitionCoastsThenBurns()
         {
             var w=Ship();
@@ -299,6 +315,8 @@ namespace OrbitalApes.Tests
             Assert.True(s.ExecuteEvent(Date(10)));
             Assert.False(s.Recovery.Manual);
             Assert.AreEqual(-1,s.NextEvent);
+            s.ChuteCommand(true,true);
+            Assert.AreEqual(-1,s.NextEvent,"a manual request cannot replay a consumed event");
             s.Rewind();
             Assert.AreEqual(0,s.NextEvent);
         }
@@ -319,6 +337,29 @@ namespace OrbitalApes.Tests
             Assert.AreEqual(spool,s.Motor.Spool);
             Assert.AreEqual(15750,s.Motor.Fuel);
             Assert.AreEqual(prior,s.Motor.Mass.Mass+s.DiscardedKg,1e-7);
+        }
+
+        [Test] public void RemainingBudgetUsesCurrentTanksWithoutSpendingThem()
+        {
+            var w=RadialShip();
+            w.LaunchOrder(true,true);
+            var p=LaunchSequence(w);
+            var installed=p.Vehicle;
+            var atStart=installed.Budgets[0];
+            var m=p.Motor;
+            var pending=installed.Forecast(0,m);
+            Assert.AreEqual(m.Mass.Mass,pending[0].StartMass,1e-6);
+            Assert.Less(pending[0].Vacuum,atStart.Vacuum);
+            Assert.Greater(pending[0].VacuumTwr,pending[0].Twr);
+            Assert.AreEqual(3,pending[0].Running.Count);
+            Assert.AreEqual(1,pending[1].Running.Count);
+            Assert.AreEqual(atStart.Seconds-6.45,pending[0].Seconds,.0001);
+            Assert.AreEqual(m.Fuel,p.Motor.Fuel);
+            Assert.True(p.ExecuteEvent(Date(7)));
+            var left=installed.Forecast(p.StageIndex,p.Motor);
+            Assert.AreEqual(2,left.Count);
+            Assert.AreEqual(p.Motor.Mass.Mass,left[0].StartMass,1e-6);
+            Assert.AreEqual(installed.Budgets[1].Seconds,left[0].Seconds,.0001);
         }
 
         [Test] public void SeparateManifoldsDropOnlyActualRemainingMass()
