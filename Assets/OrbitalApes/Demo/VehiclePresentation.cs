@@ -67,11 +67,12 @@ namespace OrbitalApes.Demo
         // Reuse a single procedural stream mesh and its pressure-dependent
         // material. The old rocket and the central engine still own one light.
         readonly System.Collections.Generic.List<Transform> extraJets=new();
-        void ProjectJets(VehicleStage stage)
+        void ProjectJets(VehicleStage stage,MotorState motor)
         {
             var filter=jet.GetComponent<MeshFilter>();
             var renderer=jet.GetComponent<MeshRenderer>();
-            var engines=stage.Engines;
+            var engines=motor.Feed?.Engines??stage.Engines;
+            if(engines.Count==0){jet.gameObject.SetActive(false);return;}
             for(int i=1;i<engines.Count;i++)
             {
                 if(i>extraJets.Count)

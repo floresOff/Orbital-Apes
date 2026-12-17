@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using Unity.Mathematics;
 
 namespace OrbitalApes.Celestial
@@ -11,8 +12,8 @@ namespace OrbitalApes.Celestial
         public int StageIndex {get;private set;}
         public VehicleStage Stack=>Vehicle?.Stages[StageIndex];
         public bool HasNextStage=>Vehicle!=null && StageIndex+1<Vehicle.Stages.Count;
-        public double FuelCapacity=>Stack?.Capacity??MassProperties.Capacity;
-        public double AvailableDeltaV(double pressure)=>Stack?.DeltaV(Motor.Fuel,pressure)??Engine.DeltaV(Motor.Fuel,pressure);
+        public double FuelCapacity=>Motor.Feed?.Capacity??Stack?.Capacity??MassProperties.Capacity;
+        public double AvailableDeltaV(double pressure)=>Motor.Feed?.DeltaV(Motor.Fuel,pressure)??Stack?.DeltaV(Motor.Fuel,pressure)??Engine.DeltaV(Motor.Fuel,pressure);
         public Cartesian Discard {get;private set;}
         public double DiscardedKg {get;private set;}
         public SimulationInstant CutInstant {get;private set;}
@@ -25,7 +26,7 @@ namespace OrbitalApes.Celestial
             if((uint)index>=Vehicle.Stages.Count)throw new ArgumentOutOfRangeException(nameof(index));
             StageIndex=index;
             launcher=Aircraft=Stack.Shape;
-            Engine=Stack.Engine;
+            defaultEngine=Stack.Engine;
             loaded=Stack.Capacity;
         }
 
@@ -33,10 +34,14 @@ namespace OrbitalApes.Celestial
         {
             var old=Stack;
             var prior=motor.Mass;
-            ConfigureStack(StageIndex+1);
-            motor=new MotorState{Stage=Stack,Fuel=loaded,Released=true,Waiting=Stack.WaitForIgnition,
-                Spool=old.Crossfeed && !Stack.WaitForIgnition?motor.Spool:0,
+            int next=StageIndex+1;
+            var feed=PropellantInterval.Begin(Vehicle,next,old.ExitRow,motor);
+            var priorFeed=motor.Feed;
+            bool continuing=feed.Engines.Any(p=>priorFeed.Engines.Contains(p));
+            ConfigureStack(next);
+            motor=new MotorState{Released=true,Spool=continuing?motor.Spool:0,
                 Phase=motor.Phase==LaunchPhase.Abort?LaunchPhase.Hand:motor.Phase};
+            motor.Connect(feed);
             var after=motor.Mass;
             double offset=Stack.Base-old.Base+after.Centre-prior.Centre;
             var arm=x.Axes.c2*offset;
@@ -52,7 +57,9 @@ namespace OrbitalApes.Celestial
 
         void AutomaticCut(ref Cartesian node,SimulationInstant instant)
         {
-            if(!HasNextStage || !Stack.Automatic || !trialMotor.Released || trialMotor.Fuel>0 ||
+            if(!HasNextStage || !Stack.Automatic || !trialMotor.Released ||
+                Vehicle.Sequence.After(trialMotor.Feed.Row)!=Stack.ExitRow ||
+                trialMotor.Feed.Supply(StageIndex,trialMotor.Fuel)>0 ||
                 trialRecovery.Phase!=ReturnPhase.None)return;
             trialNode=trialNode.WithMotion(node);
             CutStage(ref trialNode,ref trialMotor,instant);
@@ -69,7 +76,7 @@ namespace OrbitalApes.Celestial
                            !Recovery.Success && Recovery.Phase!=ReturnPhase.Failed?Vehicle.CanopyRow:-1;
                 if(Recovery.Phase!=ReturnPhase.None)return -1;
                 if(!Motor.Released)return Stack.BurnRow;
-                return Motor.Waiting?Stack.BurnRow:Stack.ExitRow;
+                return Vehicle.Sequence.After(Motor.Feed.Row);
             }
         }
 
@@ -84,16 +91,19 @@ namespace OrbitalApes.Celestial
                 ChuteCommand(false,false);
                 return true;
             }
-            if(Motor.Waiting)
+            if(NextEvent<Stack.ExitRow)
             {
-                if(Phase>=ContactPhase.Contact || Motor.Fuel<=0)return false;
+                if(Phase>=ContactPhase.Contact)return false;
+                var feed=PropellantInterval.Begin(Vehicle,StageIndex,NextEvent,Motor);
+                if(feed.Engines.Count==0)return false;
                 var orders=Orders;orders.Ignition=true;
                 // Rebase an in-flight command without re-running the pad's
                 // launch readiness checks. Continue the existing guidance.
                 var phase=Motor.Phase;
                 Command(date,orders,LaunchPhase.Hand);
-                motorKnot.Phase=phase;
-                motorKnot.Waiting=false;
+                motorKnot.Phase=phase==LaunchPhase.Abort?LaunchPhase.Hand:phase;
+                motorKnot.Connect(feed);
+                motorKnot.Spent=false;
                 Motor=motorKnot;
                 return true;
             }
@@ -107,7 +117,7 @@ namespace OrbitalApes.Celestial
         {
             if(Vehicle==null || !Motor.Released || Recovery.Phase!=ReturnPhase.None ||
                 !date.Instant.Equals(State.Instant) || date.System!=System ||
-                Phase>=ContactPhase.Contact || Clearance<5 || (!escape && (!HasNextStage || Motor.Waiting))) return false;
+                Phase>=ContactPhase.Contact || Clearance<5 || (!escape && (!HasNextStage || NextEvent!=Stack.ExitRow))) return false;
             var orders=Orders;
             var phase=Motor.Phase;
             if(escape){orders.Ignition=false;phase=LaunchPhase.Hand;}

@@ -49,7 +49,8 @@ namespace OrbitalApes.Demo
             public LandingTest landing;
             public int contactVersion,airVersion,rocketVersion;
             public string vehicle,blueprint;
-            public int stage;
+            public int stage,commandRow;
+            public long[] tankStart;
             public bool lit,clamp,released,spent,waiting;
             public Sas assist;
             public LaunchPhase program;
@@ -91,10 +92,15 @@ namespace OrbitalApes.Demo
                 {
                     var m=sim.MotorKnot;
                     var cmd=sim.Orders;
-                    record.rocketVersion=sim.Vehicle==null?1:2;
+                    record.rocketVersion=sim.Vehicle==null?1:3;
                     record.vehicle=sim.Vehicle==null?"OA-R1.1":"OA-VE.1";
                     record.blueprint=sim.Vehicle?.Blueprint;
                     record.stage=sim.StageIndex;
+                    if(m.Feed!=null)
+                    {
+                        record.commandRow=m.Feed.Row;
+                        record.tankStart=m.Feed.Save();
+                    }
                     record.waiting=m.Waiting;
                     record.recovery=sim.RecoveryKnot;
                     record.stand=sim.Stand;
@@ -159,7 +165,7 @@ namespace OrbitalApes.Demo
 
         bool RestoreRocket(Record r)
         {
-            bool modular=r.rocketVersion==2 && r.vehicle=="OA-VE.1";
+            bool modular=(r.rocketVersion==2 || r.rocketVersion==3) && r.vehicle=="OA-VE.1";
             if(!modular && (r.rocketVersion!=1 || r.vehicle!="OA-R1.1" || r.stage!=0 || !string.IsNullOrEmpty(r.blueprint)) || r.revision!=Catalogue.Revision ||
                 r.model!=ProbeFlight.ModelVersion || r.ships?.Length!=1 || r.trial!=Trial.Landing ||
                 r.contactVersion!=1 || r.index!=0 || r.airVersion!=0 || r.multi) return false;
@@ -179,6 +185,7 @@ namespace OrbitalApes.Demo
                 double3 h=q.temperatures,m=r.motor;
                 var node=new AirNode(q.node,q.rate,q.orientation,q.angular,new ThermalState(h.x,h.y,h.z));
                 var motor=new MotorState{Fuel=m.x,Spool=m.y,Phase=r.program,Spent=r.spent,Released=r.released,Waiting=r.waiting};
+                if(r.rocketVersion==3)motor.Feed=PropellantInterval.Restore(vehicle,r.stage,r.commandRow,r.tankStart);
                 var orders=new FlightOrders{Throttle=m.z,Ignition=r.lit,Clamp=r.clamp,Stick=r.stick,Hold=r.hold,Assist=r.assist};
                 var hit=new GroundImpact(new SimulationInstant(r.strike,r.subsecond),r.point,r.normal,r.incoming,r.impulse);
                 sim.ResumePowered(date,new SimulationInstant(q.segment,q.segmentNanos),q.steps,q.revision,

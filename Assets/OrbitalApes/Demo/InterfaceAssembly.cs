@@ -117,7 +117,7 @@ namespace OrbitalApes.Demo
             Tool(5,"Menu",()=>{advancedTools=!advancedTools;uiDirty=true;},"Другие инструменты",advancedTools);
             if(advancedTools)
             {
-                Tool(6,"Copy",()=>EditBranch(w.Duplicate),"Копировать ветвь    Ctrl + D");
+                Tool(6,"Copy",Picked==null?null:()=>TakeBundle(w.CaptureBranch()),"Копировать в руку    Ctrl + D");
                 Tool(7,"Unplug",()=>EditBranch(()=>w.Edit(p=>{p.parent=0;p.bank=0;})),"Отстыковать ветвь");
                 Tool(8,"Target",()=>EditBranch(w.Root),"Сделать корневой    4");
                 Tool(9,"Minus",ExtractModule,"Извлечь деталь и сомкнуть стык");
@@ -160,9 +160,15 @@ namespace OrbitalApes.Demo
             }
             float height=H-250;
             var panel=ui.Panel(page,24,112,338,height);
-            ui.CaptionAt(panel,"Детали",21,31,143,23,null,700);
-            var count=ui.CaptionAt(panel,"",166,31,103,16,Secondary,500,TextAnchor.MiddleRight);
+            void Tab(bool branches)
+            {
+                if(library==branches)return;
+                CancelDrag();library=branches;overwriteBranch=-1;uiDirty=true;
+            }
+            ui.Button(panel,"Детали",11,10,128,42,()=>Tab(false),false,null,!library);
+            ui.Button(panel,"Сборки",145,10,122,42,()=>Tab(true),false,null,library);
             ui.Tool(panel,"ChevronLeft",303,31,()=>{catalogFolded=true;uiDirty=true;},"Свернуть каталог");
+            if(library){AssemblyShelf(panel,height);return;}
             var field=ui.Field(panel,search,16,62,306,false);
             field.characterLimit=32;
             var placeholder=ui.CaptionAt(field.transform,"Поиск по имени или коду",15,21,232,16,Secondary);
@@ -234,7 +240,6 @@ namespace OrbitalApes.Demo
                     if(show)image.anchoredPosition=new Vector2(0,-n++*rowHeight);
                 }
                 empty.enabled=n==0;
-                count.text=$"{n} из {rows.Count}";
                 content.sizeDelta=new Vector2(316,n*rowHeight);
                 listOffset=Mathf.Clamp(previous,0,Mathf.Max(0,n*rowHeight-visible));
                 content.anchoredPosition=new Vector2(0,listOffset);
@@ -343,7 +348,7 @@ namespace OrbitalApes.Demo
                     bool rotate=buildTool==BuildTool.Rotate;
                     void Increment(int sign)
                     {
-                        if(rotate)EditBranch(()=>Workbench.Move(V.zero,Quaternion.AngleAxis(sign*bayAngle,BuildAxis)));
+                        if(rotate)EditBranch(()=>RotateBranch(Workbench,Quaternion.AngleAxis(sign*bayAngle,BuildAxis)));
                         else EditBranch(()=>TranslateBranch(Workbench,BuildAxis*((bayStep==0?.01f:bayStep)*sign)));
                     }
                     ui.Button(card,rotate?"Угол":"Сдвиг",14,72,80,40,()=>SetBuildTool(rotate?BuildTool.Translate:BuildTool.Rotate));

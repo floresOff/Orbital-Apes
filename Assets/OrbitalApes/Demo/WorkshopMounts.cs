@@ -41,7 +41,7 @@ namespace OrbitalApes.Demo
             draggedIds.Clear();
             if(picked==null)return;
             foreach(var p in Drawing.parts)
-                if(p.id==picked.id || (picked.bank>0 && picked.kind==ModuleKind.Radial && picked.bank==p.bank))
+                if(p.id==picked.id || (picked.bank>0 && picked.bank==p.bank))
                     foreach(var q in Drawing.Branch(p.id))draggedIds.Add(q.id);
         }
 
@@ -69,6 +69,17 @@ namespace OrbitalApes.Demo
             return true;
         }
 
+        static string MountAdvice(ModuleKind kind)=>kind switch
+        {
+            ModuleKind.Nose=>"Наведи N1 на верхний торец бокового бака",
+            ModuleKind.Shield=>"Наведи H1 на нижний торец кабины",
+            ModuleKind.Chute=>"Наведи P1 на верхний торец кабины",
+            ModuleKind.Decoupler=>"Наведи D1 на сопло верхней ступени",
+            ModuleKind.TankS or ModuleKind.TankL=>"Наведи на торец, на D2 или на стенку бака",
+            ModuleKind.MotorS or ModuleKind.MotorL=>"Наведи двигатель на нижний торец бака",
+            _=>"Наведи на узел   ·   V    Поставить свободно"
+        };
+
         void FindMount(Vector2 screen,VehiclePart moving)
         {
             int old=joinHost;
@@ -79,8 +90,8 @@ namespace OrbitalApes.Demo
             var keys=Keyboard.current;
             bool fine=keys!=null && keys.shiftKey.isPressed;
             bool rail=kind==ModuleKind.Radial;
-            bool skin=rail || nextMount==Mount.Side && PartSpec.Get(kind).Capacity>0;
             bool tank=PartSpec.Get(kind).Capacity>0;
+            bool skin=rail || tank && nextMount!=Mount.Top;
             float best=Capture;
             float surface=float.PositiveInfinity;
             VehiclePart host=null;
@@ -108,19 +119,19 @@ namespace OrbitalApes.Demo
                 {
                     host=p;surface=sample.Range;touch=sample;
                 }
-                if(rail)continue;
+                if(rail || tank && nextMount==Mount.Side)continue;
                 void Offer(V point,Mount face)
                 {
-                    if(!CanMate(kind,p,face))return;
+                    if(nextMount==Mount.Top && face!=Mount.Top || !CanMate(kind,p,face))return;
                     float dist=Vector2.Distance(ScreenPoint(point),screen);
                     if(old==p.id && last==face)dist*=.75f;
-                    if(dist>=best || !SocketOpen(p,face,moving==null))return;
+                    if(dist>=best || !SocketOpen(p,face,moving==null && inBundle==null))return;
                     best=dist;joinFace=face;joinPoint=point;joinHost=p.id;
                 }
                 Offer(p.Top,Mount.Top);
                 Offer(p.Bottom,Mount.Bottom);
             }
-            if(host==null || joinHost!=0 && (joinFace==Mount.Side || best<Capture*.6f))return;
+            if(host==null || joinHost!=0 && (joinFace==Mount.Side || best<Capture*.72f))return;
             joinHost=host.id;joinFace=Mount.Side;
             joinHeight=touch.Offset(host,fine?0:bayStep);
             joinAzimuth=touch.Bearing(fine || !angleLock?0:bayAngle);

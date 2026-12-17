@@ -233,7 +233,7 @@ namespace OrbitalApes.Tests
             Assert.AreEqual(2,plan.Stages[1].BurnRow);
             Assert.True(plan.SeparateCanopy);
             Assert.True(w.MoveEvent(2,0));
-            Assert.Throws<FormatException>(()=>VehiclePlan.Compile(w.Drawing));
+            Assert.AreEqual(0,Assert.Throws<StageConfigurationError>(()=>VehiclePlan.Compile(w.Drawing)).Row);
             w.History(false);Assert.AreEqual(encoded,w.Drawing.Encode());
             w.ResetEvents();Assert.AreEqual(initial,w.Drawing.Encode());
             w.History(false);Assert.AreEqual(encoded,w.Drawing.Encode());
@@ -246,13 +246,13 @@ namespace OrbitalApes.Tests
         {
             var w=Ship();
             w.MoveActions(new[]{2},0);
-            Assert.Throws<FormatException>(()=>VehiclePlan.Compile(w.Drawing),"P1 before C1");
+            Assert.AreEqual(0,Assert.Throws<StageConfigurationError>(()=>VehiclePlan.Compile(w.Drawing),"P1 before C1").Row);
             w.ResetEvents();
             w.MoveActions(new[]{6},0);
-            Assert.Throws<FormatException>(()=>VehiclePlan.Compile(w.Drawing),"D1 on pad");
+            Assert.AreEqual(0,Assert.Throws<StageConfigurationError>(()=>VehiclePlan.Compile(w.Drawing),"D1 on pad").Row);
             w.ResetEvents();
             w.MoveActions(new[]{5},0);
-            Assert.Throws<FormatException>(()=>VehiclePlan.Compile(w.Drawing),"E9 firing into D1");
+            Assert.AreEqual(0,Assert.Throws<StageConfigurationError>(()=>VehiclePlan.Compile(w.Drawing),"E9 firing into D1").Row);
             w.Drawing.parts[0].command=50;
             Assert.Throws<FormatException>(()=>VehicleDrawing.Decode(w.Drawing.Encode()));
             w.ResetEvents();
@@ -319,6 +319,77 @@ namespace OrbitalApes.Tests
             Assert.AreEqual(spool,s.Motor.Spool);
             Assert.AreEqual(15750,s.Motor.Fuel);
             Assert.AreEqual(prior,s.Motor.Mass.Mass+s.DiscardedKg,1e-7);
+        }
+
+        [Test] public void SeparateManifoldsDropOnlyActualRemainingMass()
+        {
+            var w=RadialShip();
+            w.Selected=9;
+            w.ToggleFeed();
+            Assert.True(w.MoveActions(new[]{8},0));
+            var p=LaunchSequence(w);
+            var m=p.Motor;
+            Assert.False(m.Feed.FeedingAcross);
+            double consumed=(7-.55)*140;
+            Assert.AreEqual(15750-consumed,m.Feed.Remaining(7,m.Fuel),.0001);
+            Assert.AreEqual(31500-2*consumed,m.Feed.Supply(0,m.Fuel),.0001);
+            double mass=m.Mass.Mass;
+            Assert.True(p.ExecuteEvent(Date(7)));
+            Assert.AreEqual(15750-consumed,p.Motor.Fuel,.0001);
+            Assert.AreEqual(mass,p.Motor.Mass.Mass+p.DiscardedKg,1e-7);
+            Assert.AreEqual(140,p.Engine.Flow,.0001);
+            Assert.AreEqual(1,p.Motor.Spool);
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public void DryBoostersLeaveTheCoreRunning(bool automatic)
+        {
+            var w=RadialShip();
+            w.Selected=9;w.ToggleFeed();
+            if(automatic)w.ToggleAutomatic();
+            w.Selected=11;w.SetFill(-.92f);
+            w.MoveActions(new[]{8},0);
+            var p=LaunchSequence(w);
+            Assert.AreEqual(420,p.Engine.Flow);
+            Assert.True(p.Advance(Date(12),350));
+            Assert.AreEqual(140,p.Engine.Flow);
+            Assert.Greater(p.Thrust,400000);
+            Assert.AreEqual(1,p.Motor.Feed.Engines.Count);
+            Assert.AreEqual(15750-(12-.55)*140,p.Motor.Feed.Remaining(7,p.Motor.Fuel),.0001);
+            Assert.AreEqual(automatic?1:0,p.StageIndex);
+            if(!automatic)
+            {
+                Assert.Zero(p.Motor.Feed.Supply(0,p.Motor.Fuel));
+                Assert.True(p.ExecuteEvent(Date(12)));
+                Assert.AreEqual(1,p.StageIndex);
+                Assert.AreEqual(1,p.Motor.Spool);
+            }
+        }
+
+        [Test] public void IgniteCoreInFlightWithoutDroppingHardware()
+        {
+            var w=RadialShip();
+            w.Selected=9;w.ToggleFeed();
+            w.Selected=8;w.SetThrust(70);
+            Assert.True(w.MoveActions(new[]{8},1,true));
+            var p=LaunchSequence(w);
+            Assert.AreEqual(280,p.Engine.Flow);
+            var before=p.Motor.Mass;
+            Assert.AreEqual(1,p.NextEvent);
+            Assert.False(p.Stage(Date(7)));
+            Assert.True(p.ExecuteEvent(Date(7)));
+            Assert.AreEqual(0,p.StageIndex);
+            Assert.AreEqual(378,p.Engine.Flow,.0001);
+            Assert.AreEqual(before.Mass,p.Motor.Mass.Mass,.000001);
+            Assert.AreEqual(before.Centre,p.Motor.Mass.Centre,.000001);
+            Assert.True(p.Advance(Date(8),100));
+            Assert.AreEqual(15750-98,p.Motor.Feed.Remaining(7,p.Motor.Fuel),.0001);
+            Assert.AreEqual(2,p.NextEvent);
+            Assert.True(p.ExecuteEvent(Date(8)));
+            Assert.AreEqual(1,p.StageIndex);
+            Assert.AreEqual(98,p.Engine.Flow,.0001);
+            Assert.AreEqual(15750-98,p.Motor.Fuel,.0001);
         }
 
         [Test] public void TwoIndependentPairsMaySwapReleaseOrder()

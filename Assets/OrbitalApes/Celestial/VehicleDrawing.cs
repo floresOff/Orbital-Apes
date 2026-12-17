@@ -54,7 +54,11 @@ namespace OrbitalApes.Celestial
         public Vector3 position;
         public Quaternion rotation=Quaternion.identity;
         public float fill=1;
-        public bool automatic;
+        public bool automatic,isolated;
+        // Zero is the legacy setting (full thrust). Store integer percent
+        // to keep older blueprints and exact JSON round trips.
+        public int limiter;
+        public double ThrustFraction=>limiter==0?1:limiter*.01;
         public PartSpec Spec=>PartSpec.Get(kind);
         public Vector3 Axis=>rotation*Vector3.up;
         public Vector3 Top=>position+Axis*(Spec.Height*.5f);
@@ -82,7 +86,7 @@ namespace OrbitalApes.Celestial
             var banks=new Dictionary<int,ModuleKind>();
             foreach(var p in d.parts)
             {
-                if(p==null || p.command<0 || p.command>d.sequenceSize || p.id<=0 || p.id>int.MaxValue-100000 || p.bank<0 || p.bank>p.id || !nodes.TryAdd(p.id,p.parent) ||
+                if(p==null || p.limiter<0 || p.limiter>100 || p.command<0 || p.command>d.sequenceSize || p.id<=0 || p.id>int.MaxValue-100000 || p.bank<0 || p.bank>p.id || !nodes.TryAdd(p.id,p.parent) ||
                     (uint)p.kind>=PartSpec.All.Count || !(p.fill>=0 && p.fill<=1) ||
                     !(p.position.sqrMagnitude<1e8f) || !(Mathf.Abs(Quaternion.Dot(p.rotation,p.rotation)-1)<.0001f))
                     throw new FormatException("Некорректная деталь");
@@ -212,14 +216,38 @@ namespace OrbitalApes.Celestial
         // Moving, rerooting or detaching an individual member breaks the link.
         public int Partners=>Active?.bank>0?Drawing.parts.Count(p=>p.bank==Active.bank):1;
 
+        void ChangeCircuit(Action<VehiclePart> change)
+        {
+            var host=Active;
+            if(host==null)return;
+            var d=Drawing.Copy();
+            var sequence=new StageSequence(d);
+            foreach(var p in d.parts)
+                if(p.id==Selected || host.kind==ModuleKind.Radial && p.kind==host.kind &&
+                    sequence.At(p.id)==sequence.At(host.id))change(p);
+            Replace(d,Selected);
+        }
+
         public void ToggleAutomatic()
         {
             var host=Active;
-            if(host==null || host.kind!=ModuleKind.Decoupler && host.kind!=ModuleKind.Radial)return;
+            if(host!=null && StageSequence.IsCut(host))ChangeCircuit(p=>p.automatic=!host.automatic);
+        }
+
+        public void ToggleFeed()
+        {
+            var host=Active;
+            if(host?.kind==ModuleKind.Radial)ChangeCircuit(p=>p.isolated=!host.isolated);
+        }
+
+        public void SetThrust(int percent)
+        {
+            var host=Active;
+            if(host==null || !host.Spec.Motor)return;
+            int value=Mathf.Clamp(percent,5,100);
             var d=Drawing.Copy();
             foreach(var p in d.parts)
-                if(p.id==Selected || host.kind==ModuleKind.Radial && p.parent==host.parent && p.kind==host.kind)
-                    p.automatic=!host.automatic;
+                if(p.id==Selected || host.bank>0 && host.bank==p.bank)p.limiter=value>=100?0:value;
             Replace(d,Selected);
         }
 

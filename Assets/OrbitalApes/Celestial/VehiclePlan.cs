@@ -15,7 +15,10 @@ namespace OrbitalApes.Celestial
         public readonly RocketEngine Engine;
         public readonly int Separator,EnterRow,BurnRow,ExitRow;
         public bool WaitForIgnition=>BurnRow>EnterRow;
-        public readonly bool Crossfeed;
+        public readonly bool Crossfeed,CanTransfer;
+        internal readonly VehiclePart[] Tanks,OwnEngines;
+        internal readonly double DryMass,DryFirst,DrySide,DryRoll;
+        internal bool Supplies(int tank)=>feed.Contains(tank);
         public readonly bool Automatic,Radial;
         public readonly double Capacity,Base,Height,PodCentre,Area,Pivot;
         public readonly Vector3 AxisOrigin;
@@ -32,7 +35,10 @@ namespace OrbitalApes.Celestial
             Separator=cut?.id??0;Automatic=cut?.automatic??false;
             Parts=retained.AsReadOnly();
             EnterRow=enterRow;BurnRow=burnRow;ExitRow=exitRow;
-            Crossfeed=engines.Exists(p=>!active.Contains(p));
+            CanTransfer=Radial && !cut.isolated;
+            Crossfeed=CanTransfer && engines.Exists(p=>!active.Contains(p));
+            Tanks=retained.FindAll(p=>p.Spec.Capacity>0).ToArray();
+            OwnEngines=active.FindAll(p=>p.Spec.Motor).ToArray();
             Engines=engines.AsReadOnly();
             if(engines.Count==0) throw new FormatException("Добавь двигатель на ступень");
             Base=retained.Min(p=>p.Bottom.y);
@@ -47,8 +53,9 @@ namespace OrbitalApes.Celestial
             foreach(var p in engines)
             {
                 var e=p.Spec.Engine;
-                flow+=e.Flow;vacuum+=e.VacuumIsp*e.Flow;sea+=e.SeaIsp*e.Flow;
-                thrust+=(p.position-AxisOrigin)*(float)(e.Flow*e.SeaIsp);
+                double rate=e.Flow*p.ThrustFraction;
+                flow+=rate;vacuum+=e.VacuumIsp*rate;sea+=e.SeaIsp*rate;
+                thrust+=(p.position-AxisOrigin)*(float)(rate*e.SeaIsp);
                 // A booster may sit higher than the core. Only hardware in
                 // the exhaust column obstructs the nozzle.
                 if(retained.Exists(q=>q!=p && q.Top.y<=p.Bottom.y+.005f &&
@@ -92,6 +99,10 @@ namespace OrbitalApes.Celestial
                     dryBalance+=radial*(float)wet;
                     first+=m.first;transverse+=m.side;axial+=m.roll;
                 }
+                DryMass+=kg;
+                DryFirst+=kg*offset.y;
+                DrySide+=kg*((3*r*r+h*h)/12+offset.y*offset.y+.5*lateral);
+                DryRoll+=kg*(.5*r*r+lateral);
                 fixedMass+=kg;
                 dryBalance+=radial*(float)kg;
                 first+=kg*offset.y;
@@ -111,7 +122,7 @@ namespace OrbitalApes.Celestial
                 dragScale:.42+.28*open/Area,pressureCentre:new double3(0,0,Height*.22));
         }
 
-        (double first,double side,double roll) FuelMoments(VehiclePart p,double kg)
+        internal (double first,double side,double roll) FuelMoments(VehiclePart p,double kg)
         {
             double h=p.Spec.Height*kg/p.Spec.Capacity;
             double y=p.Bottom.y-Base+h*.5;
@@ -143,28 +154,49 @@ namespace OrbitalApes.Celestial
         public readonly string Blueprint;
         public readonly StageSequence Sequence;
         public readonly int PodRow,CanopyRow;
+        internal readonly Dictionary<int,int> TankBank=new();
+        public readonly PropellantInterval InitialFeed;
         public bool SeparateCanopy=>CanopyRow>PodRow;
         public readonly double Ablator;
         public readonly IReadOnlyList<VehicleStage> Stages;
-        public double DeltaV=>Stages.Sum(s=>s.DeltaV(s.Capacity));
+        public readonly IReadOnlyList<StageBudget> Budgets;
+        public readonly double DeltaV;
         public double LaunchTwr=>Stages[0].Engine.Thrust(101325,1)/(Stages[0].MassAt(Stages[0].Capacity).Mass*9.4);
 
         VehiclePlan(string blueprint,List<VehicleStage> stages,StageSequence sequence,int podRow,int canopyRow)
         {
             Blueprint=blueprint;Stages=stages.AsReadOnly();
             Sequence=sequence;PodRow=podRow;CanopyRow=canopyRow;
+            for(int i=0;i<stages.Count;i++)
+                foreach(var tank in stages[i].Tanks)
+                    if(stages[i].Supplies(tank.id))TankBank.Add(tank.id,i);
+            InitialFeed=PropellantInterval.Begin(this,0,sequence.First);
+            var ledger=default(MotorState);
+            var budgets=new List<StageBudget>();
+            for(int i=0;i<stages.Count;i++)
+            {
+                var estimate=new StageBudget(this,i,ref ledger);
+                DeltaV+=estimate.Vacuum;
+                budgets.Add(estimate);
+            }
+            Budgets=budgets.AsReadOnly();
             Ablator=stages[0].Parts.FirstOrDefault(p=>p.kind==ModuleKind.Shield)?.Spec.Dry??0;
         }
 
         public static bool TryCompile(VehicleDrawing drawing,out VehiclePlan plan,out string error)
         {
-            plan=null;
+            return TryCompile(drawing,out plan,out error,out _);
+        }
+
+        public static bool TryCompile(VehicleDrawing drawing,out VehiclePlan plan,out string error,out int row)
+        {
+            plan=null;row=-1;
             try
             {
                 plan=Compile(drawing);
                 error=null;return true;
             }
-            catch(FormatException e){error=e.Message;return false;}
+            catch(FormatException e){error=e.Message;if(e is StageConfigurationError bad)row=bad.Row;return false;}
         }
 
         static float Distance(VehiclePart p,VehiclePart q)
@@ -245,35 +277,45 @@ namespace OrbitalApes.Celestial
 
             var sequence=new StageSequence(d);
             int podRow=sequence.At(cabin.id),canopyRow=sequence.At(chute.id);
-            if(canopyRow<podRow)throw new FormatException("P1 включается с кабиной или позже");
+            if(canopyRow<podRow)throw new StageConfigurationError(canopyRow,"P1 включается с кабиной или позже");
             var stages=new List<VehicleStage>();
             var current=all;
             int gate=sequence.First;
-            var lit=new HashSet<int>();
-            // An action can separate a group and light the retained motors, or
-            // leave them waiting. Motors started early use the active bank's
-            // manifold; upper reserves stay intact until the bank separates.
             void Segment(List<VehiclePart> active,VehiclePart cut)
             {
-                var bank=active.FindAll(p=>p.Spec.Motor);
-                if(bank.Count==0)throw new FormatException("Добавь двигатель на ступень");
-                int fire=sequence.At(bank[0].id);
-                if(bank.Exists(p=>sequence.At(p.id)!=fire))
-                    throw new FormatException("Объедини зажигание двигателей одной группы");
-                int row=Math.Max(fire,gate);
+                var engines=active.FindAll(p=>p.Spec.Motor);
+                if(engines.Count==0)throw new FormatException("Добавь двигатель на ступень");
                 int exit=cut==null?podRow:sequence.At(cut.id);
-                if(stages.Count==0 && fire!=gate || fire<gate && !lit.Contains(bank[0].id))
-                    throw new FormatException("Сначала запуск нижней группы");
-                if(row>=exit)
-                    throw new FormatException(cut==null?"Отдели C1 после зажигания":cut.Spec.Code+" должен идти после запуска");
-                var firing=current.FindAll(p=>p.Spec.Motor && sequence.At(p.id)<=row);
-                foreach(var engine in firing)
+                if(exit<=gate)
+                    throw new StageConfigurationError(exit,"Проверь порядок разделителей");
+                int fire=sequence.At(engines[0].id);
+                if(engines.Exists(p=>sequence.At(p.id)!=fire))
+                    throw new StageConfigurationError(fire,"Запускай двигатели одной отсечки вместе");
+                if(fire>=exit)
+                    throw new StageConfigurationError(fire,"Зажги "+engines[0].Spec.Code+" до отделения");
+                // Individual fuel circuits have to balance independently,
+                // including when another circuit has run dry.
+                var offset=Vector2.zero;
+                double total=0;
+                foreach(var p in engines)
                 {
-                    if(sequence.At(engine.id)<row && !lit.Contains(engine.id))
-                        throw new FormatException("Совмести зажигание с запуском или отделением");
-                    lit.Add(engine.id);
+                    var rate=p.Spec.Engine.Thrust(101325,p.ThrustFraction);
+                    var v=p.position-cabin.position;
+                    offset+=new Vector2(v.x,v.z)*(float)rate;
+                    total+=rate;
                 }
-                stages.Add(new VehicleStage(current,active,cabin,cut,firing,gate,row,exit));
+                if(offset.magnitude/total>.004)
+                    throw new StageConfigurationError(fire,"Уравновесь тягу группы");
+                var firing=current.FindAll(p=>p.Spec.Motor && sequence.At(p.id)<exit);
+                int row=Math.Max(gate,firing.Min(p=>sequence.At(p.id)));
+                if(stages.Count==0 && row!=gate)
+                    throw new StageConfigurationError(gate,"Сначала включи двигатели");
+                foreach(var p in firing)
+                    if(current.Exists(q=>q!=p && q.Top.y<=p.Bottom.y+.005f &&
+                        Distance(p,q)<p.Spec.Radius+q.Spec.Radius-.005f))
+                        throw new StageConfigurationError(sequence.At(p.id),"Сопло "+p.Spec.Code+" перекрыто");
+                stages.Add(new VehicleStage(current,active,cabin,cut,
+                    firing.FindAll(p=>sequence.At(p.id)<=row),gate,row,exit));
                 gate=exit;
             }
 
@@ -287,9 +329,9 @@ namespace OrbitalApes.Celestial
             void PeelBank(List<VehiclePart> mounts)
             {
                 var first=mounts[0];
-                if(mounts.Count<2 || mounts.Exists(p=>p.automatic!=first.automatic ||
+                if(mounts.Count<2 || mounts.Exists(p=>p.automatic!=first.automatic || p.isolated!=first.isolated ||
                     Distance(d.Find(p.parent),cabin)>.005f))
-                    throw new FormatException("Сгруппируй парные D2 в одном режиме");
+                    throw new StageConfigurationError(sequence.At(first.id),"Нужны парные D2 в одном режиме");
                 var ids=new HashSet<int>();
                 foreach(var ring in mounts)
                 {

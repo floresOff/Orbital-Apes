@@ -4,6 +4,12 @@ using System.Linq;
 
 namespace OrbitalApes.Celestial
 {
+    public sealed class StageConfigurationError : FormatException
+    {
+        public readonly int Row;
+        public StageConfigurationError(int row,string message):base(message){Row=row;}
+    }
+
     // One row = one operator command. Index zero is the first event (shown
     // at the bottom of the stack). A burn segment is a separate physical
     // concept: a single command may drop a bank and ignite the core together.
@@ -17,6 +23,11 @@ namespace OrbitalApes.Celestial
         public int At(int id)=>index.TryGetValue(id,out var i)?i:-1;
         public int First=>rows.FindIndex(row=>row.Count>0);
         public int Number(int row)=>Count-1-row;
+        public int After(int row)
+        {
+            for(int i=row+1;i<Count;i++)if(rows[i].Count>0)return i;
+            return -1;
+        }
 
         public static bool Commandable(VehiclePart p)=>p.Spec.Motor ||
             p.kind==ModuleKind.Radial || p.kind==ModuleKind.Decoupler ||

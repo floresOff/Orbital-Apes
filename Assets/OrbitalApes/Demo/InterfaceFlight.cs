@@ -194,7 +194,7 @@ namespace OrbitalApes.Demo
                 var groundV=s.Local.Velocity;
                 horizontal.text=$"{math.length(groundV-math.normalize(s.Local.Position)*climb):F1} м/с";
                 thrust.text=$"{(m.Spool>.001?"Работает":"Выключен")}   /   {s.Thrust*.001:F1} кН";
-                supply(m.Fuel/s.FuelCapacity);
+                supply(s.FuelCapacity>0?m.Fuel/s.FuelCapacity:0);
                 fuel.text=$"{m.Fuel:N1} кг";
                 flow.text=$"{m.Spool*s.Engine.Flow:F1} кг/с";
                 mass.text=$"{m.Mass.Mass*.001:F2} т / {s.Thrust/s.Weight:F2}";

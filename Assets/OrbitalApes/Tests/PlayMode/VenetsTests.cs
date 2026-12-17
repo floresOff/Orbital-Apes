@@ -21,8 +21,21 @@ namespace OrbitalApes.PlayTests
         const string Key="OA.Venets.Session.1";
         string previous;
         AurelisView view;
+        InputSettings runtimeInput,sourceInput;
+        Mouse[] nativePointers;
         [UnitySetUp] public IEnumerator Load()
         {
+            // The test runner can be behind another window. Keep synthetic
+            // pointer events in the player without dirtying the input asset.
+            sourceInput=InputSystem.settings;
+            runtimeInput=Object.Instantiate(sourceInput);
+            runtimeInput.backgroundBehavior=InputSettings.BackgroundBehavior.IgnoreFocus;
+            runtimeInput.editorInputBehaviorInPlayMode=InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+            InputSystem.settings=runtimeInput;
+            // Do not let an actual movement of the desktop pointer replace
+            // the virtual test device mid-gesture. Only filter Unity input.
+            nativePointers=InputSystem.devices.OfType<Mouse>().Where(m=>m.native && m.enabled).ToArray();
+            foreach(var m in nativePointers)InputSystem.DisableDevice(m,keepSendingEvents:true);
             previous=PlayerPrefs.HasKey(Key)?PlayerPrefs.GetString(Key):null;
             yield return EditorSceneManager.LoadSceneAsyncInPlayMode("Assets/Scenes/Aurelis.unity",
                 new LoadSceneParameters(LoadSceneMode.Single));
@@ -39,6 +52,9 @@ namespace OrbitalApes.PlayTests
         }
         [TearDown] public void Restore()
         {
+            if(nativePointers!=null)foreach(var m in nativePointers)if(m.added)InputSystem.EnableDevice(m);
+            if(sourceInput)InputSystem.settings=sourceInput;
+            if(runtimeInput)Object.Destroy(runtimeInput);
             if(previous==null) PlayerPrefs.DeleteKey(Key); else PlayerPrefs.SetString(Key,previous);
             PlayerPrefs.Save();
         }
@@ -99,6 +115,48 @@ namespace OrbitalApes.PlayTests
                 Assert.Less(Vector2.Distance(reference,OnScreen(w.Drawing.Find(1).position)),.2f);
             }
             finally{InputSystem.RemoveDevice(mouse);InputSystem.RemoveDevice(keys);}
+        }
+
+        [UnityTest] public IEnumerator StoreAndPlaceBoosterInOneUndoStep()
+        {
+            const string file="OA.Workshop.Drawing.1.0.subassembly.1";
+            string backup=PlayerPrefs.HasKey(file)?PlayerPrefs.GetString(file):null;
+            var mouse=InputSystem.AddDevice<Mouse>();
+            var keys=InputSystem.AddDevice<Keyboard>();
+            try
+            {
+                PlayerPrefs.DeleteKey(file);
+                view.SelectFacility(0);view.EnterFacility();view.CompleteTransition();yield return null;
+                var w=view.Workbench;
+                var lens=view.GetComponent<Camera>();
+                var root=view.Center.Root.GetComponentsInChildren<Transform>().Single(x=>x.name=="Сборка");
+                Vector2 pixel=lens.WorldToScreenPoint(root.TransformPoint(w.Drawing.Find(7).position+Vector3.right*.42f));
+                void Move(ushort b)=>InputSystem.QueueStateEvent(mouse,new MouseState{position=pixel,buttons=b});
+                Move(0);InputSystem.QueueStateEvent(keys,new KeyboardState(UnityEngine.InputSystem.Key.X));yield return null;
+                InputSystem.QueueStateEvent(keys,new KeyboardState());yield return null;
+                Tap("Сборки");yield return null;
+                Tap("Большой блок");yield return null;
+                Move(1);yield return null;Move(0);yield return null;
+                Assert.AreEqual(16,w.Drawing.parts.Count);
+                Assert.IsNotNull(view.BuildPlan,view.BuildIssue);
+                Assert.AreEqual(ModuleKind.Radial,w.Active.kind);
+                Tap("01    Сохранить ветвь");yield return null;
+                var saved=VehicleWorkshop.ReadBranch(PlayerPrefs.GetString(file));
+                Assert.AreEqual(4,saved.parts.Count);
+                Tap("Undo2");yield return null;
+                Assert.AreEqual(8,w.Drawing.parts.Count);
+                Tap("01   Боковой разделитель");yield return null;
+                Move(1);yield return null;Move(0);yield return null;
+                Assert.AreEqual(16,w.Drawing.parts.Count);
+                Assert.IsNotNull(view.BuildPlan,view.BuildIssue);
+                Assert.AreEqual(2,w.Partners);
+            }
+            finally
+            {
+                InputSystem.RemoveDevice(mouse);InputSystem.RemoveDevice(keys);
+                if(backup==null)PlayerPrefs.DeleteKey(file);else PlayerPrefs.SetString(file,backup);
+                PlayerPrefs.Save();
+            }
         }
 
         [UnityTest] public IEnumerator TallStackFitsBetweenTheBayControls()
@@ -223,7 +281,8 @@ namespace OrbitalApes.PlayTests
                 Assert.True(view.ReadDrawing(0));yield return null;
                 Tap("Menu");yield return null;
                 Tap("Copy");yield return null;
-                Assert.IsNull(view.BuildPlan);
+                Assert.IsNotNull(view.BuildPlan,"the copy should still be held");
+                Assert.AreEqual(8,w.Drawing.parts.Count);
                 Assert.True(view.ReadDrawing(0));yield return null;
                 Assert.AreEqual(8,w.Drawing.parts.Count);
                 Tap("На стартовую А");yield return null;yield return null;

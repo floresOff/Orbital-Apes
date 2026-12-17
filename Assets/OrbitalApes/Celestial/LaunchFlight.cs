@@ -5,7 +5,8 @@ namespace OrbitalApes.Celestial
 {
     public sealed partial class ProbeFlight
     {
-        public RocketEngine Engine {get;private set;}
+        RocketEngine defaultEngine;
+        public RocketEngine Engine=>Motor.Feed?.Engine??defaultEngine;
         public bool Powered=>Engine.Flow>0;
         public MotorState Motor {get;private set;}
         public MotorState MotorKnot=>motorKnot;
@@ -31,7 +32,7 @@ namespace OrbitalApes.Celestial
         {
             var stack=vehicle?.Stages[0];
             if(stack!=null)fuel=stack.Capacity;
-            var mass=stack?.MassAt(fuel)??new MassProperties(fuel);
+            var mass=vehicle?.InitialFeed.MassAt(vehicle.InitialFeed.Capacity)??new MassProperties(fuel);
             var centre=date[body];
             var up=math.normalize(deck);
             var east=math.normalizesafe(math.cross(new double3(0,1,0),up),new double3(1,0,0));
@@ -49,7 +50,7 @@ namespace OrbitalApes.Celestial
             sim.AttachSurface(ground,1,new ContactMaterial(.9,0));
             sim.launcher=sim.Aircraft;
             sim.Stand=deck;sim.Rack=rack;
-            sim.Engine=RocketEngine.R1;
+            sim.defaultEngine=RocketEngine.R1;
             sim.loaded=fuel;
             sim.ResetMotor();
             return sim;
@@ -62,7 +63,9 @@ namespace OrbitalApes.Celestial
             Recovery=recoveryKnot=default;
             Aircraft=launcher;
             Orders=new FlightOrders{Assist=Sas.Vertical,Hold=Launch.Attitude,Throttle=1};
-            Motor=motorKnot=new MotorState{Fuel=loaded,Stage=Stack};
+            motorKnot=new MotorState{Fuel=loaded,Stage=Stack};
+            if(Vehicle!=null)motorKnot.Connect(Vehicle.InitialFeed);
+            Motor=motorKnot;
         }
 
         // Rebase at the displayed instant before accepting an input discontinuity.
@@ -94,6 +97,13 @@ namespace OrbitalApes.Celestial
         {
             ConfigureStack(stageIndex);
             motor.Stage=Stack;
+            if(Stack!=null)
+            {
+                motor.Feed??=PropellantInterval.Begin(Vehicle,stageIndex,motor.Waiting?Stack.EnterRow:Stack.BurnRow);
+                if(motor.Feed.Hardware!=Stack || motor.Feed.Waiting!=motor.Waiting && !recovery.Detached ||
+                    !motor.Released && (stageIndex!=0 || motor.Feed.Row!=Vehicle.Sequence.First))throw new ArgumentException();
+                loaded=motor.Feed.Capacity;
+            }
             if(motor.Waiting && (Stack==null || !Stack.WaitForIgnition || motor.Spool>0 || !motor.Released))throw new ArgumentException();
             if(!Powered || (uint)mode>1 || (uint)motor.Phase>5 || (uint)orders.Assist>6 ||
                 steps<0 || revision<0 || segment.Total<Launch.Instant.Total || date.System!=System ||
@@ -208,13 +218,24 @@ namespace OrbitalApes.Celestial
             if(trialRecovery.Phase!=ReturnPhase.None) trialRecovery.Timer+=h;
             double demand=Demand(x,time,ref trialMotor,out var target);
             double elapsed=0;
-            // At most a ramp, a hold and a fuel-free tail. No averaging across cutoff.
-            for(int i=0;i<4 && elapsed<h;i++)
+            // Each extra iteration must drain at least one circuit.
+            int limit=4+(Vehicle?.Stages.Count??0);
+            for(int i=0;i<limit && elapsed<h;i++)
             {
-                var burn=new Burn(Engine,trialMotor,Orders,target,demand,h-elapsed);
+                var burn=new Burn(trialMotor.Feed?.Engine??defaultEngine,trialMotor,Orders,target,demand,h-elapsed);
                 var t=SimulationInstant.FromSeconds(time.Total+(decimal)elapsed);
                 x=x.Integrate(primary,t,burn.Duration,Aircraft,trialMotor.Mass.Mass,burn);
                 trialMotor=burn.At(burn.Duration,true);
+                if(burn.Empty && trialMotor.Feed!=null)
+                {
+                    var next=PropellantInterval.Begin(Vehicle,StageIndex,trialMotor.Feed.Row,trialMotor);
+                    if(next.Engines.Count>0)
+                    {
+                        trialMotor.Connect(next);
+                        trialMotor.Spool=burn.At(burn.Duration).Spool;
+                        trialMotor.Spent=false;
+                    }
+                }
                 elapsed+=burn.Duration;
                 if(h-elapsed<1e-12) break;
             }

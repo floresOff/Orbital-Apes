@@ -69,7 +69,13 @@ namespace OrbitalApes.Celestial
         public LaunchPhase Phase;
         public bool Released,Spent,Waiting;
         public VehicleStage Stage;
-        public MassProperties Mass=>Stage?.MassAt(Fuel)??new MassProperties(Fuel);
+        public PropellantInterval Feed;
+        public void Connect(PropellantInterval feed)
+        {
+            Feed=feed;Stage=feed.Hardware;Fuel=feed.Capacity;
+            Waiting=feed.Waiting;
+        }
+        public MassProperties Mass=>Feed?.MassAt(Fuel)??Stage?.MassAt(Fuel)??new MassProperties(Fuel);
     }
 
     // One interval of linear spool travel, truncated exactly at valve target or depletion.
@@ -133,8 +139,9 @@ namespace OrbitalApes.Celestial
             var roll=z*math.dot(error,z);
             var steer=(error-roll)*(mass.Side*4.5);
             // Nozzle pivot is 0.9 m above the base. Reaction torque fills only the residual.
-            var arm=(burn.Start.Stage?.Pivot??.9)-mass.Centre;
-            var lateral=math.cross(steer,z)/arm;
+            var arm=(burn.Start.Feed?.Pivot??burn.Start.Stage?.Pivot??.9)-mass.Centre;
+            if(math.abs(arm)<.00001)arm=0;
+            var lateral=arm==0?double3.zero:math.cross(steer,z)/arm;
             lateral*=math.min(1,thrust*math.sin(burn.Engine.Gimbal)/math.max(1e-9,math.length(lateral)));
             Force=lateral+z*math.sqrt(math.max(0,thrust*thrust-math.lengthsq(lateral)));
             var tvc=math.cross(z*arm,Force);
