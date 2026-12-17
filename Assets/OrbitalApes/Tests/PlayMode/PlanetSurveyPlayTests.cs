@@ -56,6 +56,25 @@ namespace OrbitalApes.PlayTests
             Assert.AreEqual(count+lab.Records.Count,a.Items.Count);
         }
 
+        [TestCase(0,0)]
+        [TestCase(-52,179.75)]
+        [TestCase(84,-170)]
+        [TestCase(90,0)]
+        public void SurfaceGlobeGeographicProjection(double lat,double lon)
+        {
+            var pose=new GlobePose();
+            pose.Aim(lat,lon);
+            Assert.That((pose.Face(lat,lon)-Vector3.forward).magnitude,Is.LessThan(1e-5f));
+            var cursor=new Vector2(.27f,-.2f);
+            Assert.True(pose.At(cursor,out double a,out double b));
+            Assert.Less(((Vector2)pose.Face(a,b)-cursor).magnitude,1e-5f);
+            Assert.False(pose.At(Vector2.one,out _,out _));
+            pose.Magnify(80,Vector2.zero);
+            Assert.AreEqual(16,pose.Zoom);
+            pose.Magnify(.001f,Vector2.zero);
+            Assert.AreEqual(1,pose.Zoom);
+        }
+
         [UnityTest] public IEnumerator GlobeSurveyFromEmptyToOrbitWithoutPickingTargets()
         {
             try
@@ -84,6 +103,7 @@ namespace OrbitalApes.PlayTests
                 Assert.IsNotNull(sphere);
                 int builds=view.PageBuilds;
                 Tap("Сетка");yield return InterfaceReview("Survey");
+                Assert.IsTrue(GameObject.Find("Результаты").GetComponent<Graphic>().canvasRenderer.materialCount>0);
                 Tap("Plus");yield return null;
                 Assert.True(Has(1.35f.ToString("0.#")+"×"));
                 Tap("Globe");yield return null;

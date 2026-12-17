@@ -78,6 +78,9 @@ namespace OrbitalApes.Celestial
         public readonly string Body;
         public readonly K Sensor;
         public readonly bool Slope;
+        readonly ScienceReading[] transmitted=new ScienceReading[SurveyGrid.Count];
+        int read,packets;
+        ResearchArchive source;
         readonly Observation[] sectors=new Observation[SurveyGrid.Count];
         readonly List<int> occupied=new();
         public IReadOnlyList<int> Occupied=>occupied;
@@ -111,13 +114,35 @@ namespace OrbitalApes.Celestial
         {
             foreach(int sector in occupied)sectors[sector]=default;
             occupied.Clear();
-            Received=OnBoard=0;
+            if(source!=archive)
+            {
+                source=archive;
+                Array.Clear(transmitted,0,transmitted.Length);
+                read=packets=0;
+            }
+            // Only index newly accepted packets. The bounded ship inventory is
+            // overlaid separately so a lost packet reveals its predecessor.
+            while(read<archive.Items.Count)
+            {
+                var r=archive.Items[read++].Data;
+                if(!Matches(r))continue;
+                int id=SurveyGrid.Index(r.latitude,r.longitude);
+                if(transmitted[id]==null || Newer(r,transmitted[id]))transmitted[id]=r;
+                packets++;
+            }
+            Received=packets;
+            OnBoard=0;
             Latest=-1;
             Low=High=0;
-            foreach(var entry in archive.Items)Add(entry.Data,false);
+            for(int i=0;i<transmitted.Length;i++)
+                if(transmitted[i]!=null)
+                {
+                    occupied.Add(i);
+                    sectors[i]=new Observation(transmitted[i],false);
+                }
             if(flight!=null && !flight.Broken)
                 foreach(var p in flight.Records)
-                    if(archive.Lookup(p.data.id)==null)Add(p.data,true);
+                    if(archive.Lookup(p.data.id)==null)AddOnBoard(p.data);
 
             foreach(int i in occupied)
             {
@@ -132,15 +157,18 @@ namespace OrbitalApes.Celestial
         static bool Newer(ScienceReading a,ScienceReading b)=>a.seconds!=b.seconds?a.seconds>b.seconds:
             a.nanos!=b.nanos?a.nanos>b.nanos:string.CompareOrdinal(a.id,b.id)>0;
 
-        void Add(ScienceReading r,bool aboard)
+        bool Matches(ScienceReading r)=>r.body==Body && r.kind==Sensor &&
+            (Sensor!=K.Radar || r.surveyed && (!Slope || r.water==1));
+
+        void AddOnBoard(ScienceReading r)
         {
-            if(r.body!=Body || r.kind!=Sensor || Sensor==K.Radar && (!r.surveyed || Slope && r.water!=1))return;
-            if(aboard)OnBoard++;else Received++;
+            if(!Matches(r))return;
+            OnBoard++;
             int index=SurveyGrid.Index(r.latitude,r.longitude);
             var prior=sectors[index].Reading;
             if(prior==null)occupied.Add(index);
             else if(!Newer(r,prior))return;
-            sectors[index]=new Observation(r,aboard);
+            sectors[index]=new Observation(r,true);
         }
     }
 }

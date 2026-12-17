@@ -86,11 +86,11 @@ namespace OrbitalApes.Demo
                     $"В архиве   {survey.Received:N0}"+(flight==null?"":$"      На борту   {survey.OnBoard:N0}");
                 bool range=survey.High>survey.Low;
                 gradient.gameObject.SetActive(range);
-                single.text=cells==0?"":range?"":Readout(c,survey.Low);
+                single.text=cells==0 || range?"":Readout(c,survey.Low);
                 low.text=Readout(c,survey.Low);
                 high.text=Readout(c,survey.High);
                 guide.text=cells==0?c.Hint: sensor==K.Radar?
-                    "Точки отмечают замеры. Цвет района показывает последний результат. Тёмные участки ещё не изучены.":
+                    "Цвет района показывает последний замер. Там, где нет точек, видна только базовая карта.":
                     "Цвет показывает последний замер в районе на высоте аппарата. Нажми на точку, чтобы узнать высоту.";
             }
             Totals();

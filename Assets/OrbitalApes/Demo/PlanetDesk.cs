@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using OrbitalApes.Celestial;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -150,8 +151,33 @@ namespace OrbitalApes.Demo
             var back=ui.Panel(root,46,38,413,72,TileArt);
             ui.Tool(back,"ArrowLeft",36,36,CloseGlobe,"Назад    Esc");
             ui.CaptionAt(back,"Планетарная съёмка",83,36,308,22,null,700);
-            string world=globeBody=="elyria"?"Элирия":flight?.Site.Body.Name??(survey.Latest>=0?survey[survey.Latest].Reading.name:globeBody);
-            ui.CaptionAt(root,world,825,57,730,27,null,700,Middle);
+            var worlds=new List<string>{"elyria"};
+            string world=home?"Элирия":flight?.Site.Body.Name??globeBody;
+            if(flight==null)foreach(var packet in Research.Items)
+            {
+                var r=packet.Data;
+                if(!SurveyGrid.Supports(r.kind))continue;
+                if(!worlds.Contains(r.body))worlds.Add(r.body);
+                if(!home && r.body==globeBody)world=r.name;
+            }
+            if(worlds.Count>1)
+            {
+                void SwitchWorld(int d)
+                {
+                    globeBody=worlds[(worlds.IndexOf(globeBody)+worlds.Count+d)%worlds.Count];
+                    int target=0;
+                    for(int i=Research.Items.Count-1;i>=0;i--)
+                    {
+                        var r=Research.Items[i].Data;
+                        if(r.body!=globeBody || !SurveyGrid.Supports(r.kind))continue;
+                        target=Array.FindIndex(surveyChannels,q=>q.Sensor==r.kind);break;
+                    }
+                    SelectLayer(target,true);
+                }
+                ui.Tool(root,"ChevronLeft",1003,57,()=>SwitchWorld(-1),"Предыдущий мир");
+                ui.Tool(root,"ChevronRight",1377,57,()=>SwitchWorld(1),"Следующий мир");
+            }
+            ui.CaptionAt(root,world,1035,57,310,27,null,700,Middle);
             var dock=ui.Panel(root,1638,39,232,64,TileArt);
             ui.Tool(dock,"Minus",33,32,()=>globe.Magnify(-1),"Отдалить");
             var zoom=ui.CaptionAt(dock,"",57,32,57,16,null,600,Middle);
@@ -163,15 +189,18 @@ namespace OrbitalApes.Demo
 
             var cursor=ui.Icon(field,"Crosshair",0,0,33,OaTheme.Text).rectTransform;
             cursor.gameObject.SetActive(flight!=null);
+            UnityEngine.UI.Text followText=null;
             var follow=flight==null?null:ui.Button(root,"К аппарату",1440,967,252,51,()=>
             {
                 globeFollow=!globeFollow;
                 if(globeFollow){globePose.Aim(flight.Site.Latitude,flight.Site.Longitude,globePose.Zoom);globe.Redraw();}
+                Status();
             },false,"LocateFixed");
+            followText=follow?follow.GetComponentInChildren<UnityEngine.UI.Text>():null;
             void Status()
             {
                 zoom.text=globePose.Zoom.ToString("0.#")+"×";
-                if(follow!=null)follow.GetComponentInChildren<UnityEngine.UI.Text>().text=globeFollow?"Отпустить":"К аппарату";
+                if(followText)followText.text=globeFollow?"Отпустить":"К аппарату";
             }
             Status();
             globe.Moved=()=>{globeFollow=false;Status();};
@@ -205,7 +234,6 @@ namespace OrbitalApes.Demo
                 var pos=globePose.Face(flight.Site.Latitude,flight.Site.Longitude);
                 cursor.gameObject.SetActive(pos.z>0 && flight.Site.Body.Id==globeBody && !flight.Broken);
                 cursor.anchoredPosition=globe.Project(pos)+new Vector2(-16.5f,16.5f);
-                Status();
             };
         }
     }
