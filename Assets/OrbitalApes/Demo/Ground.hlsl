@@ -2,6 +2,7 @@
 #define OA_GROUND_INCLUDED
 #include "VenetsShadow.hlsl"
 #include "LivingShade.hlsl"
+#include "PlantPigments.hlsl"
 TEXTURE2D_ARRAY(_GroundPigment); SAMPLER(sampler_GroundPigment);
 TEXTURE2D_ARRAY(_GroundShape);
 float _GroundControl; // Development measurements only: 1 single projection, 2 single stratum.
@@ -39,6 +40,7 @@ struct Zone
     float4 cover; // sand, permanent snow, woodland, grassland
     float4 ground; // volcanic, water, wet climate, mountain
     float elevation;
+    float2 trees; // weights of coniferous and humid broadleaf stands
 };
 
 Zone Climate(int2 p)
@@ -49,6 +51,7 @@ Zone Climate(int2 p)
     z.cover=float4(b==5,b==9,b==1||b==2||b==6||b==7,b==3||b==4||b==8);
     z.ground=float4(land==5,land==0||land==7,c==1||c==2||c==6||c==8,b==10);
     z.elevation=metres(d);
+    z.trees=float2(b==7?1:b==6?.39:0,b==1 || b==2);
     return z;
 }
 
@@ -62,6 +65,7 @@ Zone Habitat(float2 xy)
     z.cover=a.cover*w.x+b.cover*w.y+c.cover*w.z+d.cover*w.w;
     z.ground=a.ground*w.x+b.ground*w.y+c.ground*w.z+d.ground*w.w;
     z.elevation=dot(float4(a.elevation,b.elevation,c.elevation,d.elevation),w);
+    z.trees=a.trees*w.x+b.trees*w.y+c.trees*w.z+d.trees*w.w;
     return z;
 }
 
@@ -276,10 +280,10 @@ float3 GroundRadiance(float3 ray,float3 normalWS,float3 world,float3 p,float2 xy
         float siteElevation=max(port.y+27+dot(port.xz,port.xz)/2400000,0);
         sea=lerp(sea,1-smoothstep(-.5,.4,bed),portWeight);
         float noise=Field3(port,256)*.65+Field3(port,32)*.26+Field3(port,2048)*.72;
-        float3 turf=lerp(float3(.065,.127,.018),float3(.317,.39,.069),saturate(.51+noise));
+        float3 turf=lerp(float3(.058,.106,.031),float3(.211,.294,.099),saturate(.51+noise));
         float crag=Field3(port.yzx+17,1024)+.43*Field3(port,2048);
         float3 rockTone=float3(.12,.103,.08)*(.93+crag*.8);
-        float3 jungle=lerp(float3(.018,.056,.009),float3(.136,.214,.027),saturate(.48+noise+.32*crag));
+        float3 jungle=lerp(float3(.017,.048,.019),float3(.103,.203,.068),saturate(.48+noise+.32*crag));
         turf=lerp(turf,jungle,smoothstep(165,330,length(port.xz)));
         turf=lerp(turf,rockTone,smoothstep(.19,.62,1-dot(radial,normalWS)+.23*crag+.0005*siteElevation));
         turf=lerp(turf,float3(.66,.5,.295),1-smoothstep(.35,2.4,bed));
@@ -322,23 +326,28 @@ float3 GroundRadiance(float3 ray,float3 normalWS,float3 world,float3 p,float2 xy
         // Coastal atlas weights include open water. Condition on dry area
         // before masking the result with the actual shoreline below.
         float woods=saturate(z.cover.z/max(.25,1-z.ground.y));
-        float distanceMix=smoothstep(83,360,range)*(1-smoothstep(35000,90000,range));
-        float area=woods*distanceMix*(1-snow)*(1-rock)*(1-portWeight);
+        float2 traits=saturate(z.trees/max(.08,z.cover.z));
+        float distanceMix=smoothstep(36,300,range)*(1-smoothstep(35000,90000,range));
+        float area=woods*distanceMix*(1-snow)*(1-rock)*(1-portWeight)*(1-beach)*(1-sea);
         [branch] if(area>.001){
             float copses=Field3(p.yzx+65,64);
             float4 crownField=ReliefField(p+121,512);
-            float filterWeight=1-smoothstep(2,11,footprint);
+            float filterWeight=1-smoothstep(2,10,footprint);
             float crowns=crownField.w*filterWeight;
-            // Keep a canopy response when the last 3D clusters fade.
-            // Filter in surface metres to avoid shimmering at grazing angles.
-            if(_SurfaceTier>1.5){
-                float3 gradient=crownField.xyz-ray*dot(ray,crownField.xyz);
-                float blend=area*filterWeight*(1-beach)*(1-sea)*smoothstep(258,870,range);
-                N=normalize(N-TransformObjectToWorldDir(gradient,false)*(.37*blend));
-            }
-            float sunlit=saturate(.49+.76*copses+.92*crowns+.35*outcrop+.19*mesa);
-            float3 canopy=lerp(float3(.025,.065,.012),float3(.194,.285,.048),sunlit);
-            base=lerp(base,canopy,area*saturate(.91+.3*copses+.07*band));
+            float stands=copses*(1-smoothstep(14,72,footprint));
+            float closed=saturate(.86+.45*stands+.11*band);
+            // The broad normal field survives past the last individual trees.
+            // Filter the gradients and their associated colour together.
+            float3 gradient=crownField.xyz-ray*dot(ray,crownField.xyz);
+            float blend=area*closed*filterWeight*smoothstep(175,705,range);
+            if(_SurfaceTier>.5)
+                N=normalize(N-TransformObjectToWorldDir(gradient,false)*(.68*blend));
+            float top=saturate(.48+.62*stands+1.25*crowns+.24*outcrop+.13*mesa);
+            float3 canopy=StandColour(traits.x,traits.y)*lerp(float3(.32,.44,.49),float3(1.59,1.42,1.16),top);
+            float3 floorTint=lerp(base,canopy,.56);
+            base=lerp(base,lerp(floorTint,canopy,closed),area);
+            ao*=1-.32*area*(1-top);
+            f0=lerp(f0,.018,area);
         }
     }
     base=lerp(base,water,sea);

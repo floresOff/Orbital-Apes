@@ -41,13 +41,17 @@ namespace OrbitalApes.Demo
         static readonly float[] Pitch={.32f,1,3.8f,8};
         // Two adjacent RGBA32F texels per instance. DX12 can bind this UAV as
         // a vertex texture in both URP and CommandBuffer indirect passes.
-        readonly RenderTexture instances=new(1024,832,0,RenderTextureFormat.ARGBFloat,RenderTextureReadWrite.Linear)
+        const int LayerCount=11;
+        // First three layers store 65536 entries each, woody and mineral
+        // layers 32768 each. One 1024-texel row holds 512 entries.
+        const int AtlasRows=3*128+(LayerCount-3)*64;
+        readonly RenderTexture instances=new(1024,AtlasRows,0,RenderTextureFormat.ARGBFloat,RenderTextureReadWrite.Linear)
             {name="Elyria vegetation",enableRandomWrite=true,filterMode=FilterMode.Point};
-        readonly GraphicsBuffer[] args=new GraphicsBuffer[10];
-        readonly GraphicsBuffer counts=new(GraphicsBuffer.Target.Structured,10,4);
-        readonly uint[] empty=new uint[10];
-        readonly Mesh[] meshes=new Mesh[10];
-        readonly Material[] paint=new Material[10];
+        readonly GraphicsBuffer[] args=new GraphicsBuffer[LayerCount];
+        readonly GraphicsBuffer counts=new(GraphicsBuffer.Target.Structured,LayerCount,4);
+        readonly uint[] empty=new uint[LayerCount];
+        readonly Mesh[] meshes=new Mesh[LayerCount];
+        readonly Material[] paint=new Material[LayerCount];
         readonly CommandBuffer cmd=new(){name="Elyria · plant roots and canopy"};
         readonly ComputeShader cs=Resources.Load<ComputeShader>("Living");
         readonly Texture2D leaf=VenetsLight.Canopy(),needles=VenetsMesh.Bough();
@@ -68,12 +72,13 @@ namespace OrbitalApes.Demo
         {
             instances.Create();
             var shader=Resources.Load<Shader>("Living");
-            for(int i=0;i<10;i++)
+            for(int i=0;i<LayerCount;i++)
             {
                 var m=new VenetsMesh(i>3);
                 if(i<3)m.Tuft(i);
                 else if(i==3)m.WoodlandTree();
                 else if(i==6)m.Fir();
+                else if(i==10)m.FirStand();
                 else if(i==8)m.Outcrop();
                 else m.Plant(i switch{5=>Flora.Coconut,7=>Flora.Shrub,9=>Flora.Fern,_=>Flora.RainTree},i==5?1:2);
                 meshes[i]=m.Finish("Wild "+i);
@@ -142,7 +147,7 @@ namespace OrbitalApes.Demo
             port=center;
             scale=quality==0?.7f:quality==1?1:1.18f;
             first=alt>345*scale?3:alt>135*scale?2:alt>47*scale?1:0;
-            stop=DebugOmit==2?3:10;
+            stop=DebugOmit==2?3:tier==0?LayerCount-1:LayerCount;
             if(DebugOmit==1)first=3;
             if(!clear && district){
                 clear=new Texture2D(800,800,TextureFormat.R8,false,true);
@@ -265,13 +270,13 @@ namespace OrbitalApes.Demo
             Set("_GridU",new Vector4((float)u.x,(float)u.y,(float)u.z,step));Set("_GridV",Vec(v));
             cmd.DispatchCompute(cs,kernel,groups,groups,1);
         }
-        internal uint[] ReadCounts(){var data=new uint[10];counts.GetData(data);return data;}
+        internal uint[] ReadCounts(){var data=new uint[LayerCount];counts.GetData(data);return data;}
         public void Dispose()
         {
             Shader.SetGlobalFloat("_WildActive",0);
             Drop(near);Drop(wide);Drop(distant);Drop(shade);
             Object.Destroy(needles);Object.Destroy(leaf);Object.Destroy(clear);
-            for(int i=0;i<10;i++){
+            for(int i=0;i<LayerCount;i++){
                 Object.Destroy(meshes[i]);Object.Destroy(paint[i]);args[i].Dispose();
             }
             Drop(instances);counts.Dispose();cmd.Release();

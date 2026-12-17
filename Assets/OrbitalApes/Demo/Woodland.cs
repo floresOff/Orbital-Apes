@@ -93,6 +93,35 @@ namespace OrbitalApes.Demo
             }
         }
 
+        // A sparse outer cell represents a small family of evergreens. Each
+        // tapered skirt has its own pitch and a broken edge. Opaque cores
+        // keep coverage when individual needles would fall below one pixel.
+        internal void FirStand()
+        {
+            void Tree(V basePoint,float size,int turns)
+            {
+                Stem(basePoint-V.up*2,basePoint+V.up*(4.4f*size),.32f*size,.19f*size,Wood,4);
+                for(int tier=0;tier<turns;tier++){
+                    float t=(float)tier/turns;
+                    float a=tier*2.39f+size*13;
+                    var foot=basePoint+V.up*((1.5f+11*t)*size);
+                    var head=foot+V.up*((6.1f-.9f*t)*size);
+                    float radius=(4.65f-3.13f*t)*size;
+                    const int sides=6;
+                    V Edge(int s)=>Rad(a+s%sides*(2*Mathf.PI/sides));
+                    for(int j=0;j<sides;j++){
+                        V u=Edge(j),v=Edge(j+1);
+                        V flank=foot+(u+v)*(.55f*radius)-V.up*(R(.14f,.68f)*size);
+                        uint tint=(tier+j)%3==0?0x36563au:0x466948u;
+                        Quad(foot+u*radius,flank,foot+v*radius,head,tint,u+v);
+                    }
+                }
+            }
+            Tree(V.zero,1.15f,4);
+            Tree(new V(5.3f,0,2.1f),.87f,3);
+            Tree(new V(-3.2f,0,-4.8f),.71f,3);
+        }
+
         internal static Texture2D Bough()
         {
             const int size=256;

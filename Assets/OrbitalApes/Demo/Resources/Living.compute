@@ -155,10 +155,12 @@ void Woodland(uint3 a:SV_DispatchThreadID)
     Plant p;uint id;int b;float dist,c;
     if(!scatter(a.xy,true,p,id,b,dist,c))return;
     if(_Layer==4){
+        // The temperate mix follows the same proportion as the close stand.
+        uint stand=b==7 || (b==6 && rand01(id+9)<.39)?10u:4u;
         uint outIndex;
-        InterlockedAdd(_Counts[4],1,outIndex);
+        InterlockedAdd(_Counts[stand],1,outIndex);
         p.traits.w=2;
-        if(outIndex<32768)storePlant(3*65536+32768+outIndex,p);
+        if(outIndex<32768)storePlant(3u*65536u+(stand-3u)*32768u+outIndex,p);
         return;
     }
     float r=rand01(id+9);

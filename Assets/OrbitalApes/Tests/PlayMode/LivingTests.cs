@@ -38,6 +38,7 @@ namespace OrbitalApes.PlayTests
         }
 
         [TestCase("Fir")]
+        [TestCase("FirStand")]
         [TestCase("Outcrop")]
         [TestCase("WoodlandTree")]
         public void NaturalMeshesAreRepeatableAndRooted(string shape)

@@ -8,6 +8,8 @@ Shader "Orbital Apes/Living"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
         #include "../VenetsShadow.hlsl"
         #include "../LivingShade.hlsl"
+        #include "../PlantPigments.hlsl"
+        #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Color.hlsl"
         struct Plant {float4 root;float4 traits;};
         Texture2D<float4> _PlantAtlas;
         int _PlantLayer;
@@ -47,7 +49,8 @@ Shader "Orbital Apes/Living"
             bool stone=_PlantLayer==8;
             float2 face=p.xz;
             float seed=s.traits.y;
-            bool grove=_PlantLayer==4 && s.traits.w>1;
+            bool firStand=_PlantLayer==10;
+            bool grove=firStand || (_PlantLayer==4 && s.traits.w>1);
             if(stone){
                 float3 axes=float3(.82+.53*frac(11.13*seed),.31+.71*frac(5.41*seed),.63+.52*seed);
                 // Vary the dip with seed. Apply the inverse transpose to normals.
@@ -94,15 +97,14 @@ Shader "Orbital Apes/Living"
                 n=normalize(float3(n.x,.57+tip,n.z));
             }else{
                 // Width, lean and crown height are constant over the lifetime of the seed.
-                if(_PlantLayer<=6){
+                if(_PlantLayer<=6 || firStand){
                     float age=frac(17.71*s.traits.y);
                     float tall=lerp(.71,1.31,age);
                     float wide=lerp(.69,1.14,frac(7.23*s.traits.y));
                     if(b==3 || b==4){tall*=.81;wide*=1.14;}
                     if(grove){
-                        // Narrow the upper whorls in the boreal stand.
-                        wide*=b==7?lerp(1.46,.63,smoothstep(4,17,peak)):1.83;
-                        tall*=b==7?1.38:1.14;
+                        wide*=firStand?1.21:1.83;
+                        tall*=firStand?1.03:1.14;
                     }
                     p*=float3(wide,tall,wide);
                     p.xz+=sc*p.y*(.03+.086*frac(11.9*s.traits.y));
@@ -119,7 +121,7 @@ Shader "Orbital Apes/Living"
             o.habit=float2(stone?p.y/max(.001,h):peak,s.traits.y);
             o.shape=float3(uv,grass?(-1-c.a):round(c.a*255));
             o.tint=grass?pigmentation(b,s.traits.y,s.traits.w)*(.25+1.23*tip):
-                c.rgb*c.rgb*lerp(.69,1.13,s.traits.y);
+                SRGBToLinear(c.rgb)*lerp(.75,1.12,s.traits.y);
             if(stone){
                 float3 granite=lerp(float3(.096,.092,.084),float3(.36,.34,.31),seed);
                 float3 sandstone=lerp(float3(.19,.084,.037),float3(.57,.34,.16),seed);
@@ -127,6 +129,9 @@ Shader "Orbital Apes/Living"
                 o.tint*=.33+.67*smoothstep(-.05,.36,o.habit.x);
             }
             if(grass){
+                float dry=(b==3 || b==4 || b==5)?1:0;
+                float woodland=(b==1 || b==2 || b==6 || b==7)?1:0;
+                o.tint=HerbColour(o.tint,dry,woodland)*lerp(.56,1,tip);
                 float ripe=frac(39.3*s.traits.y);
                 float3 seed=b==3||b==4||b==5?float3(.64,.39,.082):float3(.32,.36,.065);
                 if(b==4)o.tint*=float3(.79,1.09,1.15);
@@ -135,16 +140,16 @@ Shader "Orbital Apes/Living"
             }
             if(!grass && _PlantLayer!=8){
                 float farMix=smoothstep(118,484,length(o.world-_WorldSpaceCameraPos));
-                if(c.a<.034 || c.a>.042){
-                    float3 variety=lerp(float3(.72,.93,1.16),float3(1.24,1.03,.73),frac(19*s.traits.y));
-                    o.tint*=variety*lerp(.56,1.12,saturate(peak*.084));
+                if(o.shape.z==8 || o.shape.z==11){
+                    float fir=(_PlantLayer==6 || firStand)?1:0;
+                    float wet=(b==1 || b==2)?1:0;
+                    float3 variety=lerp(float3(.79,.89,1.03),float3(1.19,1.09,.88),frac(19*seed));
+                    float3 foliage=FoliageColour(o.tint,fir,wet);
+                    float3 distant=StandColour(fir,wet)*.76;
+                    o.tint=lerp(foliage,distant,farMix*.42)*variety;
+                    o.tint*=lerp(.59,1.07,saturate(peak*.084));
                 }
-                o.tint*=lerp(float3(1,1,1),float3(.59,.71,.68),farMix);
-                if(grove){
-                    float blend=smoothstep(650,1400,length(o.world-_WorldSpaceCameraPos));
-                    if(b==7)o.tint*=float3(.56,.76,.98);
-                    o.tint=lerp(o.tint,float3(.061,.108,.029),blend*.44);
-                }
+                else o.tint*=lerp(1,.7,farMix);
             }
             return o;
         }
@@ -165,7 +170,7 @@ Shader "Orbital Apes/Living"
             [branch] if(abs(i.shape.z-8)<.2){
                 float4 spray=SAMPLE_TEXTURE2D(_LeafShape,sampler_LeafShape,i.shape.xy);
                 clip(spray.a-.29);
-                value=clamp(spray.r/max(spray.a,.29)*1.46,.39,1.46);
+                value=clamp(spray.r/max(spray.a,.29)*1.22,.42,1.12);
             }
             return value;
         }
@@ -263,8 +268,8 @@ Shader "Orbital Apes/Living"
             }
             float through=leaf?saturate(-dot(l,n))*(.31+.64*pow(saturate(-dot(l,v)),4)):0;
             float rough=leaf?.66:.87;
-            float spec=.046*pow(saturate(dot(n,normalize(l+v))),10/(rough*rough));
-            float3 direct=i.tint*(saturate(dot(n,l))+float3(1.16,.94,.46)*through)+spec;
+            float spec=(leaf?.016:.046)*pow(saturate(dot(n,SafeNormalize(l+v))),10/(rough*rough));
+            float3 direct=i.tint*(saturate(dot(n,l))+float3(.96,.88,.62)*through)+spec;
             return half4(ambient*i.tint+direct*flux*visibility*2.52,1);
         }
         ENDHLSL

@@ -20,6 +20,7 @@ Shader "Orbital Apes/Venets"
             #pragma multi_compile_instancing
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Color.hlsl"
+            #include "../PlantPigments.hlsl"
             #include "../VenetsShadow.hlsl"
             TEXTURE2D(_LitPatch);
             float4 _PortEast,_PortNorth;
@@ -59,6 +60,7 @@ Shader "Orbital Apes/Venets"
             {
                 float kind=round(i.tint.a*255);
                 float3 colour=SRGBToLinear(i.tint.rgb);
+                if(_Grove>.5 && (kind==8 || kind==11))colour=FoliageColour(colour,0,1);
                 float2 uv=i.uv;
                 float4 tile=1, map=float4(.5,.5,.61,0);
                 if(kind==8)
@@ -111,7 +113,7 @@ Shader "Orbital Apes/Venets"
                 float d=a2/(3.14159*den*den+.0001);
                 float k=(rough+1)*(rough+1)*.125;
                 float g=rcp(4*lerp(ndv,1,k)*lerp(ndl,1,k)+.001);
-                float3 f0=lerp(.04,colour,map.a);
+                float3 f0=lerp(thin?.021:.04,colour,map.a);
                 float3 f=f0+(1-f0)*pow(1-saturate(dot(h,v)),5);
                 float ao=lerp(.59,1,smoothstep(0,4,i.local.y)+.0);
                 if(kind==5 || kind==6 || kind==7) ao=.9;
@@ -183,9 +185,9 @@ Shader "Orbital Apes/Venets"
                 if(kind==4)lit+=float3(4,.06,.02)*smoothstep(.35,.8,sin(_Anim.x*4+i.local.x));
                 if(thin && _PortOptions.z>.5){
                     float thickness=kind==8?lerp(.25,1,tile.a):lerp(.82,.18,smoothstep(0,1,i.uv.x));
-                    float through=saturate(dot(-n,l))*(.36+1.25*pow(saturate(-dot(l,v)),4));
+                    float through=saturate(dot(-n,l))*(.32+.83*pow(saturate(-dot(l,v)),4));
                     float3 transmit=exp(-thickness*(1.28-colour)*1.62);
-                    lit+=albedo*float3(1.38,1.26,.59)*transmit*through*visibility*direct;
+                    lit+=albedo*float3(1.09,1.06,.72)*transmit*through*visibility*direct;
                 }
                 if(!room && _PortOptions.y>=6 && (_Grove<.5 || _LegacyGroves>.5)){
                     float haze=1-exp(-length(_WorldSpaceCameraPos-i.world)*.000205);
@@ -251,6 +253,7 @@ Shader "Orbital Apes/Venets"
             #pragma multi_compile_instancing
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Color.hlsl"
+            #include "../PlantPigments.hlsl"
             #include "../VenetsShadow.hlsl"
             CBUFFER_START(UnityPerMaterial)
                 float4 _Day,_Anim;
@@ -284,6 +287,7 @@ Shader "Orbital Apes/Venets"
                 bool indoors=_PortConditions.w>=0;
                 if(indoors)clip(7-(i.local.y-_PortExtent.y));
                 float3 base=SRGBToLinear(i.tint.rgb);
+                if(_Grove>.5 && (kind==8 || kind==11))base=FoliageColour(base,0,1);
                 float3 direct=PortDay()*saturate(dot(i.n,_PortSun))*PortVisibility(i.local);
                 float3 radiance=base*(indoors?float3(.58,.69,.8):direct+PortNight(i.local));
                 if(kind==3)radiance+=float3(1,.69,.41);
