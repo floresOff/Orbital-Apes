@@ -11,7 +11,7 @@ namespace OrbitalApes.Demo
         public SciencePayload Payload {get;private set;}
         ResearchArchive research;
         ResearchArchive.Reader loading;
-        static string ResearchPath=>System.IO.Path.Combine(Application.persistentDataPath,"Research-Aurelis-1.log");
+        string ResearchPath=>Career?.ArchivePath??System.IO.Path.Combine(Application.persistentDataPath,"Research-Aurelis-1.log");
         public ResearchArchive Research
         {
             get

@@ -61,7 +61,7 @@ namespace OrbitalApes.Demo
 #if DEVELOPMENT_BUILD && !UNITY_EDITOR
             if(RecordKey!=null)return RecordKey+index;
 #endif
-            return BlueprintKey+index;
+            return Scoped(BlueprintKey)+index;
         }
         static T NextValue<T>(T[] values,T current,int step=1)=>values[(Array.IndexOf(values,current)+values.Length+step)%values.Length];
 
@@ -428,6 +428,8 @@ namespace OrbitalApes.Demo
             {
                 terrain.Dispose();RefreshDrawing("Не готово основание площадки");return false;
             }
+            if(!CanPayForRollout()){terrain.Dispose();return false;}
+            string before=Career==null?null:CaptureCentre(out _);
             if(LaunchLab)ReleaseProbes();
             Ground=terrain;
             PortState.selected=5;
@@ -435,6 +437,20 @@ namespace OrbitalApes.Demo
             PortState.mode=Place.Flight;uiDirty=true;transition=0;
             Clock.SetRate(0);Clock.Seek(Snapshot.Instant);
             StartRocket(sim);
+            if(Career!=null)
+            {
+                string after=CaptureCentre(out string flight);
+                if(Career.Purchase(new LaunchQuote(Drawing),after,flight))return true;
+                ReleaseProbes();
+                if(!RestoreCentre(before))
+                {
+                    PortState.mode=Place.Exterior;
+                    OpenCenter();
+                }
+                notice=saveMessage=Career.Error??"Выкатка отменена. Деньги остались на счёте.";
+                saveUntil=Time.unscaledTime+4;uiDirty=true;
+                return false;
+            }
             return true;
         }
 

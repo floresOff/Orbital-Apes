@@ -12,7 +12,7 @@ namespace OrbitalApes.Demo
 {
     public sealed partial class AurelisView
     {
-        enum Window { Play, Menu, Settings, Programs, Exit, Load, Time, Launcher, Replace, Notices }
+        enum Window { Play, Menu, Settings, Programs, Exit, Load, Time, Launcher, Replace, Notices, Careers, Budget }
         OaControls ui;
         Window window,backWindow;
         RectTransform page;
@@ -277,12 +277,15 @@ namespace OrbitalApes.Demo
             ui.Image(page,null,0,0,W,H,new Color(Ink.r,Ink.g,Ink.b,.68f)).raycastTarget=true;
             var sheet=ui.Panel(page,(W-690)/2,(H-712)/2,690,712);
             string title=window switch {
+                Window.Careers=>"Космические программы",Window.Budget=>InRoom && Center.RoomId==0?"Смета аппарата":"Счёт программы",
                 Window.Settings=>"Настройки",Window.Programs=>"Новая программа",Window.Exit=>"Выйти из игры?",
                 Window.Time=>"Время системы",Window.Launcher=>"Навигация",Window.Notices=>"Лицензии",
                 Window.Replace=>"Завершить текущий сеанс?",_=>"Загрузить полёт"};
             ui.CaptionAt(sheet,title,28,47,565,26,null,700);
             ui.Tool(sheet,"X",638,46,Back,"Назад   Esc");
             ui.Rule(sheet,26,87,638);
+            if(window==Window.Careers){CareerPicker(sheet);return;}
+            if(window==Window.Budget){BuildBudget(sheet);return;}
             if(window==Window.Settings){BuildSettings(sheet);return;}
             if(window==Window.Notices)
             {
@@ -298,10 +301,19 @@ namespace OrbitalApes.Demo
             }
             if(window==Window.Time){BuildDate(sheet);return;}
             if(window==Window.Launcher){BuildNavigation(sheet);return;}
-            bool canLoad=PlayerPrefs.HasKey(FlightSlot);
+            bool canLoad=HasFlightSave;
+            if(window==Window.Load || window==Window.Programs)ProgramEntry(sheet);
+            if(window==Window.Load && Career!=null)
+            {
+                ui.CaptionAt(sheet,Career.Name,30,143,610,23,null,700);
+                Paragraph(sheet,"Возврат к последней записи заменит текущий сеанс. Полученные данные и расходы программы сохраняются.",30,198,620,104,17);
+                ui.Button(sheet,"Восстановить программу",30,320,630,58,RestoreCheckpoint,true,"FolderOpen");
+                if(programMessage!=null)ui.CaptionAt(sheet,programMessage,30,421,628,15,Secondary);
+                return;
+            }
             if(window==Window.Programs)
             {
-                ui.CaptionAt(sheet,"Свободная программа",30,146,606,22,Lavender);
+                ui.CaptionAt(sheet,Career?.Name??"Свободная программа",30,146,606,22,Lavender);
                 ui.CaptionAt(sheet,"Собери аппарат или исследуй систему с карты.",30,190,618);
                 ui.Button(sheet,"Космодром «Венец»",30,244,630,58,LabOpen&&!LaunchLab?null:OpenCenter,true,"House");
                 ui.Button(sheet,"Открыть карту",30,322,290,58,()=>{
@@ -312,7 +324,7 @@ namespace OrbitalApes.Demo
                 ui.Button(sheet,"Загрузить центр",332,322,328,58,HasCenterSave&&!LabOpen?()=>LoadCenter():null,false,"Save");
                 return;
             }
-            string description=window==Window.Exit?"Несохранённый полёт будет потерян.":window==Window.Replace?
+            string description=window==Window.Exit?(Career!=null?"Игра сохранит текущую программу перед выходом.":"Несохранённый полёт будет потерян."):window==Window.Replace?
                 "Будет остановлен текущий полёт. Запись на диске сохранится.":
                 canLoad?"Последняя запись полётной лаборатории. Текущий полёт заменится.":"Нет сохранённых полётов. Используй «Записать» во время полёта.";
             ui.CaptionAt(sheet,description,30,166,630,16,Secondary);
@@ -323,6 +335,7 @@ namespace OrbitalApes.Demo
             }:null,true,"FolderOpen");
             else ui.Button(sheet,window==Window.Exit?"Выйти":"Начать",30,320,630,58,()=>{
                 if(window==Window.Replace){StartProgram();return;}
+                if(Career!=null && !CheckpointProgram()){note.text=programMessage;uiDirty=false;return;}
 #if UNITY_EDITOR
                 UnityEditor.EditorApplication.isPlaying=false;
 #else
@@ -338,11 +351,11 @@ namespace OrbitalApes.Demo
             var rail=OaControls.Node(page,"04-Menu · Программа",left,top,650,1080);
             ui.CaptionAt(rail,"ORBITAL",130,194,510,85,null,900);
             ui.CaptionAt(rail,"APES",120,309,530,143,Accent,900);
-            bool slot=PlayerPrefs.HasKey(FlightSlot);
+            bool slot=HasFlightSave;
             ui.Image(rail,"Buttons/Primary-500x104-r23",130,450,500,104);
             ui.Icon(rail,"Play-Bold",175,502,31,Ink);
             ui.CaptionAt(rail,resumeSession||slot?"Продолжить":"Начать",212,485,342,28,Ink,700);
-            ui.CaptionAt(rail,resumeSession?"Текущий сеанс":slot?"Последний полёт":"Аурелис   ·   Песочница",212,522,346,17,new Color32(31,61,29,255));
+            ui.CaptionAt(rail,resumeSession?(Career?.Name??"Текущий сеанс"):slot?"Последний полёт":"Аурелис   ·   Песочница",212,522,346,17,new Color32(31,61,29,255));
             ui.Icon(rail,"ChevronRight-Bold",590,502,27,Ink);
             var first=ui.Hit(rail,"Continue",130,450,500,104,()=>{
                 if(resumeSession) PlayWorld();
@@ -363,7 +376,8 @@ namespace OrbitalApes.Demo
             Item(1,"Загрузить игру","FolderOpen",Window.Load);
             Item(2,"Настройки","Settings",Window.Settings);
             Item(3,"Выйти из игры","LogOut",Window.Exit);
-            ui.Button(rail,"Космодром «Венец»",130,860,500,58,LabOpen&&!LaunchLab?null:OpenCenter,false,"House");
+            if(Career!=null)ui.Button(rail,"Счёт и сохранение",130,860,500,58,OpenBudget,false,"Save");
+            else ui.Button(rail,"Космодром «Венец»",130,860,500,58,LabOpen&&!LaunchLab?null:OpenCenter,false,"House");
             var footer=OaControls.Node(rail,"Footer",0,FooterOffset(H),650,1080);
             ui.Panel(footer,130,946,228,55,"Panels/Panel-228x55-r18-747481-1");
             ui.Icon(footer,"Globe",160,973);

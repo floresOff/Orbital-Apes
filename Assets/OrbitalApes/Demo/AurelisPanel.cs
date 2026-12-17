@@ -14,7 +14,7 @@ namespace OrbitalApes.Demo
         GUIStyle label, entry;
         bool hide, editing, GUIFocusReset;
         string input="0", message="";
-        const string SaveKey="Aurelis.clock.v1";
+        string SaveKey=>Scoped("Aurelis.clock.v1");
         float width;
 
         int[] planetOrder;

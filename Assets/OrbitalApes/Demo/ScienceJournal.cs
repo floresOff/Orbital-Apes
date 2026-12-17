@@ -281,6 +281,12 @@ namespace OrbitalApes.Demo
                     projectIndex=Research.Projects.ToList().FindIndex(g=>g.Sensor==r.kind);
                     ChangeSciencePage(LabPage.Projects);
                 },false,"CircleCheck");
+            else if(Career!=null)
+            {
+                long paid=Career.Fund.Contribution(f);
+                string credit=paid>0?"Вклад в бюджет    +"+Coins(paid):"Повторный замер для сравнения";
+                ui.CaptionAt(p,credit,28,h-122,w-56,17,Secondary);
+            }
             else ui.CaptionAt(p,f.Studied?"Заключение записано в архив":
                 gain>0?"Есть новые данные для исследования":"Тема уже изучена. Запись пригодится для сравнения",
                 28,h-122,w-56,17,f.Studied?Success:Secondary);
