@@ -1,0 +1,408 @@
+[
+  {
+    "run": "UnderstoryEdit",
+    "utc": "2026-12-18 18:48:04Z",
+    "passed": 28,
+    "failed": 0,
+    "skipped": 0,
+    "result": "Passed",
+    "seconds": 2.7356211,
+    "cases": [
+      {
+        "test": "OrbitalApes.Tests.DetailTests.DisplacementNormalsAndBounds(-148.51d,9.42d)",
+        "result": "Passed",
+        "seconds": 0.04625
+      },
+      {
+        "test": "OrbitalApes.Tests.DetailTests.DisplacementNormalsAndBounds(-122.56d,-5.64d)",
+        "result": "Passed",
+        "seconds": 0.005369
+      },
+      {
+        "test": "OrbitalApes.Tests.DetailTests.DisplacementNormalsAndBounds(76,-12)",
+        "result": "Passed",
+        "seconds": 0.005304
+      },
+      {
+        "test": "OrbitalApes.Tests.DetailTests.DisplacementNormalsAndBounds(112.53d,-23)",
+        "result": "Passed",
+        "seconds": 0.00676
+      },
+      {
+        "test": "OrbitalApes.Tests.DetailTests.DisplacementNormalsAndBounds(66.55d,63.8d)",
+        "result": "Passed",
+        "seconds": 0.008846
+      },
+      {
+        "test": "OrbitalApes.Tests.DetailTests.DisplacementNormalsAndBounds(0.42d,-71.1d)",
+        "result": "Passed",
+        "seconds": 0.004531
+      },
+      {
+        "test": "OrbitalApes.Tests.DetailTests.DisplacementNormalsAndBounds(-15.27d,-5.24d)",
+        "result": "Passed",
+        "seconds": 0.004483
+      },
+      {
+        "test": "OrbitalApes.Tests.DetailTests.DisplacementNormalsAndBounds(-96,4.14d)",
+        "result": "Passed",
+        "seconds": 0.003719
+      },
+      {
+        "test": "OrbitalApes.Tests.DetailTests.HorizonAndIntensity",
+        "result": "Passed",
+        "seconds": 0.001112
+      },
+      {
+        "test": "OrbitalApes.Tests.DetailTests.MeridiansAndPoles",
+        "result": "Passed",
+        "seconds": 0.012073
+      },
+      {
+        "test": "OrbitalApes.Tests.DetailTests.ProfilesAndProtectedSites",
+        "result": "Passed",
+        "seconds": 0.00901
+      },
+      {
+        "test": "OrbitalApes.Tests.DetailTests.ProvinceTransitionsAndCanyonFootprint",
+        "result": "Passed",
+        "seconds": 0.060971
+      },
+      {
+        "test": "OrbitalApes.Tests.DetailTests.RebuildAndMorphLeaveSharedEdgesPinned",
+        "result": "Passed",
+        "seconds": 0.00922
+      },
+      {
+        "test": "OrbitalApes.Tests.DetailTests.ReferenceCrossSections(V1Character,3)",
+        "result": "Passed",
+        "seconds": 0.02562
+      },
+      {
+        "test": "OrbitalApes.Tests.DetailTests.ReferenceCrossSections(R1Smooth,4)",
+        "result": "Passed",
+        "seconds": 0.020012
+      },
+      {
+        "test": "OrbitalApes.Tests.DetailTests.RegionalControls(-105,-8,Plain,0.08d)",
+        "result": "Passed",
+        "seconds": 0.001538
+      },
+      {
+        "test": "OrbitalApes.Tests.DetailTests.RegionalControls(-110,8,Hills,0.28d)",
+        "result": "Passed",
+        "seconds": 0.000375
+      },
+      {
+        "test": "OrbitalApes.Tests.DetailTests.RegionalControls(-148.51d,9.42d,Alpine,1)",
+        "result": "Passed",
+        "seconds": 0.000288
+      },
+      {
+        "test": "OrbitalApes.Tests.DetailTests.RegionalControls(112.53d,-23,Canyon,0.92d)",
+        "result": "Passed",
+        "seconds": 0.000317
+      },
+      {
+        "test": "OrbitalApes.Tests.DetailTests.RegionalControls(76,-12,Plateau,0.27d)",
+        "result": "Passed",
+        "seconds": 0.000235
+      },
+      {
+        "test": "OrbitalApes.Tests.DetailTests.RegionalControls(-15.13d,-5.03d,Volcanic,0.76d)",
+        "result": "Passed",
+        "seconds": 0.000235
+      },
+      {
+        "test": "OrbitalApes.Tests.DetailTests.SharedGeographyAndDerivatives(V1Character)",
+        "result": "Passed",
+        "seconds": 0.313026
+      },
+      {
+        "test": "OrbitalApes.Tests.DetailTests.SharedGeographyAndDerivatives(R1Smooth)",
+        "result": "Passed",
+        "seconds": 0.189045
+      },
+      {
+        "test": "OrbitalApes.Tests.DetailTests.SharedGeographyAndDerivatives(R2Balanced)",
+        "result": "Passed",
+        "seconds": 0.218875
+      },
+      {
+        "test": "OrbitalApes.Tests.DetailTests.SharedGeographyAndDerivatives(R2Dramatic)",
+        "result": "Passed",
+        "seconds": 0.280555
+      },
+      {
+        "test": "OrbitalApes.Tests.DetailTests.SharedGeographyAndDerivatives(R2Natural)",
+        "result": "Passed",
+        "seconds": 0.219836
+      },
+      {
+        "test": "OrbitalApes.Tests.DetailTests.UniformFastPathMatchesFourTaps",
+        "result": "Passed",
+        "seconds": 0.472044
+      },
+      {
+        "test": "OrbitalApes.Tests.DetailTests.WaterCoastAndIslands",
+        "result": "Passed",
+        "seconds": 0.168223
+      }
+    ]
+  },
+  {
+    "run": "UnderstoryRegions",
+    "utc": "2026-12-18 18:48:19Z",
+    "passed": 13,
+    "failed": 0,
+    "skipped": 0,
+    "result": "Passed",
+    "seconds": 1.820589,
+    "cases": [
+      {
+        "test": "OrbitalApes.Tests.AtlasTests.ArchipelagoShoreAndSlope",
+        "result": "Passed",
+        "seconds": 0.375491
+      },
+      {
+        "test": "OrbitalApes.Tests.AtlasTests.DetailedMixedEdges",
+        "result": "Passed",
+        "seconds": 0.04678
+      },
+      {
+        "test": "OrbitalApes.Tests.AtlasTests.EnnaProfileBesideShore",
+        "result": "Passed",
+        "seconds": 0.000289
+      },
+      {
+        "test": "OrbitalApes.Tests.AtlasTests.HeightAwareVisibilityAndGradient",
+        "result": "Passed",
+        "seconds": 0.002727
+      },
+      {
+        "test": "OrbitalApes.Tests.AtlasTests.InlandWater(-122.65137d,21.22559d,98)",
+        "result": "Passed",
+        "seconds": 0.000573
+      },
+      {
+        "test": "OrbitalApes.Tests.AtlasTests.InlandWater(94.43848d,-16.30371d,225)",
+        "result": "Passed",
+        "seconds": 4.9E-05
+      },
+      {
+        "test": "OrbitalApes.Tests.AtlasTests.InlandWater(51.72363d,-15.16113d,312)",
+        "result": "Passed",
+        "seconds": 2.8E-05
+      },
+      {
+        "test": "OrbitalApes.Tests.AtlasTests.Landmarks(\"EL-S01\",-115.00488d,-4.96582d,2,7,1)",
+        "result": "Passed",
+        "seconds": 0.0028
+      },
+      {
+        "test": "OrbitalApes.Tests.AtlasTests.Landmarks(\"EL-S02\",-96.02051d,4.96582d,2,6,1)",
+        "result": "Passed",
+        "seconds": 0.000151
+      },
+      {
+        "test": "OrbitalApes.Tests.AtlasTests.Landmarks(\"EL-S12\",93.03223d,-12.96387d,4,6,5)",
+        "result": "Passed",
+        "seconds": 0.000112
+      },
+      {
+        "test": "OrbitalApes.Tests.AtlasTests.ManifestAndPayload",
+        "result": "Passed",
+        "seconds": 0.846061
+      },
+      {
+        "test": "OrbitalApes.Tests.AtlasTests.MixedEdgesAcrossCubeAndNormals",
+        "result": "Passed",
+        "seconds": 0.04496
+      },
+      {
+        "test": "OrbitalApes.Tests.AtlasTests.SeamPolesAndPrimeMeridian",
+        "result": "Passed",
+        "seconds": 0.00385
+      }
+    ]
+  },
+  {
+    "run": "UnderstoryPlay0",
+    "utc": "2026-12-18 18:48:47Z",
+    "passed": 3,
+    "failed": 0,
+    "skipped": 0,
+    "result": "Passed",
+    "seconds": 15.7554858,
+    "cases": [
+      {
+        "test": "OrbitalApes.PlayTests.VenetsTests.ForestPagesContainEveryRootBeforeDistanceCulling",
+        "result": "Passed",
+        "seconds": 4.424246
+      },
+      {
+        "test": "OrbitalApes.PlayTests.VenetsTests.ForestQualitySwitchKeepsCampusAndSunThroughTheAerialThreshold",
+        "result": "Passed",
+        "seconds": 4.805674
+      },
+      {
+        "test": "OrbitalApes.PlayTests.VenetsTests.ForestZoomAndMapRestoreTheSameStandsAndSunMask",
+        "result": "Passed",
+        "seconds": 6.087926
+      }
+    ]
+  },
+  {
+    "run": "UnderstoryPlay1",
+    "utc": "2026-12-18 18:49:33Z",
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "result": "Passed",
+    "seconds": 4.9633992,
+    "cases": [
+      {
+        "test": "OrbitalApes.PlayTests.VenetsTests.TropicalLibrary",
+        "result": "Passed",
+        "seconds": 4.527575
+      }
+    ]
+  },
+  {
+    "run": "UnderstoryPlay2",
+    "utc": "2026-12-18 18:50:16Z",
+    "passed": 6,
+    "failed": 0,
+    "skipped": 0,
+    "result": "Passed",
+    "seconds": 26.4304036,
+    "cases": [
+      {
+        "test": "OrbitalApes.PlayTests.VenetsTests.PortArrivalHasResidentTerrainThroughMapAndRooms",
+        "result": "Passed",
+        "seconds": 6.317077
+      },
+      {
+        "test": "OrbitalApes.PlayTests.VenetsTests.PortArrivalKeepsBothTrafficLanesAboveTerrain",
+        "result": "Passed",
+        "seconds": 2.358764
+      },
+      {
+        "test": "OrbitalApes.PlayTests.VenetsTests.PortArrivalOffersWorkshopAndScienceWithoutHotkeys",
+        "result": "Passed",
+        "seconds": 4.430812
+      },
+      {
+        "test": "OrbitalApes.PlayTests.VenetsTests.PortArrivalRetainsFlightWithLargeType",
+        "result": "Passed",
+        "seconds": 3.868813
+      },
+      {
+        "test": "OrbitalApes.PlayTests.VenetsTests.PortArrivalSeparatesCameraGesturesFromBuildingSelection",
+        "result": "Passed",
+        "seconds": 5.144188
+      },
+      {
+        "test": "OrbitalApes.PlayTests.VenetsTests.PortArrivalSupportsZoomedFlightAfterSystemMap",
+        "result": "Passed",
+        "seconds": 3.854632
+      }
+    ]
+  },
+  {
+    "run": "UnderstoryPlay3",
+    "utc": "2026-12-18 18:51:14Z",
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "result": "Passed",
+    "seconds": 4.5447067,
+    "cases": [
+      {
+        "test": "OrbitalApes.PlayTests.VenetsTests.SurveyAndOrigin",
+        "result": "Passed",
+        "seconds": 4.110517
+      }
+    ]
+  },
+  {
+    "run": "UnderstoryPlay4",
+    "utc": "2026-12-18 18:51:49Z",
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "result": "Passed",
+    "seconds": 0.7036578,
+    "cases": [
+      {
+        "test": "OrbitalApes.PlayTests.LivingTests.PlantHeightReusesTheExactSignedBed",
+        "result": "Passed",
+        "seconds": 0.26602
+      }
+    ]
+  },
+  {
+    "run": "UnderstoryPlay5",
+    "utc": "2026-12-18 18:52:19Z",
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "result": "Passed",
+    "seconds": 0.4534869,
+    "cases": [
+      {
+        "test": "OrbitalApes.PlayTests.LivingTests.DistantGroupsFollowGroundQuality",
+        "result": "Passed",
+        "seconds": 0.015999
+      }
+    ]
+  },
+  {
+    "run": "UnderstoryPlay6",
+    "utc": "2026-12-18 18:52:49Z",
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "result": "Passed",
+    "seconds": 8.4378718,
+    "cases": [
+      {
+        "test": "OrbitalApes.PlayTests.VenetsTests.FlightMouseOrbitZoomAndReturn",
+        "result": "Passed",
+        "seconds": 8.009349
+      }
+    ]
+  },
+  {
+    "run": "UnderstoryPlay7",
+    "utc": "2026-12-18 18:53:28Z",
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "result": "Passed",
+    "seconds": 4.8092121,
+    "cases": [
+      {
+        "test": "OrbitalApes.PlayTests.VenetsTests.DistrictAndPhysics",
+        "result": "Passed",
+        "seconds": 4.371892
+      }
+    ]
+  },
+  {
+    "run": "UnderstoryPlay8",
+    "utc": "2026-12-18 18:54:04Z",
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "result": "Passed",
+    "seconds": 10.7966021,
+    "cases": [
+      {
+        "test": "OrbitalApes.PlayTests.VenetsTests.RoomsAndMap",
+        "result": "Passed",
+        "seconds": 10.306427
+      }
+    ]
+  }
+]
