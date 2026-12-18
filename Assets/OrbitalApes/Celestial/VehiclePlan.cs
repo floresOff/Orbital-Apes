@@ -10,7 +10,23 @@ namespace OrbitalApes.Celestial
     // The active fuel circuits are resolved separately for each command.
     public sealed class VehicleStage
     {
-        public readonly IReadOnlyList<VehiclePart> Parts;
+        // Parts retains the authored graph for command rows, fuel and science.
+        // Installed adds the physical panels still bolted to each base.
+        public readonly IReadOnlyList<VehiclePart> Parts,Installed;
+        public readonly IReadOnlyList<FairingProfile> Covers;
+        public readonly bool ShellOnly;
+        readonly HashSet<int> firing;
+        public bool Opens(int deck)=>firing!=null && firing.Contains(deck);
+        public bool Enclosed(int id)
+        {
+            for(int i=0;i<Covers.Count;i++)if(Covers[i].Covers(id))return true;
+            return false;
+        }
+        public FairingProfile Shroud(int id)
+        {
+            for(int i=0;i<Covers.Count;i++)if(Covers[i].Deck.id==id)return Covers[i];
+            return null;
+        }
         public readonly IReadOnlyList<VehiclePart> Engines;
         public readonly int ReturnRack;
         internal IReadOnlyList<VehiclePart> FinalBus;
@@ -37,13 +53,18 @@ namespace OrbitalApes.Celestial
         public bool Passive=>Engines.Count==0;
 
         internal VehicleStage(List<VehiclePart> retained,List<VehiclePart> active,VehiclePart cabin,VehiclePart cut,
-            List<VehiclePart> engines,int enterRow,int burnRow,int exitRow,bool flexible=false)
+            List<VehiclePart> engines,int enterRow,int burnRow,int exitRow,bool flexible=false,
+            FairingProfile[] covers=null,HashSet<int> opening=null)
         {
             Flexible=flexible;
             Radial=cut?.kind==ModuleKind.Radial;
             Separator=cut?.id??0;
-            Automatic=cut!=null && active.Where(StageSequence.IsCut).All(p=>p.automatic);
+            Automatic=cut!=null && StageSequence.IsCut(cut) && active.Where(StageSequence.IsCut).All(p=>p.automatic);
             Parts=retained.AsReadOnly();
+            firing=opening;
+            ShellOnly=opening?.Count>0 && active.Count==0;
+            Covers=covers??Array.Empty<FairingProfile>();
+            Installed=Covers.Count==0?Parts:retained.Concat(Covers.SelectMany(p=>p.Leaves)).ToList().AsReadOnly();
             EnterRow=enterRow;BurnRow=burnRow;ExitRow=exitRow;
             CanTransfer=Radial && !cut.isolated;
             Crossfeed=CanTransfer && engines.Exists(p=>!active.Contains(p));
@@ -52,6 +73,8 @@ namespace OrbitalApes.Celestial
             if(!Flexible && Passive) throw new FormatException("Добавь двигатель на ступень");
             Base=retained.Min(p=>p.Bottom.y);
             Height=retained.Max(p=>p.Top.y)-Base;
+            foreach(var skin in Covers)
+                Height=math.max(Height,skin.Deck.Top.y+skin.Height*skin.Deck.Axis.y-Base);
             AxisOrigin=new Vector3(cabin.position.x,(float)Base,cabin.position.z);
             // The one-seat C1 carries its stores low in the service floor.
             // Keep the 0.16 m shield above the existing four 1.34 m legs.
@@ -92,9 +115,13 @@ namespace OrbitalApes.Celestial
                 var radial=new Vector2(offset.x,offset.z);
                 double r=p.Spec.Radius,h=p.Spec.Height;
                 double lateral=radial.sqrMagnitude;
-                int col=columns.FindIndex(c=>(c.point-radial).sqrMagnitude<.000025f);
-                if(col<0) columns.Add((radial,(float)r));
-                else if(r>columns[col].radius)columns[col]=(radial,(float)r);
+                if(!Enclosed(p.id))
+                {
+                    float reach=Shroud(p.id)?.Radius??(float)r;
+                    int col=columns.FindIndex(c=>(c.point-radial).sqrMagnitude<.000025f);
+                    if(col<0)columns.Add((radial,reach));
+                    else if(reach>columns[col].radius)columns[col]=(radial,reach);
+                }
                 offset.y+=p.Spec.CentreOffset;
                 double kg=p.Spec.Dry;
                 if(feed.Contains(p.id))
@@ -122,6 +149,19 @@ namespace OrbitalApes.Celestial
                 transverse+=kg*((3*r*r+h*h)/12+offset.y*offset.y+.5*lateral);
                 axial+=kg*(.5*r*r+lateral);
             }
+            foreach(var cover in Covers)
+            {
+                var displacement=cover.Deck.Top+cover.Deck.Axis*cover.Centre-AxisOrigin;
+                double kg=cover.Mass;
+                var radial=new Vector2(displacement.x,displacement.z);
+                double y=displacement.y;
+                // Thin wall approximation for moments of inertia.
+                double r2=cover.Radius*cover.Radius+radial.sqrMagnitude;
+                double side=kg*(.5*r2+cover.Height*cover.Height/12+y*y);
+                DryMass+=kg;DryFirst+=kg*y;DrySide+=side;DryRoll+=kg*r2;
+                fixedMass+=kg;first+=kg*y;transverse+=side;axial+=kg*r2;
+                dryBalance+=radial*(float)kg;
+            }
             if(!Flexible && Capacity<=0)throw new FormatException("Добавь заправленный бак на ступень");
             if(!Flexible && (dryBalance.magnitude/fixedMass>.005 || fuelBalance.magnitude/Capacity>.005))
                 throw new FormatException("Уравновесь детали   ·   X для пары");
@@ -129,10 +169,18 @@ namespace OrbitalApes.Celestial
             // Projected-area weighted drag penalty on open radial tank ends.
             double open=0;
             foreach(var tank in retained)
-                if(tank.Spec.Capacity>0 && !retained.Exists(p=>p!=tank && (p.Bottom-tank.Top).sqrMagnitude<.000025f))
+                if(tank.Spec.Capacity>0 && !Enclosed(tank.id) && !retained.Exists(p=>p!=tank && (p.Bottom-tank.Top).sqrMagnitude<.000025f))
                     open+=Math.PI*tank.Spec.Radius*tank.Spec.Radius;
+            double drag=.42+.28*open/Area;
+            foreach(var shell in Covers)
+            {
+                if(shell.Tight || shell.Cargo.Count==0)continue;
+                double slenderness=shell.Height/(2*shell.Radius);
+                var share=math.saturate(math.PI*shell.Radius*shell.Radius/Area);
+                drag-=share*math.lerp(.035,.135,math.saturate(slenderness/2.5));
+            }
             Shape=new Airframe(AirShape.Cylinder,Area,.55,MassAt(Capacity).Side,Skin.Ceramic,
-                dragScale:.42+.28*open/Area,pressureCentre:new double3(0,0,Height*.22));
+                dragScale:math.max(.28,drag),pressureCentre:new double3(0,0,Height*.22));
         }
 
         internal (double first,double side,double roll) FuelMoments(VehiclePart p,double kg)
@@ -226,6 +274,7 @@ namespace OrbitalApes.Celestial
 
         public static VehiclePlan Compile(VehicleDrawing source)
         {
+            if(source?.parts!=null && source.parts.Exists(FairingProfile.IsBase))return Prepare(source);
             string json=source.Encode();
             var d=VehicleDrawing.Decode(json);
             var all=d.parts;

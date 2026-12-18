@@ -14,14 +14,13 @@ namespace OrbitalApes.Celestial
             if(liveShape!=null && podShape==recoveryKnot.Detached)return;
             podShape=recoveryKnot.Detached;
             var stage=Stack;
-            var items=stage.Parts.Where(p=>!podShape || stage.IsReturned(p)).ToArray();
-            liveShape=new ModuleSpan[items.Length];
+            var hull=new System.Collections.Generic.List<ModuleSpan>(stage.Installed.Count);
+            foreach(var p in stage.Installed)
+                if(!podShape || stage.IsReturned(p))
+                    ModuleSpan.AddHull(hull,p,stage.AxisOrigin,stage.Installed);
+            liveShape=hull.ToArray();
             liveRadius=0;
-            for(int i=0;i<items.Length;i++)
-            {
-                liveShape[i]=new ModuleSpan(items[i],stage.AxisOrigin,stage.Parts);
-                liveRadius=math.max(liveRadius,liveShape[i].SupportExtent);
-            }
+            foreach(var beam in liveShape)liveRadius=math.max(liveRadius,beam.SupportExtent);
         }
 
         // For each released group, wait for real geometric clearance at the
@@ -106,8 +105,8 @@ namespace OrbitalApes.Celestial
         void LoseVehicle(in AirNode ship,SimulationInstant at)
         {
             var stage=Stack;
-            var parts=stage.Parts.Where(p=>!trialRecovery.Detached || stage.IsReturned(p)).ToList();
-            var loss=new LooseSection(StageIndex,at,parts,LooseSection.Contents(parts,trialMotor),stage.Parts);
+            var parts=stage.Installed.Where(p=>!trialRecovery.Detached || stage.IsReturned(p)).ToList();
+            var loss=new LooseSection(StageIndex,at,parts,LooseSection.Contents(parts,trialMotor),stage.Installed);
             loss.State=ship;
             var strike=VehicleStrike;
             loss.Strike=loss.Breakup=new SectionContact(strike.Target,strike.Time,strike.Position,

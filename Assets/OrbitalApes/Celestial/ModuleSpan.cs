@@ -39,6 +39,30 @@ namespace OrbitalApes.Celestial
             FootRadius=spec.Radius+(p.kind==ModuleKind.Decoupler?.03:0);
             RimRadius=motor==null?FootRadius:motor.Spec.Radius+.065;
         }
+        // Follow the meridians of each hollow panel. A solid capsule through
+        // the fairing would hit its own payload the instant the latches open.
+        internal static void AddHull(System.Collections.Generic.List<ModuleSpan> hull,VehiclePart p,
+            V origin,System.Collections.Generic.IEnumerable<VehiclePart> assembly)
+        {
+            if(p.Leaf==null){hull.Add(new ModuleSpan(p,origin,assembly));return;}
+            var skin=p.Leaf.Skin;
+            int ribs=skin.Count==2?6:4;
+            for(int j=0;j<=ribs;j++)
+            {
+                double theta=math.PI/skin.Count*(2.0*j/ribs-1);
+                var outboard=new V((float)math.cos(theta),0,(float)-math.sin(theta));
+                double3 previous=default;
+                for(int k=0;k<skin.Points.Count;k++)
+                {
+                    var q=skin.Points[k];
+                    var n=q.x*outboard+q.y*V.up-p.Leaf.Centre;
+                    var point=VehicleAxes(p.position-origin+p.rotation*n);
+                    if(k>0)hull.Add(new ModuleSpan(previous,point,.024));
+                    previous=point;
+                }
+            }
+        }
+
         internal ModuleSpan World(in AirNode pose,double centre=0)
         {
             var basePoint=pose.Position-pose.Axes.c2*centre;

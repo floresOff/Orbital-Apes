@@ -9,7 +9,7 @@ using V=UnityEngine.Vector3;
 
 namespace OrbitalApes.Demo
 {
-    internal sealed class VehicleAssets : IDisposable
+    internal sealed partial class VehicleAssets : IDisposable
     {
         readonly Dictionary<ModuleKind,Mesh> meshes=new(),adapters=new();
         readonly Dictionary<ModuleKind,RenderTexture> icons=new();
@@ -60,6 +60,7 @@ namespace OrbitalApes.Demo
 
         Mesh Fitted(VehiclePart p,IEnumerable<VehiclePart> assembly)
         {
+            if(p.Leaf!=null)return Skin(p.Leaf);
             var motor=p.ShroudedMotor(assembly);
             if(motor==null)return MeshFor(p.kind);
             if(!adapters.TryGetValue(motor.kind,out var fitted))
@@ -106,6 +107,7 @@ namespace OrbitalApes.Demo
         }
         public void Dispose()
         {
+            RetainSkins(null);
             foreach(var mesh in adapters.Values)Object.Destroy(mesh);
             foreach(var mesh in meshes.Values)Object.Destroy(mesh);
             foreach(var img in icons.Values){img.Release();Object.Destroy(img);}

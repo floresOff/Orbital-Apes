@@ -56,7 +56,7 @@ namespace OrbitalApes.Celestial
             double offset=Stack.Base-old.Base+after.Centre-prior.Centre;
             var arm=x.Axes.c2*offset;
             // Impulse at the ring plus pre-existing tangential velocity.
-            var dv=math.cross(x.Spin,arm)+x.Axes.c2*(800/after.Mass);
+            var dv=math.cross(x.Spin,arm)+x.Axes.c2*(old.ShellOnly?0:800/after.Mass);
             double drop=prior.Mass-after.Mass;
             DiscardedKg=drop;CutInstant=instant;CutAxes=x.Axes;
             DiscardBase=prior.Centre-offset*after.Mass/drop;
@@ -137,7 +137,8 @@ namespace OrbitalApes.Celestial
             var orders=Orders;
             var phase=Motor.Phase;
             if(escape){orders.Ignition=false;phase=LaunchPhase.Hand;}
-            else if(!Vehicle.Stages[StageIndex+1].WaitForIgnition)orders.Ignition=true;
+            else if(!Vehicle.Stages[StageIndex+1].WaitForIgnition &&
+                (!Stack.ShellOnly || Vehicle.Sequence[NextEvent].Any(p=>p.Spec.Motor)))orders.Ignition=true;
             Command(date,orders,LaunchPhase.Hand);
             if(escape)
             {

@@ -45,7 +45,7 @@ namespace OrbitalApes.Celestial
             return removed;
         }
 
-        public static bool Commandable(VehiclePart p)=>p.Spec.Motor ||
+        public static bool Commandable(VehiclePart p)=>p.Spec.Motor || FairingProfile.IsBase(p) ||
             p.kind==ModuleKind.Radial || p.kind==ModuleKind.Decoupler ||
             p.kind==ModuleKind.Cabin || p.kind==ModuleKind.Chute;
         public static bool IsCut(VehiclePart p)=>p.kind==ModuleKind.Radial || p.kind==ModuleKind.Decoupler;
@@ -96,6 +96,16 @@ namespace OrbitalApes.Celestial
                     if(p.Spec.Motor)defaults[p.id]=position+(boosters && bank[p.id]==0?1:0);
                 }
                 if(boosters)position++;
+                // A fairing opens by its own action after ignition and before
+                // the parent ring would detach the payload. Custom rows win.
+                bool shell=false;
+                foreach(var p in parts)
+                    if(FairingProfile.IsBase(p) && owner[p.id]==ring)
+                    {
+                        if(!shell)position++;
+                        defaults[p.id]=position;
+                        shell=true;
+                    }
                 if(ring!=0)defaults[ring]=++position;
             }
             foreach(var p in parts)

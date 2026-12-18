@@ -86,11 +86,11 @@ namespace OrbitalApes.Demo
             var stage=ContactFlight.Stack;
             var root=PartRoot.worldToLocalMatrix;
             var origin=PartOrigin;
-            foreach(var p in stage.Parts)
+            foreach(var p in stage.Installed)
             {
                 if(ContactFlight.Recovery.Detached && !stage.IsReturned(p))continue;
                 var m=Matrix4x4.TRS(p.position-origin,p.rotation,V.one);
-                hit.Try(p.id,flightKit.InFlight(p,stage.Parts),m.inverse*root);
+                hit.Try(p.Leaf==null?p.id:p.parent,flightKit.InFlight(p,stage.Installed),m.inverse*root);
             }
             for(int i=0;i<wingOwners.Count;i++)
             {

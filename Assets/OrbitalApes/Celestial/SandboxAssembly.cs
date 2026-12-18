@@ -20,7 +20,8 @@ namespace OrbitalApes.Celestial
         {
             if(source==null || source.parts==null || source.parts.Count==0)
                 throw new FormatException("Добавь любую деталь");
-            if(TryCompile(source,out var ordinary,out var message))
+            string message=null;
+            if(!source.parts.Exists(FairingProfile.IsBase) && TryCompile(source,out var ordinary,out message))
             {
                 ordinary.Advisory=ordinary.StartAdvice();
                 return ordinary;
@@ -63,22 +64,28 @@ namespace OrbitalApes.Celestial
             var selected=new HashSet<int>();
             var current=all;
             var stages=new List<VehicleStage>();
-            var cuts=all.Where(StageSequence.IsCut).GroupBy(p=>order.At(p.id)).OrderBy(g=>g.Key);
+            var skins=FairingProfile.All(all);
+            var open=new HashSet<int>();
+            var cuts=all.Where(p=>StageSequence.IsCut(p) || FairingProfile.IsBase(p))
+                .GroupBy(p=>order.At(p.id)).OrderBy(g=>g.Key);
             int enter=first;
-            void Append(List<VehiclePart> drop,VehiclePart joint,int exit)
+            void Append(List<VehiclePart> drop,VehiclePart joint,int exit,HashSet<int> opening=null)
             {
                 var engines=current.Where(p=>p.Spec.Motor && order.At(p.id)<exit).ToList();
                 foreach(var engine in engines)selected.Add(engine.id);
                 int ignition=engines.Count==0?enter:Math.Max(enter,engines.Min(p=>order.At(p.id)));
                 stages.Add(new VehicleStage(current,drop,main,joint,
-                    engines.FindAll(p=>order.At(p.id)<=ignition),enter,ignition,exit,true));
+                    engines.FindAll(p=>order.At(p.id)<=ignition),enter,ignition,exit,true,
+                    skins.Where(s=>current.Contains(s.Deck) && !open.Contains(s.Deck.id)).ToArray(),opening));
                 enter=exit;
             }
             foreach(var group in cuts)
             {
                 if(group.Key<=first || group.Key>=end)continue;
-                var joints=group.Where(current.Contains).OrderBy(p=>p.kind==K.Radial).ToList();
-                if(joints.Count==0)continue;
+                var joints=group.Where(p=>current.Contains(p) && StageSequence.IsCut(p))
+                    .OrderBy(p=>p.kind==K.Radial).ToList();
+                var doors=group.Where(p=>current.Contains(p) && FairingProfile.IsBase(p)).ToList();
+                if(joints.Count==0 && doors.Count==0)continue;
                 var ids=new HashSet<int>(joints.SelectMany(p=>drawing.Branch(p.id)).Select(p=>p.id));
                 var keep=current.FindAll(p=>!ids.Contains(p.id));
                 if(keep.Count==0 || recover && pod.Exists(p=>!keep.Contains(p)))continue;
@@ -89,7 +96,10 @@ namespace OrbitalApes.Celestial
                     recover=false;cabin=canopy=-1;end=order.Count;
                 }
                 foreach(var joint in joints)selected.Add(joint.id);
-                Append(current.FindAll(p=>ids.Contains(p.id)),joints[0],group.Key);
+                var opening=new HashSet<int>(doors.Select(p=>p.id));
+                Append(current.FindAll(p=>ids.Contains(p.id)),joints.Count>0?joints[0]:doors[0],group.Key,opening);
+                open.UnionWith(opening);
+                selected.UnionWith(opening);
                 current=keep;
             }
             Append(current,null,end);
@@ -103,6 +113,7 @@ namespace OrbitalApes.Celestial
             bool standardSatellite=!passenger && plan.SatelliteBus && all.Count(p=>p.Spec.Control)==1;
             string note=parked>0?$"Останется в цехе деталей · {parked}":inactive>0 && !plan.TestStand?
                 $"Без действия команд · {inactive}":plan.StartAdvice();
+            if(skins.Any(s=>s.Tight))note="Груз касается створок N2";
             if(note==null && !standardSatellite && !passenger)note="Нет штатного управления";
             if(note==null && passenger && !recover)note="Кабина останется на аппарате";
             if(note==null && !standardSatellite)note=message;

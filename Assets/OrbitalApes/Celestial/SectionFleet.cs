@@ -42,18 +42,25 @@ namespace OrbitalApes.Celestial
             Cartesian centre,double baseY,ref AirNode retained,bool capsule)
         {
             if(old==null)return;
-            var parts=capsule?old.Parts.Where(p=>!old.IsReturned(p)).ToList():
-                old.Parts.Where(p=>!Stack.Parts.Any(q=>q.id==p.id)).ToList();
+            var parts=capsule?old.Installed.Where(p=>!old.IsReturned(p)).ToList():
+                old.Installed.Where(p=>!Stack.Installed.Any(q=>q.id==p.id)).ToList();
+            // The ring and payload can be released in the same row. Only a
+            // fired panel flies free, otherwise it stays with its discarded base.
+            bool Opening(VehiclePart p)=>!capsule && p.Leaf!=null && old.Opens(p.parent);
+            var groups=Groups(parts.FindAll(p=>!Opening(p)));
+            foreach(var p in parts)if(Opening(p))groups.Add(new List<VehiclePart>{p});
             var origin=old.AxisOrigin+V.up*(float)baseY;
             double mass=0;
             double3 offset=0,net=0;
             int first=debris.Count;
             var axes=retained.Axes;
-            foreach(var group in Groups(parts))
+            foreach(var group in groups)
             {
-                var chunk=new LooseSection(stage,time,group,LooseSection.Contents(group,source),old.Parts);
+                var chunk=new LooseSection(stage,time,group,LooseSection.Contents(group,source),old.Installed);
                 var r=math.mul(axes,ModuleSpan.VehicleAxes(chunk.Origin-origin));
                 var spring=double3.zero;
+                if(Opening(group[0]))
+                    spring=math.mul(axes,ModuleSpan.VehicleAxes(group[0].rotation*V.right))*3.8;
                 foreach(var ring in group)
                 {
                     if(ring.kind!=ModuleKind.Radial)continue;
@@ -79,7 +86,8 @@ namespace OrbitalApes.Celestial
                 var r=node.Position-centre.Position-offset;
                 var drift=math.cross(retained.Spin,r);
                 var velocity=node.Velocity+drift-recoil;
-                var spin=retained.Spin+math.cross(axes.c2,node.Velocity-centre.Velocity)*.12;
+                double rate=Opening(block.Parts[0])?math.min(.14,.64/math.max(1,block.Extent)):.12;
+                var spin=retained.Spin+math.cross(axes.c2,node.Velocity-centre.Velocity)*rate;
                 block.State=new AirNode(node.Position,velocity,axes,spin,node.Heat);
             }
             if(!capsule)
@@ -122,7 +130,7 @@ namespace OrbitalApes.Celestial
             {
                 var p=groups[i];
                 var single=new LooseSection(source.SourceStage,impact.Time,new List<VehiclePart>{p},
-                    new[]{0d},Vehicle.Stages[source.SourceStage].Parts,true);
+                    new[]{0d},Vehicle.Stages[source.SourceStage].Installed,true);
                 var arm=math.mul(start.Axes,ModuleSpan.VehicleAxes(single.Origin-source.Origin));
                 double angle=(seed+p.id*2.39996323);
                 var scatter=math.mul(start.Axes,new double3(math.cos(angle),math.sin(angle),.45*math.sin(3*angle)));

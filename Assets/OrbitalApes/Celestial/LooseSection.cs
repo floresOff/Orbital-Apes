@@ -67,16 +67,16 @@ namespace OrbitalApes.Celestial
             Origin=new V((float)centre.x,(float)centre.y,(float)centre.z);
             Name=parts.Count==1?parts[0].Spec.Name:
                 (parts[0].kind==ModuleKind.Radial?"Ускоритель":"Ступень "+(stage+1))+" · "+parts[heaviest].Spec.Code;
-            var hull=new ModuleSpan[parts.Count];
+            var hull=new List<ModuleSpan>(parts.Count);
             for(int i=0;i<parts.Count;i++)
             {
                 var p=parts[i];var spec=p.Spec;
-                hull[i]=new ModuleSpan(p,Origin,assembly);
-                Extent=math.max(Extent,hull[i].SupportExtent);
+                ModuleSpan.AddHull(hull,p,Origin,assembly);
                 Inertia+=(spec.Dry+fuel[i])*((3*spec.Radius*spec.Radius+spec.Height*spec.Height)/12+
                     (p.position-Origin).sqrMagnitude);
             }
-            Hull=Array.AsReadOnly(hull);
+            foreach(var beam in hull)Extent=math.max(Extent,beam.SupportExtent);
+            Hull=hull.AsReadOnly();
             Front=Math.PI*radius*radius;
             Shape=new Airframe(AirShape.Cylinder,Front,math.max(.04,radius*.65),math.max(.01,Inertia),
                 pressureCentre:new double3(0,0,pressureY/Flank-centre.y));

@@ -8,7 +8,7 @@ using K=OrbitalApes.Celestial.ModuleKind;
 
 namespace OrbitalApes.Tests
 {
-    public sealed class SectionTests
+    public sealed partial class SectionTests
     {
         CelestialSystem system;
         int home;

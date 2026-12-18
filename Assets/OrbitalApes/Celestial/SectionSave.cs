@@ -116,9 +116,9 @@ namespace OrbitalApes.Celestial
                 var contact=ReadStrike(reader);
                 if(damage<0 || damage>1 || damage>0 && contact.Target==ContactTarget.None)throw BadSection();
                 int count=reader.ReadInt32();
-                var available=Vehicle.Stages[0].Parts.ToDictionary(p=>p.id);
+                var available=Vehicle.Stages[0].Installed.ToDictionary(p=>p.id);
                 if(damage<1)
-                    foreach(var p in Stack.Parts)
+                    foreach(var p in Stack.Installed)
                         if(!Recovery.Detached || Stack.IsReturned(p))available.Remove(p.id);
                 if(count<0 || count>available.Count || damage==1 && count==0)throw BadSection();
                 var blocks=new List<LooseSection>(count);
@@ -142,7 +142,8 @@ namespace OrbitalApes.Celestial
                     var born=When(reader);var date=When(reader);
                     if(born.Total<Launch.Instant.Total || born.Total>date.Total || date.Total>State.Instant.Total)
                         throw BadSection();
-                    var unit=new LooseSection(stage,born,parts,fuel,Vehicle.Stages[stage].Parts,fragment)
+                    if(parts.Any(p=>!Vehicle.Stages[stage].Installed.Contains(p)))throw BadSection();
+                    var unit=new LooseSection(stage,born,parts,fuel,Vehicle.Stages[stage].Installed,fragment)
                     {
                         Instant=date,State=Flying(reader),Phase=phase,Cleared=clear,
                         Strike=ReadStrike(reader),Breakup=ReadStrike(reader)
