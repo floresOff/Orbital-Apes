@@ -22,11 +22,17 @@ namespace OrbitalApes.PlayTests
             int fps=UnityEditor.SessionState.GetInt(key,0);
             if(fps<=0)return;
             UnityEditor.SessionState.EraseInt(key);
+            const string silent="OrbitalApes.NextReviewSilent";
+            bool quiet=UnityEditor.SessionState.GetBool(silent,false);
+            UnityEditor.SessionState.EraseBool(silent);
+            bool wasPaused=AudioListener.pause;
+            if(quiet)AudioListener.pause=true;
             int sync=QualitySettings.vSyncCount,rate=Application.targetFrameRate;
             QualitySettings.vSyncCount=0;
             Application.targetFrameRate=Mathf.Clamp(fps,10,60);
             Debug.Log($"Editor review cap {Application.targetFrameRate} FPS");
             Application.quitting+=()=>{
+                if(quiet)AudioListener.pause=wasPaused;
                 QualitySettings.vSyncCount=sync;
                 Application.targetFrameRate=rate;
             };

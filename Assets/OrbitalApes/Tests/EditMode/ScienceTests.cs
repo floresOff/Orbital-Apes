@@ -297,9 +297,11 @@ namespace OrbitalApes.Tests
             var n=math.mul(math.transpose(b.Frame["elyria"].Rotation.Axes),b.Light.Direction);
             lab.Advance(Site(1,200000,n),plan.Stages[0],false,false,false);
             Assert.True(lab.Extend(true));
+            Assert.Zero(lab.Bus.Generation);
+            lab.Advance(Site(6,200000,n),plan.Stages[0],false,false,false);
             Assert.Greater(lab.Bus.Generation,0);
             Assert.LessOrEqual(lab.Bus.Generation,2*4.8*.28*lab.Site.Light.Flux);
-            lab.Advance(Site(2,200000,-n),plan.Stages[0],false,false,false);
+            lab.Advance(Site(7,200000,-n),plan.Stages[0],false,false,false);
             Assert.AreEqual(0,lab.Bus.Generation,1e-7);
             Assert.AreEqual(0,ScienceReading.Measure(K.Radiometer,lab.Site,default).value,1e-7);
             var fast=new ScienceSite(b.Frame,system.Index("elyria"),

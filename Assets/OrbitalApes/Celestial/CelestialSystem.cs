@@ -14,14 +14,14 @@ namespace OrbitalApes.Celestial
         public readonly int Parent;
         public readonly double Radius, Mass, Mu, SpinPeriod, Tilt, Prime;
         public readonly int Sense;
-        public readonly double? PressurePa;
+        public readonly double? PressurePa, BondAlbedo;
         public readonly KeplerOrbit Orbit;
         public readonly double3x3 Equator;
 
         internal BodyDefinition(string id, string name, int parent, double r, double m, double mu,
-            double spin, double tilt, double prime, int sense, KeplerOrbit orbit, double? pressure)
+            double spin, double tilt, double prime, int sense, KeplerOrbit orbit, double? pressure,double? bond=null)
         {
-            PressurePa=pressure; Id=id; Name=name; Parent=parent; Radius=r; Mass=m; Mu=mu;
+            BondAlbedo=bond; PressurePa=pressure; Id=id; Name=name; Parent=parent; Radius=r; Mass=m; Mu=mu;
             SpinPeriod=spin; Tilt=tilt; Prime=prime; Sense=sense; Orbit=orbit;
             var plane=orbit==null ? KeplerOrbit.Plane : new double3x3(orbit.P,orbit.Q,orbit.W);
             Equator=new double3x3(plane.c0, KeplerOrbit.Rotate(plane.c1,plane.c0,tilt),
@@ -146,9 +146,11 @@ namespace OrbitalApes.Celestial
                         Check(b["apo_m"],orbit.Apoapsis);
                         Require(orbit.Periapsis>p.Radius+r,"surface intersection");
                     }
+                    double? bond=b["bond"]==null || b["bond"].Type==JTokenType.Null?null:Number(b["bond"]);
+                    Require(bond==null || bond>=0 && bond<=1,"bond");
                     system.ids.Add(entry.Key,system.Count);
                     system.bodies.Add(new BodyDefinition(entry.Key,(string)b["name"],parent,r,m,g*m,
-                        spin,tilt,prime,(int)sense,orbit,parent<0 ? (double?)null : Number(b["p_Pa"])));
+                        spin,tilt,prime,(int)sense,orbit,parent<0 ? (double?)null : Number(b["p_Pa"]),bond));
                     system.Mass+=m;
                     ready.Add(entry.Key);
                 }

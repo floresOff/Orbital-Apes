@@ -124,10 +124,13 @@ namespace OrbitalApes.Demo
             if(shelf){shelf.Release();Destroy(shelf);shelf=null;}
             Atmosphere?.Dispose();
             Atmosphere=null;
+            EndReadout();
+            FreeFilm();
         }
 
         void BeforeRender(ScriptableRenderContext context,Camera camera)
         {
+            if(camera==opticsCam && opticsCam){QueueLens(camera);return;}
             if (camera!=lens || !nearAtlas) return;
             Medium();
             living?.Prepare(context,elyria,nearAtlas);

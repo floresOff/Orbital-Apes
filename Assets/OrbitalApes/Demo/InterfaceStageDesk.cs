@@ -173,7 +173,7 @@ namespace OrbitalApes.Demo
             var report=ui.Panel(page,x,top,434,H-top-25);
             bool ok=issue==null;
             var budgets=flight && plan!=null?plan.Forecast(ContactFlight.StageIndex,ContactFlight.Motor):plan?.Budgets;
-            string caution=plan!=null && budgets.Any(b=>b.Seconds==0)?"Есть блок без запаса после сброса":
+            string caution=plan!=null && budgets.Any(b=>b.Seconds==0 && !plan.Stages[b.Index].Passive)?"Есть блок без запаса после сброса":
                 plan!=null && budgets.Any(b=>b.AssumesEarlyIgnition)?"* Доп. зажигание принято сразу":null;
             string state=ok?"Очередь согласована":error>=0?$"Проверь ступень {sequence.Number(error):00}":"Проверка сборки";
             ui.CaptionAt(report,state,18,29,388,19,ok && caution==null?Success:Warning,700);
