@@ -19,10 +19,12 @@ namespace OrbitalApes.Demo
                 OpenOptics(p!=null && p.kind==instrument?p.id:Payload.Bus.First(instrument).id);
                 return;
             }
-            Payload.Capture(instrument);
+            if(Payload.Blocked(instrument)!=null)return;
+            captureIssue=Payload.Capture(instrument)?null:Payload.Message;
             uiDirty=true;
         }
 
+        string captureIssue;
         void SensorShelf()
         {
             var lab=Payload;
@@ -68,7 +70,7 @@ namespace OrbitalApes.Demo
                 var spec=PartSpec.Get(k);
                 float y=68+row*i;
                 var b=ui.Hit(left,"Прибор "+spec.Code,14,y,412,row-5,
-                    ()=>{instrument=k;uiDirty=true;},k==instrument?Active:FocusInterface?null:SecondaryButton);
+                    ()=>{instrument=k;captureIssue=null;uiDirty=true;},k==instrument?Active:FocusInterface?null:SecondaryButton);
                 float cy=(row-5)/2;
                 bool chosen=wantedTools?.Contains(k)==true;
                 if(chosen)ui.Image(b.transform,null,5,cy-9,3,18,OaTheme.Focus);
@@ -122,30 +124,13 @@ namespace OrbitalApes.Demo
                     uiDirty=true;
                 },false,"Layers",false,"Перезапустить обе серии с шагом выбранного прибора");
             else Paragraph(p,FieldNotes.Hint(instrument),28,98,514,77,18);
-            ui.Rule(p,28,203,514);
-            var latest=ui.CaptionAt(p,"",28,241,507,16,Lavender);
-            var value=ui.CaptionAt(p,"",28,293,516,39,null,700);
-            var detail=ui.CaptionAt(p,"",28,344,515,17,Secondary);
-            var high=ui.CaptionAt(p,"",11,387,104,15,Secondary,600,TextAnchor.MiddleRight);
-            var low=ui.CaptionAt(p,"",11,h-306,104,15,Secondary,600,TextAnchor.MiddleRight);
-            var chart=OaControls.Node(p,"Динамика",120,378,426,h-675).gameObject.AddComponent<OaSciencePlot>();
-            var note=ui.CaptionAt(p,"",28,h-273,514,16,Secondary);
-            chart.Select=r=>ChangeSciencePage(LabPage.Cargo,r);
-            // No synthetic trace or free reading. Explain which channels the first sample will record.
-            RectTransform channels=null;
-            if(FocusInterface)
-            {
-                channels=OaControls.Node(p,"Каналы",28,380,514,h-676);
-                ui.Rule(channels,0,0,514);
-                ui.CaptionAt(channels,"В том же замере",0,28,508,17,Secondary);
-                ui.CaptionAt(channels,rule.Second,0,65,251,18,null,600);
-                ui.CaptionAt(channels,rule.Third,261,65,252,18,null,600);
-            }
+            ui.Rule(p,28,186,514);
+            InstrumentReadout(p,h,instrument);
             ui.Rule(p,28,h-248,514);
             ui.CaptionAt(p,$"Замер    {rule.Joules} Дж     /     {rule.KiB} КиБ",28,h-219,317,17);
             var destination=ui.CaptionAt(p,"",335,h-219,202,17,Lavender,700,TextAnchor.MiddleRight);
             var status=ui.CaptionAt(p,"",28,h-183,516,17,Secondary);
-            ui.Button(p,instrument==K.Sampler?"Взять пробу":"Снять показания",28,h-148,284,56,Acquire,true,"FlaskConical",false,"Разовый замер    Enter");
+            var capture=ui.Button(p,instrument==K.Sampler?"Взять пробу":"Снять показания",28,h-148,284,56,Acquire,true,"FlaskConical",false,"Разовый замер    Enter");
             ui.Button(p,lab.Relay?"Автосвязь   вкл":"Автосвязь   выкл",322,h-148,219,56,
                 ()=>{lab.Relay=!lab.Relay;uiDirty=true;},false,"RadioTower",lab.Relay,"Передавать новые записи при первой возможности");
             int period=lab.Interval(instrument);
@@ -161,38 +146,25 @@ namespace OrbitalApes.Demo
                 if(active)lab.Series(instrument,Cadence[intervalChoice]);
                 uiDirty=true;
             },false,"Icons/Flight/Clock");
-            int version=-1;
+            var caption=capture.GetComponentInChildren<UnityEngine.UI.Text>();
+            var icon=capture.transform.GetChild(0).GetComponent<UnityEngine.UI.Image>();
             onTelemetry+=()=>
             {
                 place.text=FieldNotes.Coordinates(lab.Site.Latitude,lab.Site.Longitude)+"    ·    "+FieldNotes.Height(lab.Site.Air.Altitude);
                 var storage=lab.Carrier(instrument);
                 destination.text=storage==null?"Нет места":$"{storage.Spec.Code}     {lab.Used(storage.id)} / {ScienceSpec.For(storage.kind).Slots}";
                 string reason=lab.Blocked(instrument);
-                status.text=Research.Error??reason??(instrument==K.Magnetometer?lab.MagneticAdvice:lab.Message)??"Готов к измерению";
-                status.color=reason==null && Research.Error==null && (instrument!=K.Magnetometer || lab.MagneticQuality>=75)?Success:Warning;
-                if(version==lab.Revision)return;
-                version=lab.Revision;
-                chart.Points.Clear();
-                foreach(var packet in lab.Records)if(!packet.data.HasImage && packet.data.kind==instrument &&
-                    (instrument!=K.Telescope || packet.data.target==lab.Site.Frame[lab.Target].Body.Id))chart.Points.Add(packet.data);
-                var r=chart.Points.LastOrDefault();
-                chart.Focus=r;
-                if(channels)
+                string alert=Research.Error??reason??captureIssue;
+                status.text=alert??(instrument==K.Magnetometer?lab.MagneticAdvice:
+                    lab.Relay?"Новые замеры отправятся автоматически":"Готов к измерению");
+                status.color=alert!=null || instrument==K.Magnetometer && lab.MagneticQuality<75?Warning:Secondary;
+                bool ready=reason==null;
+                if(capture.interactable!=ready)
                 {
-                    bool empty=r==null;
-                    channels.gameObject.SetActive(empty);
-                    chart.gameObject.SetActive(!empty);
+                    capture.interactable=ready;
+                    capture.image.sprite=ui.Kit.Art(ready?Primary:SecondaryButton);
+                    icon.color=caption.color=ready?Ink:Disabled;
                 }
-                if(chart.gameObject.activeSelf)chart.Plot(true);
-                high.text=r==null?"":FieldNotes.Number(chart.High);
-                low.text=r==null || chart.Low==chart.High?"":FieldNotes.Number(chart.Low);
-                latest.text=r==null?(FocusInterface?"Основной канал":"ОЖИДАНИЕ ЗАМЕРА"):$"ПОСЛЕДНИЙ ЗАМЕР    /    {FieldNotes.Height(r.altitude)}";
-                value.text=r==null?rule.Channel:FieldNotes.Value(r);
-                detail.text=r==null?"Единица измерения    "+rule.Unit:
-                    instrument==K.Magnetometer?$"±{r.ErrorBand:F2} мкТл    /    Изоляция {r.third:F0} %    /    "+(r.UsableField?"Для карты":r.surveyOrbit?"Помехи":"Вне орбиты"):
-                    $"{rule.Second}    {FieldNotes.Number(r.aux)}      /      {rule.Third}    {FieldNotes.Number(r.third)}";
-                note.text=r==null?(FocusInterface?"График появится после замера":"Включи серию, чтобы проследить изменения"):
-                    $"Замеров   {chart.Points.Count}     /     {chart.Right:F1} с     ·     Нажми точку для разбора";
             };
         }
     }

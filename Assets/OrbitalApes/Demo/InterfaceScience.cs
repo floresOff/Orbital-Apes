@@ -135,6 +135,7 @@ namespace OrbitalApes.Demo
         {
             if(!archive && Payload==null || overlay || stageDesk)return;
             scienceOpen=true;atLaboratory=archive;
+            extraScience=false;captureIssue=null;
             if(!archive && Research.Graph.Active is {Resolved:false} plan && Payload.Bus.First(plan.Source.First.kind)!=null)
                 instrument=plan.Source.First.kind;
             else if(!archive && FirstGoal is { } goal && Payload.Bus.First(goal)!=null)instrument=goal;
@@ -149,13 +150,18 @@ namespace OrbitalApes.Demo
             ReleaseRadioWindow();
             radar=null;
             globeTrial=null;
-            scienceOpen=false;
+            extraScience=false;scienceOpen=false;
             selectedReading=referenceReading=null;
             uiDirty=true;
         }
 
         void ScienceInput(Keyboard k)
         {
+            if(extraScience)
+            {
+                if(k.escapeKey.wasPressedThisFrame)HideScienceTools();
+                return;
+            }
             if(labPage==LabPage.Contact){ContactKeys(k);return;}
             if(labPage==LabPage.Finder){FinderKeys(k);return;}
             if(labPage==LabPage.Gallery){GalleryKeys(k);return;}
@@ -177,6 +183,7 @@ namespace OrbitalApes.Demo
         void ChangeSciencePage(LabPage mode,ScienceReading data=null)
         {
             if(labPage==LabPage.Contact && mode!=LabPage.Contact)ReleaseRadioWindow();
+            extraScience=false;captureIssue=null;
             labPage=mode;
             ResetFilter();
             selectedReading=data;
@@ -201,18 +208,10 @@ namespace OrbitalApes.Demo
             var top=ui.Panel(page,32,24,W-64,82,CardArt);
             ui.Icon(top,"FlaskConical",43,41,31);
             ui.CaptionAt(top,atLaboratory?"Научный центр":"Бортовая лаборатория",76,31,244,21,null,700);
-            var context=ui.CaptionAt(top,"",76,56,335,15,Secondary);
+            var context=ui.CaptionAt(top,"",76,56,245,15,Secondary);
             if(!atLaboratory)
             {
-                void Tab(LabPage tab,string text,string icon,int x)=>ui.Button(top,text,x,17,137,48,
-                    ()=>ChangeSciencePage(tab),false,icon,labPage==tab);
-                Tab(LabPage.Sensors,"Приборы","Scan",330);
-                Tab(LabPage.Cargo,"На борту","Layers",475);
-                Tab(LabPage.Archive,"Архив","FolderOpen",620);
-                Tab(LabPage.Projects,"Идеи","Target",765);
-                Tab(LabPage.Knowledge,"Открытия","FlaskConical",910);
-                ui.Tool(top,"Pencil",1082,41,()=>OpenNotebook(),"Мои экспедиции");
-                ui.Tool(top,CameraGlyph,1133,41,()=>ShowPictures(),"Снимки");
+                FlightScienceLinks(top);
                 var warp=ui.CaptionAt(top,"",W-579,41,129,16,Lavender,700,TextAnchor.MiddleRight);
                 ui.Tool(top,"Minus",W-422,41,()=>Clock.Step(-1),"Замедлить");
                 var clock=ui.Icon(top,"Pause",W-373,41);
@@ -230,17 +229,10 @@ namespace OrbitalApes.Demo
             else
             {
                 context.text="Венец     /     Аравея";
-                ui.Button(top,"Архив",400,15,203,52,()=>ChangeSciencePage(LabPage.Archive),false,"FolderOpen",labPage==LabPage.Archive);
-                ui.Button(top,"Исследования",614,15,240,52,()=>ChangeSciencePage(LabPage.Projects),false,"Target",labPage==LabPage.Projects);
-                ui.Button(top,"Открытия",865,15,228,52,()=>ChangeSciencePage(LabPage.Knowledge),false,"FlaskConical",labPage==LabPage.Knowledge);
-                ui.Button(top,"Лаборатория",1104,15,237,52,()=>
-                {
-                    var d=labPage==LabPage.Knowledge?Research.Graph.Find(inspected):
-                        selectedReading==null?null:Research.Graph.Relevant(selectedReading,studioId);
-                    if(d!=null)StudioItem(d);else Studio(StudioTab.Lab);
-                },false,"ListTree");
-                ui.Button(top,"Съёмка",1409,15,168,52,OpenPlanetSurvey,false,"Globe");
-                ui.Tool(top,"Pencil",1375,41,()=>OpenNotebook(),"Мои экспедиции");
+                float x=(W-64-930)*.5f;
+                GroundScienceLinks(top,x,17);
+                ScienceLink(top,"Ещё","Menu",x+805,17,119,ShowScienceTools,
+                    extraScience || labPage is LabPage.Projects or LabPage.Knowledge);
             }
             var score=ui.CaptionAt(top,"",W-285,41,142,19,FocusInterface?Secondary:Success,600,Middle);
             onTelemetry+=()=>score.text=$"Наука    {Research.Points:N0}";
@@ -257,6 +249,7 @@ namespace OrbitalApes.Demo
             else if(labPage==LabPage.Projects)StudyQuestions();
             else LogBook(library);
             if(!library)PowerPanel();
+            if(extraScience)MoreScience();
         }
 
         Label Paragraph(Transform p,string text,float x,float y,float width,float height,int size=18)
