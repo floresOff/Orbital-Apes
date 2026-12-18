@@ -12,9 +12,7 @@ namespace OrbitalApes.Demo
     public sealed partial class AurelisView
     {
         static readonly string[] mountNames={"Сверху","Снизу","Сбоку","Свободно"};
-        static readonly string[] groups={"Все детали","Управление","Баки","Двигатели","Конструкция","Возвращение","Энергия и связь","Наука"};
         static readonly string[] groupArt={"LayoutGrid","ScanFace","Cylinder","Flame","Unplug","Umbrella","Icons/Flight/Battery","FlaskConical"};
-        static int Category(PartSpec p)=>p.Control?1:p.Instrument || p.Kind==ModuleKind.Spectrograph?7:p.Equipment?6:p.Motor?3:p.Capacity>0?2:(p.Kind==ModuleKind.Chute || p.Kind==ModuleKind.Shield)?5:4;
 
         void InspectionPanel()
         {
@@ -224,83 +222,142 @@ namespace OrbitalApes.Demo
             ui.Tool(panel,"ChevronLeft",303,31,()=>{catalogFolded=true;uiDirty=true;},"Свернуть каталог");
             if(library){AssemblyShelf(panel,height);return;}
             var field=ui.Field(panel,search,16,62,306,false);
+            field.name="Поиск деталей";
             field.characterLimit=32;
-            var placeholder=ui.CaptionAt(field.transform,"Поиск по имени или коду",15,21,232,16,Secondary);
+            var inputText=field.textComponent.rectTransform;
+            inputText.sizeDelta=new Vector2(242,inputText.sizeDelta.y);
+            var placeholder=ui.CaptionAt(field.transform,"Название, код или назначение",14,21,245,16,Secondary);
             field.placeholder=placeholder;
             placeholder.enabled=search.Length==0;
-            ui.Icon(field.transform,"Search",281,21,20,Secondary);
-            for(int i=0;i<groups.Length;i++)
-            {
-                int group=i;
-                if(partGroup==i)ui.Image(panel,Active,10+i*40,117,38,44);
-                ui.Icon(panel,groupArt[i],29+i*40,139,22,partGroup==i?Color.white:Secondary);
-                ui.Hit(panel,groupArt[i],10+i*40,116,39,46,()=>{
-                    partGroup=group;listOffset=0;search="";uiDirty=true;
-                },null,groups[i]);
-            }
+            var glass=ui.Icon(panel,"Search",299,83,20,Secondary);
+            var clear=ui.Hit(panel,"Очистить поиск",277,62,45,42,()=>field.text="",null,"Вернуться в раздел");
+            ui.Icon(clear.transform,"X",22,21,19);
+            var chosen=new Image[WorkshopEntry.Groups.Length];
+            var symbols=new Image[chosen.Length];
+            var heading=ui.CaptionAt(panel,"",20,182,214,16,null,700);
+            var count=ui.CaptionAt(panel,"",238,182,76,15,Secondary,600,TextAnchor.MiddleRight);
             const float rowHeight=70;
-            float visible=height-184;
-            var content=ui.Scroll(panel,6,169,326,visible+12,PartSpec.All.Count*rowHeight);
+            float visible=height-212;
+            var content=ui.Scroll(panel,6,197,326,visible+12,PartSpec.All.Count*rowHeight);
             var scroll=content.GetComponentInParent<ScrollRect>();
             scroll.inertia=false;
-            scroll.scrollSensitivity=46;
-            float previous=listOffset;
-            scroll.onValueChanged.AddListener(_=>listOffset=Mathf.Max(0,content.anchoredPosition.y));
-            var rows=new List<(RectTransform image,PartSpec part)>();
-            foreach(var spec in PartSpec.All)
+            scroll.scrollSensitivity=52;
+            var rows=new List<PartRow>(WorkshopEntry.All.Length);
+            var filtered=new List<PartRow>(WorkshopEntry.All.Length);
+            foreach(var entry in WorkshopEntry.All)
             {
-                var kind=spec.Kind;
+                var spec=entry.Part;
                 var row=OaControls.Node(content,spec.Name,0,0,316,rowHeight);
-                rows.Add((row,spec));
-                var highlight=ui.Image(row,Active,1,2,314,rowHeight-4,new Color(1,1,1,.46f));
-                highlight.enabled=Picked?.kind==kind;
-                onPartSelection+=p=>highlight.enabled=p?.kind==kind;
-                ui.Image(row,Cell,6,9,54,52);
-                var thumb=OaControls.Node(row,"Модель",5,8,56,54).gameObject.AddComponent<RawImage>();
-                thumb.texture=Center.Workshop.Kit.Icon(spec);thumb.raycastTarget=false;
-                string title=kind switch
+                rows.Add(new PartRow {Root=row,Entry=entry});
+                void Gesture(Button button)
                 {
-                    ModuleKind.Fairing=>"Обтекатель груза",
-                    ModuleKind.Radial=>"Боковой разделитель",
-                    ModuleKind.Decoupler=>"Разделитель оси",
-                    _=>spec.Name
-                };
-                ui.CaptionAt(row,title,69,24,194,17,null,FocusInterface?600:700);
-                var caption=kind==ModuleKind.Fairing?"по размеру груза":kind>=ModuleKind.Truss?ScienceSpec.For(kind).Brief:kind==ModuleKind.Radial?"на стенку бака":
-                    kind==ModuleKind.Nose?"на боковой бак":
-                    kind==ModuleKind.Adapter?"Ø 1,44 / 2 м":spec.Motor?$"{spec.Engine.Thrust(101325,1)/1000:0} кН":
-                    spec.Capacity>0?$"{spec.Capacity:N0} кг топлива":
-                    kind==ModuleKind.Shield?"под кабиной":kind==ModuleKind.Cabin?"1 место":kind==ModuleKind.Decoupler?
-                    "между блоками":"над кабиной";
-                ui.CaptionAt(row,spec.Code+"   ·   "+caption,69,47,194,15,Secondary);
-                ui.Rule(row,12,rowHeight-1,291);
-                var b=ui.Hit(row,"Взять "+spec.Code,0,0,263,rowHeight,()=>TakePart(kind),null,"ЛКМ   Взять     ПКМ   Осмотреть");
-                ui.Icon(row,"Plus",288,35,22,FocusInterface?Secondary:Lavender);
-                ui.Hit(row,spec.Code,263,3,52,64,()=>PlaceModule(kind),null,"Сразу добавить к выбранной");
-                var move=b.gameObject.AddComponent<CatalogDrag>();
-                move.begin=p=>BeginPart(kind,p);
-                move.drag=PreviewDrop;move.drop=EndDrop;
-                move.inspect=()=>Inspect(spec);
+                    var drag=button.gameObject.AddComponent<CatalogDrag>();
+                    drag.begin=p=>BeginPart(spec.Kind,p);
+                    drag.drag=PreviewDrop;
+                    drag.drop=EndDrop;
+                    drag.inspect=()=>Inspect(spec);
+                }
+                Gesture(ui.Hit(row,"Осмотреть "+spec.Code,0,0,64,rowHeight,()=>Inspect(spec),null,
+                    "Осмотреть модель и характеристики"));
+                Gesture(ui.Hit(row,"Взять "+spec.Code,64,0,199,rowHeight,()=>TakePart(spec.Kind),null,
+                    "Взять или перетащить на аппарат"));
+                ui.Hit(row,spec.Code,263,3,52,64,()=>PlaceModule(spec.Kind),null,"Сразу добавить к выбранной детали");
             }
-            var empty=ui.CaptionAt(panel,"Нет совпадений",27,209,264,17,Secondary);
+            var empty=ui.CaptionAt(panel,"Ничего не найдено",18,252,302,18,Secondary,600,TextAnchor.MiddleCenter);
+            Button reset=null;
+            reset=ui.Button(panel,"Показать все детали",43,286,252,48,()=>Choose(0),false,"LayoutGrid");
+
+            // Keep the command targets alive while dragging. Only the visible rows
+            // and one guard row either side need previews, labels and indicators.
+            void ShowRows()
+            {
+                int first=Mathf.Max(0,Mathf.FloorToInt(listOffset/rowHeight)-1);
+                int past=Mathf.Min(filtered.Count,Mathf.CeilToInt((listOffset+visible)/rowHeight)+1);
+                for(int i=first;i<past;i++)PresentPart(filtered[i],rowHeight);
+            }
             void Filter(string value)
             {
-                if(search!=value)previous=0;
+                if(search!=value)listOffset=0;
                 search=value;
-                int n=0;
-                foreach(var (image,part) in rows)
+                var terms=WorkshopEntry.Terms(value);
+                bool browsing=terms.Length==0;
+                clear.gameObject.SetActive(value.Length>0);
+                glass.enabled=value.Length==0;
+                for(int i=0;i<chosen.Length;i++)
                 {
-                    bool show=(partGroup==0 || Category(part)==partGroup) &&
-                        (part.Name+" "+part.Code).IndexOf(value.Trim(),StringComparison.OrdinalIgnoreCase)>=0;
-                    image.gameObject.SetActive(show);
-                    if(show)image.anchoredPosition=new Vector2(0,-n++*rowHeight);
+                    bool active=i==(browsing?partGroup:0);
+                    chosen[i].enabled=active;
+                    symbols[i].color=active?Color.white:Secondary;
                 }
-                empty.enabled=n==0;
-                content.sizeDelta=new Vector2(316,n*rowHeight);
-                listOffset=Mathf.Clamp(previous,0,Mathf.Max(0,n*rowHeight-visible));
+                filtered.Clear();
+                foreach(var row in rows)
+                {
+                    bool show=row.Entry.Matches(terms,partGroup);
+                    row.Root.gameObject.SetActive(show);
+                    if(!show)continue;
+                    row.Root.anchoredPosition=new Vector2(0,-filtered.Count*rowHeight);
+                    filtered.Add(row);
+                }
+                heading.text=browsing?WorkshopEntry.Groups[partGroup]:"По всем разделам";
+                count.text=filtered.Count.ToString();
+                empty.enabled=filtered.Count==0;
+                reset.gameObject.SetActive(empty.enabled);
+                scroll.StopMovement();
+                float size=filtered.Count*rowHeight;
+                content.sizeDelta=new Vector2(316,size);
+                listOffset=Mathf.Clamp(listOffset,0,Mathf.Max(0,size-visible));
                 content.anchoredPosition=new Vector2(0,listOffset);
+                ShowRows();
             }
-            Filter(search);field.onValueChanged.AddListener(Filter);
+            void Choose(int group)
+            {
+                partGroup=group;listOffset=0;
+                field.SetTextWithoutNotify("");
+                Filter("");
+            }
+            for(int i=0;i<chosen.Length;i++)
+            {
+                int group=i;
+                chosen[i]=ui.Image(panel,Active,10+i*40,117,38,44);
+                symbols[i]=ui.Icon(panel,groupArt[i],29+i*40,139,22);
+                ui.Hit(panel,groupArt[i],10+i*40,116,39,46,()=>Choose(group),null,WorkshopEntry.Groups[i]);
+            }
+            Filter(search);
+            field.onValueChanged.AddListener(Filter);
+            scroll.onValueChanged.AddListener(_=>{
+                if(!content.gameObject.activeInHierarchy || Center?.Workshop==null)return;
+                listOffset=Mathf.Max(0,content.anchoredPosition.y);
+                ShowRows();
+            });
+        }
+
+        sealed class PartRow
+        {
+            public RectTransform Root;
+            public WorkshopEntry Entry;
+            public RawImage Thumb;
+        }
+
+        void PresentPart(PartRow item,float height)
+        {
+            var row=item.Root;
+            var spec=item.Entry.Part;
+            if(!item.Thumb)
+            {
+                var highlight=ui.Image(row,Active,1,2,314,height-4,new Color(1,1,1,.46f));
+                highlight.enabled=Picked?.kind==spec.Kind;
+                onPartSelection+=p=>highlight.enabled=p?.kind==spec.Kind;
+                ui.Image(row,Cell,6,9,54,52);
+                item.Thumb=OaControls.Node(row,"Модель",5,8,56,54).gameObject.AddComponent<RawImage>();
+                item.Thumb.raycastTarget=false;
+                ui.Icon(row,"Search",53,54,14,Secondary);
+                ui.CaptionAt(row,item.Entry.Title,69,24,194,17,null,FocusInterface?600:700);
+                ui.CaptionAt(row,spec.Code+"   ·   "+item.Entry.Detail,69,47,194,15,Secondary);
+                ui.Icon(row,"Plus",288,35,22,FocusInterface?Secondary:Lavender);
+                ui.Rule(row,12,height-1,291);
+            }
+            if(item.Thumb.texture is not RenderTexture image || !image || !image.IsCreated())
+                item.Thumb.texture=Center.Workshop.Kit.Icon(spec);
         }
 
         void MountBar()
@@ -539,7 +596,7 @@ namespace OrbitalApes.Demo
                 int indent=Math.Min(level,5)*14;
                 string prefix=p.parent==0?"•":$"{p.parent} ›";
                 ui.Button(list,$"{prefix}  {p.id}   {p.Spec.Name}",8+indent,6+i++*52,356-indent,46,()=>PickModule(p.id),false,
-                    groupArt[Category(p.Spec)],Workbench.Selected==p.id);
+                    groupArt[WorkshopEntry.Category(p.Spec)],Workbench.Selected==p.id);
             }
         }
 
