@@ -17,6 +17,11 @@ namespace OrbitalApes.Celestial
         public const double ArealDensity=3.9;
         public readonly VehiclePart Deck;
         public readonly IReadOnlyList<Vector2> Points;
+        // A lower return to the N2 mounting collar is part of each released
+        // panel. All editable heights stay relative to deck.Top.
+        public Vector2 Seat=>new(1,-Mathf.Min(.36f,(Points[0].x-1)*1.48f));
+        public int FirstRib=>Points[0].x>1.001f?-1:0;
+        public Vector2 Rib(int i)=>i==-1?Seat:Points[i];
         public readonly IReadOnlyList<VehiclePart> Cargo;
         public readonly int Count;
         public readonly float Height,Radius,Centre,RadialCentre,MinClearance;
@@ -70,7 +75,7 @@ namespace OrbitalApes.Celestial
             return text;
         }
 
-        readonly struct Envelope
+        public readonly struct Envelope
         {
             public readonly float Bottom,Top,Radius;
             public readonly VehiclePart Part;
@@ -115,18 +120,25 @@ namespace OrbitalApes.Celestial
 
         static Vector2[] Fit(List<Envelope> cargo)
         {
-            float width=1,roof=1.16f,first=float.PositiveInfinity;
+            float width=1,roof=1.16f,foot=1;
             foreach(var p in cargo)
             {
                 roof=Mathf.Max(roof,p.Top+.16f);
                 width=Mathf.Max(width,p.Radius+.115f);
-                if(p.Radius>.885f)first=Mathf.Min(first,p.Bottom);
+                if(p.Bottom<.24f)foot=Mathf.Max(foot,p.Radius+.115f);
             }
             width=Mathf.Min(MaxRadius,Mathf.Ceil(width*20)*.05f);
             float cap=Mathf.Min(width*1.7f,Mathf.Max(.55f,MaxHeight-roof));
             roof=Mathf.Min(roof,MaxHeight-cap);
-            float flare=width<=1?0:Mathf.Min(first-.07f,roof-.25f,(width-1)*1.8f+.14f);
-            var shape=new List<Vector2>{new(flare>=.15f?1:width,0)};
+            // Keep a narrow base even when a short separation ring at y=0
+            // exceeds the nominal seat. Limit the length of the flare so
+            // its slope clears every payload envelope from its lower end.
+            foot=Mathf.Min(width,Mathf.Ceil(foot*20)*.05f);
+            float flare=Mathf.Min(roof-.25f,(width-foot)*1.9f+.08f);
+            foreach(var p in cargo)
+                if(p.Radius+.115f>foot && p.Bottom>0)
+                    flare=Mathf.Min(flare,(p.Bottom-.03f)*(width-foot)/(p.Radius+.115f-foot));
+            var shape=new List<Vector2>{new(flare>=.15f?foot:width,0)};
             if(flare>=.15f)shape.Add(new Vector2(width,flare));
             shape.Add(new Vector2(width,roof));
             shape.Add(new Vector2(width*.89f,roof+cap*.38f));
@@ -172,9 +184,9 @@ namespace OrbitalApes.Celestial
             // Integrate the actual frusta, including slant and taper. The
             // centroid of a sector includes the angular sinc factor.
             double moment=0,length=0;
-            for(int i=1;i<Points.Count;i++)
+            for(int i=FirstRib+1;i<Points.Count;i++)
             {
-                var a=Points[i-1];var b=Points[i];
+                var a=Rib(i-1);var b=Points[i];
                 double sum=a.x+b.x;
                 double surface=Math.PI*sum*(b-a).magnitude;
                 Area+=surface;

@@ -186,6 +186,17 @@ namespace OrbitalApes.Celestial
                 node.parent=prev;node.bank=0;prev=node.id;id=next;
             }
         }
+        public double InitialMass
+        {
+            get
+            {
+                double kg=0;
+                foreach(var p in parts)
+                    kg+=p.Spec.Dry+p.Fuel+(FairingProfile.IsBase(p)?new FairingProfile(p,parts).Mass:0);
+                return kg;
+            }
+        }
+
         public Bounds Bounds()
         {
             var b=new Bounds(parts.Count==0?Vector3.zero:parts[0].position,Vector3.zero);
@@ -195,6 +206,16 @@ namespace OrbitalApes.Celestial
                 float Extent(float x)=>Mathf.Abs(x)*p.Spec.Height*.5f+p.Spec.Radius*Mathf.Sqrt(Mathf.Max(0,1-x*x));
                 var size=new Vector3(Extent(a.x),Extent(a.y),Extent(a.z));
                 b.Encapsulate(p.position-size);b.Encapsulate(p.position+size);
+                if(!FairingProfile.IsBase(p))continue;
+                var skin=new FairingProfile(p,parts);
+                var projected=new Vector3(Mathf.Sqrt(Mathf.Max(0,1-a.x*a.x)),
+                    Mathf.Sqrt(Mathf.Max(0,1-a.y*a.y)),Mathf.Sqrt(Mathf.Max(0,1-a.z*a.z)));
+                foreach(var q in skin.Points)
+                {
+                    var middle=p.Top+a*q.y;
+                    b.Encapsulate(middle-projected*q.x);
+                    b.Encapsulate(middle+projected*q.x);
+                }
             }
             return b;
         }

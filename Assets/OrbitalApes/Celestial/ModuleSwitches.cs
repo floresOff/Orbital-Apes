@@ -64,12 +64,13 @@ namespace OrbitalApes.Celestial
                     throw new InvalidDataException("Device count");
                 var ids=new HashSet<int>();
                 foreach(int id in wings)
-                    if(!ids.Add(id) || bus.Find(id)?.kind!=K.SolarWing)throw new InvalidDataException("Wing ID");
+                    if(!ids.Add(id) || bus.Find(id)?.kind!=K.SolarWing || bus.Enclosed(id))throw new InvalidDataException("Wing ID");
                 foreach(int id in offline)
                     if(!ids.Add(id) || bus.Find(id) is not { } p || !ScienceSpec.For(p.kind).Antenna)
                         throw new InvalidDataException("Antenna ID");
                 foreach(var bay in bays)
-                    if(bay==null || !bay.Valid || !ids.Add(bay.Part) || bus.Find(bay.Part)?.kind!=K.Reflector)
+                    if(bay==null || !bay.Valid || !ids.Add(bay.Part) || bus.Find(bay.Part)?.kind!=K.Reflector ||
+                        bus.Enclosed(bay.Part) && (bay.Moving || bay.Target!=BayStop.Stowed))
                         throw new InvalidDataException("Optical bay");
             }
             else
@@ -100,6 +101,7 @@ namespace OrbitalApes.Celestial
         public bool Extend(int part,bool value)
         {
             if(Bus.Find(part)?.kind!=K.SolarWing)return false;
+            if(value && Bus.Enclosed(part))return Notify(UnderCover);
             if(value && site.DynamicPressure>ScienceBus.WingLimit)return Notify("Слишком большой напор");
             Bus.SetWing(part,value);
             Bus.Sample(site,station,Archive.Graph.Capabilities);
@@ -119,6 +121,7 @@ namespace OrbitalApes.Celestial
         {
             var b=Bus.Bay(part);
             if(b==null || stop<BayStop.Stowed || stop>BayStop.Working)return false;
+            if(stop!=BayStop.Stowed && Bus.Enclosed(part))return Notify(UnderCover);
             if(stop!=BayStop.Stowed && site.DynamicPressure>OpticalBay.PressureLimit)
                 return Notify("Напор выше 240 Па");
             if(Bus.Capacity<=0)return Notify("Для привода нужна батарея");

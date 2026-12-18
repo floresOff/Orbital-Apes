@@ -22,7 +22,7 @@ namespace OrbitalApes.Demo
         string SequenceTitle(VehiclePart p)=>p.Spec.Motor?"Зажигание":
             p.kind==ModuleKind.Chute?"Автоматика купола":
             p.kind==ModuleKind.Cabin?"Отделение кабины":
-            p.kind==ModuleKind.Radial?"Сброс ускорителей":"Сброс ступени";
+            FairingProfile.IsBase(p)?"Сброс створок":p.kind==ModuleKind.Radial?"Сброс ускорителей":"Сброс ступени";
 
         void ClearActionMarks()
         {
@@ -275,7 +275,9 @@ namespace OrbitalApes.Demo
                 {
                     bool cut=items.Any(StageSequence.IsCut);
                     bool fire=items.Any(p=>p.Spec.Motor);
-                    string effect=cut?fire?"Сброс и запуск":"Сброс":fire?"Зажигание":
+                    bool opens=items.Any(FairingProfile.IsBase);
+                    string effect=opens?(cut?"Створки и сброс":fire?"Створки и запуск":"Сброс створок"):
+                        cut?fire?"Сброс и запуск":"Сброс":fire?"Зажигание":
                         items.Any(p=>p.kind==ModuleKind.Cabin)?"Отделение кабины":items.Count>0?"Парашют":"Свободно";
                     if(cut && items.Where(StageSequence.IsCut).All(p=>p.automatic))effect+="   /   авто";
                     ui.CaptionAt(card,locked?"Выполнено":bad?"Проверь порядок":row==rehearsal?"Показ   ·   "+effect:effect,65,21,276,16,

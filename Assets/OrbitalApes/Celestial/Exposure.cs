@@ -10,6 +10,7 @@ namespace OrbitalApes.Celestial
         public string ExposureBlock(int id)
         {
             if(Broken || Bus.Find(id) is not { } p || !OpticalTrain.Fits(p.kind))return "Камера недоступна";
+            if(Bus.Enclosed(id))return UnderCover;
             if(p.kind==K.Reflector && Bus.Bay(id) is not {Working:true,Moving:false})return "Сначала выдвини телескоп";
             if(Bus.Charge<OpticalTrain.For(p.kind).Joules)return "Недостаточно энергии";
             if(Carrier(p.kind)==null)return "Память заполнена";

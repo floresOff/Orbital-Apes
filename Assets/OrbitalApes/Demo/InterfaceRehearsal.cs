@@ -44,6 +44,13 @@ namespace OrbitalApes.Demo
                     enabled.Add(p.id);
                 else if(pod && order.At(p.id)==row)enabled.Add(p.id);
             }
+            foreach(var cover in plan.Stages[0].Covers)
+            {
+                int open=order.At(cover.Deck.id);
+                if(open<0 || open>row)continue;
+                foreach(var leaf in cover.Leaves)
+                    (open==row?released:gone).Add(leaf.id);
+            }
             Center.Workshop.Demonstrate(gone,released,enabled);
             string actions=string.Join("   +   ",order[row].GroupBy(p=>p.Spec.Code).Select(group=>
                 group.Key+(group.Count()>1?" ×"+group.Count():"")));

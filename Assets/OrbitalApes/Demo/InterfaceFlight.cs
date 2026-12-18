@@ -24,7 +24,7 @@ namespace OrbitalApes.Demo
             }
             var sequence=sim.Vehicle.Sequence;
             int next=sim.NextEvent;
-            float height=FocusInterface?(released?188:142):Mathf.Clamp(H-800,192,270);
+            float height=FocusInterface?(released && sim.CanRecover?188:142):Mathf.Clamp(H-800,192,270);
             var stage=ui.Panel(page,32,FocusInterface?181:541,332,height,CardArt);
             string step=next<0?"Финиш":$"Ступень   {sequence.Number(next):00}";
             ui.Button(stage,step,9,7,170,39,sim.Mode==PhysicsMode.Active?()=>OpenStageDesk(true):null,
@@ -53,9 +53,10 @@ namespace OrbitalApes.Demo
             {
                 int bank=sim.StageIndex+i;
                 var hardware=sim.Vehicle.Stages[bank];
-                if(hardware.Passive || hardware.Capacity<=0)continue;
+                if(hardware.Passive || hardware.Capacity<=0 || hardware.ShellOnly)continue;
                 var engines=hardware.Parts.Where(p=>p.Spec.Motor && !sim.Vehicle.Stages.Skip(bank+1)
                     .Any(q=>q.Parts.Contains(p))).ToList();
+                if(engines.Count==0)continue;
                 bool mixed=engines.Any(p=>p.kind!=engines[0].kind);
                 string title=mixed?"Блок "+sequence.Number(hardware.ExitRow).ToString("00"):
                     engines.Count==1?engines[0].Spec.Code:engines[0].Spec.Code+" ×"+engines.Count;
@@ -74,9 +75,11 @@ namespace OrbitalApes.Demo
             onTelemetry+=()=>{
                 var m=sim.Motor;
                 bool cut=next==sim.Stack.ExitRow && sim.HasNextStage;
-                bool dry=cut && m.Feed.Supply(sim.StageIndex,m.Fuel)<=0;
+                bool shroud=cut && sim.Stack.ShellOnly;
+                bool dry=cut && !shroud && m.Feed.Supply(sim.StageIndex,m.Fuel)<=0;
                 string mode=cut && sim.Stack.Automatic?"Автосброс":m.Feed.FeedingAcross?"Переток":"Подача";
                 status.text=stagingLocked?"Ручной шаг закрыт   ·   Alt + L":!m.Released?(FocusInterface?"Зажигание    ·    "+action:"Пробел    ·    Старт"):
+                    shroud?$"N2   ·   Напор   {sim.Loads.Dynamic:N0} Па":
                     m.Waiting?"Баллистика   ·   Ждём зажигания":
                     dry?"Блок пуст   ·   Пробел для сброса":
                     m.Fuel<=0?"Нет подачи   ·   Проверь ступень":$"{mode}    ·    Сопла    {(m.Spool>.001?m.Feed.Engines.Count:0)}";

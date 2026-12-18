@@ -58,6 +58,8 @@ namespace OrbitalApes.Celestial
                     if(!(part.fill>=0 && part.fill<=1))throw new ArgumentException("Fill");
                     Hardware+=40+(long)Math.Ceiling(.16*spec.Dry)+
                         (spec.Motor?420:spec.Instrument?190:spec.Equipment?75:0);
+                    if(FairingProfile.IsBase(part))
+                        Hardware+=(long)Math.Ceiling(.16*new FairingProfile(part,drawing.parts).Mass);
                     Fuel+=(long)Math.Ceiling(part.Fuel*.045);
                 }
             }

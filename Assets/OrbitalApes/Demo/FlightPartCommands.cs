@@ -14,6 +14,26 @@ namespace OrbitalApes.Demo
         {
             var s=ContactFlight;
             var lab=Payload;
+            if(FairingProfile.IsBase(p))
+            {
+                var cover=s.Stack.Shroud(p.id);
+                if(cover==null){ReadingRow("Створки",()=>"Сброшены");return;}
+                ReadingRow("Оболочка",()=>$"{cover.Count} шт.   ·   {cover.Mass:N1} кг");
+                ReadingRow("Габариты",()=>$"Ø {cover.Radius*2:F2} × {cover.Height:F2} м");
+                ReadingRow("Скоростной напор",()=>$"{s.Loads.Dynamic:N0} Па");
+                if(stagingLocked)ReadingRow("Сброс",()=>"Защита включена");
+                DeviceButton("Сбросить створки",stagingLocked?null:()=>
+                {
+                    if(stagingLocked || !s.EjectFairing(Snapshot,p.id,out cardNotice))return;
+                    // Reprogramming may replace the compiled part objects, never their IDs.
+                    inspectedPart=Attached(p.id);
+                    SyncPayload();
+                    uiDirty=true;
+                },true,"Unplug","Отделить только эту оболочку. Остальные команды сохранят порядок.");
+                DeviceButton("Очередь ступеней",()=>OpenStageDesk(true),false,"ListTree");
+                return;
+            }
+            if(s.Stack.Enclosed(p.id) && !s.Recovery.Detached)ReadingRow("Обтекатель",()=>"Под защитой N2");
             if(p.Spec.Motor){EngineButtons(p);return;}
             if(p.Spec.Capacity>0)
             {

@@ -17,7 +17,7 @@ namespace OrbitalApes.Celestial
         public readonly LinkState State;
         public readonly string Obstacle;
         public Downlink(in ScienceSite site,double3 stationUp,IReadOnlyList<VehiclePart> parts,
-            EngineeringCapability capabilities=0,List<int> offline=null)
+            EngineeringCapability capabilities=0,List<int> offline=null,VehicleStage cover=null)
         {
             this=default;
             var frame=site.Frame;
@@ -30,7 +30,7 @@ namespace OrbitalApes.Celestial
             for(int i=0;i<parts.Count;i++)
             {
                 var radio=ScienceSpec.For(parts[i].kind);
-                if(!radio.Antenna || offline!=null && offline.Contains(parts[i].id))continue;
+                if(!radio.Antenna || offline!=null && offline.Contains(parts[i].id) || cover?.Enclosed(parts[i].id)==true)continue;
                 if(Distance>radio.Range)
                 {
                     if(State==LinkState.NoAntenna)State=LinkState.Range;
@@ -71,6 +71,14 @@ namespace OrbitalApes.Celestial
         public Downlink Link {get;private set;}
         public bool HasWing {get;private set;}
         readonly ModuleSwitches devices;
+        VehicleStage cover;
+        public bool Enclosed(int id)=>cover?.Enclosed(id)==true;
+        public bool Exposed(K kind)
+        {
+            for(int i=0;i<attached.Count;i++)
+                if(attached[i].kind==kind && !Enclosed(attached[i].id))return true;
+            return false;
+        }
         public bool Deployed=>devices.wings.Count>0;
         public bool Extended(int id)=>devices.wings.Contains(id);
         public bool Connected(int id)=>Find(id) is { } p && ScienceSpec.For(p.kind).Antenna && !devices.offline.Contains(id);
@@ -88,7 +96,7 @@ namespace OrbitalApes.Celestial
         internal void SetAll(bool on)
         {
             devices.wings.Clear();
-            if(on)foreach(var p in attached)if(p.kind==K.SolarWing)devices.wings.Add(p.id);
+            if(on)foreach(var p in attached)if(p.kind==K.SolarWing && !Enclosed(p.id))devices.wings.Add(p.id);
         }
         public const double WingLimit=240;
         readonly List<ScienceCell> cells;
@@ -107,8 +115,11 @@ namespace OrbitalApes.Celestial
         }
 
         // Do not refill a surviving battery when another one separates.
-        internal void Connect(IReadOnlyList<VehiclePart> parts,bool capsule,bool failed,bool initialize,int returnRack)
+        internal void Connect(VehicleStage stage,bool capsule,bool failed,bool initialize)
         {
+            var parts=stage.Parts;
+            int returnRack=stage.ReturnRack;
+            cover=capsule || stage.Covers.Count==0?null:stage;
             attached.Clear();
             HasWing=false;
             Capacity=Charge=Generation=0;
@@ -147,7 +158,7 @@ namespace OrbitalApes.Celestial
         public double Output(in ScienceSite site,VehiclePart p)
         {
             var spec=ScienceSpec.For(p.kind);
-            if(spec.Area<=0 || p.kind==K.SolarWing && !Extended(p.id))return 0;
+            if(spec.Area<=0 || Enclosed(p.id) || p.kind==K.SolarWing && !Extended(p.id))return 0;
             double cosine=math.saturate(math.dot(Normal(site,p,out _),site.Light.Direction));
             return spec.Area*spec.Efficiency*site.Light.DirectFlux*cosine;
         }
@@ -155,7 +166,7 @@ namespace OrbitalApes.Celestial
         internal void Sample(in ScienceSite site,double3 station,EngineeringCapability capabilities=0)
         {
             if(site.DynamicPressure>WingLimit)SetAll(false);
-            Link=new Downlink(site,station,attached,capabilities,devices.offline);
+            Link=new Downlink(site,station,attached,capabilities,devices.offline,cover);
             Generation=0;
             if(site.Light.DirectFlux==0)return;
             for(int i=0;i<attached.Count;i++)Generation+=Output(site,attached[i]);

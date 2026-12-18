@@ -52,12 +52,12 @@ namespace OrbitalApes.Celestial
                 double theta=math.PI/skin.Count*(2.0*j/ribs-1);
                 var outboard=new V((float)math.cos(theta),0,(float)-math.sin(theta));
                 double3 previous=default;
-                for(int k=0;k<skin.Points.Count;k++)
+                for(int k=skin.FirstRib;k<skin.Points.Count;k++)
                 {
-                    var q=skin.Points[k];
+                    var q=skin.Rib(k);
                     var n=q.x*outboard+q.y*V.up-p.Leaf.Centre;
                     var point=VehicleAxes(p.position-origin+p.rotation*n);
-                    if(k>0)hull.Add(new ModuleSpan(previous,point,.024));
+                    if(k>skin.FirstRib)hull.Add(new ModuleSpan(previous,point,.024));
                     previous=point;
                 }
             }

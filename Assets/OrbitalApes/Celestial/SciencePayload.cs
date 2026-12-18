@@ -141,7 +141,7 @@ namespace OrbitalApes.Celestial
             stage=initialStage;
             detached=capsule;
             log.broken|=destroyed;
-            Bus.Connect(stage.Parts,capsule,Broken,saved==null,stage.ReturnRack);
+            Bus.Connect(stage,capsule,Broken,saved==null);
             clearance=PlanetScienceProfile.Separation(Bus.Parts);
             if(saved!=null)Validate();
             else if(Bus.First(K.Telescope)!=null)Aim(1,true);
@@ -161,10 +161,13 @@ namespace OrbitalApes.Celestial
         }
 
         public Survey Terrain()=>worlds.Terrain(site);
+        const string UnderCover="Сначала сбрось створки N2";
         public string Blocked(K k)
         {
             if(Broken)return "Груз утрачен";
             if(Bus.First(k)==null)return "Прибор отсутствует";
+            // Gravity and magnetic field measurements can be taken from inside the shroud.
+            if(k!=K.Gravimeter && k!=K.Magnetometer && !Bus.Exposed(k))return UnderCover;
             string why=site.Blocked(k,worlds.Mapped(site.Body.Id));
             if(why!=null)return why;
             if(k==K.Telescope && new ScienceSky(site,Target).Obstacle is { } obstacle)return "Цель закрыта   /   "+obstacle;
@@ -327,6 +330,7 @@ namespace OrbitalApes.Celestial
         public bool Extend(bool value)
         {
             if(!Bus.HasWing)return false;
+            if(value && !Bus.Exposed(K.SolarWing))return Notify(UnderCover);
             if(value && site.DynamicPressure>ScienceBus.WingLimit)return Notify("Слишком большой напор");
             Bus.SetAll(value);
             Bus.Sample(site,station,Archive.Graph.Capabilities);
@@ -338,7 +342,7 @@ namespace OrbitalApes.Celestial
             log.broken|=destroyed;
             stage=current;
             detached=capsule;
-            Bus.Connect(stage.Parts,detached,Broken,false,stage.ReturnRack);
+            Bus.Connect(stage,detached,Broken,false);
             log.devices.Attach(Bus,false);
             for(int i=log.records.Count-1;i>=0;i--)
             {

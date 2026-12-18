@@ -79,7 +79,9 @@ namespace OrbitalApes.Demo
             output.Create();
             var mesh=MeshFor(spec.Kind);
             var angle=Quaternion.Euler(spec.Kind==ModuleKind.Shield?-38:18,33,-24);
-            float scale=Mathf.Max(spec.Radius*1.35f,spec.Height*.56f+spec.Radius*.34f);
+            bool cover=spec.Kind==ModuleKind.Fairing;
+            float scale=cover?2.36f:Mathf.Max(spec.Radius*1.35f,spec.Height*.56f+spec.Radius*.34f);
+            if(cover)angle=Quaternion.Euler(12,9,-18);
             var projection=GL.GetGPUProjectionMatrix(Matrix4x4.Ortho(-scale,scale,-scale,scale,.1f,38),true);
             using var cmd=new CommandBuffer{name="Образец • "+spec.Code};
             cmd.SetRenderTarget(output);
@@ -88,7 +90,22 @@ namespace OrbitalApes.Demo
             block.SetVector(Key,new Vector4(-.44f,.56f,-.7f,1));
             block.SetFloat("_Preview",1);
             block.SetMatrix("_IconProjection",projection);
-            cmd.DrawMesh(mesh,Matrix4x4.TRS(V.zero,angle,V.one),Paint,0,0,block);
+            if(cover)
+            {
+                // A bare ring reads as a separator at catalogue scale. Show
+                // the default N2 body with both spring-loaded panels ajar.
+                var deck=new VehiclePart{id=1,kind=spec.Kind,rotation=Quaternion.identity};
+                var shell=new FairingProfile(deck,new[]{deck});
+                V shift=V.down*(shell.Height*.5f);
+                cmd.DrawMesh(mesh,Matrix4x4.TRS(angle*shift,angle,V.one),Paint,0,0,block);
+                foreach(var leaf in shell.Leaves)
+                {
+                    var q=leaf.rotation*Quaternion.AngleAxis(-13,V.forward);
+                    var t=shift+leaf.position+leaf.rotation*V.right*.36f;
+                    cmd.DrawMesh(Skin(leaf.Leaf),Matrix4x4.TRS(angle*t,angle*q,V.one),Paint,0,0,block);
+                }
+            }
+            else cmd.DrawMesh(mesh,Matrix4x4.TRS(V.zero,angle,V.one),Paint,0,0,block);
             cmd.GenerateMips(output);
             Graphics.ExecuteCommandBuffer(cmd);
             return output;
@@ -123,7 +140,7 @@ namespace OrbitalApes.Demo
     }
 
     // The bay owns only the meshes, materials and instances needed inside it.
-    internal sealed class VehicleDisplay : IDisposable
+    internal sealed partial class VehicleDisplay : IDisposable
     {
         public readonly VehicleAssets Kit=new(true);
         public readonly Transform Root;
@@ -182,6 +199,7 @@ namespace OrbitalApes.Demo
                     r.GetComponent<MeshFilter>().sharedMesh=Kit.ForDrawing(part,drawing);
                     r.transform.SetLocalPositionAndRotation(part.position,part.rotation);
                 }
+                FitShells(drawing);
                 var bounds=drawing.Bounds();
                 var foot=drawing.parts.Count==0?null:drawing.parts.Aggregate((a,b)=>a.Bottom.y<b.Bottom.y?a:b);
                 hall.SetVector("_BayFoot",foot==null?Vector4.zero:new Vector4(foot.position.x,foot.position.z,
@@ -190,11 +208,13 @@ namespace OrbitalApes.Demo
             }
             foreach(var item in objects)Kit.Select(item.Value,item.Key==id?1:0);
             cached=drawing;selected=id;
+            PlaceShells();
         }
         bool rehearsal;
         public void Demonstrate(HashSet<int> gone,HashSet<int> released,HashSet<int> engines)
         {
             rehearsal=gone!=null;
+            PlaceShells(gone,released);
             foreach(var pair in objects)
             {
                 pair.Value.enabled=gone==null || !gone.Contains(pair.Key);

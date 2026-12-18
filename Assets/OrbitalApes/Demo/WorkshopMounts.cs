@@ -33,7 +33,7 @@ namespace OrbitalApes.Demo
                     best=hit.Range;
                     id=p.id;
                 }
-            return id;
+            return Center.Workshop.PickSkin(ray,best,id);
         }
 
         void ExcludeFamily(VehiclePart picked)
@@ -62,7 +62,7 @@ namespace OrbitalApes.Demo
             if(p.kind==ModuleKind.Radial || kind==ModuleKind.Radial)return false;
             if(p.Spec.SkinMount || PartSpec.Get(kind).SkinMount)return false;
             if(p.kind==ModuleKind.Observatory)return face==Mount.Bottom && kind is not (ModuleKind.Chute or ModuleKind.Shield or ModuleKind.Nose or ModuleKind.Sampler or ModuleKind.Cabin);
-            if(kind==ModuleKind.Observatory)return face==Mount.Top && p.kind is ModuleKind.FlightComputer or ModuleKind.Rack or ModuleKind.Truss or ModuleKind.PowerBank or ModuleKind.Adapter;
+            if(kind==ModuleKind.Observatory)return face==Mount.Top && p.kind is ModuleKind.FlightComputer or ModuleKind.Rack or ModuleKind.Truss or ModuleKind.PowerBank or ModuleKind.Adapter or ModuleKind.Fairing;
             if(kind==ModuleKind.Chute)return (p.kind==ModuleKind.Cabin || p.kind==ModuleKind.Sampler) && face==Mount.Top;
             if(kind==ModuleKind.Sampler)return p.kind==ModuleKind.Cabin && face==Mount.Top;
             if(p.kind==ModuleKind.Sampler)return false;
@@ -76,6 +76,7 @@ namespace OrbitalApes.Demo
 
         static string MountAdvice(ModuleKind kind)=>kind switch
         {
+            ModuleKind.Fairing=>"Поставь основание под груз или разделитель D1. Нос подстроится сам",
             ModuleKind.Reflector=>"Поставь отсек O4 между секциями аппарата. Оставь место у боковых створок",
             ModuleKind.Observatory=>"Наведи O5 на верхний торец компьютера C0, фермы или приборной секции",
             ModuleKind.FlightComputer=>"Сверху приборы, снизу носитель. На боках можно закрепить оборудование",

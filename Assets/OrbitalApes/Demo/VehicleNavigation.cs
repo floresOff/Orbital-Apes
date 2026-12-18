@@ -229,6 +229,7 @@ namespace OrbitalApes.Demo
         {
             inspection=null;orbitHeld=panHeld=false;
             if(Workbench==null){Workbench=ExampleVehicle();StartDraft();}
+            fairingEdit=null;Center.Workshop.OpenSkin(0);
             buildTool=BuildTool.Select;showFiles=showTree=confirmPad=false;
             CancelDrag();
             RefreshDrawing(null,!resume);
@@ -308,6 +309,8 @@ namespace OrbitalApes.Demo
                 if(kind is (ModuleKind.Reflector or ModuleKind.Observatory) &&
                     (Picked.Spec.Control || Picked.kind is ModuleKind.Rack or ModuleKind.Truss or ModuleKind.Adapter or ModuleKind.PowerBank))
                     mode=Mount.Top;
+                if(kind==ModuleKind.Fairing && Picked.kind is ModuleKind.Decoupler or ModuleKind.FlightComputer or ModuleKind.Rack or ModuleKind.PowerBank)
+                    mode=Mount.Bottom;
                 if(kind==ModuleKind.Chute && (Picked.kind==ModuleKind.Cabin || Picked.kind==ModuleKind.Sampler))mode=Mount.Top;
                 if(kind==ModuleKind.Sampler && Picked.kind==ModuleKind.Cabin)mode=Mount.Top;
                 if(PartSpec.Get(kind).SkinMount)mode=Mount.Side;
@@ -343,6 +346,7 @@ namespace OrbitalApes.Demo
         {
             if(mode==Mount.Side && Workbench.Partners>1)nextMount=Mount.Bottom;
             string help=Workbench.Partners>1?"Связано   × "+Workbench.Partners+"   ·   Продолжи сборку снизу":null;
+            if(FairingProfile.IsBase(Picked))help="N2 подстроится под груз   ·   Выбери «Форма и раскрытие»";
             if(Picked?.kind==ModuleKind.Radial)
                 help=Drawing.parts.Exists(p=>p.parent==Picked.id)?
                     "Блок установлен   ·   T    Настроить ступени":"Теперь выбери боковой бак";
@@ -727,7 +731,7 @@ namespace OrbitalApes.Demo
                 if(!m.rightButton.isPressed)
                 {
                     if(!wasOrbit && InHand)CancelDrag();
-                    else if(!wasOrbit && canvas)
+                    else if(!wasOrbit && canvas && !FairingDeskOpen)
                     {
                         var id=PickAt(screen);
                         if(id!=0)PickModule(id);
@@ -746,7 +750,7 @@ namespace OrbitalApes.Demo
                 }
                 if(!m.middleButton.isPressed)
                 {
-                    if(!wasPan && canvas)FocusSelection(PickAt(screen));
+                    if(!wasPan && canvas && !FairingDeskOpen)FocusSelection(PickAt(screen));
                     panHeld=false;
                 }
             }
@@ -762,6 +766,7 @@ namespace OrbitalApes.Demo
 
         void BayInput(Keyboard k)
         {
+            if(FairingDeskOpen){FairingInput(k);return;}
             if(inspection!=null){InspectInput(k);return;}
             if(BayTyping())return;
             if(draggingEvent)

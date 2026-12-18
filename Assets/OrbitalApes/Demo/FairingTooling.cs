@@ -71,7 +71,13 @@ namespace OrbitalApes.Demo
 
             // A wide lower section returns to the machined seat below the
             // payload. Every joint is closed by two faces through the skin.
-            if(nodes[0].x>1.001f)Frustum(new Vector2(1,-.068f),nodes[0],Alloy,true);
+            if(skin.FirstRib<0)
+            {
+                Frustum(skin.Seat,nodes[0],Alloy,true);
+                Vector2 Lip(float t)=>Vector2.Lerp(skin.Seat,nodes[0],t)+Vector2.right*.004f;
+                Frustum(Lip(.12f),Lip(.48f),Graphite,false);
+                Frustum(Lip(.7f),Lip(.82f),Nickel,false);
+            }
             for(int k=1;k<nodes.Count;k++)
             {
                 var a=nodes[k-1];

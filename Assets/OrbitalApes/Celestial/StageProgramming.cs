@@ -131,6 +131,37 @@ namespace OrbitalApes.Celestial
             return true;
         }
 
+        // A part-menu command fires this one set of locks. If it shared a row
+        // with an engine or separation, keep every other action in its old order.
+        public bool EjectFairing(CelestialSnapshot date,int deck,out string reason)
+        {
+            reason="Створки уже сброшены";
+            if(Vehicle==null || Stack.Shroud(deck)==null || Wrecked || Recovery.Phase!=ReturnPhase.None)return false;
+            if(Mode!=PhysicsMode.Active){reason="Вернись в активный полёт";return false;}
+            if(!Motor.Released || Phase>=ContactPhase.Contact || Clearance<5)
+            {reason="Сброс после отрыва на 5 м";return false;}
+            if(!date.Instant.Equals(State.Instant) || date.System!=System){reason="Обнови время";return false;}
+            int row=Vehicle.Sequence.At(deck);
+            reason="Проверь очередь ступеней";
+            if(row<=LastEvent || NextEvent<0)return false;
+            if(row!=NextEvent || Vehicle.Sequence[row].Count>1)
+            {
+                var w=new VehicleWorkshop(VehicleDrawing.Decode(Vehicle.Blueprint),deck);
+                var layout=new StageSequence(w.Drawing);
+                bool moved=layout[row].Count==1?w.MoveEvent(row,LastEvent+1):
+                    w.MoveActions(new[]{deck},LastEvent+1,true);
+                if(!moved || !CheckProgram(w.Drawing,out var draft,out reason,out _))return false;
+                var first=draft.Stages[StageIndex];
+                if(!first.ShellOnly || !first.Opens(deck) || first.ExitRow!=LastEvent+1)
+                {reason="Проверь очередь ступеней";return false;}
+                if(!Reprogram(date,w.Drawing,out reason))return false;
+            }
+            if(!Stack.ShellOnly || !Stack.Opens(deck) || !ExecuteEvent(date))
+            {reason="Створки остались на месте";return false;}
+            reason=null;
+            return true;
+        }
+
         public bool Reprogram(CelestialSnapshot date,VehicleDrawing edit,out string reason)
         {
             if(!CheckProgram(edit,out var candidate,out reason,out _))return false;

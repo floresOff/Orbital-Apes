@@ -146,6 +146,96 @@ namespace OrbitalApes.Tests
             Assert.False(sim.Wrecked);
         }
 
+        [Test] public void FairingLeavesAnOperatingBoosterWithoutInterruptingFuelOrThrust()
+        {
+            var w=Carrier(4,true);
+            int deck=w.Selected;
+            var plan=VehiclePlan.Prepare(w.Drawing);
+            var sim=ProbeFlight.OnPad(Date(0),home,new DropSurface(),new double3(1201308,0,0),vehicle:plan);
+            Assert.False(sim.EjectFairing(Date(0),deck,out _));
+            var orders=sim.Orders;
+            orders.Ignition=true;
+            orders.Throttle=1;
+            orders.Clamp=false;
+            sim.Command(Date(0),orders);
+            Assert.True(sim.Advance(Date(7),400));
+            Assert.True(sim.Motor.Released);
+            Assert.Greater(sim.Clearance,20);
+            Assert.True(sim.Stack.Enclosed(1));
+            Assert.Greater(sim.Thrust,sim.Weight);
+            double spool=sim.Motor.Spool,kg=sim.Motor.Fuel;
+            double mass=sim.Motor.Mass.Mass,cover=sim.Stack.Shroud(deck).Mass;
+            Assert.True(sim.EjectFairing(Date(7),deck,out var issue),issue);
+            Assert.AreEqual(spool,sim.Motor.Spool,1e-8);
+            Assert.AreEqual(kg,sim.Motor.Fuel,1e-6);
+            Assert.AreEqual(cover,mass-sim.Motor.Mass.Mass,1e-5);
+            Assert.True(sim.Orders.Ignition);
+            Assert.True(sim.Advance(Date(8),64));
+            Assert.Less(sim.Motor.Fuel,kg);
+            Assert.Greater(sim.Thrust,sim.Weight);
+            Assert.False(sim.Wrecked);
+            Assert.AreEqual(4,sim.Debris.Count);
+        }
+
+        [Test] public void FairingMenuDoesNotFireThePayloadSeparatorOnTheSameRow()
+        {
+            var w=Carrier(3);
+            int deck=w.Selected;
+            int joint=w.Drawing.parts.Single(p=>p.kind==K.Decoupler).id;
+            Assert.True(w.MoveActions(new[]{deck},new StageSequence(w.Drawing).At(joint)));
+            var sim=FlyingCarrier(w);
+            var sequence=sim.Vehicle.Sequence;
+            string saved=sim.Vehicle.Blueprint;
+            int row=sim.NextEvent;
+            double fuel=sim.Motor.Fuel;
+            Assert.AreEqual(2,sequence[row].Count);
+            Assert.False(sim.EjectFairing(Date(1),deck,out _));
+            Assert.AreEqual(saved,sim.Vehicle.Blueprint);
+            Assert.True(sim.EjectFairing(Date(0),deck,out var issue),issue);
+            Assert.False(sim.EjectFairing(Date(0),deck,out _));
+            Assert.AreEqual(3,sim.Debris.Count);
+            Assert.AreEqual(joint,sim.Vehicle.Sequence[sim.NextEvent].Single().id);
+            Assert.AreEqual(fuel,sim.Motor.Fuel,1e-6);
+            Assert.False(sim.Orders.Ignition);
+            Assert.True(sim.Stack.Parts.Any(p=>p.id==joint));
+            Assert.True(sim.Stage(Date(0)));
+            Assert.False(sim.Stack.Parts.Any(p=>p.id==joint));
+        }
+
+        [Test] public void CarrierPreservesInternalScienceAndBlocksLineOfSightUntilJettison()
+        {
+            var w=Carrier(2,true);
+            int deck=w.Selected;
+            w.Selected=1;
+            int wing=w.Add(K.SolarWing,Mount.Side,1,160);
+            w.Selected=1;
+            int radar=w.Add(K.Radar,Mount.Side,1,90);
+            w.Selected=1;
+            w.Add(K.Gravimeter,Mount.Side,1,260);
+            var sim=FlyingCarrier(w);
+            var input=ScienceSite.Accepted(Date(0),sim);
+            var lab=new SciencePayload(new ResearchArchive(),input.FixedUp,null,input,sim.Stack);
+            int optic=lab.Bus.First(K.Observatory).id;
+            Assert.True(lab.Bus.Enclosed(wing));
+            Assert.True(lab.Bus.Enclosed(radar));
+            Assert.False(lab.Extend(wing,true));
+            Assert.False(lab.Extend(true));
+            Assert.Zero(lab.Bus.Generation);
+            Assert.AreEqual(LinkState.NoAntenna,lab.Bus.Link.State);
+            Assert.That(lab.Blocked(K.Radar),Does.Contain("N2"));
+            Assert.That(lab.ExposureBlock(optic),Does.Contain("N2"));
+            Assert.True(lab.Capture(K.Gravimeter),lab.Message);
+            var store=lab.Bus.Charge;
+            Assert.True(sim.EjectFairing(Date(0),deck,out var issue),issue);
+            lab.Advance(input,sim.Stack,false,false,false);
+            Assert.IsFalse(lab.Bus.Enclosed(wing));
+            Assert.IsNull(lab.ExposureBlock(optic));
+            Assert.AreNotEqual(LinkState.NoAntenna,lab.Bus.Link.State);
+            Assert.True(lab.Extend(true));
+            Assert.True(lab.Bus.Extended(wing));
+            Assert.AreEqual(store,lab.Bus.Charge,.001);
+        }
+
         [Test] public void SimultaneousFairingAndPayloadReleaseKeepsSeparatePanels()
         {
             var w=Carrier(3);

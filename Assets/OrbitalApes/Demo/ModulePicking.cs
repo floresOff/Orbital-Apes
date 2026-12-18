@@ -18,6 +18,7 @@ namespace OrbitalApes.Demo
         readonly Ray ray;
         float nearest=float.PositiveInfinity;
         internal int Id {get;private set;}
+        internal float Range=>nearest;
         internal PartRay(Ray ray)=>this.ray=ray;
 
         internal void Try(int id,Mesh mesh,Matrix4x4 local)
@@ -191,8 +192,10 @@ namespace OrbitalApes.Demo
         {
             inspectClose=!inspectClose;
             if(!partPinned)cardPlace=inspectClose?new Vector2(W*.698f,H*.20f):default;
-            nearAzimuth=.63f;
-            nearAltitude=.21f;
+            var skin=inspectedPart==null?null:ContactFlight.Vehicle?.Stages[0].Shroud(inspectedPart.id);
+            // Look along a split seam, so both departing panels clear the payload in the viewfinder.
+            nearAzimuth=skin==null ? .63f : (float)math.radians(skin.Deck.seam+180.0/skin.Count-10);
+            nearAltitude=skin==null ? .21f : .14f;
             nearDolly=1;
             cardDirty=true;
         }
@@ -246,6 +249,12 @@ namespace OrbitalApes.Demo
             if(p.kind==K.SolarWing && Payload?.Bus.Extended(p.id)==true)point+=normal*1.35;
             range=nearDolly*math.max(2.4,math.max(p.Spec.Height,2*p.Spec.Radius)*2.1);
             if(p.kind==K.SolarWing && Payload?.Bus.Extended(p.id)==true)range*=2.6;
+            // Keep the entire open bay in shot when the two halves leave the base.
+            if(FairingProfile.IsBase(p) && s.Vehicle.Stages[0].Shroud(p.id) is { } skin)
+            {
+                point+=top*((p.Spec.Height+skin.Height)*.5);
+                range=nearDolly*math.max(5,math.max(skin.Height,2*skin.Radius)*2.1);
+            }
             offset=(dir*math.cos(nearAltitude)+top*math.sin(nearAltitude))*range;
             return true;
         }
