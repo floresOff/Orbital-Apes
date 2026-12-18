@@ -153,6 +153,49 @@ namespace OrbitalApes.PlayTests
             Assert.IsFalse(view.LaunchLab);
         }
 
+        [UnityTest] public IEnumerator PortFlightHandoffAndLargeType()
+        {
+            yield return BoardSpectrum();
+            var flight=view.ContactFlight;
+            var payload=view.Payload;
+            var at=view.Snapshot.Instant;
+            var charge=payload.Bus.Charge;
+            Assert.NotNull(flight);
+            Assert.True(view.CloseProbe);
+            view.ReturnToPort();
+            view.Overview();
+            void Set(string key,object value)=>typeof(AurelisView).GetField(key,
+                System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance).SetValue(view,value);
+            Set("uiScale",1.1f);Set("bigText",true);Set("compact",false);
+            view.FocusInterface=false;
+            yield return InterfaceReview("PortActive",10);
+            Assert.True(Object.FindObjectsByType<Text>().Any(t=>t.text.Contains("Спектр-03")));
+            CheckPortButtons();
+            Tap("Здания");yield return null;
+            Tap("Научный центр");yield return InterfaceReview("PortScience",9);
+            CheckPortButtons();
+            Tap("Камера");yield return null;
+            CheckPortButtons();
+            Tap("X");yield return null;
+            Assert.AreEqual(2,view.PortState.selected);
+            Tap("Здания");yield return null;
+            Tap("X");yield return null;
+            Assert.AreEqual(2,view.PortState.selected);
+            Tap("Войти");view.CompleteTransition();yield return InterfaceReview("PortObservatory",5);
+            Assert.IsTrue(view.InRoom);
+            var active=Object.FindObjectsByType<Button>().Single(x=>x.name=="К аппарату");
+            CheckPointerAccess(active.GetComponentInParent<Canvas>().transform);
+            Tap("К аппарату");yield return null;
+            Assert.True(view.CloseProbe);
+            Assert.True(view.Clock.Paused);
+            Assert.AreSame(flight,view.ContactFlight);
+            Assert.AreSame(payload,view.Payload);
+            Assert.AreEqual(charge,view.Payload.Bus.Charge,1e-8);
+            Assert.AreEqual(at,view.Snapshot.Instant);
+            Assert.False(view.AtCenter);
+            Assert.True(FlightLabel("Спектр-03"));
+        }
+
         [UnityTest] public IEnumerator PortZoomAndDragCannotEnterABuildingByMistake()
         {
             view.FocusInterface=true;

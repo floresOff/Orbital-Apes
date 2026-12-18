@@ -66,7 +66,7 @@ namespace OrbitalApes.Demo
             var localTime=ui.CaptionAt(time,"",56,30,116,20,null,700);
             var rate=ui.CaptionAt(time,"",174,30,80,16,Secondary,600,TextAnchor.MiddleCenter);
             var flow=ui.Icon(time,"Pause",275,30,21,Secondary);
-            ui.Hit(time,"Время",251,7,48,46,()=>Clock.SetRate(Clock.Paused?1:0),null,"Пауза и ход времени");
+            ui.Hit(time,"Время",0,0,308,60,()=>Clock.SetRate(Clock.Paused?1:0),null,"Пауза и ход времени");
             onTelemetry+=()=>{
                 var local=calendar.At(PortSite,Snapshot.Instant);
                 localTime.text=SunClock(local).ToString(@"hh\:mm\:ss");
@@ -85,11 +85,24 @@ namespace OrbitalApes.Demo
             ui.Tool(tools,"Menu",304,30,MainMenu,"Меню");
         }
 
+        // Keep the live vehicle reachable even with a building selected.
+        void ReturnToFlight(float top)
+        {
+            var vessel=ui.Panel(page,W-404,top,372,77,TileArt);
+            ui.Icon(vessel,"Rocket",34,38,27,Success);
+            ui.CaptionAt(vessel,"К аппарату",64,25,245,19,null,700);
+            var what=ui.CaptionAt(vessel,MissionStatus,64,51,271,16,Secondary);
+            ui.Icon(vessel,"ChevronRight",341,39,19);
+            ui.Hit(vessel,"К аппарату",0,0,372,77,PortLaunch,null,"Вернуться в полёт");
+            onTelemetry+=()=>what.text=MissionStatus;
+        }
+
         void PortActions()
         {
             int id=PortState.selected;
             bool busy=LaunchLab;
-            if(id>=0)
+            if(busy)ReturnToFlight(103);
+            if(id>=0 && !buildingList && !portCameraOpen)
             {
                 var site=Venets.Sites[id];
                 bool usable=CanEnterPort(id);
@@ -102,13 +115,10 @@ namespace OrbitalApes.Demo
             }
             else
             {
-                float width=busy?640:487;
-                var dock=ui.Panel(page,(W-width)/2,H-111,width,79,BarArt);
-                if(busy)ui.Button(dock,"К аппарату",11,10,205,59,PortLaunch,true,"Rocket",false,MissionStatus);
-                float left=busy?226:11;
-                ui.Button(dock,busy?"Сборка":"Собрать аппарат",left,10,busy?179:254,59,
+                var dock=ui.Panel(page,(W-487)/2,H-111,487,79,BarArt);
+                ui.Button(dock,"Собрать аппарат",11,10,254,59,
                     CanEnterPort(0)?()=>VisitBuilding(0):null,!busy,"Warehouse",false,"Открыть цех вертикальной сборки");
-                ui.Button(dock,"Наука",left+(busy?189:265),10,busy?214:200,59,
+                ui.Button(dock,"Наука",276,10,200,59,
                     CanEnterPort(2)?OpenStudio:null,false,"FlaskConical",false,"Перейти в лабораторию");
             }
 
@@ -200,6 +210,7 @@ namespace OrbitalApes.Demo
                         k=-1;
                     }
                     if(portCameraOpen && rect.x<382 && rect.yMax>H-420)show=false;
+                    if(LaunchLab && rect.xMax>W-414 && rect.y<192)show=false;
                     if(Time.unscaledTime<saveUntil && rect.y<158 && rect.xMax>W/2-206 && rect.x<W/2+206)show=false;
                     if(show)
                     {
@@ -218,6 +229,7 @@ namespace OrbitalApes.Demo
         {
             int id=Center.RoomId;
             if(id==0){BuildAssembly();return;}
+            if(LaunchLab && id is 2 or 3)ReturnToFlight(103);
             ui.Button(page,"Венец   /   "+Venets.Sites[id].Name,32,28,385,68,PortBack,false,"ChevronLeft");
             ui.Button(page,"Карта",W-288,38,105,46,PortMap,false,"Map");
             ui.Button(page,"Сохранить",W-173,38,141,46,SaveCenter,false,"Save",false,"Сохранить сеанс");
@@ -225,7 +237,7 @@ namespace OrbitalApes.Demo
             {
                 var help=ui.Panel(page,W/2-230,H-88,460,56,TileArt);
                 ui.Icon(help,"Rotate3D",33,28,23,Lavender);
-                ui.CaptionAt(help,"ПКМ   Обзор     ·     Колесо   Масштаб     ·     Esc",61,28,381);
+                ui.CaptionAt(help,"Обзор — правой кнопкой, зум — колесом",61,28,381);
             }
             void InspectPad()=>SelectFacility(5);
             var box=ui.Panel(page,32,H-332,390,300,CardArt);

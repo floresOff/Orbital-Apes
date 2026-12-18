@@ -23,10 +23,11 @@ namespace OrbitalApes.Planets
             // Prioritise the assembly yard and launch island. A sample is
             // needed per parent (about 580 m at L12), not per vertex.
             Include(0,0,13);
-            Include(316,344,13);
+            Include(174,67,13); // Narrowest foundation, at launch control.
+            Include(316,344,12);
             for(int z=-450;z<=450;z+=450)
                 for(int x=-450;x<=450;x+=450)
-                    Include(x,z,13);
+                    Include(x,z,12);
             // The bay and the wooded ridge need the coarser support used
             // by the distant stands. Leave all further work to screen error.
             for(int z=-900;z<=2100;z+=1000)
