@@ -64,13 +64,17 @@ namespace OrbitalApes.Demo
                 ui.Rule(sheet,24,174,372);
                 ui.CaptionAt(sheet,$"Один замер     {exp.Joules} Дж     /     {exp.KiB} КиБ",24,206,378,17,Lavender);
             }
-            var pager=ui.Panel(page,W*.5f-188,H-98,376,62,TileArt);
-            ui.Tool(pager,"ChevronLeft",39,31,()=>StepInspect(-1),"Назад   ←");
-            ui.CaptionAt(pager,$"Деталь   {(int)p.Kind+1:00}   /   {PartSpec.All.Count:00}",81,31,213,18,null,600,TextAnchor.MiddleCenter);
-            ui.Tool(pager,"ChevronRight",337,31,()=>StepInspect(1),"Вперёд   →");
+            var pager=ui.Panel(page,W*.5f-309,H-98,618,66,TileArt);
+            bool more=inspectSet.Length>1;
+            ui.Tool(pager,"ChevronLeft",38,33,more?()=>StepInspect(-1):null,"Предыдущая модель");
+            ui.CaptionAt(pager,$"Деталь   {inspectIndex+1}   /   {inspectSet.Length}",68,33,149,18,null,600,TextAnchor.MiddleCenter);
+            ui.Tool(pager,"ChevronRight",246,33,more?()=>StepInspect(1):null,"Следующая модель");
+            ui.Image(pager,null,282,13,1,40,Line);
+            ui.Button(pager,"Дальше",299,10,143,46,()=>ZoomBay(-1),false,"Minus");
+            ui.Button(pager,"Ближе",451,10,155,46,()=>ZoomBay(1),false,"Plus");
             var tips=ui.Panel(page,W-372,32,337,68,BarArt);
-            ui.CaptionAt(tips,"Мышь   /   вращение и масштаб",22,23,294,16);
-            ui.CaptionAt(tips,"H   Скрыть панели       Esc   К сборке",22,46,298,15,Secondary);
+            ui.CaptionAt(tips,"Потяни мышью, чтобы повернуть",22,23,294,16);
+            ui.CaptionAt(tips,"Масштаб меняется колёсиком",22,46,298,15,Secondary);
         }
 
         // Scoped to the current page. Selection changes are applied in the
@@ -160,40 +164,7 @@ namespace OrbitalApes.Demo
             AssemblyStats();
             AssemblyMarkers();
             Handles();
-            var foot=ui.Panel(page,W/2-350,H-82,700,58,TileArt);
-            if(FocusInterface)
-            {
-                var fit=ui.Panel(page,W/2-84,H-82,168,58,TileArt);
-                ui.Button(fit,"В кадр   F",8,7,152,44,()=>FrameVehicle(),false,"Scan",false,"ПКМ   Обзор    ·    СКМ   Сдвиг    ·    Колесо   Зум");
-                onInstrument+=()=>{
-                    bool prompt=InHand || notice!=null && (confirmPad || Time.unscaledTime<messageUntil);
-                    if(foot.gameObject.activeSelf!=prompt)foot.gameObject.SetActive(prompt);
-                    if(fit.gameObject.activeSelf==prompt)fit.gameObject.SetActive(!prompt);
-                };
-            }
-            var info=ui.CaptionAt(foot,"",19,29,519,17,Secondary,600);
-            ui.Button(foot,"В кадр   F",554,7,132,44,()=>FrameVehicle());
-            onInstrument+=()=>{
-                if(InHand && buildTool!=BuildTool.Select)
-                {
-                    info.color=Success;
-                    string unit=buildTool==BuildTool.Translate?" м":"°";
-                    info.text=$"Ось {"XYZ"[axisFilter]}    {valueShown:+0.00;-0.00;0}{unit}    ·    Shift    Точно    ·    Esc    Отменить";
-                }
-                else if(InHand)
-                {
-                    info.color=HintInvalid?Warning:Success;
-                    info.text=hintReason??(joinHost!=0?joinFace==Mount.Side?
-                        $"Борт {Drawing.Find(joinHost).Spec.Code}    ·    {joinHeight:+0.00;-0.00;0} м    ·    {Mathf.Repeat(joinAzimuth,360):0}°    ·    Esc отмена":
-                        (joinFace==Mount.Top?"Сверху":"Снизу")+" на "+Drawing.Find(joinHost).Spec.Code+"    ·    Esc отмена":
-                        "ЛКМ   Установить     ·     V   Свободно     ·     Esc   Отмена");
-                }
-                else
-                {
-                    info.color=notice==null?Secondary:OaTheme.Focus;
-                    info.text=notice??"ПКМ   Обзор     ·     СКМ   Сдвиг / фокус     ·     Колесо   Зум";
-                }
-            };
+            WorkshopStrip();
             MountBar();
             if(showTree)PartsTree();
             if(showFiles)FilePanel();
@@ -364,7 +335,7 @@ namespace OrbitalApes.Demo
         {
             float x=24;
             var settings=ui.Panel(page,x,H-124,338,100,CardArt);
-            ui.CaptionAt(settings,"Симметрия   X",18,24,145,16,Secondary);
+            ui.CaptionAt(settings,"Симметрия",18,24,145,16,Secondary);
             ui.CaptionAt(settings,"Крепление",190,24,132,16,Secondary);
             ui.Image(settings,Cell,12,41,160,46);
             ui.Tool(settings,"ChevronLeft",36,64,()=>ChangeCopies(NextValue(symmetries,copies,-1)),"Назад    Shift + X");
@@ -372,7 +343,7 @@ namespace OrbitalApes.Demo
             var sym=ui.CaptionAt(settings,"",58,64,70,17,Lavender,700,TextAnchor.MiddleCenter);
             ui.Icon(settings,"Magnet",207,64,20);
             var mode=ui.CaptionAt(settings,"",222,64,94,17,null,700,TextAnchor.MiddleCenter);
-            ui.Hit(settings,"Крепление",184,41,141,46,()=>{snapMenu=!snapMenu;uiDirty=true;},null,"Настроить привязку и сетку");
+            ui.Hit(settings,"Крепление",184,41,141,46,()=>{snapMenu=!snapMenu;bayFlyout=BayFlyout.None;uiDirty=true;},null,"Настроить привязку и сетку");
             int prev=0,last=-1;
             onInstrument+=()=>{
                 if(prev!=copies){sym.text=copies<0?"Зеркало":"× "+copies;prev=copies;}
@@ -384,7 +355,7 @@ namespace OrbitalApes.Demo
                 }
             };
             if(!snapMenu)return;
-            var box=ui.Panel(page,x+344,H-318,314,294);
+            var box=ui.Panel(page,x+344,H-408,314,294);
             ui.CaptionAt(box,"Крепление",18,31,228,20,null,700);
             ui.Tool(box,"X",281,31,()=>{snapMenu=false;uiDirty=true;},"Закрыть");
             for(int i=0;i<4;i++)
@@ -396,7 +367,7 @@ namespace OrbitalApes.Demo
             ui.CaptionAt(box,"Сетка",20,197,136,17,Secondary);
             ui.Button(box,bayStep==0?"Плавно":$"{bayStep:0.##} м",162,174,132,44,()=>{
                 bayStep=NextValue(distances,bayStep);previewValid=false;uiDirty=true;});
-            ui.Button(box,"Привязка  C",16,231,137,44,()=>{
+            ui.Button(box,"Привязка",16,231,137,44,()=>{
                 angleLock=!angleLock;previewValid=false;uiDirty=true;},false,null,angleLock);
             ui.Button(box,bayAngle+"°",162,231,132,44,()=>{
                 bayAngle=NextValue(angles,bayAngle);angleLock=true;previewValid=false;uiDirty=true;});

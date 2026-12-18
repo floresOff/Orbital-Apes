@@ -76,11 +76,11 @@ namespace OrbitalApes.Demo
 
         static string MountAdvice(ModuleKind kind)=>kind switch
         {
-            ModuleKind.Spectrograph=>"Выбери O4 или O5 и нажми L6. Кольцо встанет под телескоп",
-            ModuleKind.Fairing=>"Поставь основание под груз или разделитель D1. Нос подстроится сам",
-            ModuleKind.Reflector=>"Поставь отсек O4 между секциями аппарата. Оставь место у боковых створок",
-            ModuleKind.Observatory=>"Наведи O5 на верхний торец компьютера C0, фермы или приборной секции",
-            ModuleKind.FlightComputer=>"Сверху приборы, снизу носитель. На боках можно закрепить оборудование",
+            ModuleKind.Spectrograph=>"Наведи кольцо L6 под O4 или O5",
+            ModuleKind.Fairing=>"Основание под грузом или под D1",
+            ModuleKind.Reflector=>"Вставь между секциями, оставь место по бокам",
+            ModuleKind.Observatory=>"Сверху на C0, ферму или приборную секцию",
+            ModuleKind.FlightComputer=>"Сверху приборы, снизу ракета",
             ModuleKind.Sampler=>"Наведи K1 на стык кабины и парашюта",
             _ when PartSpec.Get(kind).SkinMount=>"Наведи на стенку бака, фермы или приборной секции",
             ModuleKind.Nose=>"Наведи N1 на верхний торец бокового бака",
@@ -89,7 +89,8 @@ namespace OrbitalApes.Demo
             ModuleKind.Decoupler=>"Наведи D1 на сопло или основание спутника",
             ModuleKind.TankS or ModuleKind.TankL=>"Наведи на торец, на D2 или на стенку бака",
             ModuleKind.MotorS or ModuleKind.MotorL=>"Наведи двигатель на нижний торец бака",
-            _=>"Наведи на узел   ·   V    Поставить свободно"
+            ModuleKind.Radial=>"Наведи на стенку бака",
+            _=>"Наведи на свободный узел"
         };
 
         bool OffersGuide(VehiclePart p,Mount face,bool occupied)

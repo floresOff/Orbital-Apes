@@ -174,7 +174,7 @@ namespace OrbitalApes.Demo
             if(resume && PortState.inside.z>0)
             {
                 insideYaw=PortState.inside.x;
-                insidePitch=next==Place.Assembly?Mathf.Clamp(PortState.inside.y,-78,78):Mathf.Clamp(PortState.inside.y,-2,32);
+                insidePitch=next==Place.Assembly?Mathf.Clamp(PortState.inside.y,-88,88):Mathf.Clamp(PortState.inside.y,-2,32);
                 insideRange=next==Place.Assembly?Mathf.Clamp(PortState.inside.z,1.2f,108):Mathf.Clamp(PortState.inside.z,4,21);
             }
             if(next==Place.Assembly)
@@ -262,7 +262,7 @@ namespace OrbitalApes.Demo
 
         void PortInput(Keyboard k)
         {
-            if(InRoom && Center.RoomId==0 && transition<=0){if(k!=null)BayInput(k);return;}
+            if(InRoom && Center.RoomId==0 && transition<=0){BayInput(k);return;}
             if(k!=null)
             {
                 if(k.escapeKey.wasPressedThisFrame){PortBack();return;}
@@ -377,7 +377,7 @@ namespace OrbitalApes.Demo
             }
             // Keep the eye inside the 120 m wall. Widen smoothly only on
             // the last part of the track so a 110 m stack clears both HUD bars.
-            float bayFov=Mathf.SmoothStep(46,74,Mathf.InverseLerp(66,108,insideRange));
+            float bayFov=WorkshopFov(insideRange);
             float outsideFov=Mathf.Lerp(46,34,Mathf.InverseLerp(155,350,rangeCenter));
             outsideFov=Mathf.Lerp(outsideFov,48,Mathf.SmoothStep(0,1,Mathf.InverseLerp(58,84,pitchCenter)));
             SurveyPose(Center.Planet(eye),math.mul(Venets.Basis,(double3)(float3)(aim-eye)),

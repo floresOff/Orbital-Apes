@@ -106,9 +106,9 @@ namespace OrbitalApes.Demo
 
         void FairingInput(Keyboard keyboard)
         {
-            if(keyboard.escapeKey.wasPressedThisFrame){CommitFairing(false);return;}
-            if(keyboard.enterKey.wasPressedThisFrame){CommitFairing(true);return;}
-            if(keyboard.fKey.wasPressedThisFrame)FrameFairing();
+            if(keyboard?.escapeKey.wasPressedThisFrame==true){CommitFairing(false);return;}
+            if(keyboard?.enterKey.wasPressedThisFrame==true){CommitFairing(true);return;}
+            if(keyboard?.fKey.wasPressedThisFrame==true)FrameFairing();
             var mouse=Mouse.current;
             if(mouse!=null)
             {

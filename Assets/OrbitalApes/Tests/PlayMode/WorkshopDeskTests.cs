@@ -214,6 +214,107 @@ namespace OrbitalApes.PlayTests
             }
             finally{InputSystem.RemoveDevice(mouse);}
         }
+
+        [UnityTest] public IEnumerator WorkshopDeskCameraButtonsAndAnchoredWheel()
+        {
+            var mouse=InputSystem.AddDevice<Mouse>();
+            try
+            {
+                yield return EnterBay();
+                var lens=view.GetComponent<Camera>();
+                var drawing=view.Workbench.Drawing;
+                var root=view.Center.Root.GetComponentsInChildren<Transform>().Single(x=>x.name=="Сборка");
+                var centre=root.TransformPoint(drawing.Bounds().center);
+                float Distance()=>Vector3.Distance(centre,lens.transform.position);
+                float start=Distance();
+                var orientation=lens.transform.rotation;
+                yield return BayClick(mouse,"Камера");
+                yield return InterfaceReview("HangarCamera",2);
+                foreach(var id in new[]{"Весь аппарат","К детали","Сверху","Сбоку","Спереди","Ближе","Дальше",
+                    "Сдвиг влево","Сдвиг вверх","Сдвиг вправо","Сдвиг вниз","Влево","Вправо","Выше","Ниже"})CheckBayTarget(id);
+                yield return BayClick(mouse,"Ближе");
+                Assert.AreEqual(start*Mathf.Exp(-.17f),Distance(),.02);
+                yield return BayClick(mouse,"Дальше");
+                Assert.AreEqual(start,Distance(),.02);
+                yield return BayClick(mouse,"Сбоку");
+                Assert.Greater(Quaternion.Angle(orientation,lens.transform.rotation),65);
+                yield return BayClick(mouse,"Сверху");
+                Assert.Greater(Quaternion.Angle(orientation,lens.transform.rotation),67);
+                yield return BayClick(mouse,"Спереди");
+                var front=lens.transform.rotation;
+                Tap("Вправо");yield return null;yield return null;
+                Assert.AreEqual(15,Quaternion.Angle(front,lens.transform.rotation),.03);
+                Tap("Влево");yield return null;
+                var pos=lens.transform.position;
+                Tap("Сдвиг вверх");yield return null;yield return null;
+                Assert.Greater(Vector3.Distance(pos,lens.transform.position),.1f);
+                yield return BayClick(mouse,"Весь аппарат");
+                Assert.Less(Vector3.Distance(pos,lens.transform.position),.01f);
+                yield return BayClick(mouse,"Камера");
+                bool raw=InputSystem.settings.scrollDeltaBehavior==InputSettings.ScrollDeltaBehavior.KeepPlatformSpecificInputRange &&
+                    Application.platform==RuntimePlatform.WindowsEditor;
+                void Move(Vector2 pixel,int buttons=0,float wheel=0,float dx=0)=>InputSystem.QueueStateEvent(mouse,new MouseState{
+                    position=pixel,buttons=(ushort)buttons,delta=Vector2.right*dx,scroll=Vector2.up*(raw?120*wheel:wheel)});
+                var bar=BayPoint(BayButton("FolderOpen"));
+                Move(bar,0,1);yield return null;
+                Move(bar,2);yield return null;
+                Vector2 pixel=new(Screen.width*.45f,Screen.height*.54f);
+                Move(pixel,2,0,158);yield return null;
+                Move(pixel);yield return null;yield return null;
+                Assert.Less(Vector3.Distance(pos,lens.transform.position),.01f,"gesture started over the toolbar");
+                var focus=lens.ScreenToWorldPoint(new Vector3(pixel.x,pixel.y,Distance()));
+                Move(pixel,0,-1);yield return null;
+                Move(pixel);yield return null;yield return null;
+                var projected=lens.WorldToScreenPoint(focus);
+                Assert.Less(Vector2.Distance(pixel,projected),1f,"mouse aim drifted");
+                Assert.AreEqual(start*Mathf.Exp(.17f),projected.z,.02);
+                Move(pixel,2);yield return null;
+                Move(pixel+Vector2.right*80,2,0,80);yield return null;
+                Move(pixel+Vector2.right*80);yield return null;yield return null;
+                Assert.Greater(Quaternion.Angle(front,lens.transform.rotation),4);
+                Assert.AreSame(drawing,view.Workbench.Drawing);
+            }
+            finally{InputSystem.RemoveDevice(mouse);}
+        }
+
+        [UnityTest] public IEnumerator WorkshopDeskCarryTurnCancelAndFreePlacement()
+        {
+            var mouse=InputSystem.AddDevice<Mouse>();
+            try
+            {
+                yield return EnterBay();
+                var original=view.Workbench.Drawing;
+                CatalogInput().text="Д2";yield return null;
+                yield return BayClick(mouse,"Взять D2");
+                Assert.IsTrue(FlightLabel("Наведи на стенку бака"));
+                CheckBayTarget("Свободно");CheckBayTarget("Поворот");CheckBayTarget("Отмена");
+                yield return BayClick(mouse,"Поворот");
+                yield return BayClick(mouse,"Поворот Y +");
+                yield return InterfaceReview("HangarTurn",3);
+                yield return BayClick(mouse,"Сбросить");
+                yield return BayClick(mouse,"Готово");
+                yield return BayClick(mouse,"Отмена");
+                Assert.AreSame(original,view.Workbench.Drawing);
+                yield return BayClick(mouse,"Взять D2");
+                yield return BayClick(mouse,"Свободно");
+                yield return BayClick(mouse,"Поворот");
+                yield return BayClick(mouse,"Поворот X +");
+                yield return BayClick(mouse,"Готово");
+                Vector2 point=new(Screen.width*.39f,Screen.height*.55f);
+                void Down(bool value)=>InputSystem.QueueStateEvent(mouse,new MouseState{position=point,buttons=(ushort)(value?1:0)});
+                Down(false);yield return null;yield return null;
+                Down(true);yield return null;
+                Down(false);yield return null;yield return null;
+                Assert.AreEqual(original.parts.Count+1,view.Workbench.Drawing.parts.Count);
+                var added=view.Workbench.Active;
+                Assert.AreEqual(ModuleKind.Radial,added.kind);
+                Assert.Zero(added.parent);
+                Assert.Less(Quaternion.Angle(added.rotation,Quaternion.AngleAxis(90,Vector3.right)),.05f);
+                yield return BayClick(mouse,"Undo2");
+                Assert.AreSame(original,view.Workbench.Drawing);
+            }
+            finally{InputSystem.RemoveDevice(mouse);}
+        }
     }
 }
 #endif
