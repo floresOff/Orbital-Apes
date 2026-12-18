@@ -151,8 +151,8 @@ namespace OrbitalApes.Demo
                 bool tooBig=aimTarget>=0 && aimTarget!=Payload.Site.Primary &&
                     2*math.asin(math.saturate(Catalogue[aimTarget].Radius/math.distance(Payload.Site.Observer,Snapshot[aimTarget].Position)))>
                         spec.HeightRad(opticalZoom);
-                mode.text=stopReached?"Предел поворота трубы":fixedAxis?$"До цели   {angle:F2}°":
-                    cover!=null?"Центр закрывает "+cover:tooBig?"Диск выходит за границы кадра":aimTarget<0?"Щёлкни по точке в кадре":"Слежение за центром диска";
+                mode.text=stopReached?"Предел поворота трубы":cover!=null?"Центр закрывает "+cover:
+                    fixedAxis && (angle>.01 || !tooBig)?$"До цели   {angle:F2}°":tooBig?"Диск выходит за границы кадра":aimTarget<0?"Щёлкни по точке в кадре":"Слежение за центром диска";
                 mode.color=stopReached || cover!=null || tooBig?Warning:Secondary;
                 angles.text=$"Азимут   {boresight.Bearing:F1}°      Высота   {boresight.Elevation:F1}°";
                 zoom.text=$"{spec.Focal(opticalZoom)/spec.First:F1}×";
@@ -162,7 +162,7 @@ namespace OrbitalApes.Demo
                 charge.text=warning??$"Заряд   {Payload.Bus.Charge/1000:N1} кДж";
                 charge.color=warning!=null?Warning:Secondary;
                 trigger.interactable=warning==null && !shutter;
-                status.text=opticNote??"";
+                status.text=warning==opticNote?"":opticNote??"";
             };
         }
     }

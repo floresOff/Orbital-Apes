@@ -1,5 +1,7 @@
 using System;
 using OrbitalApes.Celestial;
+using OrbitalApes.Planets;
+using System.Collections.Generic;
 using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -90,6 +92,32 @@ namespace OrbitalApes.Demo
             renderer.EnqueuePass(opticalAir);
         }
 
+        // The chase camera can be looking at the sky while the actual telescope
+        // looks straight down. Its quadtree still covers the globe, but disables
+        // renderers outside its own view. Submit just the missing leaves for the
+        // sensor. No new terrain, no extra scheduler ticks, no changes to LOD.
+        readonly List<MeshRenderer> sensorLeaves=new();
+        void RevealToSensor(double degrees,int height)
+        {
+            if(!Near || elyria.Scheduler==null || elyria.Chunks==null)return;
+            var terrain=elyria.Chunks;
+            var inverse=math.transpose(terrain.Axes);
+            double3 Local(double3 v)=>math.mul(inverse,v);
+            var view=new LODView(Local(-boresight.To(earth)),Local(boresight.Forward),
+                Local(boresight.Up),degrees,height,16d/9);
+            var scheduler=elyria.Scheduler;
+            foreach(var chunk in terrain.Active)
+            {
+                var renderer=chunk.Renderer;
+                if(!renderer || renderer.enabled || !renderer.gameObject.activeInHierarchy)continue;
+                var node=scheduler.Tree.Find(chunk.Key);
+                if(node==null || node.Visible || !view.Visible(node.Centre,node.Bound,
+                    scheduler.Tree.Radius+PlanetAtlas.MaxHeight,0,scheduler.Settings.heightMargin))continue;
+                sensorLeaves.Add(renderer);
+                renderer.enabled=true;
+            }
+        }
+
         void DrawLens(RenderTexture destination,bool measure)
         {
             var o=opticsCam;
@@ -110,6 +138,7 @@ namespace OrbitalApes.Demo
                     silhouettes??=new ExposedBodies(this);
                     silhouettes.Begin();
                 }
+                RevealToSensor(o.fieldOfView,destination.height);
                 exposing=measure;
                 Star.InstrumentView(true);
                 sky.position=o.transform.position+o.transform.forward*2;
@@ -122,6 +151,8 @@ namespace OrbitalApes.Demo
             finally
             {
                 exposing=false;
+                foreach(var leaf in sensorLeaves)if(leaf)leaf.enabled=false;
+                sensorLeaves.Clear();
                 sky.localPosition=skyPos;
                 paints[0].SetVector("_Plasma",plasma);
                 Star.InstrumentView(false);
@@ -172,7 +203,7 @@ namespace OrbitalApes.Demo
                 {
                     LastFrame=Payload.Records[Payload.Records.Count-1].data;
                     var plate=LastFrame.Image;
-                    opticNote=(plate.Main?.name??"Без объекта")+"   ·   "+math.max(1,plate.bytes/1024)+" КБ"+
+                    opticNote=(plate.Main?.name??"Без объекта")+"   ·   "+math.max(1,(plate.bytes+1023)/1024)+" КиБ"+
                         (plate.Spectrum is { } trace?$"   /   {trace.Detections} из {SpectralTrace.Bins}":string.Empty);
                     Graphics.Blit(plateTarget,monitor);
                     uiDirty=true;

@@ -43,13 +43,14 @@ namespace OrbitalApes.Celestial
             Instruments=All.Select(e=>e.Reading.kind).Distinct().OrderBy(k=>k).ToArray();
         }
 
-        public List<Entry> Select(string subject,ModuleKind? instrument,bool aboard,bool chronological)
+        public List<Entry> Select(string subject,ModuleKind? instrument,bool aboard,bool chronological,bool spectraOnly=false)
         {
             var result=new List<Entry>();
             foreach(var entry in All)
             {
                 var r=entry.Reading;
-                if(subject!=null && (subject.Length==0?r.Image.Main!=null:!r.Image.Includes(subject)) ||
+                if(spectraOnly && r.Image.Spectrum==null ||
+                    subject!=null && (subject.Length==0?r.Image.Main!=null:!r.Image.Includes(subject)) ||
                     instrument.HasValue && r.kind!=instrument || aboard && entry.Receipt!=null)continue;
                 result.Add(entry);
             }

@@ -44,15 +44,41 @@ namespace OrbitalApes.PlayTests
             finally{InputSystem.RemoveDevice(mouse);}
         }
 
-        [UnityTest,Timeout(120000)] public IEnumerator CarrierPadToOrbitUnderGuidance()
+        [UnityTest,Timeout(120000)] public IEnumerator CarrierPadToOrbitUnderGuidance()=>FlyCarrier(false);
+        [UnityTest,Timeout(120000)] public IEnumerator LaunchAndMeasureTwoSpectra()=>FlyCarrier(true);
+
+        IEnumerator FlyCarrier(bool spectral)
         {
             yield return CarrierDraft();
+            if(spectral)
+            {
+                var lens=view.Workbench.Drawing.parts.Single(p=>p.kind==K.Observatory);
+                view.Workbench.Selected=lens.id;
+                view.PlaceModule(K.Spectrograph);
+                yield return null;
+                Assert.AreEqual(K.Spectrograph,view.Workbench.Active.kind);
+                Assert.AreEqual(view.Workbench.Selected,view.Workbench.Drawing.Find(lens.id).parent);
+                Assert.Zero(view.VisibleFairingPanels,"The editor cuts away the shroud to show the selected instrument");
+                Assert.NotNull(view.BuildPlan,view.BuildIssue);
+                var cover=FairingProfile.All(view.Workbench.Drawing.parts).Single();
+                Assert.AreEqual(2,cover.Leaves.Count);
+                Assert.IsFalse(cover.Tight);
+                Assert.IsTrue(cover.Covers(lens.id));
+                Assert.IsTrue(cover.Covers(view.Workbench.Selected));
+                view.FrameVehicle(true);
+                yield return InterfaceReview("PrismStack",3);
+            }
             Tap("На стартовую А");yield return null;yield return null;
             var ship=view.ContactFlight;
             double radius=view.Snapshot[view.Catalogue.Index("elyria")].Body.Radius;
             int deck=ship.Stack.Parts.Single(FairingProfile.IsBase).id;
             int glass=view.Payload.Bus.First(K.Observatory).id;
             Assert.True(view.Payload.Bus.Enclosed(glass));
+            if(spectral)
+            {
+                Assert.NotNull(view.Payload.Spectrometer(glass));
+                Assert.NotNull(view.Payload.SpectrumBlock(glass));
+            }
             Tap("Автостарт");view.Clock.SetRate(0);
             bool rising=false,shed=false;
             double peak=0;
@@ -126,13 +152,28 @@ namespace OrbitalApes.PlayTests
             }
             Assert.That(math.distance(math.normalize(view.Sight.To(target)),view.Sight.Forward),Is.LessThan(.0001));
             Assert.Zero(ship.Thrust);
-            yield return InterfaceReview("MoonFinder",2);
-            Tap("Сделать снимок");yield return null;yield return null;
+            if(spectral)
+            {
+                Assert.IsNull(lab.SpectrumBlock(glass));
+                Tap("Спектр");yield return null;yield return null;
+                Assert.True(view.MeasuringSpectrum);
+                yield return InterfaceReview("PrismFinder",2);
+            }
+            else yield return InterfaceReview("MoonFinder",2);
+            double power=lab.Bus.Charge;
+            Tap(spectral?"Снять спектр":"Сделать снимок");yield return null;yield return null;
+            Assert.AreEqual(power-spec.Joules-(spectral?SpectralTrace.Joules:0),lab.Bus.Charge,1e-4,view.OpticsStatus);
             Assert.NotNull(view.LastFrame,view.OpticsStatus);
             var image=view.LastFrame.Image;
             Assert.AreEqual(view.Catalogue[target].Id,image.Main?.id,view.OpticsStatus);
             Assert.Greater(image.Main.pixels,4096);
             Assert.False(image.Main.edge);
+            if(spectral)
+            {
+                yield return PrismComparison(image);
+                yield break;
+            }
+            Assert.IsNull(image.Spectrum);
             KeepPlate("FirstLight");
             Debug.Log(System.FormattableString.Invariant($"S8 orbit t={view.Snapshot.Instant.Total-start} s, target={image.Main.id}, pixels={image.Main.pixels}, angleRad={2*math.asin(.5*math.distance(math.normalize(view.Sight.To(target)),view.Sight.Forward)):G6}, solar={lab.Bus.Generation:F2} W, charge={lab.Bus.Charge:F2} J"));
             Tap("Снимки");yield return InterfaceReview("FirstLightGallery",2);

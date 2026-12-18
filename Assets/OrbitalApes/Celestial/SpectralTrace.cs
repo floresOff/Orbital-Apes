@@ -123,7 +123,7 @@ namespace OrbitalApes.Celestial
                 steradians=pitch*pitch*image.pixels*weight/math.min(sample.Length,image.pixels),
                 scatter=new double[Bins],emission=new double[Bins],ratio=new double[Bins]};
             double source=frame.System.StarTemperature;
-            double flux=index==0?0:frame.System.LuminosityWatts/(4*math.PI*math.distancesq(target.Position,frame[0].Position));
+            double flux=index==0?0:frame.System.LuminosityWatts/(4*Math.PI*math.distancesq(target.Position,frame[0].Position));
             double temp=index==0?source:Equilibrium(flux,bond);
             double factor=reflection/weight*bond/(Sigma*math.pow(source,4));
             for(int i=0;i<Bins;i++)
@@ -141,7 +141,7 @@ namespace OrbitalApes.Celestial
         // attenuation is idealised in the high-count regime.
         double Sensitivity(int i,OpticalTrain lens)
         {
-            double pupil=math.PI*math.square(lens.Aperture*.0005);
+            double pupil=Math.PI*math.square(lens.Aperture*.0005);
             double energy=Total(i)*Width(i)*pupil*steradians*Seconds*Throughput;
             double charge=energy*Wavelength(i)*1e-6/(H*C);
             return charge/math.sqrt(charge+ReadNoise*ReadNoise*pixels+math.square(Calibration*charge));

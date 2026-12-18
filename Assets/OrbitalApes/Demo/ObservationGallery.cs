@@ -33,7 +33,9 @@ namespace OrbitalApes.Demo
             photoId=selected?.id;
             cameraKind=null;
             subjectId=photoError=null;
-            aboardOnly=oldest=fullPhoto=rulerVisible=false;
+            aboardOnly=oldest=fullPhoto=rulerVisible=spectrumVisible=spectraOnly=false;
+            compareId=null;
+            selectedChannel=-1;
             subjectIndex=0;
             ChangeSciencePage(LabPage.Gallery);
         }
@@ -41,7 +43,8 @@ namespace OrbitalApes.Demo
         void BackFromRoll()
         {
             if(fullPhoto){fullPhoto=false;uiDirty=true;return;}
-            if(rollOrigin==LabPage.Finder && OpenOptics(opticId))return;
+            if(spectrumVisible){spectrumVisible=false;uiDirty=true;return;}
+            if(rollOrigin==LabPage.Finder && OpenOptics(opticId,requestSpectrum))return;
             ChangeSciencePage(rollOrigin==LabPage.Finder?LabPage.Sensors:rollOrigin,previousReading);
         }
 
@@ -137,10 +140,11 @@ namespace OrbitalApes.Demo
             SkyBackdrop();
             var root=FitBoard(page,W,H);
             var index=new ExposureIndex(Research,atLaboratory?null:Payload);
-            roll=index.Select(subjectId,cameraKind,aboardOnly,oldest);
+            roll=index.Select(subjectId,cameraKind,aboardOnly,oldest,spectraOnly);
             int position=Math.Max(0,roll.FindIndex(e=>e.Reading.id==photoId));
             var selected=roll.Count==0?null:roll[position];
             photoId=selected?.Reading.id;
+            if(selected?.Reading.Image.Spectrum==null)spectrumVisible=false;
             int left=Mathf.Clamp(position-2,0,Math.Max(0,roll.Count-6));
             var displayed=roll.Skip(left).Take(6).ToArray();
             foreach(var key in film.Keys.Where(k=>!displayed.Any(e=>e.Reading.Image.digest==k)).ToArray())
@@ -173,12 +177,14 @@ namespace OrbitalApes.Demo
                 subjectId=subjectId==""?null:i<index.Subjects.Length?index.Subjects[i]:"";
                 Filter();
             },false,"Globe",subjectId!=null,"По всем телам в кадре");
-            ui.Button(head,cameraKind.HasValue?PartSpec.Get(cameraKind.Value).Code:"Все камеры",692,16,209,52,()=>
+            ui.Button(head,spectraOnly?"Со спектром":cameraKind.HasValue?PartSpec.Get(cameraKind.Value).Code:"Все камеры",692,16,209,52,()=>
             {
                 int i=cameraKind.HasValue?Array.IndexOf(index.Instruments,cameraKind.Value)+1:0;
-                cameraKind=i<index.Instruments.Length?index.Instruments[i]:null;
+                bool showTrace=!spectraOnly && !cameraKind.HasValue && index.All.Any(e=>e.Reading.Image.Spectrum!=null);
+                spectraOnly=showTrace;
+                cameraKind=!showTrace && i<index.Instruments.Length?index.Instruments[i]:null;
                 Filter();
-            },false,CameraGlyph,cameraKind!=null);
+            },false,CameraGlyph,cameraKind!=null || spectraOnly,"По прибору или наличию спектра");
             ui.Button(head,oldest?"Сначала старые":"Сначала новые",913,16,227,52,
                 ()=>{oldest=!oldest;Filter();},false,"Icons/Flight/Clock");
             if(!atLaboratory)ui.Button(head,"Не переданы",1152,16,206,52,()=>{aboardOnly=!aboardOnly;Filter();},false,"RadioTower",aboardOnly);
@@ -191,15 +197,28 @@ namespace OrbitalApes.Demo
                 if(index.All.Count>0)ui.Button(root,"Сбросить фильтры",816,621,288,56,()=>ShowPictures(),true);
                 return;
             }
-            PlateView(root,selected.Reading.Image,40,144,1280);
-            ui.Button(head,"Линейка",1449,16,228,52,()=>{rulerVisible=!rulerVisible;uiDirty=true;},false,"Crosshair",rulerVisible);
+            if(selected.Reading.Image.Spectrum!=null)
+                ui.Button(head,spectrumVisible?"К снимку":"Спектр",1370,16,162,52,()=>
+                {
+                    spectrumVisible=!spectrumVisible;
+                    rulerVisible=false;
+                    uiDirty=true;
+                },false,"Scan",spectrumVisible,"Открыть измерение L6");
+            ui.Button(head,"Линейка",1544,16,183,52,()=>
+            {
+                spectrumVisible=false;
+                rulerVisible=!rulerVisible;
+                uiDirty=true;
+            },false,"Crosshair",rulerVisible);
+            if(spectrumVisible)SpectrumDesk(root,selected,index);
+            else PlateView(root,selected.Reading.Image,40,144,1280);
             if(rulerVisible && film[selected.Reading.Image.digest])
             {
                 DrawRuler(root,selected.Reading);
                 PhotoDetails(root,selected);
                 return;
             }
-            ui.Hit(root,"Во весь экран",40,144,1280,720,()=>{fullPhoto=true;uiDirty=true;},null,"Во весь экран    Enter").targetGraphic.color=Color.clear;
+            if(!spectrumVisible)ui.Hit(root,"Во весь экран",40,144,1280,720,()=>{fullPhoto=true;uiDirty=true;},null,"Во весь экран    Enter").targetGraphic.color=Color.clear;
             ui.Tool(root,"ChevronLeft",66,978,()=>Slide(-1),"Назад   ←");
             ui.Tool(root,"ChevronRight",1293,978,()=>Slide(1),"Вперёд   →");
             for(int i=0;i<displayed.Length;i++)
@@ -208,10 +227,15 @@ namespace OrbitalApes.Demo
                 int x=104+194*i;
                 PlateView(root,r.Image,x,905,176,true);
                 ui.CaptionAt(root,Subject(r.Image),x,1031,176,16,r.id==photoId?OaTheme.Text:Secondary,600,Middle);
+                if(r.Image.Spectrum!=null)
+                {
+                    ui.Image(root,null,x+6,911,40,24,Ink);
+                    ui.CaptionAt(root,"L6",x+6,923,40,14,OaTheme.Focus,700,Middle);
+                }
                 if(r.id==photoId)ui.Image(root,null,x,1006,176,3,Lavender);
                 ui.Hit(root,"Кадр "+i,x,905,176,144,()=>{photoId=r.id;subjectIndex=0;photoError=null;uiDirty=true;});
             }
-            PhotoDetails(root,selected);
+            if(!spectrumVisible)PhotoDetails(root,selected);
         }
         bool rulerVisible;
         ImageSubject SelectedSubject(PhotoPlate photo)=>
@@ -288,6 +312,13 @@ namespace OrbitalApes.Demo
             }
             ui.Rule(pane,32,522,472);
             Paragraph(pane,OpticalFinding(r,subject),32,553,472,124,18);
+            RecordControls(pane,entry);
+        }
+
+        void RecordControls(Transform pane,ExposureIndex.Entry entry)
+        {
+            var r=entry.Reading;
+            var photo=r.Image;
             var state=ui.CaptionAt(pane,"",32,703,472,17,Lavender);
             bool intact=film.TryGetValue(photo.digest,out var pic) && pic;
             if(entry.Receipt is { } receipt)
