@@ -94,8 +94,20 @@ namespace OrbitalApes.Demo
                 if(p.kind==K.SolarWing)
                 {
                     bool deployed=lab.Bus.Extended(p.id);
+                    string State()
+                    {
+                        var drive=lab.Bus.Wing(p.id);
+                        if(drive==null)return "—";
+                        if(!drive.Moving)return drive.Ready?"Слежение":"В замках";
+                        if(drive.Spring)return "Защита от напора";
+                        if(lab.Bus.Charge<=1e-9 && lab.Bus.Generation<=0)return "Ждёт заряд";
+                        if(!drive.Opening)return "Складывание";
+                        return drive.Spread<1?"Раскрытие":"Разворот к звезде";
+                    }
+                    ReadingRow("Привод",State);
+                    DeviceMeter(()=>lab.Bus.Wing(p.id)?.Progress??0);
                     DeviceButton(deployed?"Сложить панель":"Раскрыть панель",
-                        ()=>DeviceOrder(lab.Extend(p.id,!deployed)),true,"Sun","Только выбранное крыло. При напоре выше 240 Па срабатывает защита");
+                        ()=>DeviceOrder(lab.Extend(p.id,!deployed)),true,"Sun","Привод 26 Вт, ход 4,8 с. Можно развернуть обратно. Защита при напоре выше 240 Па");
                 }
             }
             if(spec.Antenna)

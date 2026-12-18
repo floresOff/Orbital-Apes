@@ -10,7 +10,7 @@ using K=OrbitalApes.Celestial.ModuleKind;
 
 namespace OrbitalApes.Tests
 {
-    public sealed class DeviceTests
+    public sealed partial class DeviceTests
     {
         static readonly double3 Station=VenetsRelief.Up;
         CelestialSystem system;
@@ -149,13 +149,18 @@ namespace OrbitalApes.Tests
             var site=At(1);
             var sky=math.mul(math.transpose(site.Frame["elyria"].Rotation.Axes),site.Light.Direction);
             P.Advance(At(1,0,sky),Deck,false,false,false);
-            P.Extend(panels[0],true);
-            double one=P.Bus.Generation;
-            Assert.Greater(one,0);
-            P.Extend(panels[1],true);
-            Assert.AreEqual(one*2,P.Bus.Generation,1e-6);
+            Assert.True(P.Extend(panels[0],true));
+            Assert.Zero(P.Bus.Generation);
+            P.Advance(At(6,0,sky),Deck,false,false,false);
+            Assert.Greater(P.Bus.Generation,0);
+            Assert.True(P.Extend(panels[1],true));
+            double Watts(int i)=>P.Bus.Output(P.Site,P.Bus.Find(panels[i]));
+            Assert.AreEqual(Watts(0),P.Bus.Generation,1e-6);
+            P.Advance(At(11,0,sky),Deck,false,false,false);
+            Assert.Greater(Watts(1),0);
+            Assert.AreEqual(Watts(0)+Watts(1),P.Bus.Generation,1e-6);
             P.Extend(panels[0],false);
-            Assert.AreEqual(one,P.Bus.Generation,1e-6);
+            Assert.AreEqual(Watts(1),P.Bus.Generation,1e-6);
             Assert.Zero(P.Bus.Output(P.Site,P.Bus.Find(panels[0])));
         }
 
@@ -188,9 +193,13 @@ namespace OrbitalApes.Tests
             var P=Lab();
             P.Extend(true);
             var save=P.Save();
-            var v2=Lab(0,Edit(save,"\"version\":3","\"version\":2"));
+            var v2=Lab(0,Edit(save,"\"version\":4","\"version\":2"));
             Assert.True(v2.Bus.Extended(panels[0]) && v2.Bus.Extended(panels[1]));
             Assert.True(v2.Bus.Bay(port).Stowed);
+            Assert.True(v2.Bus.Wing(panels[1]).Ready && v2.Bus.Wing(panels[0]).Ready);
+            P.Extend(panels[0],false);
+            var v3=Lab(0,Edit(P.Save(),"\"version\":4","\"version\":3"));
+            Assert.True(v3.Bus.Wing(panels[0]).Stowed && v3.Bus.Wing(panels[1]).Ready);
             Assert.Throws<InvalidDataException>(()=>Lab(0,Edit(save,"\"wings\":[","\"wings\":[99999,")));
             Assert.Throws<InvalidDataException>(()=>Lab(0,Edit(save,"\"target\":0","\"target\":19")));
         }

@@ -97,12 +97,49 @@ namespace OrbitalApes.PlayTests
             Assert.Zero(ship.Thrust);
             Assert.IsNull(view.Payload.ExposureBlock(glass));
             Assert.True(view.Payload.Extend(true));
-            yield return RunDrive(4.5m);
+            yield return RunDrive(5.1m);
+            var lab=view.Payload;
+            var arrays=lab.Bus.Parts.Where(p=>p.kind==K.SolarWing).Select(p=>lab.Bus.Wing(p.id)).ToArray();
+            Assert.AreEqual(2,arrays.Length);
+            Assert.True(arrays.All(d=>d.Ready));
             Assert.False(ship.Wrecked);
             Assert.Greater(ship.CurrentOrbit.Periapsis,radius+140000);
             yield return InterfaceReview("CarrierArrival",3);
             Assert.True(view.OpenOptics(glass));
             yield return InterfaceReview("CarrierViewfinder",4);
+            var moons=new[]{view.Catalogue.Index("selena"),view.Catalogue.Index("phobris")};
+            int target=moons.Where(i=>new ScienceSky(lab.Site,i).Obstacle==null).DefaultIfEmpty(-1).First();
+            Assert.That(target,Is.GreaterThanOrEqualTo(0),"At least one moon visible at test epoch");
+            var spec=OpticalTrain.For(K.Observatory);
+            double distance=math.distance(lab.Site.Observer,view.Snapshot[target].Position);
+            int zoom=spec.Suggested(2*math.asin(view.Catalogue[target].Radius/distance));
+            view.SetPointing(0,0,zoom,target);
+            yield return null;yield return null;
+            Tap("Навести аппарат");yield return null;
+            Assert.AreEqual(Sas.Track,ship.Orders.Assist);
+            var date=view.Snapshot.Instant.Total;
+            for(int i=1;i<=25;i++)
+            {
+                view.Clock.Seek(SimulationInstant.FromSeconds(date+i));
+                yield return null;
+                if(i>4 && math.distance(math.normalize(view.Sight.To(target)),view.Sight.Forward)<.00001)break;
+            }
+            Assert.That(math.distance(math.normalize(view.Sight.To(target)),view.Sight.Forward),Is.LessThan(.0001));
+            Assert.Zero(ship.Thrust);
+            yield return InterfaceReview("MoonFinder",2);
+            Tap("Сделать снимок");yield return null;yield return null;
+            Assert.NotNull(view.LastFrame,view.OpticsStatus);
+            var image=view.LastFrame.Image;
+            Assert.AreEqual(view.Catalogue[target].Id,image.Main?.id,view.OpticsStatus);
+            Assert.Greater(image.Main.pixels,4096);
+            Assert.False(image.Main.edge);
+            KeepPlate("FirstLight");
+            Debug.Log(System.FormattableString.Invariant($"S8 orbit t={view.Snapshot.Instant.Total-start} s, target={image.Main.id}, pixels={image.Main.pixels}, angle error={math.distance(math.normalize(view.Sight.To(target)),view.Sight.Forward):G6}, solar={lab.Bus.Generation:F2} W, charge={lab.Bus.Charge:F2} J"));
+            Tap("Снимки");yield return InterfaceReview("FirstLightGallery",2);
+            Assert.True(view.RestoreFlight(view.CaptureFlight()));
+            yield return null;
+            Assert.AreEqual(image.digest,view.Payload.Records.Single().data.Image.digest);
+            Assert.True(arrays.All(d=>view.Payload.Bus.Wing(d.Part).Ready));
         }
 
         [UnityTest] public IEnumerator DeployCarrierFairingInFlight()

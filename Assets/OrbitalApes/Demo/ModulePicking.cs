@@ -93,11 +93,7 @@ namespace OrbitalApes.Demo
                 var m=Matrix4x4.TRS(p.position-origin,p.rotation,V.one);
                 hit.Try(p.Leaf==null?p.id:p.parent,flightKit.InFlight(p,stage.Installed),m.inverse*root);
             }
-            for(int i=0;i<wingOwners.Count;i++)
-            {
-                var t=solarWings[i];
-                if(t.gameObject.activeInHierarchy)hit.Try(wingOwners[i],solarArray,t.worldToLocalMatrix);
-            }
+            foreach(var sail in sails)sail.Pick(hit);
             foreach(var bay in bayModels)
                 if(bay.Root.gameObject.activeInHierarchy)
                     foreach(var piece in bay.Pieces)
@@ -196,6 +192,7 @@ namespace OrbitalApes.Demo
             // Look along a split seam, so both departing panels clear the payload in the viewfinder.
             nearAzimuth=skin==null ? .63f : (float)math.radians(skin.Deck.seam+180.0/skin.Count-10);
             nearAltitude=skin==null ? .21f : .14f;
+            if(inspectedPart?.kind==K.SolarWing){nearAzimuth=-1.24f;nearAltitude=.23f;}
             nearDolly=1;
             cardDirty=true;
         }
@@ -243,12 +240,25 @@ namespace OrbitalApes.Demo
             top=Body(p.Axis);
             var normal=Body(p.rotation*V.right);
             var side=Body(p.rotation*V.forward);
+            var drive=p.kind==K.SolarWing?Payload?.Bus.Wing(p.id):null;
+            if(drive!=null)
+            {
+                // In the module view keep the sunlit face visible as the yoke turns.
+                var rot=p.rotation*Quaternion.AngleAxis((float)math.degrees(drive.Roll),V.right);
+                side=Body(rot*V.forward);
+                top=Body(rot*V.up);
+            }
             var dir=normal*math.cos(nearAzimuth)-side*math.sin(nearAzimuth);
             point=s.Local.Position+Body(p.position-origin);
             if(p.kind==K.Reflector && Payload?.Bus.Bay(p.id) is { } b)point+=normal*(.42*b.Rail);
-            if(p.kind==K.SolarWing && Payload?.Bus.Extended(p.id)==true)point+=normal*1.35;
             range=nearDolly*math.max(2.4,math.max(p.Spec.Height,2*p.Spec.Radius)*2.1);
-            if(p.kind==K.SolarWing && Payload?.Bus.Extended(p.id)==true)range*=2.6;
+            if(drive!=null)
+            {
+                // Centre the actual projected span, including the first 32 mm pack.
+                double growth=drive.Extension;
+                point+=normal*(1.85*growth);
+                range*=1+1.6*growth;
+            }
             // Keep the entire open bay in shot when the two halves leave the base.
             if(FairingProfile.IsBase(p) && s.Vehicle.Stages[0].Shroud(p.id) is { } skin)
             {

@@ -112,7 +112,8 @@ namespace OrbitalApes.Demo
         }
 
         public Mesh InFlight(VehiclePart p,IEnumerable<VehiclePart> assembly)=>
-            p.kind==ModuleKind.Reflector?TelescopeHardware.Source():Fitted(p,assembly);
+            p.kind==ModuleKind.Reflector?TelescopeHardware.Source():
+            p.kind==ModuleKind.SolarWing?SolarHardware.Source():Fitted(p,assembly);
 
         public Mesh Combine(IEnumerable<VehiclePart> parts,V origin,IEnumerable<VehiclePart> original=null,bool flight=false)
         {

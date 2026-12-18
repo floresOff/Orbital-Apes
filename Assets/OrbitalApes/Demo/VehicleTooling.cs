@@ -27,7 +27,9 @@ namespace OrbitalApes.Demo
         public static Mesh Create(PartSpec spec,PartSpec above=null)
         {
             if(spec.Kind==ModuleKind.Reflector)return TelescopeHardware.Stowed();
-            if(OpticalTrain.Fits(spec.Kind) || spec.Kind is ModuleKind.FlightComputer or ModuleKind.Fairing)
+            if(spec.Kind==ModuleKind.SolarWing)return SolarHardware.Fixed(false,true);
+            if(OpticalTrain.Fits(spec.Kind) || spec.Kind is ModuleKind.FlightComputer or ModuleKind.Fairing
+                or ModuleKind.SolarTile or ModuleKind.SolarStrip or ModuleKind.Battery or ModuleKind.PowerBank)
             {
                 // Shared for every copy on this craft. VehicleAssets owns the
                 // runtime mesh, not the underlying imported resource.

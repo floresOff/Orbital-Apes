@@ -52,17 +52,31 @@ namespace OrbitalApes.Celestial
     sealed class ModuleSwitches
     {
         public List<int> wings=new();
+        public List<WingDrive> hinges=new();
         public List<int> offline=new();
         public List<OpticalBay> bays=new();
 
-        internal void Attach(ScienceBus bus,bool existing)
+        internal WingDrive Wing(int id)
         {
+            for(int i=0;i<hinges.Count;i++)if(hinges[i].Part==id)return hinges[i];
+            return null;
+        }
+
+        internal void Attach(ScienceBus bus,bool existing,bool migrate=false)
+        {
+            if(migrate)hinges=new List<WingDrive>();
             if(existing)
             {
                 if(wings==null || offline==null || bays==null || wings.Count>bus.Parts.Count ||
                     offline.Count>bus.Parts.Count || bays.Count>bus.Parts.Count)
                     throw new InvalidDataException("Device count");
+                if(hinges==null || hinges.Count>bus.Parts.Count)throw new InvalidDataException("Wing count");
                 var ids=new HashSet<int>();
+                foreach(var drive in hinges)
+                    if(drive==null || !drive.Valid || !ids.Add(drive.Part) || bus.Find(drive.Part)?.kind!=K.SolarWing ||
+                       drive.Opening!=wings.Contains(drive.Part) || bus.Enclosed(drive.Part) && !drive.Stowed)
+                        throw new InvalidDataException("Wing position");
+                ids.Clear();
                 foreach(int id in wings)
                     if(!ids.Add(id) || bus.Find(id)?.kind!=K.SolarWing || bus.Enclosed(id))throw new InvalidDataException("Wing ID");
                 foreach(int id in offline)
@@ -76,12 +90,18 @@ namespace OrbitalApes.Celestial
             else
             {
                 wings.RemoveAll(id=>bus.Find(id)==null);
+                hinges.RemoveAll(d=>bus.Find(d.Part)==null);
                 offline.RemoveAll(id=>bus.Find(id)==null);
                 bays.RemoveAll(b=>bus.Find(b.Part)==null);
             }
             for(int i=0;i<bus.Parts.Count;i++)
             {
                 var p=bus.Parts[i];
+                if(p.kind==K.SolarWing && Wing(p.id)==null)
+                {
+                    if(existing && !migrate)throw new InvalidDataException("Missing wing position");
+                    hinges.Add(new WingDrive(p.id,wings.Contains(p.id)));
+                }
                 if(p.kind!=K.Reflector || Bay(p.id)!=null)continue;
                 if(existing)throw new InvalidDataException("Missing optical bay");
                 bays.Add(new OpticalBay(p.id));
@@ -103,9 +123,10 @@ namespace OrbitalApes.Celestial
             if(Bus.Find(part)?.kind!=K.SolarWing)return false;
             if(value && Bus.Enclosed(part))return Notify(UnderCover);
             if(value && site.DynamicPressure>ScienceBus.WingLimit)return Notify("Слишком большой напор");
+            if(value && Bus.Capacity==0)return Notify("Для привода нужна батарея");
             Bus.SetWing(part,value);
             Bus.Sample(site,station,Archive.Graph.Capabilities);
-            return Notify(value?"Крыло следит за светом":"Крыло сложено",true);
+            return Notify(value?"S8   ·   Раскрытие":"S8   ·   Складывание",true);
         }
 
         public bool ConnectRadio(int part,bool value)
@@ -133,50 +154,70 @@ namespace OrbitalApes.Celestial
             },true);
         }
 
-        double Drive(double dt)
+        // Split a physics sample only at real events such as a motor stop,
+        // an empty bus or connection of a newly deployed array. A long coast
+        // never grants generation retroactively for time spent folded.
+        void SupplyDevices(double dt)
         {
             DriveLoad=0;
-            // Allocate equal time to every moving bay, then redistribute
-            // unused power. A short stroke can't starve a second mechanism.
             foreach(var b in log.devices.bays)
                 if(site.DynamicPressure>OpticalBay.PressureLimit && b.Target!=BayStop.Stowed)
                 {
                     b.Order(BayStop.Stowed);
                     Notify("Защита от напора   ·   O4 закрывается");
                 }
-            double remaining=dt,solar=Bus.Generation,usedSun=0;
-            // Spend only the part of the interval when a motor is turning.
-            // At empty charge the motor runs at solar-limited speed.
-            while(remaining>1e-10 && Bus.Capacity>0)
+
+            double remaining=dt,radioJ=0;
+            while(remaining>1e-10)
             {
-                int moving=0;
-                double next=double.PositiveInfinity;
+                double demand=0,next=double.PositiveInfinity,slice=remaining;
                 foreach(var b in log.devices.bays)if(b.Moving)
                 {
-                    moving++;next=math.min(next,b.Remaining);
+                    demand+=OpticalBay.Watts;
+                    next=math.min(next,b.Remaining);
                 }
-                if(moving==0)break;
-                double full=moving*OpticalBay.Watts;
-                double speed=Bus.Charge>1e-9?1:math.min(1,solar/full);
-                if(speed==0)break;
-                double slice=math.min(remaining,next/speed);
-                if(full>solar && Bus.Charge>1e-9)slice=math.min(slice,Bus.Charge/(full-solar));
+                foreach(var w in log.devices.hinges)if(w.Moving)
+                {
+                    if(w.Spring){slice=math.min(slice,w.Remaining);continue;}
+                    demand+=WingDrive.Watts;
+                    next=math.min(next,w.Remaining);
+                }
+
+                double solar=Bus.Generation;
+                double speed=demand<=solar || Bus.Charge>1e-9?1:solar/demand;
+                if(demand>0 && speed>0)
+                {
+                    slice=math.min(slice,next/speed);
+                    if(speed==1 && demand>solar)slice=math.min(slice,Bus.Charge/(demand-solar));
+                }
                 if(!(slice>0))break;
                 double cost=0;
                 foreach(var b in log.devices.bays)
                 {
-                    if(!b.Moving)continue;
+                    if(!b.Moving || speed<=0)continue;
                     cost+=b.Advance(speed*slice)*OpticalBay.Watts;
                     if(!b.Moving)Notify(b.Working?"O4   ·   Готов к съёмке":
                         b.Stowed?"O4   ·   Створки закрыты":"O4   ·   Створки открыты",true);
                 }
-                usedSun+=math.min(cost,solar*slice);
-                Bus.Flow(-math.max(0,cost-solar*slice));
+                bool connect=false;
+                foreach(var w in log.devices.hinges)
+                {
+                    if(!w.Moving)continue;
+                    if(w.Spring)w.Advance(slice);
+                    else if(speed>0)cost+=w.Advance(speed*slice)*WingDrive.Watts;
+                    if(w.Moving)continue;
+                    connect|=w.Ready;
+                    Notify(w.Ready?"S8   ·   Крыло работает":"S8   ·   Крыло сложено",true);
+                }
+                double input=solar*slice;
+                Bus.Flow(-math.max(0,cost-input));
                 DriveLoad+=cost/dt;
+                Radio(slice,math.max(0,input-cost)/slice);
+                radioJ+=RadioLoad*slice;
+                if(connect)Bus.Sample(site,station,Archive.Graph.Capabilities);
                 remaining-=slice;
-                if(cost<=1e-10)break;
             }
-            return math.max(0,solar-usedSun/dt);
+            RadioLoad=radioJ/dt;
         }
     }
 }

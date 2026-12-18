@@ -32,7 +32,7 @@ namespace OrbitalApes.Celestial
         {
             public string flight=Guid.NewGuid().ToString("N");
             public int target=-1;
-            public int version=3,lost,transmissions,recovered;
+            public int version=4,lost,transmissions,recovered;
             public ModuleSwitches devices=new();
             public List<ScienceCell> cells=new();
             public List<Specimen> records=new();
@@ -145,12 +145,10 @@ namespace OrbitalApes.Celestial
             clearance=PlanetScienceProfile.Separation(Bus.Parts);
             if(saved!=null)Validate();
             else if(Bus.First(K.Telescope)!=null)Aim(1,true);
-            log.devices.Attach(Bus,saved!=null && !legacy);
-            if(legacy)
-            {
-                Bus.SetAll(log.deployed);
-                log.version=3;
-            }
+            if(legacy && log.deployed)
+                foreach(var p in Bus.Parts)if(p.kind==K.SolarWing && !Bus.Enclosed(p.id))log.devices.wings.Add(p.id);
+            log.devices.Attach(Bus,saved!=null && !legacy,log.version<4);
+            log.version=4;
             Bus.Sample(site,station,Archive.Graph.Capabilities);
         }
 
@@ -331,10 +329,11 @@ namespace OrbitalApes.Celestial
         {
             if(!Bus.HasWing)return false;
             if(value && !Bus.Exposed(K.SolarWing))return Notify(UnderCover);
+            if(value && Bus.Capacity==0)return Notify("Для привода нужна батарея");
             if(value && site.DynamicPressure>ScienceBus.WingLimit)return Notify("Слишком большой напор");
             Bus.SetAll(value);
             Bus.Sample(site,station,Archive.Graph.Capabilities);
-            return Notify(value?"Крылья следят за светом":"Крылья сложены",true);
+            return Notify(value?"S8   ·   Раскрытие крыльев":"S8   ·   Складывание",true);
         }
 
         void Rewire(VehicleStage current,bool capsule,bool destroyed)
@@ -429,9 +428,9 @@ namespace OrbitalApes.Celestial
             site=next;
             bool open=Bus.Deployed;
             Bus.Sample(site,station,Archive.Graph.Capabilities);
-            if(open && !Bus.Deployed)Notify("Защита от напора   ·   S8 сложены");
+            if(open && !Bus.Deployed)Notify("Защита от напора   ·   S8 складываются");
             if(dt<=0)return;
-            Radio(dt,Drive(dt));
+            SupplyDevices(dt);
             if(!Automatic)return;
             foreach(var program in log.programs)
             {
@@ -488,7 +487,7 @@ namespace OrbitalApes.Celestial
                encoded.Substring(0,64)!=CelestialSystem.Hash(encoded.Substring(65)))
                 throw new InvalidDataException("Science checksum");
             var state=JsonUtility.FromJson<Log>(encoded.Substring(65));
-            if(state==null || (state.version!=2 && (state.version!=3 || state.devices==null)) || state.programs==null || state.cells==null || state.records==null ||
+            if(state==null || (state.version!=2 && ((state.version!=3 && state.version!=4) || state.devices==null)) || state.programs==null || state.cells==null || state.records==null ||
                state.cells.Exists(c=>c==null))throw new InvalidDataException("Science schema");
             return state;
         }

@@ -193,6 +193,7 @@ namespace OrbitalApes.Demo
             var axis=math.mul(math.transpose(Snapshot[earth].Rotation.Axes),s.State.Attitude.c2);
             var target=s.Local.Position+axis*((s.Stack?.Height*.5??8.4)-s.Motor.Mass.Centre);
             double range=(s.Stack!=null?math.max(10,s.Stack.Height*1.94):36)*Dolly;
+            if(Payload?.Bus.ArraySpan>0)range=math.max(range,(10+12*Payload.Bus.ArraySpan)*Dolly);
             var state=s.Recovery;
             if(state.Detached)
             {

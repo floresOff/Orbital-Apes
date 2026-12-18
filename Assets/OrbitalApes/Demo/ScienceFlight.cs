@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using OrbitalApes.Celestial;
 using OrbitalApes.Planets;
 using Unity.Mathematics;
@@ -45,8 +44,6 @@ namespace OrbitalApes.Demo
         }
 #endif
         bool scienceOpen;
-        readonly List<Transform> solarWings=new();
-        Mesh solarArray;
 
         static bool LostCargo(ProbeFlight sim)=>sim.Wrecked || sim.Recovery.Hull.Failed ||
             !sim.Recovery.Detached && sim.LastImpact.NormalSpeed>12;
@@ -103,40 +100,15 @@ namespace OrbitalApes.Demo
             globeTrial=null;
             scienceOpen=false;
             selectedReading=referenceReading=null;
-            foreach(var t in solarWings)if(t)Destroy(t.gameObject);
-            solarWings.Clear();
+            ReleaseArrays();
             ReleaseMechanisms();
             ClosePartCard();
-            if(solarArray)Destroy(solarArray);
-            solarArray=null;
         }
 
         void RenderPanels(VehicleStage stage)
         {
             ProjectBays(stage);
-            int used=0;
-            wingOwners.Clear();
-            if(Payload!=null && Payload.Bus.Deployed)
-            {
-                foreach(var p in Payload.Bus.Parts)
-                {
-                    if(p.kind!=ModuleKind.SolarWing || !Payload.Bus.Extended(p.id))continue;
-                    wingOwners.Add(p.id);
-                    if(used==solarWings.Count)
-                    {
-                        if(!solarArray)solarArray=VehicleTooling.Wing();
-                        var panel=Model("S8 • Луч",solarArray,flightKit.Paint);
-                        panel.SetParent(satellite,false);
-                        solarWings.Add(panel);
-                    }
-                    var t=solarWings[used++];
-                    t.gameObject.SetActive(true);
-                    ScienceBus.Normal(Payload.Site,p,out var radians);
-                    t.SetLocalPositionAndRotation(p.position-stage.AxisOrigin,
-                        p.rotation*Quaternion.AngleAxis((float)math.degrees(radians),Vector3.right));
-                }
-            }
-            for(int i=used;i<solarWings.Count;i++)solarWings[i].gameObject.SetActive(false);
+            ProjectArrays(stage);
         }
     }
 }

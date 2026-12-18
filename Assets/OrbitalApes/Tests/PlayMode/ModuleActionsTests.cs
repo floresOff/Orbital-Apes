@@ -116,7 +116,23 @@ namespace OrbitalApes.PlayTests
                 ModuleButton("Раскрыть панель");yield return null;
                 Assert.True(lab.Bus.Extended(wing.id));
                 Assert.False(lab.Bus.Extended(panels.Single(p=>p!=wing).id));
-                ModuleButton("Приблизить");yield return InterfaceReview("SingleWing",2);
+                var drive=lab.Bus.Wing(wing.id);
+                Assert.True(drive.Stowed,"Paused after order");
+                ModuleButton("Приблизить");yield return InterfaceReview("WingLocks",2);
+                yield return RunDrive(1.6m);
+                Assert.That(drive.Spread,Is.InRange(.45,.55));
+                yield return InterfaceReview("WingHalf",2);
+                var leaf=GameObject.Find("S8 • Секция 5").transform;
+                Assert.AreEqual(wing.id,view.PartUnderPointer(lens.WorldToScreenPoint(leaf.position)));
+                var between=view.CaptureFlight();
+                ModuleButton("Сложить панель");yield return null;
+                yield return RunDrive(.6m);
+                Assert.Less(drive.Spread,.4);
+                ModuleButton("Раскрыть панель");yield return null;
+                yield return RunDrive(4.1m);
+                Assert.True(drive.Ready);
+                Assert.False(leaf.gameObject.activeInHierarchy,"Joined mesh resumes tracking");
+                yield return InterfaceReview("WideWing",2);
                 Assert.AreEqual(1,Object.FindObjectsByType<UnityEngine.EventSystems.EventSystem>().Length);
                 var card=GameObject.Find("Управление модулем").GetComponentsInChildren<RectTransform>().First(t=>t.name.StartsWith("Модуль "));
                 var corners=new Vector3[4];card.GetWorldCorners(corners);
@@ -127,6 +143,17 @@ namespace OrbitalApes.PlayTests
                 Assert.Zero(view.InspectedId);
                 Assert.True(view.Payload.Bus.Extended(wing.id));
                 Assert.True(view.Payload.Bus.Bay(bay.id).Working);
+                Assert.True(view.Payload.Bus.Wing(wing.id).Ready);
+                Assert.True(view.RestoreFlight(between));
+                yield return null;yield return null;
+                var restored=view.Payload.Bus.Wing(wing.id);
+                Assert.That(restored.Spread,Is.InRange(.45,.55));
+                Assert.NotNull(GameObject.Find("S8 • Секция 5"));
+                yield return RunDrive(3.6m);
+                Assert.True(restored.Ready);
+                Assert.Zero(Object.FindObjectsByType<MeshFilter>().Count(m=>m.name.StartsWith("S8 • Секция ")));
+                Assert.AreEqual(2,Object.FindObjectsByType<MeshFilter>().Count(m=>m.name=="S8 • Секции"));
+                yield return InterfaceReview("Asymmetric",2);
             }
             finally{InputSystem.RemoveDevice(mouse);}
         }

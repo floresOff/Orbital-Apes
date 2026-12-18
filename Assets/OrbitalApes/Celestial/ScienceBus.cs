@@ -80,7 +80,18 @@ namespace OrbitalApes.Celestial
             return false;
         }
         public bool Deployed=>devices.wings.Count>0;
+        // Extended is the switch state. Only a locked, oriented wing generates.
         public bool Extended(int id)=>devices.wings.Contains(id);
+        public WingDrive Wing(int id)=>devices.Wing(id);
+        public double ArraySpan
+        {
+            get
+            {
+                double span=0;
+                foreach(var drive in devices.hinges)span=math.max(span,drive.Extension);
+                return span;
+            }
+        }
         public bool Connected(int id)=>Find(id) is { } p && ScienceSpec.For(p.kind).Antenna && !devices.offline.Contains(id);
         public OpticalBay Bay(int id)=>devices.Bay(id);
         public double Stored(int id)
@@ -92,11 +103,17 @@ namespace OrbitalApes.Celestial
         {
             devices.wings.Remove(id);
             if(on)devices.wings.Add(id);
+            devices.Wing(id)?.Order(on);
         }
-        internal void SetAll(bool on)
+        internal void SetAll(bool on,bool safety=false)
         {
             devices.wings.Clear();
-            if(on)foreach(var p in attached)if(p.kind==K.SolarWing && !Enclosed(p.id))devices.wings.Add(p.id);
+            foreach(var d in devices.hinges)
+            {
+                bool active=on && !Enclosed(d.Part);
+                if(active)devices.wings.Add(d.Part);
+                d.Order(active,safety);
+            }
         }
         public const double WingLimit=240;
         readonly List<ScienceCell> cells;
@@ -158,14 +175,23 @@ namespace OrbitalApes.Celestial
         public double Output(in ScienceSite site,VehiclePart p)
         {
             var spec=ScienceSpec.For(p.kind);
-            if(spec.Area<=0 || Enclosed(p.id) || p.kind==K.SolarWing && !Extended(p.id))return 0;
+            if(spec.Area<=0 || Enclosed(p.id) || p.kind==K.SolarWing && Wing(p.id)?.Ready!=true)return 0;
             double cosine=math.saturate(math.dot(Normal(site,p,out _),site.Light.Direction));
             return spec.Area*spec.Efficiency*site.Light.DirectFlux*cosine;
         }
 
         internal void Sample(in ScienceSite site,double3 station,EngineeringCapability capabilities=0)
         {
-            if(site.DynamicPressure>WingLimit)SetAll(false);
+            if(site.DynamicPressure>WingLimit)SetAll(false,true);
+            foreach(var p in attached)
+            {
+                if(p.kind!=K.SolarWing || Wing(p.id) is not { } drive)continue;
+                if(drive.Opening)
+                {
+                    Normal(site,p,out double radians);
+                    drive.Track(radians);
+                }
+            }
             Link=new Downlink(site,station,attached,capabilities,devices.offline,cover);
             Generation=0;
             if(site.Light.DirectFlux==0)return;

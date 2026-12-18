@@ -53,7 +53,6 @@ namespace OrbitalApes.Demo
         }
 
         readonly List<BayModel> bayModels=new();
-        readonly List<int> wingOwners=new();
 
         void ProjectBays(VehicleStage stage)
         {
@@ -88,7 +87,6 @@ namespace OrbitalApes.Demo
         {
             foreach(var bay in bayModels)if(bay.Root)Destroy(bay.Root.gameObject);
             bayModels.Clear();
-            wingOwners.Clear();
         }
     }
 }
