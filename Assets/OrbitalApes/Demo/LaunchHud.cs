@@ -46,7 +46,11 @@ namespace OrbitalApes.Demo
             Dash(c-Vector2.up*6,c+Vector2.up*6,White,2);
         }
 
-        public string ReplayRate;
+        // Only film drivers supply an override. The editor can otherwise
+        // deserialize a public string as "" and leave a hole in the clock.
+        [System.NonSerialized] public string ReplayRate;
+        string FlightRateText=>!string.IsNullOrWhiteSpace(ReplayRate)?ReplayRate:
+            Clock.Paused?"Пауза":$"{Clock.Rate}×";
 
         void RocketPanel()
         {
@@ -68,7 +72,7 @@ namespace OrbitalApes.Demo
             Box(new Rect(20,y,284,255),Panel);
             Fill(new Rect(20,y,4,62),Mint);
             Text(37,y+8,253,s.Launch.Id+"    /    "+Missions[(int)m.Phase],17,Mint,true);
-            Text(37,y+34,250,$"T + {s.Elapsed:F1} с     {s.Mode}    {ReplayRate??(Clock.Rate+"×")}",15,White);
+            Text(37,y+34,250,$"T + {s.Elapsed:F1} с     {s.Mode}    {FlightRateText}",15,White);
             void Row(float left,float top,string key,string value)
             {
                 Text(left,top,140,key,14,Dim);

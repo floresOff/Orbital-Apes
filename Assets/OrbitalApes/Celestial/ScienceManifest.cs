@@ -9,7 +9,7 @@ namespace OrbitalApes.Celestial
     // area, occultations and line of sight. These are engineering limits.
     public sealed class ScienceManifest
     {
-        public readonly double BatteryWh,PeakWatts,Mass;
+        public readonly double BatteryWh,PeakWatts,Mass,Clearance,RadioWatts;
         public readonly int Slots,ReturningSlots,Canisters;
         public readonly K[] Sensors;
         public readonly HashSet<K> Returns=new();
@@ -17,7 +17,8 @@ namespace OrbitalApes.Celestial
         public bool Connected=>Radio!=default;
         public readonly double Rate;
 
-        public ScienceManifest(VehicleDrawing drawing,VehiclePlan plan,int step,double flux,double range)
+        public ScienceManifest(VehicleDrawing drawing,VehiclePlan plan,int step,double flux,double range,
+            EngineeringCapability capabilities=0)
         {
             if(step<0 || step>(plan?.Stages.Count??0))throw new ArgumentOutOfRangeException(nameof(step));
             var modules=new HashSet<K>();
@@ -26,6 +27,7 @@ namespace OrbitalApes.Celestial
             bool ComesBack(VehiclePart p)=>stage?.IsReturned(p)??(p.Spec.Returns || p.parent==rack?.id);
             IEnumerable<VehiclePart> parts=plan==null?drawing.parts:
                 step==plan.Stages.Count?stage.Parts.Where(ComesBack):plan.Stages[step].Parts;
+            Clearance=PlanetScienceProfile.Separation(parts as IReadOnlyList<VehiclePart>??parts.ToArray());
             foreach(var p in parts)
             {
                 if(!p.Spec.Equipment && p.kind!=K.Cabin)continue;
@@ -42,16 +44,17 @@ namespace OrbitalApes.Celestial
                     Slots+=spec.Slots;
                     if(returns)ReturningSlots+=spec.Slots;
                 }
-                double speed=spec.Throughput(range);
+                double speed=RadioEngineering.Rate(spec.Throughput(range),capabilities);
                 if(speed>Rate){Rate=speed;Radio=p.kind;}
             }
+            RadioWatts=RadioEngineering.Watts(ScienceSpec.For(Radio).Watts,capabilities);
             Sensors=modules.OrderBy(k=>k).ToArray();
         }
 
         public double Cost(K sensor)
         {
             var rule=Experiment.For(sensor);
-            return rule.Joules+(Connected?rule.KiB/Rate*ScienceSpec.For(Radio).Watts:0);
+            return rule.Joules+(Connected?rule.KiB/Rate*RadioWatts:0);
         }
     }
 }
