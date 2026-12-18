@@ -115,6 +115,9 @@ namespace OrbitalApes.Celestial
         bool Coast(CelestialSnapshot target)
         {
             if(target.Instant.Total<SegmentStart.Total || State.Status!=FlightStatus.Flying) return false;
+            // A reentry, rupture or impact of released hardware is irreversible.
+            // Replaying the vehicle alone could put the pieces in its future.
+            if(debris.Count>0 && target.Instant.Total<State.Instant.Total)return false;
             double dt=(double)(target.Instant.Total-SegmentStart.Total);
             bool stop=Boundary.Pending && dt>=Boundary.Seconds;
             if(stop) target=Sample(TimeAt((decimal)Boundary.Seconds));
@@ -124,6 +127,7 @@ namespace OrbitalApes.Celestial
             if(Aircraft!=null) AirState=Powered?Drift(value,(double)(target.Instant.Total-SegmentStart.Total)):airKnot.WithMotion(value);
             State=Publish(target,value,stop && Boundary.Kind==Hazard.Surface?FlightStatus.SphereContact:FlightStatus.Flying);
             if(Powered) ObserveSurface();
+            if(debris.Count!=0)TravelSections(target.Instant);
             if(stop && Boundary.Kind==Hazard.Atmosphere) Switch(PhysicsMode.Active,target);
             return !stop || State.Status==FlightStatus.SphereContact;
         }

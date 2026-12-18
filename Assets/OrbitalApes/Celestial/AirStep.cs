@@ -21,7 +21,9 @@ namespace OrbitalApes.Celestial
         {
             var air=PhysicalAir.Relative(b,Position,time,model.Wind);
             var drive=double3.zero;
-            bool powered=burn.Engine.Flow>0;
+            // A detached instrument stack can still steer with reaction torque.
+            // No nozzle force is produced when the active feed has no motors.
+            bool powered=burn.Engine.Flow>0 || burn.Start.Feed!=null && burn.Start.Stage.Passive;
             var motor=powered?burn.At(offset):default;
             var mass=powered?motor.Mass:default;
             var f=new AirLoads(air,model,Velocity,Axes,Spin,time,powered?mass.Centre:0);

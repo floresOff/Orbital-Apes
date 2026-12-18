@@ -1,0 +1,250 @@
+[
+  {
+    "run": "StudioEdit02",
+    "utc": "2026-12-17 20:08:03Z",
+    "passed": 19,
+    "failed": 0,
+    "skipped": 0,
+    "result": "Passed",
+    "seconds": 0.4805143,
+    "cases": [
+      {
+        "test": "OrbitalApes.Tests.DiscoveryTests.ArchivedMeasurementsWithNoScienceVersionRemainEligible",
+        "result": "Passed",
+        "seconds": 0.092705
+      },
+      {
+        "test": "OrbitalApes.Tests.DiscoveryTests.DifferentMethodsStackOnExistingRadioWithoutReplacingParts",
+        "result": "Passed",
+        "seconds": 0.010776
+      },
+      {
+        "test": "OrbitalApes.Tests.DiscoveryTests.FieldCoverageRejectsBadAttitudeAndDuplicatesAcrossDateline",
+        "result": "Passed",
+        "seconds": 0.003928
+      },
+      {
+        "test": "OrbitalApes.Tests.DiscoveryTests.ForecastMustBeBlindToAnIndependentFlightAndSurviveReload",
+        "result": "Passed",
+        "seconds": 0.027728
+      },
+      {
+        "test": "OrbitalApes.Tests.DiscoveryTests.ForkRejectsUniformityAndTestsCrossDisciplinePrediction",
+        "result": "Passed",
+        "seconds": 0.002116
+      },
+      {
+        "test": "OrbitalApes.Tests.DiscoveryTests.IncompleteLegacyPacketCannotMaskLaterEvidenceOrConfuseSubjects",
+        "result": "Passed",
+        "seconds": 0.002488
+      },
+      {
+        "test": "OrbitalApes.Tests.DiscoveryTests.IncrementalReaderHidesPartialArchiveAndHonoursInterruptedLoad",
+        "result": "Passed",
+        "seconds": 0.012814
+      },
+      {
+        "test": "OrbitalApes.Tests.DiscoveryTests.IsolationUsesActualTransmissionThrustAndAcceptedTime",
+        "result": "Passed",
+        "seconds": 0.058197
+      },
+      {
+        "test": "OrbitalApes.Tests.DiscoveryTests.MultipleRoutesShareOnePrototype",
+        "result": "Passed",
+        "seconds": 0.006588
+      },
+      {
+        "test": "OrbitalApes.Tests.DiscoveryTests.NoPlanetTreeOrSharedEvidenceAcrossWorlds",
+        "result": "Passed",
+        "seconds": 0.001557
+      },
+      {
+        "test": "OrbitalApes.Tests.DiscoveryTests.PhysicalChainRequiresReviewedIntactSpecimen",
+        "result": "Passed",
+        "seconds": 0.000729
+      },
+      {
+        "test": "OrbitalApes.Tests.DiscoveryTests.ProbePlacementChangesAssessmentWithoutBlockingLaunch",
+        "result": "Passed",
+        "seconds": 0.006351
+      },
+      {
+        "test": "OrbitalApes.Tests.DiscoveryTests.RadioPassMakesEachPacketVisibleAndReleasesHandle",
+        "result": "Passed",
+        "seconds": 0.012489
+      },
+      {
+        "test": "OrbitalApes.Tests.DiscoveryTests.RejectionOpensLocalFitAndConclusionsKeepTheirWitnesses",
+        "result": "Passed",
+        "seconds": 0.005986
+      },
+      {
+        "test": "OrbitalApes.Tests.DiscoveryTests.StudioIntersectsInstrumentTextStatusWorldAndFieldWithoutChangingThePlan",
+        "result": "Passed",
+        "seconds": 0.003466
+      },
+      {
+        "test": "OrbitalApes.Tests.DiscoveryTests.StudioReviewOrderAndSourcesSurviveReloadWithoutCreditingASecondTime",
+        "result": "Passed",
+        "seconds": 0.012575
+      },
+      {
+        "test": "OrbitalApes.Tests.DiscoveryTests.TelescopeInvertsAngularSizeFromActualObserverGeometry",
+        "result": "Passed",
+        "seconds": 0.004021
+      },
+      {
+        "test": "OrbitalApes.Tests.DiscoveryTests.ThermalPairsNeedSameFlightPositionAndClock",
+        "result": "Passed",
+        "seconds": 0.008184
+      },
+      {
+        "test": "OrbitalApes.Tests.DiscoveryTests.VersionOneReplayAndDecisionReplayPreserveResults",
+        "result": "Passed",
+        "seconds": 0.034225
+      }
+    ]
+  },
+  {
+    "run": "StudioScience01",
+    "utc": "2026-12-17 20:12:48Z",
+    "passed": 23,
+    "failed": 0,
+    "skipped": 0,
+    "result": "Passed",
+    "seconds": 0.1781888,
+    "cases": [
+      {
+        "test": "OrbitalApes.Tests.ScienceTests.AntennaUsesLineOfSightDistancePowerAndSimulatedTime",
+        "result": "Passed",
+        "seconds": 0.016097
+      },
+      {
+        "test": "OrbitalApes.Tests.ScienceTests.BatteryEmptyStopsAcquisitionAndTransmission",
+        "result": "Passed",
+        "seconds": 0.00199
+      },
+      {
+        "test": "OrbitalApes.Tests.ScienceTests.CompleteFlightKitIsPartOfReturningMass",
+        "result": "Passed",
+        "seconds": 0.000425
+      },
+      {
+        "test": "OrbitalApes.Tests.ScienceTests.DayNightAndWingTracking",
+        "result": "Passed",
+        "seconds": 0.004108
+      },
+      {
+        "test": "OrbitalApes.Tests.ScienceTests.EquipmentSearchFindsAnotherBandWithoutEditingTheSelection",
+        "result": "Passed",
+        "seconds": 0.003317
+      },
+      {
+        "test": "OrbitalApes.Tests.ScienceTests.EvacuationUsesOnlyFreeReturningSlotsAndPreservesRadioOffset",
+        "result": "Passed",
+        "seconds": 0.001768
+      },
+      {
+        "test": "OrbitalApes.Tests.ScienceTests.IndependentSchedulesSurviveSavesAndDetachSeparately",
+        "result": "Passed",
+        "seconds": 0.004065
+      },
+      {
+        "test": "OrbitalApes.Tests.ScienceTests.IntactCarrierRequired",
+        "result": "Passed",
+        "seconds": 0.002539
+      },
+      {
+        "test": "OrbitalApes.Tests.ScienceTests.InterruptedTransferNeverDeliversAfterDestruction",
+        "result": "Passed",
+        "seconds": 0.00084
+      },
+      {
+        "test": "OrbitalApes.Tests.ScienceTests.NeverRecycleUndeliveredOrPhysicalPackets",
+        "result": "Passed",
+        "seconds": 0.000817
+      },
+      {
+        "test": "OrbitalApes.Tests.ScienceTests.NewSiteSameHeightKeepsDensityAndMeasuresRealWind",
+        "result": "Passed",
+        "seconds": 0.000792
+      },
+      {
+        "test": "OrbitalApes.Tests.ScienceTests.PairedInvestigationNeedsStudyAndKeepsEvidence",
+        "result": "Passed",
+        "seconds": 0.00168
+      },
+      {
+        "test": "OrbitalApes.Tests.ScienceTests.PhysicalChannelsComeFromSameState",
+        "result": "Passed",
+        "seconds": 0.000535
+      },
+      {
+        "test": "OrbitalApes.Tests.ScienceTests.PhysicalSampleRequiresReturnForFullScience",
+        "result": "Passed",
+        "seconds": 0.000788
+      },
+      {
+        "test": "OrbitalApes.Tests.ScienceTests.PlannerRespectsPhysicalStagingAndActualRadioCurve",
+        "result": "Passed",
+        "seconds": 0.002056
+      },
+      {
+        "test": "OrbitalApes.Tests.ScienceTests.ProgramsOnlyScheduleInstalledInstrumentsAndCanStopWithoutErasingData",
+        "result": "Passed",
+        "seconds": 0.001471
+      },
+      {
+        "test": "OrbitalApes.Tests.ScienceTests.SaveResumeOneTransmissionNoDoubleCredit",
+        "result": "Passed",
+        "seconds": 0.046993
+      },
+      {
+        "test": "OrbitalApes.Tests.ScienceTests.SeriesPausesAndTracksChangesInHeight",
+        "result": "Passed",
+        "seconds": 0.002312
+      },
+      {
+        "test": "OrbitalApes.Tests.ScienceTests.SkyMatchesEphemerisForEveryTargetAndRejectsOcclusion",
+        "result": "Passed",
+        "seconds": 0.002148
+      },
+      {
+        "test": "OrbitalApes.Tests.ScienceTests.StudySetOnlyProcessesReceivedPacketsFromSameFlightAndInstrument",
+        "result": "Passed",
+        "seconds": 0.011347
+      },
+      {
+        "test": "OrbitalApes.Tests.ScienceTests.SurvivingWaterLandingReturnsDataAndNewWaterSample",
+        "result": "Passed",
+        "seconds": 0.000474
+      },
+      {
+        "test": "OrbitalApes.Tests.ScienceTests.ThermalGaugeRejectsStaleHeatAndSeparatesGasAndHull",
+        "result": "Passed",
+        "seconds": 0.00042
+      },
+      {
+        "test": "OrbitalApes.Tests.ScienceTests.VacuumIsNotZeroKelvin",
+        "result": "Passed",
+        "seconds": 0.000555
+      }
+    ]
+  },
+  {
+    "run": "StudioPlay02",
+    "utc": "2026-12-17 20:12:08Z",
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "result": "Passed",
+    "seconds": 6.4820705,
+    "cases": [
+      {
+        "test": "OrbitalApes.PlayTests.VenetsTests.StudioFromVenetsToEvidenceToDraft",
+        "result": "Passed",
+        "seconds": 5.995663
+      }
+    ]
+  }
+]
