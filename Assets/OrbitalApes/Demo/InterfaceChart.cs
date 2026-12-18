@@ -10,18 +10,19 @@ namespace OrbitalApes.Demo
     public sealed partial class AurelisView
     {
         const TextAnchor Middle=TextAnchor.MiddleCenter;
-        bool orbitInfo;
+        bool orbitInfo,briefExpanded;
+        bool BriefBody=>FocusInterface && !briefExpanded;
         bool PanelCovers(Vector2 p)
         {
             p*=UiScale/ui.Root.scaleFactor;
             if(overlay || p.y<106 && (p.x<390 || p.x>W-330 || Mathf.Abs(p.x-W/2)<170) ||
-               p.y>H-106 && (p.x<423 || p.x>W-258 || Mathf.Abs(p.x-W/2)<280)) return true;
+               p.y>H-106 && (p.x<423 || p.x>W-258 || (FocusInterface?Center!=null && Mathf.Abs(p.x-W/2)<118:Mathf.Abs(p.x-W/2)<280))) return true;
             if(LaunchLab && p.x<392 && p.y<585) return true;
             return p.x>W-385 && p.y<(popup switch {
-                Popup.Objects=>111+TreeHeight(H),Popup.Options=>705,Popup.Menu or Popup.Info=>690,_=>0});
+                Popup.Objects=>111+TreeHeight(H),Popup.Options=>705,Popup.Menu or Popup.Info=>BriefBody?410:690,_=>0});
         }
 
-        void BuildChart()
+        void SystemClockPanel()
         {
             var time=ui.Panel(page,32,28,345,69,"Panels/Panel-345x69-r22-717180-1");
             ui.Image(time,"Controls/Key-45x45-r15",13,12,45,45);
@@ -35,6 +36,18 @@ namespace OrbitalApes.Demo
             ui.Tool(time,"Plus",318,34,()=>Clock.Step(1),"Ускорить");
             var rate=ui.CaptionAt(time,"",223,34,74,17,Lavender,700,Middle);
             ui.Hit(time,"Reverse",227,9,67,51,()=>Clock.Reverse(),null,"Обратный ход   R");
+            onTelemetry+=()=>{
+                long sec=Snapshot.Instant.Seconds,t=(sec%43200+43200)%43200;
+                day.text="День "+((long)Math.Floor(sec/43200m)+1);
+                hh.text=$"{t/3600:00}:{t/60%60:00}:{t%60:00}";
+                icon.sprite=ui.Kit.Art(Clock.Paused?"Icons/Common/Play-Bold":"Icons/Common/Pause");
+                rate.text=$"×{Clock.Rate}";
+            };
+        }
+
+        void BuildChart()
+        {
+            SystemClockPanel();
             var tab=ui.Panel(page,W/2-163,0,326,72,"Panels/Panel-326x72-Dock-r32-717180-1");
             ui.Icon(tab,"Orbit",35,34,26);
             ui.CaptionAt(tab,Catalogue[MapParent].Name,60,34,112,20,null,700);
@@ -56,21 +69,19 @@ namespace OrbitalApes.Demo
             ui.Icon(zoom,"Orbit",234,31,19);
             ui.CaptionAt(zoom,"Схема орбит",254,31,116,16,Secondary);
             ui.Hit(zoom,"Layers",211,4,162,55,()=>Toggle(Popup.Options));
-            var help=ui.Panel(page,W/2-273,H-93,546,61,"Panels/Panel-546x61-r20-717180-1");
-            ui.Icon(help,"Mouse",31,30,20,Secondary);
-            ui.CaptionAt(help,LaunchLab?"F   Следить     /     M   К аппарату     /     F1   Меню":
-                "ПКМ   Обзор     /     Колесо   Масштаб     /     F1   Меню",54,30,477,16,Secondary);
+            if(!FocusInterface)
+            {
+                var help=ui.Panel(page,W/2-273,H-93,546,61,"Panels/Panel-546x61-r20-717180-1");
+                ui.Icon(help,"Mouse",31,30,20,Secondary);
+                ui.CaptionAt(help,LaunchLab?"F   Следить     /     M   К аппарату     /     F1   Меню":
+                    "ПКМ   Обзор     /     Колесо   Масштаб     /     F1   Меню",54,30,477,16,Secondary);
+            }
             var exit=ui.Panel(page,W-250,H-94,218,62,"Panels/Panel-218x62-r20-717180-1");
             ui.Icon(exit,"Menu",30,31,22);
             ui.Hit(exit,"Home",3,6,54,50,MainMenu,null,"Главное меню   F1");
             ui.CaptionAt(exit,LaunchLab?"К ракете   M":"К миру    M",65,31,145,17);
             ui.Hit(exit,"M",59,5,152,52,()=>{if(LaunchLab) WatchProbe();else ToggleMap();});
             onTelemetry+=()=>{
-                long sec=Snapshot.Instant.Seconds,t=(sec%43200+43200)%43200;
-                day.text="День "+((long)Math.Floor(sec/43200m)+1);
-                hh.text=$"{t/3600:00}:{t/60%60:00}:{t%60:00}";
-                icon.sprite=ui.Kit.Art(Clock.Paused?"Icons/Common/Play-Bold":"Icons/Common/Pause");
-                rate.text=$"×{Clock.Rate}";
                 range.text=Units.Distance(Chart.Range,Chart.Range<InnerLimit*.1);
             };
             if(popup==Popup.Objects) BuildTree();
@@ -128,7 +139,7 @@ namespace OrbitalApes.Demo
 
         void BuildBody()
         {
-            var p=ui.Panel(page,W-372,118,340,559);
+            var p=ui.Panel(page,W-372,118,340,BriefBody?282:559);
             int index=Selected;
             var b=Catalogue[index];
             var o=b.Orbit;
@@ -137,6 +148,23 @@ namespace OrbitalApes.Demo
             ui.CaptionAt(p,index==earth?"Землеподобная планета":BodyType,94,66,235,14,Secondary);
             ui.Tool(p,"X",307,30,ClosePopups,"Закрыть");
             ui.Rule(p,22,101,296);
+            if(BriefBody)
+            {
+                void Expand(){briefExpanded=true;orbitInfo=false;uiDirty=true;}
+                ui.Hit(p,"Details",15,10,250,81,Expand,null,"Радиус, гравитация и орбита");
+                var range=ui.Value(p,index==0?"Центр":"До родителя",128);
+                onTelemetry+=()=>range.text=index==0?"Барицентр":CurrentDistance;
+                ui.CaptionAt(p,"Подробнее",23,159,148,16,Lavender);
+                ui.Hit(p,"Подробнее",10,143,156,36,Expand);
+                if(index>0)
+                {
+                    ui.CaptionAt(p,"К родителю",173,159,146,16,Secondary,600,TextAnchor.MiddleRight);
+                    ui.Hit(p,"Parent",170,143,154,36,Up);
+                }
+                MapActions(p,index,179);
+                return;
+            }
+            if(FocusInterface)ui.Tool(p,"Minus",307,76,()=>{briefExpanded=false;uiDirty=true;},"Краткая карточка");
             ui.Hit(p,"Details",15,10,250,81,()=>{orbitInfo=!orbitInfo;uiDirty=true;},null,"Сводка и элементы орбиты");
             if(orbitInfo)
             {
@@ -188,14 +216,19 @@ namespace OrbitalApes.Demo
             ui.Hit(p,"Orbit",17,413,183,35,()=>{orbitInfo=!orbitInfo;uiDirty=true;});
             ui.Hit(p,"Parent",201,413,121,35,Up);
             ui.CaptionAt(p,"К родителю",205,431,112,14,Secondary,600,TextAnchor.MiddleRight);
-            ui.Button(p,"Приблизить                 F",20,454,300,51,()=>Approach(index),true,"Scan");
+            MapActions(p,index,454);
+        }
+
+        void MapActions(RectTransform p,int index,float y)
+        {
+            ui.Button(p,"Приблизить                 F",20,y,300,51,()=>Approach(index),true,"Scan");
             bool follows=Chart.Following && Chart.Target==index;
-            ui.Icon(p,"Crosshair",34,531,18);
-            ui.CaptionAt(p,"В центр   C",51,531,104,15);
-            ui.Hit(p,"Centre",12,510,147,42,()=>CentreOnSelected(false));
-            ui.Icon(p,"LocateFixed",192,531,18);
-            ui.CaptionAt(p,follows?"Отвязать   Y":"Следить   Y",211,531,119,15);
-            ui.Hit(p,"Follow",170,510,151,42,()=>CentreOnSelected(!follows));
+            ui.Icon(p,"Crosshair",34,y+77,18);
+            ui.CaptionAt(p,"В центр   C",51,y+77,104,15);
+            ui.Hit(p,"Centre",12,y+56,147,42,()=>CentreOnSelected(false));
+            ui.Icon(p,"LocateFixed",192,y+77,18);
+            ui.CaptionAt(p,follows?"Отвязать   Y":"Следить   Y",211,y+77,119,15);
+            ui.Hit(p,"Follow",170,y+56,151,42,()=>CentreOnSelected(!follows));
         }
     }
 }

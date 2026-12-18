@@ -13,28 +13,12 @@ namespace OrbitalApes.Demo
         {
             switch(part.Kind)
             {
-                case K.Telescope:Optics();break;
                 case K.Rack:case K.Truss:Frame();break;
                 case K.PowerBank:case K.Sampler:Carousel();break;
                 case K.SolarStrip:case K.SolarTile:case K.SolarWing:Panel();break;
                 case K.Dish:case K.DeepDish:Reflector();break;
                 default:Instrument();break;
             }
-        }
-
-        void Optics()
-        {
-            float r=part.Radius,h=part.Height;
-            Foot(r,h);
-            var p=Y*(h*.47f);
-            Tube(p-X*.18f,p,.093f,.115f,Nickel);
-            Tube(p-Y*.30f,p+Y*.29f,.177f,.177f,Pearl,32);
-            Tube(p-Y*.31f,p-Y*.23f,.186f,.186f,Lapis,32);
-            Tube(p+Y*.21f,p+Y*.34f,.204f,.211f,Graphite,32);
-            Tube(p+Y*.32f,p+Y*.35f,.173f,.17f,CellViolet,32);
-            Tube(p+Y*.35f,p+Y*.355f,.122f,.12f,CellBlue,32);
-            for(int i=0;i<4;i++)Plate(X,.17f,.19f+.057f*i,.18f,.027f,.03f,Nickel);
-            Plate(X,.17f,.43f,.077f,.036f,.026f,Amber);
         }
 
         void Frame()
@@ -197,6 +181,14 @@ namespace OrbitalApes.Demo
                 else if(part.Kind==K.Thermometer)
                     for(int i=0;i<5;i++)Tube(top-Y*(i*.033f),top-Y*(i*.033f-.018f),.082f,.081f,Enamel,16);
                 else Tube(top,top+Y*(.07f*h),r*.11f,r*.085f,part.Kind==K.Whip?Amber:Copper);
+            }
+            else if(part.Kind==K.Magnetometer)
+            {
+                var tip=p+X*(r*.69f);
+                Tube(p,tip,.042f,.032f,Nickel);
+                Tube(tip-Y*.148f,tip+Y*.148f,.046f,.046f,Graphite);
+                for(int i=-2;i<=2;i++)
+                    Tube(tip+Y*(.05f*i-.013f),tip+Y*(.05f*i+.013f),.055f,.055f,i==0?Cyan:Copper,16);
             }
             else if(part.Kind==K.Pyrometer)
             {

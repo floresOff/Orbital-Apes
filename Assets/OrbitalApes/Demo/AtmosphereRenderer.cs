@@ -178,7 +178,7 @@ namespace OrbitalApes.Demo
             mat.SetTexture("_WeatherShadow",buffers[2].rt);
         }
 
-        public void Prepare(AurelisView view,Camera camera,int target,double scale,Texture atlas)
+        public void Prepare(AurelisView view,Camera camera,int target,double scale,Texture atlas,double3? observer=null)
         {
             var frame=view.Snapshot;
             var body=frame[target];
@@ -187,7 +187,7 @@ namespace OrbitalApes.Demo
             var sun=view.IncidentLight(target);
             var inverse=math.transpose(body.Rotation.Axes);
             var star=Vec(math.mul(inverse,sun.Direction));
-            var eye=Vec(math.mul(inverse,view.Eye.Global-body.Position)*.001);
+            var eye=Vec(math.mul(inverse,(observer??view.Eye.Global)-body.Position)*.001);
             int quality=(int)view.Star.Quality;
             Lookup(profile,body.Body.Radius);
             Prime(frame.System,target);

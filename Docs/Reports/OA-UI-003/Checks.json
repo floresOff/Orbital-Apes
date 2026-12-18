@@ -1,0 +1,111 @@
+[
+  {
+    "run": "DevicePolicy01",
+    "utc": "2026-12-17 22:09:29Z",
+    "passed": 10,
+    "failed": 0,
+    "skipped": 0,
+    "result": "Passed",
+    "seconds": 0.5038985,
+    "cases": [
+      {
+        "test": "OrbitalApes.Tests.DeviceOptionsTests.CapNeverRaisesExternalReviewRate",
+        "result": "Passed",
+        "seconds": 0.073806
+      },
+      {
+        "test": "OrbitalApes.Tests.DeviceOptionsTests.DeviceValuesRoundTripSeparatelyFromTheGame",
+        "result": "Passed",
+        "seconds": 0.001818
+      },
+      {
+        "test": "OrbitalApes.Tests.DeviceOptionsTests.InvalidDeviceValuesRestoreTheCurrentDefaults(\"\")",
+        "result": "Passed",
+        "seconds": 0.00049
+      },
+      {
+        "test": "OrbitalApes.Tests.DeviceOptionsTests.InvalidDeviceValuesRestoreTheCurrentDefaults(\"{\")",
+        "result": "Passed",
+        "seconds": 0.000207
+      },
+      {
+        "test": "OrbitalApes.Tests.DeviceOptionsTests.InvalidDeviceValuesRestoreTheCurrentDefaults(\"{\\\"version\\\":2}\")",
+        "result": "Passed",
+        "seconds": 8.5E-05
+      },
+      {
+        "test": "OrbitalApes.Tests.DeviceOptionsTests.InvalidDeviceValuesRestoreTheCurrentDefaults(\"{\\\"version\\\":1,\\\"limit\\\":-34}\")",
+        "result": "Passed",
+        "seconds": 6.7E-05
+      },
+      {
+        "test": "OrbitalApes.Tests.DeviceOptionsTests.InvalidDeviceValuesRestoreTheCurrentDefaults(\"{\\\"version\\\":1,\\\"sync\\\":7}\")",
+        "result": "Passed",
+        "seconds": 6.1E-05
+      },
+      {
+        "test": "OrbitalApes.Tests.DeviceOptionsTests.InvalidDeviceValuesRestoreTheCurrentDefaults(\"{\\\"version\\\":1,\\\"light\\\":12}\")",
+        "result": "Passed",
+        "seconds": 5.2E-05
+      },
+      {
+        "test": "OrbitalApes.Tests.DeviceOptionsTests.InvalidDeviceValuesRestoreTheCurrentDefaults(\"{\\\"version\\\":1,\\\"weather\\\":88}\")",
+        "result": "Passed",
+        "seconds": 5.3E-05
+      },
+      {
+        "test": "OrbitalApes.Tests.DeviceOptionsTests.QuietReturnsPersonalQualityAndFollowsFocus",
+        "result": "Passed",
+        "seconds": 0.000524
+      }
+    ]
+  },
+  {
+    "run": "DeviceScene02",
+    "utc": "2026-12-17 22:13:07Z",
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "result": "Passed",
+    "seconds": 7.0094736,
+    "cases": [
+      {
+        "test": "OrbitalApes.PlayTests.VenetsTests.QuietProfilePreservesSessionAndExternalLimit",
+        "result": "Passed",
+        "seconds": 6.490397
+      }
+    ]
+  },
+  {
+    "run": "DeviceMenu01",
+    "utc": "2026-12-17 22:10:49Z",
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "result": "Passed",
+    "seconds": 4.7188039,
+    "cases": [
+      {
+        "test": "OrbitalApes.PlayTests.InterfaceTests.MenuSettingsCatalogueAndRealLaunch",
+        "result": "Passed",
+        "seconds": 4.287017
+      }
+    ]
+  },
+  {
+    "run": "DeviceFlight01",
+    "utc": "2026-12-17 22:11:30Z",
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "result": "Passed",
+    "seconds": 8.8294266,
+    "cases": [
+      {
+        "test": "OrbitalApes.PlayTests.VenetsTests.GlobeSurveyRunsWhenClosedOnARealCraft",
+        "result": "Passed",
+        "seconds": 8.406713
+      }
+    ]
+  }
+]

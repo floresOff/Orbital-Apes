@@ -1,0 +1,68 @@
+using System;
+using System.Collections.Generic;
+
+namespace OrbitalApes.Celestial
+{
+    // Awards are a projection of the durable research log. Reopening a flight,
+    // a programme or a panel cannot pay twice. No active contract is required.
+    public sealed class ScienceFund
+    {
+        public const int PerPoint=120,PerSector=24;
+        readonly Dictionary<(string world,ModuleKind sensor,int sector),Finding> surveyed=new();
+        int cursor;
+        public readonly ResearchArchive Archive;
+        public ScienceFund(ResearchArchive archive)
+            =>Archive=archive??throw new ArgumentNullException(nameof(archive));
+
+        public long Research=>PerPoint*(long)Archive.Points;
+        static (string,ModuleKind,int) Key(ScienceReading r)
+            =>(r.body,r.kind,SurveyGrid.Index(r.latitude,r.longitude));
+
+        void IndexAreas()
+        {
+            while(cursor<Archive.Items.Count)
+            {
+                var item=Archive.Items[cursor++];
+                if(SurveyGrid.Supports(item.Data.kind))surveyed.TryAdd(Key(item.Data),item);
+            }
+        }
+
+        public long Contribution(Finding item)
+        {
+            if(item==null || Archive.Lookup(item.Data.id)!=item)return 0;
+            IndexAreas();
+            return (long)PerPoint*item.Total+
+                (surveyed.TryGetValue(Key(item.Data),out var first) && first==item?PerSector:0);
+        }
+
+        public int Areas {get {IndexAreas();return surveyed.Count;}}
+        public long Cartography=>PerSector*(long)Areas;
+        public long Total=>Research+Cartography;
+    }
+
+    public readonly struct LaunchQuote
+    {
+        public readonly long Pad,Hardware,Fuel;
+        public long Total=>Pad+Hardware+Fuel;
+
+        public LaunchQuote(VehicleDrawing drawing)
+        {
+            if(drawing==null)throw new ArgumentNullException(nameof(drawing));
+            Pad=drawing.parts.Count==0?0:300;
+            Hardware=Fuel=0;
+            checked
+            {
+                foreach(var part in drawing.parts)
+                {
+                    var spec=part.Spec;
+                    if(!(part.fill>=0 && part.fill<=1))throw new ArgumentException("Fill");
+                    Hardware+=40+(long)Math.Ceiling(.16*spec.Dry)+
+                        (spec.Motor?420:spec.Instrument?190:spec.Equipment?75:0);
+                    if(FairingProfile.IsBase(part))
+                        Hardware+=(long)Math.Ceiling(.16*new FairingProfile(part,drawing.parts).Mass);
+                    Fuel+=(long)Math.Ceiling(part.Fuel*.045);
+                }
+            }
+        }
+    }
+}

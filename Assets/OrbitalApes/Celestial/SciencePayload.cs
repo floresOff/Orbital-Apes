@@ -12,31 +12,35 @@ namespace OrbitalApes.Celestial
         public ScienceReading data;
         public int carrier;
         public bool pending,sent;
+        [NonSerialized] internal bool unreadable;
         public double uploaded;
-        public int Size=>Experiment.For(data.kind).KiB;
+        public int Size=>data.Image is { } photo?
+            (photo.bytes+System.Text.Encoding.UTF8.GetByteCount(data.plate)+1023)/1024:Experiment.For(data.kind).KiB;
     }
 
     // Only the payload travels with a save. The receiving archive belongs to the player.
-    public sealed class SciencePayload
+    public sealed partial class SciencePayload
     {
         [Serializable] sealed class Schedule
         {
             public K sensor;
             public int period;
             public double next;
+            public bool mapping;
         }
         [Serializable] sealed class Log
         {
             public string flight=Guid.NewGuid().ToString("N");
             public int target=-1;
-            public int version=2,lost,transmissions,recovered;
+            public int version=3,lost,transmissions,recovered;
+            public ModuleSwitches devices=new();
             public List<ScienceCell> cells=new();
             public List<Specimen> records=new();
             public bool deployed,recorder,relay,broken;
             public List<Schedule> programs=new();
         }
         readonly Log log;
-        readonly Func<double3,Survey> surface;
+        readonly SurveyWorlds worlds;
         readonly double3 station;
         VehicleStage stage;
         bool detached;
@@ -50,11 +54,56 @@ namespace OrbitalApes.Celestial
             log.target=ScienceSky.Next(site,Target,step,visibleOnly);
             Revision++;
         }
+        double clearance;
+        double settled;
+        public double MagneticClearance=>clearance;
+        // Quality is diagnostic. Never distort the sampled vector or advance the clock.
+        public double MagneticQuality=>100*math.min(1,clearance)*(settled<3?0:1)*
+            (site.EngineFiring?.2:1)*(RadioLoad>0?.35:1);
+        public string MagneticAdvice=>site.EngineFiring?"Тяга мешает B0. Дождись выключения двигателя":
+            RadioLoad>0?"Радиопомехи. Раздели съёмку и передачу":
+            clearance<.75?"Перенеси B0 дальше от двигателя и антенны":
+            settled<3?"Удерживай ориентацию 3 с для чистого замера":
+            "Условия для B0 стабильны. Проверь орбиту";
         public bool Broken=>log.broken;
         public int Lost=>log.lost;
         public int Sent=>log.transmissions;
         public int Recovered=>log.recovered;
         public bool Automatic=>log.programs.Count>0;
+        SurveyGrid.Received received;
+        internal const int MapCadence=2;
+
+        public bool Mapping(K k)
+        {
+            foreach(var p in log.programs)if(p.sensor==k)return p.mapping;
+            return false;
+        }
+
+        public bool MapNewAreas(K k,bool enable)
+        {
+            if(!SurveyGrid.Supports(k) || Broken || Bus.First(k)==null)return false;
+            if(Mapping(k)==enable)return true;
+            if(!enable)return Series(k,0);
+            if(Interval(k)>0)return Notify("Для этого прибора уже идёт серия по времени");
+            log.programs.Add(new Schedule{sensor=k,period=MapCadence,next=MapCadence,mapping=true});
+            return Notify(PartSpec.Get(k).Code+"   ·   съёмка новых районов",true);
+        }
+
+        public bool Visited(K k)
+        {
+            int sector=SurveyGrid.Index(site.Latitude,site.Longitude);
+            received??=new SurveyGrid.Received();
+            if(received.Has(Archive,site.Body.Id,k,sector))return true;
+            // Keep the ship side live. Losing the recorder or discarding an unsent
+            // packet must release its sector, even after reloading the flight.
+            foreach(var item in log.records)
+            {
+                var r=item.data;
+                if(r.kind==k && r.body==site.Body.Id && sector==SurveyGrid.Index(r.latitude,r.longitude))return true;
+            }
+            return false;
+        }
+
         public int Interval(K k)
         {
             foreach(var p in log.programs)if(p.sensor==k)return p.period;
@@ -76,22 +125,33 @@ namespace OrbitalApes.Celestial
         }
 
         public SciencePayload(ResearchArchive archive,double3 stationUp,Func<double3,Survey> geography,
-            in ScienceSite initial,VehicleStage initialStage,bool capsule=false,bool destroyed=false,string saved=null)
+            in ScienceSite initial,VehicleStage initialStage,bool capsule=false,bool destroyed=false,string saved=null,SurveyWorlds worlds=null)
         {
             Archive=archive;
             station=stationUp;
-            surface=geography;
+            if(worlds!=null && geography!=null)throw new ArgumentException("Supply only one terrain adapter");
+            this.worlds=worlds??new SurveyWorlds();
+            // The original delegate describes the home atlas only.
+            if(geography!=null)this.worlds.WithSurface(PlanetScienceProfile.Home,geography);
             log=saved==null?new Log():Decode(saved);
-            Bus=new ScienceBus(log.cells);
+            bool legacy=log.version==2;
+            if(legacy)log.devices=new ModuleSwitches();
+            Bus=new ScienceBus(log.cells,log.devices);
             site=initial;
             stage=initialStage;
             detached=capsule;
             log.broken|=destroyed;
-            Bus.Connect(stage.Parts,capsule,Broken,saved==null,stage.ReturnRack);
+            Bus.Connect(stage,capsule,Broken,saved==null);
+            clearance=PlanetScienceProfile.Separation(Bus.Parts);
             if(saved!=null)Validate();
             else if(Bus.First(K.Telescope)!=null)Aim(1,true);
-            Bus.Deployed=log.deployed;
-            Bus.Sample(site,station);
+            log.devices.Attach(Bus,saved!=null && !legacy);
+            if(legacy)
+            {
+                Bus.SetAll(log.deployed);
+                log.version=3;
+            }
+            Bus.Sample(site,station,Archive.Graph.Capabilities);
         }
 
         public static bool Installed(VehicleStage stage)
@@ -100,12 +160,15 @@ namespace OrbitalApes.Celestial
             return false;
         }
 
-        public Survey Terrain()=>site.Body.Id=="elyria" && surface!=null?surface(site.FixedUp):default;
+        public Survey Terrain()=>worlds.Terrain(site);
+        const string UnderCover="Сначала сбрось створки N2";
         public string Blocked(K k)
         {
             if(Broken)return "Груз утрачен";
             if(Bus.First(k)==null)return "Прибор отсутствует";
-            string why=site.Blocked(k,surface!=null && site.Body.Id=="elyria");
+            // Gravity and magnetic field measurements can be taken from inside the shroud.
+            if(k!=K.Gravimeter && k!=K.Magnetometer && !Bus.Exposed(k))return UnderCover;
+            string why=site.Blocked(k,worlds.Mapped(site.Body.Id));
             if(why!=null)return why;
             if(k==K.Telescope && new ScienceSky(site,Target).Obstacle is { } obstacle)return "Цель закрыта   /   "+obstacle;
             if(Bus.Charge<Experiment.For(k).Joules)return Bus.Capacity==0?"Нет батареи":"Недостаточно энергии";
@@ -134,10 +197,12 @@ namespace OrbitalApes.Celestial
             return null;
         }
 
+        public K Memory=>Bus.First(K.FlightComputer)!=null?K.FlightComputer:K.Cabin;
+
         public VehiclePart Carrier(K k)
         {
             if(k==K.Sampler)return Free(k);
-            var slot=PreferRecorder?Free(K.Recorder)??Free(K.Cabin):Free(K.Cabin)??Free(K.Recorder);
+            var slot=PreferRecorder?Free(K.Recorder)??Free(Memory):Free(Memory)??Free(K.Recorder);
             return slot??(Reusable() is { } copy?Bus.Find(copy.carrier):null);
         }
 
@@ -145,15 +210,25 @@ namespace OrbitalApes.Celestial
 
         public bool Capture(K k)
         {
+            if(OpticalTrain.Dedicated(k))return Notify("Открой видоискатель");
             string reason=Blocked(k);
             if(reason!=null)return Notify(reason);
-            var data=ScienceReading.Measure(k,site,Terrain(),Target);
+            var terrain=Terrain();
+            if(k==K.Radar && !terrain.Valid)return Notify("Нет отражения в этой точке");
+            var data=ScienceReading.Measure(k,site,terrain,Target);
+            if(k==K.Magnetometer)data.third=MagneticQuality;
+            return StoreReading(data,Experiment.For(k).Joules);
+        }
+
+        bool StoreReading(ScienceReading data,int joules)
+        {
+            var k=data.kind;
             data.flight=log.flight;
             data.id=Guid.NewGuid().ToString("N");
             var item=new Specimen{data=data,carrier=Carrier(k).id,pending=Relay};
             var spec=ScienceSpec.For(Bus.Find(item.carrier).kind);
             if(Used(item.carrier)==spec.Slots)log.records.Remove(Reusable());
-            Bus.Flow(-Experiment.For(k).Joules);
+            Bus.Flow(-joules);
             log.records.Add(item);
             Notify(PartSpec.Get(k).Code+"   ·   "+Bus.Find(item.carrier).Spec.Code+"   ·   записано",true);
             Recover();
@@ -162,11 +237,22 @@ namespace OrbitalApes.Celestial
 
         public bool Series(K k,int seconds)
         {
-            if(seconds<0 || seconds>3600 || k==K.Sampler || k<K.Gravimeter || k>K.Pyrometer || Bus.First(k)==null)return false;
+            if(seconds<0 || seconds>3600 || k==K.Sampler || k<K.Gravimeter || k>K.Magnetometer || Bus.First(k)==null)return false;
             log.programs.RemoveAll(p=>p.sensor==k);
             if(seconds==0)return Notify("Серия остановлена",true);
             log.programs.Add(new Schedule{sensor=k,period=seconds,next=seconds});
             return Notify(PartSpec.Get(k).Code+"   ·   шаг "+seconds+" с",true);
+        }
+
+        // Start on the same accepted tick, leaving unrelated schedules unchanged.
+        // Energy, stage retention and availability still apply to each instrument.
+        public bool LoadSeries(int seconds)
+        {
+            if(seconds<=0 || seconds>3600 || Broken || Bus.First(K.Pyrometer)==null ||
+               Bus.First(K.ImpactProbe)==null)return Notify("Для синхронизации нужны D3 и T1");
+            Series(K.Pyrometer,seconds);
+            Series(K.ImpactProbe,seconds);
+            return Notify("D3 и T1    /    общий шаг "+seconds+" с",true);
         }
 
         public void StopAll()
@@ -190,7 +276,7 @@ namespace OrbitalApes.Celestial
             return count;
         }
 
-        public bool AtRisk(Specimen item)=>!item.sent && Bus.Find(item.carrier) is { } p && !stage.IsReturned(p);
+        public bool AtRisk(Specimen item)=>!item.sent && Bus.Find(item.carrier) is { } p && !stage.StaysAboard(p);
 
         public int Exposed
         {
@@ -213,23 +299,23 @@ namespace OrbitalApes.Celestial
                 VehiclePart target=null;
                 foreach(var slot in Bus.Parts)
                 {
-                    if(slot.kind is not (K.Cabin or K.Recorder) || !stage.IsReturned(slot))continue;
+                    if(slot.kind is not (K.Cabin or K.FlightComputer or K.Recorder) || !stage.StaysAboard(slot))continue;
                     if(Used(slot.id)>=ScienceSpec.For(slot.kind).Slots)continue;
                     target=slot;
-                    if(slot.kind==K.Cabin)break;
+                    if(slot.kind==Memory)break;
                 }
                 if(target==null)break;
                 p.carrier=target.id;
                 moved++;
             }
-            Notify("На капсулу перенесено   "+moved+"    /    Под риском   "+Exposed,true);
+            Notify("Перенесено   "+moved+"    /    Под риском   "+Exposed,true);
             return moved;
         }
 
         public bool Move(Specimen item)
         {
             if(item==null || item.data.Physical || !log.records.Contains(item))return false;
-            var target=Free(Bus.Find(item.carrier).kind==K.Cabin?K.Recorder:K.Cabin);
+            var target=Free(Bus.Find(item.carrier).kind==K.Recorder?Memory:K.Recorder);
             if(target==null)return Notify("Нет свободного места на другом носителе");
             item.carrier=target.id;
             return Notify("Перенесено в "+target.Spec.Code,true);
@@ -244,9 +330,10 @@ namespace OrbitalApes.Celestial
         public bool Extend(bool value)
         {
             if(!Bus.HasWing)return false;
+            if(value && !Bus.Exposed(K.SolarWing))return Notify(UnderCover);
             if(value && site.DynamicPressure>ScienceBus.WingLimit)return Notify("Слишком большой напор");
-            Bus.Deployed=value;
-            Bus.Sample(site,station);
+            Bus.SetAll(value);
+            Bus.Sample(site,station,Archive.Graph.Capabilities);
             return Notify(value?"Крылья следят за светом":"Крылья сложены",true);
         }
 
@@ -255,7 +342,8 @@ namespace OrbitalApes.Celestial
             log.broken|=destroyed;
             stage=current;
             detached=capsule;
-            Bus.Connect(stage.Parts,detached,Broken,false,stage.ReturnRack);
+            Bus.Connect(stage,detached,Broken,false);
+            log.devices.Attach(Bus,false);
             for(int i=log.records.Count-1;i>=0;i--)
             {
                 var p=log.records[i];
@@ -271,20 +359,29 @@ namespace OrbitalApes.Celestial
 
         void Recover()
         {
-            if(site.Body.Id!="elyria" || site.Mode is not (SiteMode.Ground or SiteMode.Water) || Broken ||
+            if(site.Body.Id!=PlanetScienceProfile.Home || site.Mode is not (SiteMode.Ground or SiteMode.Water) || Broken ||
                Archive.Error!=null)return;
             int before=Archive.Points,count=0;
             foreach(var p in log.records)
             {
-                if(Archive.Lookup(p.data.id)?.Returned==true)continue;
-                if(!Archive.Receive(p.data,true)){Notify(Archive.Error);return;}
+                if(Archive.Lookup(p.data.id)?.Returned==true || p.unreadable)continue;
+                if(!Archive.Receive(p.data,true))
+                {
+                    if(p.data.HasImage && Archive.Error==null)
+                    {
+                        p.unreadable=true;p.pending=false;
+                        Notify(Archive.Photos.Error);
+                        continue;
+                    }
+                    Notify(Archive.Error);return;
+                }
                 p.sent=true;p.pending=false;
                 count++;log.recovered++;
             }
             if(count>0)Notify("Возвращено   "+count+"    +"+(Archive.Points-before)+" науки",true);
         }
 
-        void Radio(double seconds)
+        void Radio(double seconds,double generation)
         {
             var link=Bus.Link;
             double remaining=seconds;
@@ -293,7 +390,7 @@ namespace OrbitalApes.Celestial
             {
                 while(remaining>0 && Active is { } p)
                 {
-                    double draw=link.Watts-Bus.Generation;
+                    double draw=link.Watts-generation;
                     double duration=math.min(remaining,(p.Size-p.uploaded)/link.Rate);
                     if(draw>0)duration=math.min(duration,Bus.Charge/draw);
                     Bus.Flow(-draw*duration);
@@ -302,25 +399,39 @@ namespace OrbitalApes.Celestial
                     p.uploaded+=link.Rate*duration;
                     if(p.Size-p.uploaded>1e-8)break;
                     int before=Archive.Points;
-                    if(!Archive.Receive(p.data,false)){Notify(Archive.Error);break;}
+                    if(!Archive.Receive(p.data,false))
+                    {
+                        if(p.data.HasImage && Archive.Error==null)
+                        {
+                            p.pending=false;p.unreadable=true;
+                            Notify(Archive.Photos.Error);
+                            continue;
+                        }
+                        Notify(Archive.Error);break;
+                    }
                     p.uploaded=p.Size;
                     p.pending=false;p.sent=true;log.transmissions++;
                     Notify("Венец принял "+PartSpec.Get(p.data.kind).Code+"    +"+(Archive.Points-before)+" науки",true);
                 }
             }
-            if(remaining>0)Bus.Flow(Bus.Generation*remaining);
+            if(remaining>0)Bus.Flow(generation*remaining);
             RadioLoad=seconds>0?link.Watts*on/seconds:0;
         }
 
         void Tick(in ScienceSite next)
         {
             double dt=(double)(next.Frame.Instant.Total-site.Frame.Instant.Total);
+            if(dt>0 && Bus.First(K.Magnetometer)!=null)
+            {
+                double alignment=math.min(math.dot(next.Attitude.c1,site.Attitude.c1),math.dot(next.Attitude.c0,site.Attitude.c0));
+                settled=alignment>=math.cos(math.radians(1)*math.min(3,dt))?settled+dt:0;
+            }
             site=next;
             bool open=Bus.Deployed;
-            Bus.Sample(site,station);
+            Bus.Sample(site,station,Archive.Graph.Capabilities);
             if(open && !Bus.Deployed)Notify("Защита от напора   ·   S8 сложены");
-            if(dt<=0){RadioLoad=0;return;}
-            Radio(dt);
+            if(dt<=0)return;
+            Radio(dt,Drive(dt));
             if(!Automatic)return;
             foreach(var program in log.programs)
             {
@@ -328,6 +439,7 @@ namespace OrbitalApes.Celestial
                 if(program.next>1e-8)continue;
                 // Move to the next grid point. A long jump must not duplicate a single measurement.
                 program.next+=program.period*Math.Max(1,1+Math.Floor(-program.next/program.period));
+                if(program.mapping && Visited(program.sensor))continue;
                 if(Blocked(program.sensor)==null)Capture(program.sensor);
             }
         }
@@ -335,8 +447,14 @@ namespace OrbitalApes.Celestial
         public void Advance(in ScienceSite now,VehicleStage retained,bool capsule,bool destroyed,bool rails)
         {
             if(Broken)return;
-            if(retained!=stage || capsule!=detached || destroyed)Rewire(retained,capsule,destroyed);
+            if(retained!=stage || capsule!=detached || destroyed)
+            {
+                Rewire(retained,capsule,destroyed);
+                clearance=PlanetScienceProfile.Separation(Bus.Parts);
+                settled=0;
+            }
             if(Broken)return;
+            using var pass=Archive.Delivery();
             decimal start=site.Frame.Instant.Total,span=now.Frame.Instant.Total-start;
             if(span<0)throw new InvalidOperationException("Restore science and physics together");
             if(rails && span>2 && Bus.Capacity>0 && (Bus.Charge<Bus.Capacity || Automatic || Active!=null))
@@ -370,7 +488,7 @@ namespace OrbitalApes.Celestial
                encoded.Substring(0,64)!=CelestialSystem.Hash(encoded.Substring(65)))
                 throw new InvalidDataException("Science checksum");
             var state=JsonUtility.FromJson<Log>(encoded.Substring(65));
-            if(state==null || state.version!=2 || state.programs==null || state.cells==null || state.records==null ||
+            if(state==null || (state.version!=2 && (state.version!=3 || state.devices==null)) || state.programs==null || state.cells==null || state.records==null ||
                state.cells.Exists(c=>c==null))throw new InvalidDataException("Science schema");
             return state;
         }
@@ -384,7 +502,8 @@ namespace OrbitalApes.Celestial
             var programmed=new HashSet<K>();
             foreach(var q in log.programs)
                 if(q==null || !programmed.Add(q.sensor) || q.period<1 || q.period>3600 ||
-                    q.sensor<K.Gravimeter || q.sensor==K.Sampler || q.sensor>K.Pyrometer ||
+                    q.sensor<K.Gravimeter || q.sensor==K.Sampler || q.sensor>K.Magnetometer ||
+                    q.mapping && (q.period!=MapCadence || !SurveyGrid.Supports(q.sensor)) ||
                     Bus.First(q.sensor)==null || !(q.next>0 && q.next<=q.period+1e-7))
                     throw new InvalidDataException("Invalid acquisition schedule");
             var ids=new HashSet<string>();
