@@ -26,7 +26,12 @@ namespace OrbitalApes.Celestial
             K.Radiometer=>new(150,160,6,"Прямой поток","Вт/м²","Без затенения, Вт/м²","Открыто диска, %"),
             K.Radar=>new(820,352,8,"Высота над точкой","м","Отметка, м","Уклон, °"),
             K.ImpactProbe=>new(80,64,6,"Скоростной напор","Па","Скорость потока, м/с","Число Маха"),
+            K.Magnetometer=>new(310,144,6,"Тестовое поле","мкТл","Радиально, мкТл","Изоляция, %"),
             K.Pyrometer=>new(74,48,6,"Температура обшивки","К","Внутри, К","Тепловой поток, Вт/м²"),
+            K.PanCamera=>new(96,144,6,"Масштаб","″/пикс","Поле, °","Заполнение, %"),
+            K.SurveyCamera=>new(370,352,10,"Масштаб","″/пикс","Поле, °","Заполнение, %"),
+            K.Observatory=>new(2900,1024,23,"Масштаб","″/пикс","Поле, °","Заполнение, %"),
+            K.Reflector=>new(1520,640,16,"Масштаб","″/пикс","Поле, °","Заполнение, %"),
             K.Telescope=>new(540,480,12,"Диаметр диска","°","Высота, °","Азимут, °"),
             K.Sampler=>new(3600,256,32,"Поле в точке отбора","м/с²","Отметка прибора, м","Уклон в точке, °"),
             _=>throw new ArgumentOutOfRangeException(nameof(k))
@@ -42,6 +47,7 @@ namespace OrbitalApes.Celestial
 
         public static string Topic(ScienceReading r)
         {
+            if(r.HasImage)return r.Image.Topic;
             int layer=Layer(r);
             int sector=layer<7?Math.Min(35,(int)((r.latitude+90)/5))*72+
                 (int)Math.Floor((r.longitude+182.5)/5)%72:0;
@@ -53,6 +59,7 @@ namespace OrbitalApes.Celestial
 
         public static int Credit(ScienceReading r,bool physical)
         {
+            if(r.HasImage)return r.Image.Credit;
             int points=For(r.kind).Points;
             if(r.Physical && !physical)points/=4;
             return r.body=="elyria"?points:points*2;
@@ -61,11 +68,14 @@ namespace OrbitalApes.Celestial
         public static bool Valid(ScienceReading r)=>
             r!=null && Guid.TryParseExact(r.id,"N",out _) && Guid.TryParseExact(r.flight,"N",out _) && !string.IsNullOrEmpty(r.body) &&
             r.revision==CelestialSystem.AurelisRevision && (uint)r.nanos<1000000000 &&
-            r.kind>=K.Gravimeter && r.kind<=K.Pyrometer && (uint)r.mode<=3 &&
+            (r.HasImage?r.Image!=null && r.Image.Valid(r):r.kind>=K.Gravimeter && r.kind<=K.Magnetometer) &&
+            (r.kind!=K.Magnetometer || r.model==PlanetScienceProfile.Model && r.body=="elyria" &&
+             r.value>0 && Math.Abs(r.aux)<=r.value+1e-8 && r.third>=0 && r.third<=100 &&
+             Math.Abs(r.eastField*r.eastField+r.northField*r.northField+r.aux*r.aux-r.value*r.value)<1e-6) && (uint)r.mode<=3 &&
             (!r.Physical || r.mode is SiteMode.Ground or SiteMode.Water) &&
             Math.Abs(r.latitude)<=90 && Math.Abs(r.longitude)<=180 && Math.Abs(r.altitude)<1e16 &&
             Math.Abs(r.value)<1e32 && Math.Abs(r.aux)<1e32 && Math.Abs(r.third)<1e32 &&
-            r.waterDepth>=-1 && r.waterDepth<1e6 && (r.kind!=K.Telescope || !string.IsNullOrEmpty(r.target) && r.target!=r.body &&
+            r.waterDepth>=-1 && r.waterDepth<1e6 && (r.HasImage || r.kind!=K.Telescope || !string.IsNullOrEmpty(r.target) && r.target!=r.body &&
             r.range>0 && r.range<1e16 && Math.Abs(r.rangeRate)<1e8) &&
             Math.Abs(r.solarElevation)<=90 && (uint)r.region<=6 && (uint)r.biome<=10 &&
             (uint)r.water<=2 && (uint)r.climate<=11 && (uint)r.relief<=11;
@@ -88,52 +98,139 @@ namespace OrbitalApes.Celestial
     // never from a saved balance. Separate recording and study ledgers allow later sample returns.
     public sealed class ResearchArchive
     {
-        enum ActionKind { Radio, Recovery, Study, Series }
+        enum ActionKind { Radio, Recovery, Study, Series, Select, Test, Unpin }
         [Serializable] sealed class Entry
         {
             public int version=1;
             public ActionKind action;
             public ScienceReading data;
             public string[] ids;
+            public string program;
+            public int rules;
         }
 
         readonly Dictionary<string,Finding> seen=new();
         readonly List<Finding> list=new();
         readonly Dictionary<string,int> delivered=new(),studied=new();
         readonly string file;
+        PhotoStore photos;
+        public PhotoStore Photos=>photos??=new PhotoStore(file);
+        ExpeditionNotebook notebook;
+        public ExpeditionNotebook Notebook=>notebook??=new ExpeditionNotebook(this,file);
+        bool legacyJournal;
+        bool backedUp;
         public IReadOnlyList<Finding> Items=>list;
         public IReadOnlyList<Investigation> Projects {get;}=Investigation.Campaign();
+        public ScienceKnowledgeGraph Graph {get;}=new();
         public int Points {get;private set;}
         public int Topics=>delivered.Count;
         public string Error {get;private set;}
         public Finding Lookup(string id)=>id!=null && seen.TryGetValue(id,out var f)?f:null;
 
-        public ResearchArchive(string path=null)
+        bool hasDecisions;
+
+        void Replay(string line)
+        {
+            if(string.IsNullOrWhiteSpace(line))return;
+            if(line.Length<66)throw new InvalidDataException();
+            string json=line.Substring(65);
+            if(line[64]!=' ' || CelestialSystem.Hash(json)!=line.Substring(0,64))
+                throw new InvalidDataException();
+            var entry=JsonUtility.FromJson<Entry>(json);
+            if(entry==null)throw new InvalidDataException();
+            if(entry.version==2)
+            {
+                hasDecisions=true;
+                var node=Graph.Find(entry.program);
+                if(entry.rules!=PlanetScienceProfile.Rules || node==null ||
+                   entry.action!=ActionKind.Select && entry.action!=ActionKind.Test && entry.action!=ActionKind.Unpin ||
+                   entry.action==ActionKind.Unpin && node!=Graph.Active ||
+                   entry.action==ActionKind.Test && !node.Ready)throw new InvalidDataException();
+                Apply(entry);
+                return;
+            }
+            if(entry.version!=1 || (uint)entry.action>3)throw new InvalidDataException();
+            if(entry.action==ActionKind.Series)
+            {
+                if(entry.ids==null || entry.ids.Length==0 || entry.ids.Length>PageLimit ||
+                   Array.Exists(entry.ids,id=>Lookup(id)==null))throw new InvalidDataException();
+            }
+            else if(!Experiment.Valid(entry.data) || entry.action==ActionKind.Study && Lookup(entry.data.id)==null)
+                throw new InvalidDataException();
+            Apply(entry);
+        }
+
+        // The archive under construction is private. No consumer can study,
+        // transmit or award a duplicate against a partially loaded history.
+        public sealed class Reader:IDisposable
+        {
+            readonly ResearchArchive archive;
+            StreamReader stream;
+            public Reader(string path):this(new ResearchArchive(path,true)){}
+            internal Reader(ResearchArchive destination)
+            {
+                archive=destination;
+                if(archive.file==null || !File.Exists(archive.file))return;
+                try{stream=new StreamReader(archive.file,Encoding.UTF8);}
+                catch(Exception e) when(e is IOException or UnauthorizedAccessException){Fail();}
+            }
+            public int Processed {get;private set;}
+            public bool Done=>stream==null;
+
+            // Limit both count and elapsed wall time. One atomic series entry
+            // may cost more than the soft budget. The game clock is unrelated.
+            public void Step(int rows=24,double milliseconds=.8)
+            {
+                if(rows<=0 || !(milliseconds>0))throw new ArgumentOutOfRangeException();
+                if(Done)return;
+                double ticks=milliseconds*System.Diagnostics.Stopwatch.Frequency/1000;
+                long start=System.Diagnostics.Stopwatch.GetTimestamp();
+                try
+                {
+                    for(int i=0;i<rows;i++)
+                    {
+                        string line=stream.ReadLine();
+                        if(line==null)
+                        {
+                            archive.legacyJournal=!archive.hasDecisions && archive.list.Count!=0;
+                            Close();
+                            return;
+                        }
+                        archive.Replay(line);
+                        Processed++;
+                        if(System.Diagnostics.Stopwatch.GetTimestamp()-start>=ticks)return;
+                    }
+                }
+                catch(Exception e) when(e is IOException or InvalidDataException or ArgumentException or UnauthorizedAccessException)
+                {Fail();}
+            }
+
+            public ResearchArchive Finish()
+            {
+                while(!Done)Step(int.MaxValue,double.PositiveInfinity);
+                return archive;
+            }
+            void Fail()
+            {
+                archive.Error="Архив повреждён или недоступен. Запись отключена";
+                Close();
+            }
+            void Close(){stream?.Dispose();stream=null;}
+            public void Dispose()
+            {
+                if(!Done)Fail();
+            }
+        }
+
+        ResearchArchive(string path,bool deferred)
         {
             file=path;
-            if(file==null || !File.Exists(file))return;
-            try
-            {
-                foreach(string line in File.ReadLines(file,Encoding.UTF8))
-                {
-                    if(string.IsNullOrWhiteSpace(line))continue;
-                    if(line.Length<66 || line[64]!=' ' || CelestialSystem.Hash(line.Substring(65))!=line.Substring(0,64))
-                        throw new InvalidDataException();
-                    var entry=JsonUtility.FromJson<Entry>(line.Substring(65));
-                    if(entry==null || entry.version!=1 || (uint)entry.action>3)throw new InvalidDataException();
-                    if(entry.action==ActionKind.Series)
-                    {
-                        if(entry.ids==null || entry.ids.Length==0 || entry.ids.Length>PageLimit ||
-                           Array.Exists(entry.ids,id=>Lookup(id)==null))throw new InvalidDataException();
-                    }
-                    else if(!Experiment.Valid(entry.data) || entry.action==ActionKind.Study && Lookup(entry.data.id)==null)
-                        throw new InvalidDataException();
-                    Apply(entry);
-                }
-            }
-            catch(Exception e) when(e is IOException or InvalidDataException or ArgumentException or UnauthorizedAccessException)
-            { Error="Архив повреждён или недоступен. Запись отключена"; }
+            if(deferred)return;
+            using var reader=new Reader(this);
+            reader.Finish();
         }
+
+        public ResearchArchive(string path=null):this(path,false){}
 
         public int Possible(ScienceReading r,bool returning,bool study=false)
         {
@@ -147,13 +244,14 @@ namespace OrbitalApes.Celestial
             if(!Experiment.Valid(r))return false;
             var old=Lookup(r.id);
             if(old!=null && (old.Returned || !returned))return true;
+            if(r.HasImage && Photos.Read(r.Image)==null)return false;
             return Record(new Entry{action=returned?ActionKind.Recovery:ActionKind.Radio,data=r.Copy()});
         }
 
         public bool Study(string id)
         {
             var item=Lookup(id);
-            if(item==null || item.Studied)return false;
+            if(item==null || item.Studied || item.Data.HasImage && Photos.Read(item.Data.Image)==null)return false;
             return Record(new Entry{action=ActionKind.Study,data=item.Data});
         }
 
@@ -161,12 +259,12 @@ namespace OrbitalApes.Celestial
         // series must not silently study observations that arrived afterwards.
         public const int PageLimit=512;
         public static bool Related(ScienceReading a,ScienceReading b)=>
-            a.flight==b.flight && a.kind==b.kind && a.target==b.target && a.body==b.body;
+            a.flight==b.flight && a.SameChannel(b);
 
         public int StudySeries(string id)
         {
             var anchor=Lookup(id);
-            if(anchor==null || anchor.Data.Physical)return 0;
+            if(anchor==null || anchor.Data.Physical || anchor.Data.HasImage)return 0;
             var ids=new List<string>();
             foreach(var item in list)
             {
@@ -177,6 +275,39 @@ namespace OrbitalApes.Celestial
             return ids.Count>0 && Record(new Entry{action=ActionKind.Series,ids=ids.ToArray()})?ids.Count:0;
         }
 
+        // Append decisions alongside the evidence they depend on. Replay validates
+        // prerequisites at the original point in history, including negative outcomes.
+        public bool Choose(string program)=>Graph.Find(program) is { } d && d!=Graph.Active &&
+            Record(new Entry{version=2,rules=PlanetScienceProfile.Rules,action=ActionKind.Select,program=program});
+
+        public bool Unpin()=>Graph.Active is { } d &&
+            Record(new Entry{version=2,rules=PlanetScienceProfile.Rules,action=ActionKind.Unpin,program=d.Id});
+
+        public bool Test(string program)=>Graph.Find(program)?.Ready==true &&
+            Record(new Entry{version=2,rules=PlanetScienceProfile.Rules,action=ActionKind.Test,program=program});
+
+        // Many packets can arrive on one accepted high-warp step. Open lazily
+        // and flush each line before accepting it. No persistent file lock between steps.
+        static readonly Encoding Utf8=new UTF8Encoding(false);
+        StreamWriter writer;
+        int depth;
+
+        public readonly struct WritePass:IDisposable
+        {
+            readonly ResearchArchive archive;
+            internal WritePass(ResearchArchive owner){archive=owner;owner.depth++;}
+            public void Dispose()
+            {
+                if(--archive.depth!=0 || archive.writer==null)return;
+                try{archive.writer.Dispose();}
+                catch(Exception e) when(e is IOException or UnauthorizedAccessException)
+                {archive.Error="Ошибка закрытия журнала. Проверь носитель";}
+                finally{archive.writer=null;}
+            }
+        }
+
+        public WritePass Delivery()=>new(this);
+
         bool Record(Entry e)
         {
             if(Error!=null)return false;
@@ -184,8 +315,24 @@ namespace OrbitalApes.Celestial
             {
                 try
                 {
+                    // Keep the entire v1 prefix before the first incompatible
+                    // command. Never append v2 if backup creation fails.
+                    if(e.version==2 && legacyJournal && !backedUp)
+                    {
+                        string backup=file+".before-discovery";
+                        if(File.Exists(backup))backup+="."+Guid.NewGuid().ToString("N");
+                        File.Copy(file,backup,false);
+                        backedUp=true;
+                    }
                     string json=JsonUtility.ToJson(e);
-                    File.AppendAllText(file,CelestialSystem.Hash(json)+" "+json+"\n",new UTF8Encoding(false));
+                    string line=CelestialSystem.Hash(json)+" "+json+"\n";
+                    if(depth==0)File.AppendAllText(file,line,Utf8);
+                    else
+                    {
+                        writer??=new StreamWriter(file,true,Utf8);
+                        writer.Write(line);
+                        writer.Flush();
+                    }
                 }
                 catch(Exception ex) when(ex is IOException or UnauthorizedAccessException)
                 {
@@ -199,12 +346,16 @@ namespace OrbitalApes.Celestial
 
         void Apply(Entry e)
         {
+            if(e.action==ActionKind.Unpin){Graph.Choose(null);return;}
+            if(e.action==ActionKind.Select){Graph.Choose(Graph.Find(e.program));return;}
+            if(e.action==ActionKind.Test){Graph.Test(Graph.Find(e.program));return;}
             if(e.action==ActionKind.Series)
             {
                 foreach(string id in e.ids)Analyze(Lookup(id));
                 return;
             }
             var item=Lookup(e.data.id);
+            bool upgrade=item!=null;
             if(item==null)
             {
                 item=new Finding(e.data);
@@ -217,6 +368,7 @@ namespace OrbitalApes.Celestial
                 if(item.Data.Physical)item.Studied=false;
             }
             if(e.action==ActionKind.Study){Analyze(item);return;}
+            Graph.Record(item,false,upgrade);
             int award=Credit(item,false);
             item.ReceivedPoints+=award;
         }
@@ -235,6 +387,7 @@ namespace OrbitalApes.Celestial
         {
             if(item.Studied)return;
             item.Studied=true;
+            Graph.Record(item,true);
             item.StudyPoints+=Credit(item,true);
             foreach(var project in Projects)
             {

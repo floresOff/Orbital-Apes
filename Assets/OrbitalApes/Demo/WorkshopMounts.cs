@@ -33,7 +33,7 @@ namespace OrbitalApes.Demo
                     best=hit.Range;
                     id=p.id;
                 }
-            return id;
+            return Center.Workshop.PickSkin(ray,best,id);
         }
 
         void ExcludeFamily(VehiclePart picked)
@@ -61,6 +61,8 @@ namespace OrbitalApes.Demo
         {
             if(p.kind==ModuleKind.Radial || kind==ModuleKind.Radial)return false;
             if(p.Spec.SkinMount || PartSpec.Get(kind).SkinMount)return false;
+            if(p.kind==ModuleKind.Observatory)return face==Mount.Bottom && kind is not (ModuleKind.Chute or ModuleKind.Shield or ModuleKind.Nose or ModuleKind.Sampler or ModuleKind.Cabin);
+            if(kind==ModuleKind.Observatory)return face==Mount.Top && p.kind is ModuleKind.FlightComputer or ModuleKind.Rack or ModuleKind.Truss or ModuleKind.PowerBank or ModuleKind.Adapter or ModuleKind.Fairing or ModuleKind.Spectrograph;
             if(kind==ModuleKind.Chute)return (p.kind==ModuleKind.Cabin || p.kind==ModuleKind.Sampler) && face==Mount.Top;
             if(kind==ModuleKind.Sampler)return p.kind==ModuleKind.Cabin && face==Mount.Top;
             if(p.kind==ModuleKind.Sampler)return false;
@@ -74,15 +76,21 @@ namespace OrbitalApes.Demo
 
         static string MountAdvice(ModuleKind kind)=>kind switch
         {
+            ModuleKind.Spectrograph=>"Наведи кольцо L6 под O4 или O5",
+            ModuleKind.Fairing=>"Основание под грузом или под D1",
+            ModuleKind.Reflector=>"Вставь между секциями, оставь место по бокам",
+            ModuleKind.Observatory=>"Сверху на C0, ферму или приборную секцию",
+            ModuleKind.FlightComputer=>"Сверху приборы, снизу ракета",
             ModuleKind.Sampler=>"Наведи K1 на стык кабины и парашюта",
             _ when PartSpec.Get(kind).SkinMount=>"Наведи на стенку бака, фермы или приборной секции",
             ModuleKind.Nose=>"Наведи N1 на верхний торец бокового бака",
             ModuleKind.Shield=>"Наведи H1 на нижний торец кабины",
             ModuleKind.Chute=>"Наведи P1 на верхний торец кабины",
-            ModuleKind.Decoupler=>"Наведи D1 на сопло верхней ступени",
+            ModuleKind.Decoupler=>"Наведи D1 на сопло или основание спутника",
             ModuleKind.TankS or ModuleKind.TankL=>"Наведи на торец, на D2 или на стенку бака",
             ModuleKind.MotorS or ModuleKind.MotorL=>"Наведи двигатель на нижний торец бака",
-            _=>"Наведи на узел   ·   V    Поставить свободно"
+            ModuleKind.Radial=>"Наведи на стенку бака",
+            _=>"Наведи на свободный узел"
         };
 
         bool OffersGuide(VehiclePart p,Mount face,bool occupied)

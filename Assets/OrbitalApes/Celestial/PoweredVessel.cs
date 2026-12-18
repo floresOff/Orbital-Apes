@@ -33,7 +33,7 @@ namespace OrbitalApes.Celestial
         }
     }
 
-    public enum Sas { Manual, Hold, Prograde, Retrograde, Radial, Normal, Vertical }
+    public enum Sas { Manual, Hold, Prograde, Retrograde, Radial, Normal, Vertical, Track }
     public enum LaunchPhase { Hand, Climb, Coast, Insert, Orbit, Abort }
 
     public struct FlightOrders
@@ -43,6 +43,13 @@ namespace OrbitalApes.Celestial
         public double3 Stick;
         public double3x3 Hold;
         public Sas Assist;
+        // Only used by Track. Body index belongs to the validated catalogue,
+        // Bore is the installed optical axis in vehicle space.
+        public int TargetBody;
+        public double3 Bore;
+        internal bool ValidFor(CelestialSystem system)=>
+            (uint)Assist<=(uint)Sas.Track && (Assist!=Sas.Track ||
+             (uint)TargetBody<(uint)system.Count && math.abs(math.lengthsq(Bore)-1)<1e-8);
     }
 
     public readonly struct RocketEngine
@@ -85,11 +92,11 @@ namespace OrbitalApes.Celestial
         public readonly MotorState Start;
         public readonly double Duration,Slope;
         public readonly FlightOrders Orders;
-        public readonly double3 Target;
+        public readonly double3 Target,TargetRate;
         public readonly bool Empty;
-        public Burn(RocketEngine engine,MotorState start,FlightOrders orders,double3 target,double demand,double dt)
+        public Burn(RocketEngine engine,MotorState start,FlightOrders orders,double3 target,double demand,double dt,double3 targetRate=default)
         {
-            Start=start;Engine=engine;Orders=orders;Target=target;
+            Start=start;Engine=engine;Orders=orders;Target=target;TargetRate=targetRate;
             double command=start.Fuel<=0 || demand<=0 || (!engine.Restart && start.Spent)?0:
                 math.clamp(demand,engine.Minimum,1);
             double diff=command-start.Spool;
@@ -124,11 +131,19 @@ namespace OrbitalApes.Celestial
         public Steering(AirNode x,MassProperties mass,Burn burn,double thrust)
         {
             var z=x.Axes.c2;
-            var wish=math.normalizesafe(burn.Target,z);
-            var axis=math.cross(z,wish);
-            var angle=math.atan2(math.length(axis),math.dot(z,wish));
-            var request=math.normalizesafe(axis,x.Axes.c0)*math.min(.34,angle*1.55);
             var o=burn.Orders;
+            bool tracking=burn.Start.Phase==LaunchPhase.Hand && o.Assist==Sas.Track;
+            var bore=tracking?math.mul(x.Axes,o.Bore):z;
+            var wish=math.normalizesafe(burn.Target,bore);
+            var axis=math.cross(bore,wish);
+            var angle=math.atan2(math.length(axis),math.dot(bore,wish));
+            var request=tracking?burn.TargetRate:math.normalizesafe(axis,x.Axes.c0)*math.min(.34,angle*1.55);
+            if(tracking && angle>1e-12)
+            {
+                var fallback=math.abs(math.dot(bore,x.Axes.c0))<.8?x.Axes.c0:x.Axes.c1;
+                var swing=math.lengthsq(axis)>1e-22?math.normalize(axis):math.normalize(math.cross(bore,fallback));
+                request+=swing*math.min(.34,angle*1.55);
+            }
             if(burn.Start.Phase==LaunchPhase.Hand)
             {
                 if(o.Assist==Sas.Manual) request=math.mul(x.Axes,o.Stick)*.33;
