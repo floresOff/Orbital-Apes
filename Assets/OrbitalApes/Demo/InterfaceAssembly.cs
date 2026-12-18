@@ -122,14 +122,16 @@ namespace OrbitalApes.Demo
                     "Проверить питание, приборы и передачу");
                 bool unpowered=capacity==0 && payload.Any(p=>p.Spec.Equipment);
                 ui.Icon(cell.transform,"Icons/Flight/Battery",26,33,22,unpowered?Warning:Secondary);
-                ui.CaptionAt(cell.transform,"Питание",48,21,92,15,Secondary);
+                ui.CaptionAt(cell.transform,"Питание",48,21,77,15,Secondary);
+                ui.Icon(cell.transform,"ChevronRight",131,21,16,Secondary);
                 ui.CaptionAt(cell.transform,$"{capacity:N0} Вт·ч",48,44,98,17,unpowered?Warning:OaTheme.Text,700);
             }
             var go=ui.Panel(page,W-408,28,376,68,BarArt);
             if(Career==null)
             {
                 ui.Icon(go,"UsersRound",35,34,24);
-                ui.CaptionAt(go,parts.Any(p=>p.kind==ModuleKind.FlightComputer)?"Авто":seats+" мест.",59,35,65,17);
+                string crew=seats==1?"1 место":seats>=2 && seats<=4?seats+" места":seats+" мест";
+                ui.CaptionAt(go,parts.Any(p=>p.kind==ModuleKind.FlightComputer)?"Авто":crew,57,35,69,17);
             }
             else
             {
@@ -215,6 +217,7 @@ namespace OrbitalApes.Demo
             var scroll=content.GetComponentInParent<ScrollRect>();
             scroll.inertia=false;
             scroll.scrollSensitivity=52;
+            ui.ScrollGrip(scroll,307,6,visible);
             var rows=new List<PartRow>(WorkshopEntry.All.Length);
             var filtered=new List<PartRow>(WorkshopEntry.All.Length);
             foreach(var entry in WorkshopEntry.All)
@@ -234,7 +237,7 @@ namespace OrbitalApes.Demo
                     "Осмотреть модель и характеристики"));
                 Gesture(ui.Hit(row,"Взять "+spec.Code,64,0,199,rowHeight,()=>TakePart(spec.Kind),null,
                     "Взять или перетащить на аппарат"));
-                ui.Hit(row,spec.Code,263,3,52,64,()=>PlaceModule(spec.Kind),null,"Сразу добавить к выбранной детали");
+                ui.Hit(row,spec.Code,263,3,39,64,()=>PlaceModule(spec.Kind),null,"Сразу добавить к выбранной детали");
             }
             var empty=ui.CaptionAt(panel,"Ничего не найдено",18,252,302,18,Secondary,600,TextAnchor.MiddleCenter);
             Button reset=null;
@@ -326,7 +329,7 @@ namespace OrbitalApes.Demo
                 ui.Icon(row,"Search",53,54,14,Secondary);
                 ui.CaptionAt(row,item.Entry.Title,69,24,194,17,null,FocusInterface?600:700);
                 ui.CaptionAt(row,spec.Code+"   ·   "+item.Entry.Detail,69,47,194,15,Secondary);
-                ui.Icon(row,"Plus",288,35,22,FocusInterface?Secondary:Lavender);
+                ui.Icon(row,"Plus",283,35,22,FocusInterface?Secondary:Lavender);
                 ui.Rule(row,12,height-1,291);
             }
             if(item.Thumb.texture is not RenderTexture image || !image || !image.IsCreated())

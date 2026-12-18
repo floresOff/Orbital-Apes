@@ -75,7 +75,7 @@ namespace OrbitalApes.Demo
             ui.CaptionAt(card,title,19,29,395,21,null,700);
             if(cabin)
             {
-                ui.CaptionAt(card,plan.Ablator>0?"С кабиной остаются щит и купол":"Кабина без теплового щита",19,68,396,17,plan.Ablator>0?Secondary:Warning);
+                ui.CaptionAt(card,plan.Ablator>0?"Тепловой щит остаётся с кабиной":"Кабина без теплового щита",19,68,396,17,plan.Ablator>0?Secondary:Warning);
                 ui.CaptionAt(card,!plan.HasCanopy?"Купол не установлен":rehearsal==plan.CanopyRow?"Купол ждёт безопасных условий":"Купол включится отдельным шагом",19,102,396,17,Secondary);
             }
             else

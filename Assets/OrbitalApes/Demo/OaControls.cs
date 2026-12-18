@@ -268,6 +268,29 @@ namespace OrbitalApes.Demo
             return scroll.content;
         }
 
+        // Keep a generous pointer area around the thin rail. As a child of the
+        // ScrollRect it also forwards wheel events to the same viewport.
+        public void ScrollGrip(ScrollRect list,float x,float y,float h)
+        {
+            var track=Image(list.transform,null,x,y,18,h,Color.clear);
+            track.name="Прокрутка";
+            track.raycastTarget=true;
+            var grip=Node(track.transform,"Ползунок",0,0,0,0);
+            var rail=Image(grip,null,7,0,4,0,Secondary);
+            rail.rectTransform.anchorMin=Vector2.zero;
+            var bar=track.gameObject.AddComponent<Scrollbar>();
+            bar.direction=Scrollbar.Direction.BottomToTop;
+            bar.handleRect=grip;
+            bar.targetGraphic=rail;
+            bar.navigation=new Navigation {mode=Navigation.Mode.None};
+            var colors=bar.colors;
+            colors.normalColor=new Color(1,1,1,.48f);
+            colors.fadeDuration=Motion?.09f:0;
+            bar.colors=colors;
+            list.verticalScrollbarVisibility=ScrollRect.ScrollbarVisibility.AutoHide;
+            list.verticalScrollbar=bar;
+        }
+
         // One timer for the entire interface. Crossing a bank of instruments
         // should not flash a succession of hints across the player's view.
         RectTransform tipSource;
@@ -296,18 +319,21 @@ namespace OrbitalApes.Demo
                 tooltip.GetComponent<Picture>().raycastTarget=false;
                 hint=CaptionAt(tooltip,"",10,24,290,16,null,600,TextAnchor.MiddleCenter);
             }
-            float w=Mathf.Clamp(value.Length*9+36,260,512);
-            float h=value.Length>53?72:48;
+            hint.text=value;
+            float w=Mathf.Clamp(Mathf.Ceil(hint.preferredWidth)+36,184,Mathf.Min(492,Width-16));
+            var label=hint.rectTransform;
+            label.sizeDelta=new Vector2(w-28,48);
+            float h=Mathf.Clamp(Mathf.Ceil(hint.preferredHeight)+16,42,128);
             tooltip.sizeDelta=new Vector2(w,h);
-            hint.rectTransform.sizeDelta=new Vector2(w-20,h-6);
-            hint.rectTransform.anchoredPosition=new Vector2(10,-h/2);
+            // Node uses a top-left pivot. Anchor the label to the inner top edge.
+            label.sizeDelta=new Vector2(w-28,h-16);
+            label.anchoredPosition=new Vector2(14,-8);
             var pt=button.TransformPoint(button.rect.center)/Root.scaleFactor;
             float margin=button.rect.height*.5f+8;
             float y=pt.y>h+margin+8?pt.y-margin:pt.y+margin+h;
             tooltip.anchoredPosition=new Vector2(Mathf.Clamp(pt.x-w/2,8,Width-w-8),Mathf.Clamp(y,h+8,Height-8)-Height);
             tooltip.SetAsLastSibling();
             tooltip.gameObject.SetActive(true);
-            hint.text=value;
         }
     }
 

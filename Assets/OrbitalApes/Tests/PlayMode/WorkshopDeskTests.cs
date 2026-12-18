@@ -93,6 +93,14 @@ namespace OrbitalApes.PlayTests
                 Assert.IsTrue(view.ReadDrawing(2));yield return null;
                 Tap("Undo2");yield return null;Assert.IsEmpty(view.Workbench.Drawing.parts);
                 Tap("Redo2");yield return null;Assert.IsTrue(FlightLabel("На заре"));
+                Tap("Menu");yield return null;
+                Tap("Copy");yield return null;
+                Assert.IsFalse(view.ReadDrawing(-1));
+                Assert.IsFalse(view.ReadDrawing(5));
+                CheckBayTarget("Отмена");
+                Assert.IsTrue(view.ReadDrawing(2));yield return null;
+                CheckBayTarget("В кадр");
+                Assert.IsFalse(Object.FindObjectsByType<Button>().Any(b=>b.name=="Отмена"));
                 // Another window has renamed the slot without altering the part data.
                 PlayerPrefs.SetString(prefix+"2.title","Другой проект");
                 Tap("Save");yield return null;CheckBayTarget("Заменить");
@@ -390,6 +398,61 @@ namespace OrbitalApes.PlayTests
                 Assert.IsTrue(FlightLabel($"{energy:N0} Вт·ч"));
                 yield return BayClick(mouse,"Расчёт");
                 Assert.IsTrue(FlightLabel("Батареи"));
+            }
+            finally{InputSystem.RemoveDevice(mouse);}
+        }
+
+        [UnityTest] public IEnumerator WorkshopDeskPointerGripAndLargeHint()
+        {
+            // Accessibility review must not write the player's preferences.
+            const System.Reflection.BindingFlags flags=System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance;
+            void Set(string key,object value)=>typeof(AurelisView).GetField(key,flags).SetValue(view,value);
+            Set("uiScale",1.1f);Set("bigText",true);Set("compact",false);
+            var kit=typeof(AurelisView).GetField("ui",flags).GetValue(view);
+            kit.GetType().GetField("Tips",flags).SetValue(kit,true);
+            var mouse=InputSystem.AddDevice<Mouse>();
+            try
+            {
+                yield return EnterBay();
+                yield return null;
+                void Move(Vector2 pixel,ushort buttons=0)=>InputSystem.QueueStateEvent(mouse,new MouseState{position=pixel,buttons=buttons});
+                var w=view.Workbench;
+                var before=w.Drawing;
+                var scroll=BayButton("C1").GetComponentInParent<ScrollRect>();
+                var bar=scroll.verticalScrollbar;
+                Assert.IsTrue(bar && bar.gameObject.activeInHierarchy);
+                var from=BayPoint(bar.handleRect);
+                var to=BayPoint(bar)-Vector2.up*((RectTransform)bar.transform).rect.height*bar.GetComponentInParent<Canvas>().scaleFactor*.49f;
+                Move(from);yield return null;
+                Move(from,1);yield return null;
+                Move((to+from)*.5f,1);yield return null;
+                Move(to,1);yield return null;
+                Move(to);yield return null;yield return null;
+                Assert.Less(scroll.verticalNormalizedPosition,.01f);
+                CheckBayTarget("L6");
+                Assert.AreSame(before,w.Drawing);
+                CatalogInput().text="щит";
+                yield return null;yield return null;
+                Assert.IsFalse(bar.gameObject.activeInHierarchy,"No grip for one result");
+                CheckBayTarget("H1");
+                Move(BayPoint(BayButton("Камера")));
+                yield return new WaitForSecondsRealtime(.6f);
+                yield return null;
+                var label=Object.FindObjectsByType<Text>().Single(t=>t.text.StartsWith("Правая кнопка — обзор, средняя"));
+                var box=(RectTransform)label.transform.parent;
+                var bounds=RectTransformUtility.CalculateRelativeRectTransformBounds(box,label.transform);
+                Assert.That(bounds.max.y,Is.LessThanOrEqualTo(box.rect.yMax));
+                Assert.That(bounds.min.y,Is.GreaterThanOrEqualTo(box.rect.yMin));
+                Assert.Less(Vector2.Distance(BayPoint(label),BayPoint(box)),.1f);
+                yield return InterfaceReview("HangarLarge",2);
+                yield return BayClick(mouse,"Камера");
+                Assert.IsFalse(label && label.isActiveAndEnabled);
+                CheckBayTarget("Сдвиг вниз");
+                yield return BayClick(mouse,"Камера");
+                yield return BayClick(mouse,"FolderOpen");
+                yield return BayClick(mouse,"Спектр");
+                foreach(var key in new[]{"Map","FolderOpen","Save","Расчёт","Ступени","Состав","Камера","В кадр"})
+                    CheckBayTarget(key);
             }
             finally{InputSystem.RemoveDevice(mouse);}
         }

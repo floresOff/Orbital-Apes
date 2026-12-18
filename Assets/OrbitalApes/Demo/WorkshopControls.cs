@@ -60,8 +60,8 @@ namespace OrbitalApes.Demo
             }
             if(removeCount>0)
             {
-                ui.CaptionAt(panel,$"Снять с аппарата {removeCount} дет.?",20,87,300,18,Warning,700);
-                ui.CaptionAt(panel,"Закреплённые детали уйдут вместе.",20,118,302,16,Secondary);
+                ui.CaptionAt(panel,removeTogether?"Удалить группу целиком?":"Удалить ветвь целиком?",20,87,300,18,Warning,700);
+                ui.CaptionAt(panel,$"Всего деталей   ·   {removeCount}",20,118,302,16,Secondary);
                 ui.Button(panel,"Назад",15,151,143,49,()=>{removeCount=0;uiDirty=true;},false,"ArrowLeft");
                 ui.Button(panel,"Удалить",166,151,159,49,()=>Remove(removeTogether),false,"Minus");
                 return;
@@ -243,11 +243,11 @@ namespace OrbitalApes.Demo
                 ui.CaptionAt(legend,action,x+19,33,size,16,Secondary);
             }
             Hint("Search","Осмотр",29,79);
-            Hint("MousePointer2","Взять за имя",135,118);
-            Hint("Plus","К выбранной",280,130);
+            Hint("MousePointer2","Перетащить",135,118);
+            Hint("Plus","Прикрепить",280,130);
             var info=ui.CaptionAt(idle,"",20,33,411,16,Secondary);
             ui.Button(idle,"Камера",445,10,151,46,()=>ToggleBay(BayFlyout.Camera),
-                false,"Icons/Flight/Camera",bayFlyout==BayFlyout.Camera,"Правая кнопка — обзор, средняя — сдвиг, колесо — масштаб");
+                false,"Icons/Flight/Camera",bayFlyout==BayFlyout.Camera,bayFlyout==BayFlyout.Camera?null:"Правая кнопка — обзор, средняя — сдвиг, колесо — масштаб");
             ui.Button(idle,"В кадр",602,10,139,46,()=>FrameVehicle(),false,"Scan",false,"Показать весь аппарат    F");
 
             var carry=ui.Panel(page,W*.5f-417,H-101,834,77,TileArt);

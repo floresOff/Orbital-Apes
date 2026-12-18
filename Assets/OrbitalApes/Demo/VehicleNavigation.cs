@@ -482,12 +482,16 @@ namespace OrbitalApes.Demo
         }
         public bool ReadDrawing(int index)
         {
+            if((uint)index>=DrawingSlots || Workbench==null)return false;
             string key=Slot(index);
             if(!PlayerPrefs.HasKey(key))return false;
             try
             {
                 var encoded=PlayerPrefs.GetString(key);
                 var drawing=VehicleDrawing.Decode(encoded);
+                // The public load path may be used without opening the drawer.
+                // Only cancel a held branch once the replacement was decoded.
+                CancelDrag();
                 var root=drawing.parts.Find(p=>p.parent==0);
                 Workbench.Replace(drawing,root?.id??0);
                 string title=PlayerPrefs.GetString(key+".title","Вектор");

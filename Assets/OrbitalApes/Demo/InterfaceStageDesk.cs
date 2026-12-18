@@ -148,7 +148,12 @@ namespace OrbitalApes.Demo
                     ui.Button(details,"Позже",143,86,120,42,allowed && row+1<sequence.Count?()=>Shift(row+1):null);
                     ui.Button(details,"Отдельно",271,86,147,42,allowed?()=>EventEdit(()=>w.MoveActions(ids,row+1,true)):null);
                     if(flight || p.kind==ModuleKind.Cabin || p.kind==ModuleKind.Chute)
-                        ui.CaptionAt(details,!allowed?"Уже выполнено":p.kind==ModuleKind.Chute?"Включает безопасное раскрытие":p.kind==ModuleKind.Cabin?"Кабина уходит с тепловым щитом":"Меняется только порядок команд",18,166,400,16,Secondary);
+                    {
+                        string info=!allowed?"Уже выполнено":p.kind==ModuleKind.Chute?"Включает безопасное раскрытие":
+                            p.kind!=ModuleKind.Cabin?"Меняется только порядок команд":plan==null?"Отделяет кабину":
+                            plan.Ablator>0?"Кабина уходит с тепловым щитом":"Кабина без теплового щита";
+                        ui.CaptionAt(details,info,18,166,400,16,Secondary);
+                    }
                     else if(p.Spec.Motor)
                     {
                         void Limit(int delta)=>EventEdit(()=>w.SetThrust((int)Math.Round(100*p.ThrustFraction)+delta));
