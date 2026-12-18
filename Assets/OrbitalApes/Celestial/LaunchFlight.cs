@@ -61,6 +61,7 @@ namespace OrbitalApes.Celestial
         void ResetMotor()
         {
             ConfigureStack(0);
+            ClearSections();
             DiscardedKg=0;
             Recovery=recoveryKnot=default;
             Aircraft=launcher;

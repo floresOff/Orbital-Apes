@@ -35,6 +35,7 @@ namespace OrbitalApes.Celestial
         void CutStage(ref AirNode x,ref MotorState motor,SimulationInstant instant)
         {
             var old=Stack;
+            var priorMotor=motor;
             var prior=motor.Mass;
             int next=StageIndex+1;
             var feed=PropellantInterval.Begin(Vehicle,next,old.ExitRow,motor);
@@ -61,6 +62,7 @@ namespace OrbitalApes.Celestial
             DiscardBase=prior.Centre-offset*after.Mass/drop;
             Discard=new Cartesian(x.Position-arm*(after.Mass/drop),x.Velocity-dv*(after.Mass/drop));
             x=x.WithMotion(new Cartesian(x.Position+arm,x.Velocity+dv));
+            Shed(next-1,old,priorMotor,instant,Discard,DiscardBase,ref x,false);
             Revision++;
         }
 
@@ -143,6 +145,7 @@ namespace OrbitalApes.Celestial
                 trialMotor.Spool=0;trialMotor.Waiting=false;
                 trialRecovery=PrepareRecovery(trialMotor.Fuel);
                 Separate(ref airKnot);
+                ShedBus(date.Instant,ref airKnot,trialMotor,trialRecovery);
                 Recovery=recoveryKnot=trialRecovery;
                 motorKnot=trialMotor;
             }

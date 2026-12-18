@@ -124,6 +124,7 @@ namespace OrbitalApes.Celestial
             if(Aircraft!=null) AirState=Powered?Drift(value,(double)(target.Instant.Total-SegmentStart.Total)):airKnot.WithMotion(value);
             State=Publish(target,value,stop && Boundary.Kind==Hazard.Surface?FlightStatus.SphereContact:FlightStatus.Flying);
             if(Powered) ObserveSurface();
+            if(debris.Count!=0)TravelSections(target.Instant);
             if(stop && Boundary.Kind==Hazard.Atmosphere) Switch(PhysicsMode.Active,target);
             return !stop || State.Status==FlightStatus.SphereContact;
         }
