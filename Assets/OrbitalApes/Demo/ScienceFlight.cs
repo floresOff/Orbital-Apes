@@ -103,6 +103,7 @@ namespace OrbitalApes.Demo
             foreach(var t in solarWings)if(t)Destroy(t.gameObject);
             solarWings.Clear();
             ReleaseMechanisms();
+            ClosePartCard();
             if(solarArray)Destroy(solarArray);
             solarArray=null;
         }

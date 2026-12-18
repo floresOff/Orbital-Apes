@@ -417,6 +417,7 @@ namespace OrbitalApes.Demo
             }
             if(scienceOpen && !overlay){ScienceInput(k);return;}
             if(stageDesk && !overlay){DeskInput(k);return;}
+            if (PartInput(k,Mouse.current))return;
             if (WindowInput(k)) return;
             if(AtCenter){PortInput(k);return;}
             if(Center!=null && k.escapeKey.wasPressedThisFrame){ReturnToPort();return;}
@@ -454,12 +455,7 @@ namespace OrbitalApes.Demo
                 if(k.tKey.wasPressedThisFrame) return;
                 if(k.tabKey.wasPressedThisFrame && ProbeCount>1)
                 {ChooseProbe((choice+1)%ProbeCount,FollowingProbe);return;}
-                if(CloseProbe && Mouse.current!=null && !ProbeFilm)
-                {
-                    Dolly=math.clamp(Dolly*(float)Math.Exp(-Mouse.current.scroll.y.ReadValue()*.0016),.82f,GroundTrial?180000f:100f);
-                    if(Mouse.current.rightButton.isPressed)
-                        ArcTilt=math.clamp(ArcTilt+.003f*Mouse.current.delta.x.ReadValue(),-1.6f,1.6f);
-                }
+                if(CloseProbe && Mouse.current!=null && !ProbeFilm)ProbeCameraInput(Mouse.current);
             }
             if (k.f7Key.wasPressedThisFrame) NextRenderQuality(true);
             if (k.f8Key.wasPressedThisFrame) NextRenderQuality(false);

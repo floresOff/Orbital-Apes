@@ -206,8 +206,9 @@ namespace OrbitalApes.Demo
             }
             var offset=math.normalize(side+up*CameraPitch)*range;
             if(!baseline && !IsMap) FollowShot(s,axis,up,ref target,ref range,ref offset);
+            bool focused=PartPose(s,ref target,ref offset,ref range,out var partUp);
             offset+=up*math.max(0,1-Ground.SurfaceDistance(target+offset));
-            SurveyPose(target+offset,-offset,up,44,range);
+            SurveyPose(target+offset,-offset,focused?partUp:up,44,range);
         }
 
         void RocketTrack()

@@ -153,6 +153,7 @@ namespace OrbitalApes.Demo
             if(overlay && window==Window.Menu && !resumeSession && (LabOpen || !IsMap)){window=Window.Play;resumeSession=true;}
             SyncPlacement();
             RefreshInterface();
+            RefreshPartCard();
         }
 
         // Suspend at most one flight HUD while its onboard lab is open.
