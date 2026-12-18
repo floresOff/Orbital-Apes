@@ -11,6 +11,10 @@ namespace OrbitalApes.Demo
         // clear. Rib spacing, catwalks and guardrails retain human scale.
         void HighBay()
         {
+            // Temporary lists are released after upload. Reserve one bay, not
+            // the next power of two for every stream at each opening.
+            points.Capacity=normals.Capacity=uv.Capacity=colour.Capacity=102400;
+            tris.Capacity=153600;
             const float span=120,roof=148;
             Box(0,-.43f,0,2*span,.84f,2*span,Pavement);
             Box(0,roof,0,2*span,.4f,2*span,Coal);
@@ -138,6 +142,7 @@ namespace OrbitalApes.Demo
         const float Post=10.95f,Rear=18.72f;
         void ServiceTower(int s,ShopModule level,ShopModule trolley)
         {
+            int first=colour.Count;
             float x=s*Post;
             for(int i=0;i<5;i++)level.Place(this,new V(x,i*7.5f,Rear),s);
             // Upper maintenance levels keep their silhouette with fewer struts.
@@ -165,22 +170,36 @@ namespace OrbitalApes.Demo
                 Box(s*21.27f,y+.08f,Rear-2.57f,length,.096f,.17f,Tread);
                 Box(s*21.27f,y+1.24f,Rear-2.49f,length,.072f,.071f,Ochre);
                 for(int k=0;k<9;k++)Box(s*(13.43f+1.96f*k),y+.69f,Rear-2.49f,.062f,1.1f,.07f,Ochre);
-                Beam(new V(s*29.67f,y-7.5f,Rear-2),new V(s*22,y-.19f,Rear-2),.24f,Truss);
-                Box(s*29,y-7.37f,Rear-2,1.25f,.73f,.78f,Tread);
+                Beam(new V(s*29.18f,y-7.5f,13.49f),new V(s*22,y-.19f,Rear-2),.24f,Truss);
+                Box(s*29.09f,y-7.37f,13.49f,.95f,.73f,.78f,Tread);
                 for(int k=0;k<3;k++)Box(s*(16.8f+4.8f*k),y-.28f,Rear-2.41f,.59f,.14f,.27f,Lamp);
             }
-            trolley.Place(this,new V(s*11.4f,0,14.1f),s);
-            if(s==1)trolley.Place(this,new V(18.6f,0,9.6f),s);
             for(int k=0;k<3;k++)
             {
                 float dx=s*(13.25f+k*.146f);
                 Box(dx,18.79f,Rear-1.62f,.034f,37.58f,.034f,Coal);
+            }
+            Cutaway(first,16);
+            trolley.Place(this,new V(s*11.4f,0,14.1f),s);
+            if(s==1)trolley.Place(this,new V(18.6f,0,9.6f),s);
+        }
+
+        // Bits 4 and 5 belong to whole cutaway groups in Venets.shader.
+        // Leave the bottom four material bits and the lift's top bits intact.
+        void Cutaway(int first,byte group)
+        {
+            for(int i=first;i<colour.Count;i++)
+            {
+                var c=colour[i];
+                c.a|=group;
+                colour[i]=c;
             }
         }
 
         void DaylightWall(int s)
         {
             // The middle pier behind the stack stays dark in side elevations.
+            int first=colour.Count;
             const float r=30;
             for(int col=-4;col<=4;col++)
             {
@@ -212,6 +231,18 @@ namespace OrbitalApes.Demo
             }
             Box(s*29.31f,2.55f,0,.86f,5.09f,81,Truss);
             Box(s*29.3f,121,0,3.86f,2.6f,83,Tread);
+            // The dark side bays form a portal at maximum camera distance.
+            // Their end frames travel with the corresponding side wall.
+            for(int end=-1;end<=1;end+=2)
+            {
+                float z=end*42.1f;
+                Box(s*44.6f,62,z,28.6f,124,.51f,Painted);
+                Box(s*30,62,z,1.34f,124,3.8f,Truss);
+                Box(s*31.12f,62,z+end,.39f,124,.53f,Tread);
+                for(int j=0;j<7;j++)
+                    Box(s*44.6f,6+17*j,z+end*.47f,27.5f,.56f,.71f,Truss);
+            }
+            Cutaway(first,48);
             // Depth behind the cutaway is also the side elevation seen at
             // maximum zoom. Do not spend vertices on closed, invisible solids.
             for(int j=0;j<4;j++)Box(s*58.93f,16+j*32,0,.42f,31.9f,180,Navy);
@@ -252,6 +283,7 @@ namespace OrbitalApes.Demo
         }
         void Crane(float y,float z,float x,float travel)
         {
+            int first=colour.Count;
             for(int sign=-1;sign<=1;sign+=2)
             {
                 var at=z+sign*2;
@@ -276,6 +308,7 @@ namespace OrbitalApes.Demo
             Arch(x,y-travel-1.02f,z,.43f,.52f,.17f,.18f,NickelBeam);
             Box(x+.43f,y-travel-1.28f,z,.18f,.54f,.16f,NickelBeam);
             Box(x,y-travel-1.55f,z,.93f,.18f,.16f,NickelBeam);
+            Cutaway(first,32);
         }
         const uint NickelBeam=0x586371;
     }

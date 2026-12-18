@@ -83,14 +83,16 @@ Shader "Orbital Apes/Venets"
             }
             half4 Frag(Data i):SV_Target
             {
+                float kind=round(i.tint.a*255);
                 bool assembly=_Anim.z>.5 && _PortConditions.w==0;
                 float3 bayEye=0;
                 if(assembly)
                 {
                     bayEye=TransformWorldToObject(GetCameraPositionWS());
-                    if(BayBetween(i.local,bayEye.xz))discard;
+                    float group=floor(kind/16);
+                    kind-=16*group;
+                    if(BayBetween(i.local,bayEye.xz,group))discard;
                 }
-                float kind=round(i.tint.a*255);
                 float3 colour=SRGBToLinear(i.tint.rgb);
                 if(_Grove>.5 && (kind==8 || kind==11))colour=CrownPigment(FoliageColour(colour,0,.68));
                 if(kind==11 && i.uv.x<-.5){

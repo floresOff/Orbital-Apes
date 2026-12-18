@@ -196,6 +196,7 @@ namespace OrbitalApes.Demo
         public void Inspect(PartSpec spec)
         {
             Root.gameObject.SetActive(spec==null);
+            UpdateFootprint();
             if(spec==null)
             {
                 if(preview)preview.gameObject.SetActive(false);
@@ -248,7 +249,13 @@ namespace OrbitalApes.Demo
         // Lowest contact follows the *visible* local mesh. The blueprint's
         // origin can move after Show() to maintain clearance under the engines.
         static readonly int Lift=Shader.PropertyToID("_BayLift");
-        Vector4 shoe;
+        static readonly int Foot=Shader.PropertyToID("_BayFoot");
+        Vector4 shoe,footprint;
+        void UpdateFootprint()
+        {
+            // A negative shadow length selects the inspection backdrop.
+            hall.SetVector(Foot,Root.gameObject.activeSelf?footprint:new Vector4(0,0,0,-1));
+        }
         void FitLift(VehicleDrawing drawing,Bounds envelope)
         {
             float floor=envelope.min.y;
@@ -273,7 +280,8 @@ namespace OrbitalApes.Demo
             // Oversized, inverted and loose structures stay in free-edit space.
             bool fits=radius>0 && new Vector2(center.x,center.z).magnitude+radius*1.07f<7.12f;
             shoe=fits?new Vector4(center.x,center.z,radius,center.y):Vector4.zero;
-            hall.SetVector("_BayFoot",new Vector4(center.x,center.z,fits?radius:0,Mathf.Min(10,envelope.size.y*.32f)));
+            footprint=new Vector4(center.x,center.z,fits?radius:0,Mathf.Min(10,envelope.size.y*.32f));
+            UpdateFootprint();
         }
 
         public void ClearSight(float eyeHeight,bool moving)

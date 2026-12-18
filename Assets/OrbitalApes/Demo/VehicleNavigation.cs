@@ -228,7 +228,8 @@ namespace OrbitalApes.Demo
                 Center.Workshop.Inspect(spec);
                 bayTarget=VehicleDisplay.Showcase;
                 insidePitch=spec.Kind==ModuleKind.Shield?-34:spec.Motor?-12:16;
-                insideYaw=28;
+                // Start on the dark door, clear of the service masts.
+                insideYaw=9;
                 insideRange=Mathf.Max(spec.Height,spec.Radius*2)*1.84f;
             }
             inspection=spec;uiDirty=true;

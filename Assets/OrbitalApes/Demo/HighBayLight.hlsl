@@ -16,21 +16,28 @@ void PositionHoist(inout float3 p, inout float tag)
 
 // Hide complete foreground gates and service masts when the camera travels
 // behind them. Avoid cutting a row of panels in half as the user turns.
-bool BayBetween(float3 p,float2 eye)
+bool BayBetween(float3 p,float2 eye,float group)
 {
-    if(p.y<.07 || p.y>143)return false;
-    float2 d=abs(p.xz);
-    if(abs(d.y-43)<1.86 && d.x<31.4)return p.z*eye.y>0 && abs(eye.y)>40;
-    if(d.x>28.05 && d.x<31.53 && d.y<41)return p.x*eye.x>0 && abs(eye.x)>26;
-    if(abs(d.x-59)<1.52)return p.x*eye.x>0 && abs(eye.x)>56;
-    float travel=length(eye);
-    if(travel<10)return false;
-    float2 dir=eye/travel;
-    if(d.x>7.72 && d.x<14.06 && p.z>15.61 && p.z<20.43 && p.y<121)
+    if(group==3)return p.x*eye.x>0 && abs(eye.x)>26;
+    if(group==2)
+    {
+        float z=p.z<0?-31:(p.z>12?23:5);
+        return eye.y*z>0 && abs(eye.y)>abs(z)-4;
+    }
+    if(group==1)
     {
         float2 pivot=float2(sign(p.x)*10.95,18.72);
-        return dot(dir,pivot)>0 && travel>17 && abs(dir.x*pivot.y-dir.y*pivot.x)<13.7;
+        float travel=length(eye);
+        return travel>17 && dot(eye,pivot)>0 && abs(eye.x*pivot.y-eye.y*pivot.x)<13.7*travel;
     }
+    if(p.y<.07 || p.y>143)return false;
+    float2 d=abs(p.xz);
+    if(abs(d.y-43)<2 && d.x<31.4)return p.z*eye.y>0 && abs(eye.y)>40;
+    if(abs(d.x-59)<1.52)return p.x*eye.x>0 && abs(eye.x)>56;
+    if(p.y>4)return false;
+    // Keep storage and carts clear of a low approach to the nozzle.
+    float travel=length(eye);
+    float2 dir=eye/max(1,travel);
     float along=dot(dir,p.xz);
     float across=abs(dir.x*p.z-dir.y*p.x);
     return along>10 && along<travel+4 && across<8.5+along*.18 && max(d.x,d.y)<105;
@@ -184,11 +191,14 @@ float3 BayFinish(float3 lit,float3 p,float3 eye,float finish,float facing,float 
     float beam=side*(.018+altitude*.088)*(.25+.75*BayDaylight(p));
     beam*=p.x>0?1:.27;
     if(_PortOptions.y>=3)
-        beam+=.142*BayShaft(eye,-delta,9)+.056*BayShaft(eye,-delta,18);
+        beam+=.097*BayShaft(eye,-delta,9)+.043*BayShaft(eye,-delta,18);
     float haze=saturate(max(0,distance-9)*.055);
     // Keep detail away from the work axis. The low-key fill sits behind
     // the stack and does not change the vehicle's material or selection.
-    float quiet=screen*smoothstep(14,32,length(p.xz));
-    return lerp(lit*(1-.46*quiet),fog,d)+float3(.52,.63,1)*beam*haze;
+    float quiet=screen*smoothstep(8,21,length(p.xz));
+    float3 room=lerp(lit*(1-.64*quiet),fog,d)+float3(.52,.63,1)*beam*haze;
+    // During close inspection the specimen needs a quiet background at
+    // every camera angle. This only affects the room, never the part.
+    return _BayFoot.w<0 ? lerp(room,float3(.019,.032,.057),.76) : room;
 }
 #endif

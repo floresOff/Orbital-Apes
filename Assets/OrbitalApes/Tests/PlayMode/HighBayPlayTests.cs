@@ -30,6 +30,8 @@ namespace OrbitalApes.PlayTests
             }
             Fitted();
             var start=Lift();
+            var contact=hall.GetVector("_BayFoot");
+            Assert.Greater(contact.z,0);
             Assert.That(start.z,Is.InRange(1.48f,2.50f));
             Tap("Камера");yield return null;Tap("Спереди");yield return null;
             Tap("Ниже");yield return null;Tap("Ниже");yield return null;yield return null;
@@ -43,7 +45,11 @@ namespace OrbitalApes.PlayTests
             Assert.AreEqual(start,Lift());
             Tap("Осмотреть H1");yield return null;yield return null;
             Assert.AreEqual(Vector4.zero,Lift());
+            var backdrop=hall.GetVector("_BayFoot");
+            Assert.AreEqual(0,backdrop.z);
+            Assert.Less(backdrop.w,0);
             Tap("ArrowLeft");yield return null;yield return null;
+            Assert.AreEqual(contact,hall.GetVector("_BayFoot"));
             Assert.AreEqual(start,Lift());
             Tap("Ступени");yield return null;Tap("Проверить по шагам");yield return null;
             Tap("Далее");yield return null;yield return null;
