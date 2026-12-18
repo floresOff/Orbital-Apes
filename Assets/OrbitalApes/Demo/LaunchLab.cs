@@ -88,8 +88,8 @@ namespace OrbitalApes.Demo
         {
             flightName=string.IsNullOrWhiteSpace(name)?null:name.Trim().Replace('\n',' ').Replace('\r',' ');
             if(flightName?.Length>24)flightName=flightName.Substring(0,24);
-            flightPanel=FlightPanel.None;
-            flightToast=null;cameraLearned=false;
+            flightPanel=FlightPanel.None;steeringByMouse=false;
+            flightToast=null;cameraLearned=false;cameraHintUntil=Time.unscaledTimeAsDouble+9;
             Experiment=Trial.Landing;
             stagingLocked=false;
             Payload=restored??CreatePayload(sim,Snapshot,Ground);
@@ -180,6 +180,9 @@ namespace OrbitalApes.Demo
             {
                 double Axis(Key a,Key b)=>(k[a].isPressed?1:0)-(k[b].isPressed?1:0);
                 var stick=CloseProbe?new double3(Axis(Key.W,Key.S),Axis(Key.D,Key.A),Axis(Key.E,Key.Q)):default;
+                steeringByMouse=CloseProbe && flightStick && flightStick.isActiveAndEnabled &&
+                    flightStick.Enabled() && flightStick.Demand!=Vector3.zero && !hide;
+                if(steeringByMouse)stick=(double3)(float3)flightStick.Demand;
                 if(stick.Equals(o.Stick)) return false;
                 o.Stick=stick;o.Assist=Sas.Manual;
             }

@@ -1,16 +1,76 @@
 using OrbitalApes.Celestial;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using static OrbitalApes.Demo.OaTheme;
 
 namespace OrbitalApes.Demo
 {
+    // The disk only accepts a drag after the pilot explicitly chooses
+    // manual control. Pressing a flight instrument cannot cancel guidance.
+    internal sealed class OaFlightStick : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler, IPointerClickHandler
+    {
+        internal System.Func<bool> Enabled;
+        internal System.Action Choose;
+        internal Vector3 Demand {get;private set;}
+        internal Vector2 Thumb {get;private set;}
+        bool engaged;
+        int finger;
+        void OnDisable(){Release();}
+        void OnApplicationFocus(bool focused){if(!focused)Release();}
+        void Release(){engaged=false;Thumb=default;Demand=default;}
+
+        public void OnPointerClick(PointerEventData e)
+        {
+            if(e.button==PointerEventData.InputButton.Left && e.eligibleForClick)Choose();
+        }
+
+        public void OnBeginDrag(PointerEventData e)
+        {
+            e.eligibleForClick=false;
+            if(engaged || e.button==PointerEventData.InputButton.Middle)return;
+            if(!Enabled()) {Choose();return;}
+            finger=e.pointerId;
+            engaged=true;
+        }
+
+        public void OnDrag(PointerEventData e)
+        {
+            if(!engaged || finger!=e.pointerId)return;
+            if(!Enabled()){Release();return;}
+            var rect=(RectTransform)transform;
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(rect,e.position,e.pressEventCamera,out var current);
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(rect,e.pressPosition,e.pressEventCamera,out var start);
+            var delta=Vector2.ClampMagnitude((current-start)/64f,1);
+            bool roll=e.button==PointerEventData.InputButton.Right;
+            Thumb=roll?new Vector2(delta.x,0):delta;
+            Demand=roll?new Vector3(0,0,delta.x):new Vector3(-delta.y,delta.x,0);
+        }
+
+        public void OnEndDrag(PointerEventData e){if(finger==e.pointerId)Release();}
+    }
+
     public sealed partial class AurelisView
     {
         enum FlightPanel { None, Camera, Power, Assist }
         FlightPanel flightPanel;
         string flightName,flightToast;
-        double toastUntil;
+        double toastUntil,cameraHintUntil;
         bool cameraLearned;
+        OaFlightStick flightStick;
+        bool steeringByMouse;
+
+        void ReleaseHiddenStick()
+        {
+            if(!steeringByMouse || flightStick && flightStick.isActiveAndEnabled && !overlay && CloseProbe &&
+                !hide && !scienceOpen && !stageDesk && !WatchingSection && !AtCenter)return;
+            steeringByMouse=false;
+            if(!LaunchLab || ContactFlight is not { } s || s.Motor.Phase!=LaunchPhase.Hand ||
+                s.Recovery.Phase!=ReturnPhase.None || s.Wrecked || s.Orders.Assist!=Sas.Manual)return;
+            var cmd=s.Orders;
+            if(cmd.Stick.Equals(default(Unity.Mathematics.double3)))return;
+            cmd.Stick=default;
+            s.Command(Snapshot,cmd);
+        }
 
         void FlightMessage(string text)
         {
@@ -85,8 +145,8 @@ namespace OrbitalApes.Demo
 
         static string ShotName(FlightShot mode)=>mode switch
         {
-            FlightShot.Follow=>"Весь аппарат",FlightShot.Close=>"Двигатели",
-            FlightShot.Orbit=>"Дальний план",_=>"С площадки"
+            FlightShot.Follow=>"Весь аппарат",FlightShot.Close=>"Крупный план",
+            FlightShot.Orbit=>"Дальний план",_=>"Нижний ракурс"
         };
 
         void FlightCameraPanel(float top)
@@ -104,7 +164,7 @@ namespace OrbitalApes.Demo
             ui.Button(p,"Дальше",12,174,150,44,()=>ZoomFlight(-1.5),false,"Minus");
             ui.Button(p,"Ближе",170,174,150,44,()=>ZoomFlight(1.5),false,"Plus");
             ui.Button(p,"В центр",12,226,308,46,()=>{FrameFlight();uiDirty=true;},false,"LocateFixed");
-            ui.CaptionAt(p,"Зажми колесо и потяни для смещения.",16,301,300,15,Secondary,500,Middle);
+            ui.CaptionAt(p,"Колесо меняет масштаб, зажим сдвигает вид.",16,301,300,15,Secondary,500,Middle);
         }
 
         static string AssistName(Sas mode)=>mode switch
@@ -126,14 +186,21 @@ namespace OrbitalApes.Demo
                     if(s.Recovery.Phase==ReturnPhase.None && !s.Wrecked)
                     {
                         var cmd=s.Orders;
+                        if(s.Motor.Phase!=LaunchPhase.Hand)
+                        {
+                            cmd.Ignition=s.Motor.Spool>.001;
+                            cmd.Throttle=s.Motor.Spool;
+                        }
+                        cmd.Stick=default;
                         cmd.Assist=mode;
                         cmd.Hold=s.State.Attitude;
                         s.Command(Snapshot,cmd);
+                        if(mode==Sas.Manual)FlightMessage("Тяни авиагоризонт для поворота. Правая кнопка задаёт крен.");
                     }
                     ShowFlightPanel(FlightPanel.None);
                 },false,null,ContactFlight.Motor.Phase==LaunchPhase.Hand && ContactFlight.Orders.Assist==mode,tooltip);
             }
-            Choice(0,Sas.Manual,"Отключить стабилизацию");
+            Choice(0,Sas.Manual,"Потяни шар для управления носом. Правая кнопка меняет крен.");
             Choice(1,Sas.Hold,"Сохранить текущую ориентацию");
             Choice(2,Sas.Prograde,"Нос по направлению движения");
             Choice(3,Sas.Retrograde,"Нос против движения");

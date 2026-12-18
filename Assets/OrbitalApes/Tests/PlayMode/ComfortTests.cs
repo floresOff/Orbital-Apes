@@ -173,6 +173,35 @@ namespace OrbitalApes.PlayTests
             Assert.False(FlightLabel("Автостарт"));
             yield return InterfaceReview("CalmClimb",2);
             CheckFlightSurface();
+            Assert.False(FlightLabel("Выполнить шаг"));
+            var mouse=InputSystem.AddDevice<Mouse>();
+            try
+            {
+                Vector2 a=new(Screen.width*.64f,Screen.height*.54f);
+                Vector2 b=a+new Vector2(Screen.height*.21f,-Screen.height*.12f);
+                void Drag(Vector2 at,ushort buttons=0,Vector2 d=default,float wheel=0)=>
+                    InputSystem.QueueStateEvent(mouse,new MouseState{position=at,buttons=buttons,delta=d,
+                        scroll=new Vector2(0,wheel)});
+                var lens=view.GetComponent<Camera>();
+                var initial=lens.transform.rotation;
+                float zoom=view.Dolly;
+                Drag(a);yield return null;
+                Drag(a,2);yield return null;
+                Drag(b,2,b-a);yield return null;
+                Drag(b,wheel:-2);yield return null;
+                yield return null;
+                Assert.Greater(Quaternion.Angle(initial,lens.transform.rotation),25);
+                Assert.Greater(view.Dolly,zoom);
+                Assert.Zero(view.InspectedId);
+                Assert.AreSame(sim,view.ContactFlight);
+                Assert.AreEqual(0,sim.StageIndex);
+                yield return InterfaceReview("CalmOrbit",2);
+                Tap("Камера");yield return null;
+                Tap("В центр");yield return null;
+                Tap("X");yield return null;
+                Assert.AreEqual(1,view.Dolly,.001);
+            }
+            finally{InputSystem.RemoveDevice(mouse);}
             Tap("Защитить");yield return null;
             view.TriggerStage(true);yield return null;
             Assert.False(sim.Recovery.Detached);
@@ -219,6 +248,65 @@ namespace OrbitalApes.PlayTests
             Assert.False(view.Payload.Bus.Deployed);
             Assert.False(view.ScienceOpen);
             Assert.True(view.Clock.Paused);
+        }
+
+        [UnityTest] public IEnumerator FlightMouseSteeringReleasesAndNeverStealsCamera()
+        {
+            yield return BoardSpectrum();
+            var mouse=InputSystem.AddDevice<Mouse>();
+            try
+            {
+                var sim=view.ContactFlight;
+                var normal=sim.State.Attitude.c2;
+                void Send(Vector2 at,ushort buttons,Vector2 d=default)=>
+                    InputSystem.QueueStateEvent(mouse,new MouseState{position=at,buttons=buttons,delta=d});
+                Vector2 Centre()
+                {
+                    var r=GameObject.Find("Horizon").GetComponent<RectTransform>();
+                    return r.TransformPoint(r.rect.center);
+                }
+                Tap("E46    J");view.Clock.SetRate(0);
+                yield return RunDrive(4m);
+                Assert.IsTrue(sim.Motor.Released);
+                var a=Centre();
+                var dy=new Vector2(0,Screen.height*.046f);
+                Send(a,0);yield return null;
+                Send(a,1);yield return null;
+                Send(a+dy,1,dy);yield return null;yield return null;
+                Assert.AreEqual(Sas.Vertical,sim.Orders.Assist);
+                Assert.Zero(sim.Orders.Stick.x);
+                Send(a+dy,0);yield return null;yield return null;
+                Assert.True(FlightLabel("Стабилизация"));
+                Tap("Вручную");yield return null;yield return null;
+                Assert.AreEqual(Sas.Manual,sim.Orders.Assist);
+                a=Centre();
+                Vector3 aim()=>new(view.ArcTilt,view.CameraPitch,view.Dolly);
+                var original=aim();
+                Send(a,0);yield return null;
+                Send(a,1);yield return null;
+                Send(a+dy,1,dy);yield return null;yield return null;
+                Assert.Less(sim.Orders.Stick.x,-.4);
+                Assert.Zero(sim.Orders.Stick.y);
+                Assert.AreEqual(original,aim());
+                yield return RunDrive(1.75m);
+                Assert.Less(Unity.Mathematics.math.dot(normal,sim.State.Attitude.c2),.9999,"physical attitude responds");
+                yield return InterfaceReview("CalmStick",2);
+                Send(a+dy,0);yield return null;yield return null;
+                Assert.Zero(Unity.Mathematics.math.lengthsq(sim.Orders.Stick));
+                var dx=new Vector2(dy.y,0);
+                Send(a,0);yield return null;
+                Send(a,2);yield return null;
+                Send(a+dx,2,dx);yield return null;yield return null;
+                Assert.Greater(sim.Orders.Stick.z,.4);
+                Assert.Zero(view.InspectedId);
+                Assert.AreEqual(original,aim());
+                Tap("Наука    N");yield return null;yield return null;
+                Assert.Zero(Unity.Mathematics.math.lengthsq(sim.Orders.Stick));
+                Send(a+dx,0);yield return null;
+                Tap("X");yield return null;yield return null;
+                Assert.Zero(Unity.Mathematics.math.lengthsq(sim.Orders.Stick));
+            }
+            finally{InputSystem.RemoveDevice(mouse);}
         }
     }
 }

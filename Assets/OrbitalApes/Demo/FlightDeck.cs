@@ -58,7 +58,7 @@ namespace OrbitalApes.Demo
             if(!brief)
             {
                 flow=ui.Value(p,"Расход",191,332);
-                mass=ui.Value(p,"Масса / TWR",222,332);
+                mass=ui.Value(p,released?"Масса / TWR":"Масса",222,332);
                 dv=ui.Value(p,"Запас Δv",253,332);
                 if(showEscape)
                     ui.Button(p,"Отделить кабину",12,275,308,46,locked?null:()=>TriggerStage(true),
@@ -80,12 +80,12 @@ namespace OrbitalApes.Demo
                     waiting?"Ожидание запуска двигателя":
                     dry?"Бак пуст. Можно отделять ступень":
                     cut && s.Stack.ShellOnly?$"Обтекатель    ·    {s.Loads.Dynamic:N0} Па":
-                    rate>.0001?"До выработки    "+FlightDuration(kg/rate):
+                    rate>.0001?(cut && s.Stack.Automatic?"Автосброс через    ":"До выработки    ")+FlightDuration(kg/rate):
                     returning?"Автоматическое торможение":kg<=0?"Нет подачи топлива":"Двигатель выключен";
                 status.color=locked || waiting || dry || !m.Released && s.Orders.Throttle==0?Warning:Secondary;
                 if(brief)return;
                 flow.text=$"{rate:N1} кг/с";
-                mass.text=$"{m.Mass.Mass*.001:F2} т / {s.Thrust/s.Weight:F2}";
+                mass.text=released?$"{m.Mass.Mass*.001:F2} т / {s.Thrust/s.Weight:F2}":$"{m.Mass.Mass*.001:F2} т";
                 dv.text=$"{s.AvailableDeltaV(s.Loads.Air.Pressure):N0} м/с";
             };
             if(returning)return;
@@ -93,13 +93,31 @@ namespace OrbitalApes.Demo
             bool hasStep=next>=0 || !released;
             if(hasStep)
             {
-                string title=!released?"Старт":string.Join(" + ",queue[next].Select(SequenceTitle).Distinct());
-                if(title.Length>20)title="Выполнить шаг";
+                string title="Старт";
+                if(released)
+                {
+                    var group=queue[next];
+                    bool ignite=group.Any(p=>p.Spec.Motor);
+                    bool fairing=group.Any(FairingProfile.IsBase);
+                    bool pod=group.Any(p=>p.kind==ModuleKind.Cabin);
+                    bool side=group.Any(p=>p.kind==ModuleKind.Radial);
+                    title=pod?"Отделить кабину":ignite && cut?"Сброс и пуск":
+                        ignite?"Зажигание":fairing?"Сброс створок":side?"Сброс ускорителей":"Сброс ступени";
+                }
+                bool immediate=!locked && (!released || waiting);
                 string icon=!released || !cut?"Flame":"Icons/Flight/Decouple";
                 var trigger=ui.Button(page,locked?"Защищено":title,x,H-86,waiting?332:192,54,
-                    locked?null:modular?AdvanceSequence:LaunchSingle,!locked,icon,false,!released?
+                    locked?null:modular?AdvanceSequence:LaunchSingle,immediate,icon,false,!released?
                     "Ручной старт. Управляй тягой и направлением"+(modular?"   ·   Пробел":"   ·   Z"):
-                    $"Выполнить один шаг   ·   {parts}   ·   Пробел");
+                    $"{string.Join(" + ",queue[next].Select(SequenceTitle).Distinct())}   ·   {parts}   ·   Пробел");
+                if(cut && released && !locked && !waiting && !s.Stack.ShellOnly)
+                {
+                    var caption=trigger.GetComponentInChildren<Label>();
+                    onTelemetry+=()=>{
+                        bool ready=s.Motor.Feed.Supply(s.StageIndex,s.Motor.Fuel)<=0;
+                        caption.color=ready?Success:OaTheme.Text;
+                    };
+                }
                 if(modular)trigger.name=parts+"    J";
             }
             if(!released)

@@ -306,6 +306,7 @@ namespace OrbitalApes.Demo
             if (Touring) Tour((int)((Time.realtimeSinceStartupAsDouble-tourStart)/4));
             AdvanceShow();
             InputControls();
+            ReleaseHiddenStick();
             Tick();
         }
 

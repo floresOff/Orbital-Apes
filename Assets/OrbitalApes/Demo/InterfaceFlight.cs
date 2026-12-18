@@ -13,11 +13,28 @@ namespace OrbitalApes.Demo
     {
         bool surfaceSpeed=true;
 
-        void OrbitReadouts(string vessel)
+        void OrbitReadouts()
         {
             var orbit=ui.Panel(page,32,IsMap?121:168,332,184,"Panels/Panel-332x184-r20-9191FF-1.5");
             ui.Icon(orbit,"Orbit",32,30);
-            ui.CaptionAt(orbit,ContactFlight.Motor.Released?"Орбита":"До старта",53,30,254,18,null,700);
+            var sim=ContactFlight;
+            ui.CaptionAt(orbit,sim.Motor.Released?"Орбита":"Перед стартом",53,30,254,18,null,700);
+            if(!sim.Motor.Released)
+            {
+                var power=ui.Value(orbit,"Полная тяга",67,332);
+                var ratio=ui.Value(orbit,"Тяга / вес",99,332);
+                var status=ui.Value(orbit,"Отрыв",131,332);
+                ui.Value(orbit,"Апоцентр",161,332).text="После старта";
+                onTelemetry+=()=>{
+                    double force=sim.Engine.Thrust(sim.Loads.Air.Pressure,1);
+                    double lift=sim.Weight>0?force/sim.Weight:0;
+                    power.text=$"{force*.001:N1} кН";
+                    ratio.text=lift.ToString("F2");
+                    status.text=lift>1?"Тяги достаточно":force<=0?"Нет двигателя":"Мало тяги";
+                    status.color=lift>1?OaTheme.Text:Warning;
+                };
+                return;
+            }
             var apo=ui.Value(orbit,"Апоцентр",67,332);
             var peri=ui.Value(orbit,"Перицентр",99,332);
             var ta=ui.Value(orbit,"До апоцентра",131,332);
@@ -25,12 +42,7 @@ namespace OrbitalApes.Demo
             double radius=Snapshot[earth].Body.Radius;
             string Km(double r)=>double.IsFinite(r)?$"{(r-radius)*.001:F2} км":"—";
             onTelemetry+=()=>{
-                if(!ContactFlight.Motor.Released)
-                {
-                    apo.text=peri.text=ta.text=tp.text="—";
-                    return;
-                }
-                var path=ContactFlight.CurrentOrbit;
+                var path=sim.CurrentOrbit;
                 apo.text=Km(path.Apoapsis);
                 bool impact=path.Periapsis<radius;
                 peri.text=impact?"Под поверхностью":Km(path.Periapsis);
@@ -72,7 +84,7 @@ namespace OrbitalApes.Demo
             bool brief=FocusInterface && !IsMap;
             if(IsMap)
             {
-                OrbitReadouts(vessel);
+                OrbitReadouts();
                 ui.Button(page,"Следить за "+vessel+"    F",32,322,332,51,()=>ChooseProbe(choice,true),true,"LocateFixed");
                 ui.Button(page,capsule?"К капсуле    M":"К ракете    M",32,382,332,51,WatchProbe);
                 ui.Button(page,"Выйти из опыта",32,442,332,51,EndTrial);
@@ -100,7 +112,7 @@ namespace OrbitalApes.Demo
             if(flightPanel==FlightPanel.Camera)FlightCameraPanel(168);
             else
             {
-                if(!brief){OrbitReadouts(vessel);AirReadouts(s);}
+                if(!brief){OrbitReadouts();AirReadouts(s);}
                 if(capsule && s.Vehicle!=null)Waterline(s,brief?168:534);
                 if(!brief && !returning && !passive && s.Vehicle!=null)TankReadouts(s);
             }
@@ -291,9 +303,10 @@ namespace OrbitalApes.Demo
                 bool warn=!string.IsNullOrEmpty(message);
                 message??=LaunchCaption;
                 if(Time.unscaledTimeAsDouble<toastUntil)message??=flightToast;
-                if(message==null && ui.Tips && !cameraLearned && !s.Motor.Released)
+                if(message==null && ui.Tips && !cameraLearned && !s.Motor.Released &&
+                    flightPanel==FlightPanel.None && Time.unscaledTimeAsDouble<cameraHintUntil)
                     message=s.Vehicle==null?"Потяни мышью для обзора   ·   Колесо меняет масштаб":
-                        "Потяни для обзора   ·   Колесо меняет масштаб   ·   ПКМ по детали";
+                        "Потяни для обзора    ·    Правый клик по детали для управления";
                 bool show=!string.IsNullOrEmpty(message);
                 if(banner.gameObject.activeSelf!=show)banner.gameObject.SetActive(show);
                 if(show){hint.text=message;hint.color=warn?Warning:Secondary;}
@@ -337,13 +350,21 @@ namespace OrbitalApes.Demo
         {
             ui.Image(p,"Navball/Base",14,14,184,184);
             var horizon=OaControls.Node(p,"Horizon",27,27,158,158).gameObject.AddComponent<OaHorizon>();
-            horizon.raycastTarget=false;
+            var flight=ContactFlight;
+            horizon.raycastTarget=flight.Recovery.Phase==ReturnPhase.None;
+            var stick=flightStick=horizon.gameObject.AddComponent<OaFlightStick>();
+            stick.Enabled=()=>flight.Motor.Phase==LaunchPhase.Hand && flight.Orders.Assist==Sas.Manual &&
+                !flight.Wrecked && flight.Recovery.Phase==ReturnPhase.None;
+            stick.Choose=()=>ShowFlightPanel(FlightPanel.Assist);
             foreach(string k in new[]{"Ticks","Glass","Trim","Pointer"}) ui.Image(p,"Navball/"+k,14,14,184,184);
             string[] keys={"Prograde","Retrograde","Normal","AntiNormal","RadialOut","RadialIn"};
             var marks=Array.ConvertAll(keys,k=>ui.Image(p,"Markers/"+k,0,0,23,23));
             ui.Image(p,"Navball/Reticle",14,14,184,184);
+            var thumb=ui.Icon(p,"LocateFixed",106,106,22,OaTheme.Focus);
             onInstrument=()=>{
                 var s=ContactFlight;
+                thumb.enabled=stick.Thumb!=Vector2.zero && stick.Enabled();
+                if(thumb.enabled)thumb.rectTransform.anchoredPosition=new Vector2(95,-95)+stick.Thumb*65;
                 var inv=math.transpose(s.State.Attitude);
                 var up=math.normalize(s.Working.Position);
                 var v=surfaceSpeed?math.mul(Snapshot[earth].Rotation.Axes,s.Local.Velocity):s.Working.Velocity;
