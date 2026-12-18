@@ -25,12 +25,12 @@ namespace OrbitalApes.Celestial
             FirstStep=a;SecondStep=b;baseline=from;contrast=to;explain=report;
         }
 
-        public bool Supports(ScienceReading r,bool second)=>r.body=="elyria" && r.kind==Sensor &&
+        public bool Supports(ScienceReading r,bool second)=>!r.HasImage && r.body=="elyria" && r.kind==Sensor &&
             (second?contrast(r):baseline(r));
         internal int Consider(Finding f)
         {
             var r=f.Data;
-            if(Complete || r.kind!=Sensor || !f.Studied || r.body!="elyria" || r.Physical && !f.Material)return 0;
+            if(Complete || r.HasImage || r.kind!=Sensor || !f.Studied || r.body!="elyria" || r.Physical && !f.Material)return 0;
             if(First==null && baseline(r))First=r;
             else if(Second==null && contrast(r))Second=r;
             return Complete?Reward:0;

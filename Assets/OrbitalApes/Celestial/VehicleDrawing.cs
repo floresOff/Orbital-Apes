@@ -10,7 +10,8 @@ namespace OrbitalApes.Celestial
     public enum ModuleKind { Cabin, Chute, TankS, TankL, MotorS, MotorL, Decoupler, Shield, Radial, Nose, Adapter,
         Truss, Rack, Battery, PowerBank, SolarTile, SolarStrip, SolarWing,
         Whip, Dish, DeepDish, Recorder, Gravimeter, Barometer, Thermometer,
-        Densimeter, Anemometer, VacuumGauge, Radiometer, Radar, ImpactProbe, Sampler, Telescope, Pyrometer }
+        Densimeter, Anemometer, VacuumGauge, Radiometer, Radar, ImpactProbe, Sampler, Telescope, Pyrometer, Magnetometer,
+        PanCamera, SurveyCamera, Reflector, Observatory, FlightComputer, Fairing }
     public enum Mount { Top, Bottom, Side, Free }
 
     public sealed class PartSpec
@@ -21,16 +22,18 @@ namespace OrbitalApes.Celestial
         public readonly double Dry,Capacity;
         public readonly int Seats;
         public readonly RocketEngine Engine;
-        public bool Equipment=>Kind>=ModuleKind.Battery;
-        public bool SkinMount=>Equipment && Kind!=ModuleKind.PowerBank && Kind!=ModuleKind.Sampler;
-        public bool Instrument=>Kind>=ModuleKind.Gravimeter;
-        public bool RailHost=>Capacity>0 || Kind is ModuleKind.Truss or ModuleKind.Rack or ModuleKind.Sampler;
+        public bool Equipment=>Kind>=ModuleKind.Battery && Kind<=ModuleKind.FlightComputer;
+        public bool Control=>Kind is ModuleKind.Cabin or ModuleKind.FlightComputer;
+        public bool SkinMount=>Equipment && Kind is not (ModuleKind.PowerBank or ModuleKind.Sampler or
+            ModuleKind.Reflector or ModuleKind.Observatory or ModuleKind.FlightComputer);
+        public bool Instrument=>Equipment && Kind>=ModuleKind.Gravimeter && !Control;
+        public bool RailHost=>Capacity>0 || Kind is ModuleKind.Truss or ModuleKind.Rack or ModuleKind.Sampler or ModuleKind.FlightComputer;
         public bool Accepts(PartSpec device)=>RailHost && device.SkinMount &&
             (Kind!=ModuleKind.Sampler || device.Height<=Height && device.Radius<=.22f);
         public bool Returns=>Kind is ModuleKind.Cabin or ModuleKind.Chute or ModuleKind.Shield or ModuleKind.Sampler;
         public bool Motor=>Engine.Flow>0;
         public float CentreOffset=>Kind==ModuleKind.Cabin?-.82f:0;
-        PartSpec(ModuleKind kind,string code,string name,float height,float radius,double dry,
+        internal PartSpec(ModuleKind kind,string code,string name,float height,float radius,double dry,
             double capacity=0,int seats=0,RocketEngine engine=default)
         {
             Kind=kind;Code=code;Name=name;Height=height;Radius=radius;
@@ -73,7 +76,14 @@ namespace OrbitalApes.Celestial
             new PartSpec(ModuleKind.ImpactProbe,"D3","Зонд напора",0.71f,0.12f,1.3),
             new PartSpec(ModuleKind.Sampler,"K1","Пробоотборник",.72f,.55f,24),
             new PartSpec(ModuleKind.Telescope,"O1","Астрокамера",.74f,.235f,7.3),
-            new PartSpec(ModuleKind.Pyrometer,"T1","Пирометр",.35f,.13f,.8)
+            new PartSpec(ModuleKind.Pyrometer,"T1","Пирометр",.35f,.13f,.8),
+            new PartSpec(ModuleKind.Magnetometer,"B0","Магнитометр · тест",.47f,.18f,2.4),
+            new PartSpec(ModuleKind.PanCamera,"O2","Обзорная камера",.34f,.155f,1.8),
+            new PartSpec(ModuleKind.SurveyCamera,"O3","Камера съёмки",.89f,.26f,8.2),
+            new PartSpec(ModuleKind.Reflector,"O4","Отсек «Дозор»",2.46f,.72f,154),
+            new PartSpec(ModuleKind.Observatory,"O5","Телескоп «Взор»",3.64f,.72f,318),
+            new PartSpec(ModuleKind.FlightComputer,"C0","Бортовой компьютер",.92f,.72f,104),
+            new PartSpec(ModuleKind.Fairing,"N2","Сбросной обтекатель",.4f,1,69)
         });
         public static PartSpec Get(ModuleKind k)=>All[(int)k];
     }
@@ -92,10 +102,24 @@ namespace OrbitalApes.Celestial
         // to keep older blueprints and exact JSON round trips.
         public int limiter;
         public double ThrustFraction=>limiter==0?1:limiter*.01;
-        public PartSpec Spec=>PartSpec.Get(kind);
+        // N2 only. Null or empty contour follows the attached payload.
+        public string contour;
+        public int panels,seam;
+        [NonSerialized] public FairingLeaf Leaf;
+        public PartSpec Spec=>Leaf?.Spec??PartSpec.Get(kind);
         public Vector3 Axis=>rotation*Vector3.up;
         public Vector3 Top=>position+Axis*(Spec.Height*.5f);
         public Vector3 Bottom=>position-Axis*(Spec.Height*.5f);
+        // The D1 may carry an open truss around the upper engine. Keep its
+        // fit test identical in the renderer and surface contact envelope.
+        public VehiclePart ShroudedMotor(IEnumerable<VehiclePart> assembly)
+        {
+            if(kind!=ModuleKind.Decoupler || assembly==null)return null;
+            foreach(var q in assembly)
+                if(q.Spec.Motor && (q.parent==id || parent==q.id) &&
+                    (q.Bottom-Top).sqrMagnitude<=.000025f && Vector3.Dot(q.Axis,Axis)>=.99999f)return q;
+            return null;
+        }
         public double Fuel=>Spec.Capacity*fill;
         public VehiclePart Copy()=>(VehiclePart)MemberwiseClone();
     }
@@ -120,7 +144,7 @@ namespace OrbitalApes.Celestial
             foreach(var p in d.parts)
             {
                 if(p==null || p.limiter<0 || p.limiter>100 || p.command<0 || p.command>d.sequenceSize || p.id<=0 || p.id>int.MaxValue-100000 || p.bank<0 || p.bank>p.id || !nodes.TryAdd(p.id,p.parent) ||
-                    (uint)p.kind>=PartSpec.All.Count || !(p.fill>=0 && p.fill<=1) ||
+                    (uint)p.kind>=PartSpec.All.Count || !FairingProfile.Valid(p) || !(p.fill>=0 && p.fill<=1) ||
                     !(p.position.sqrMagnitude<1e8f) || !(Mathf.Abs(Quaternion.Dot(p.rotation,p.rotation)-1)<.0001f))
                     throw new FormatException("Некорректная деталь");
                 if(p.command>0 && !StageSequence.Commandable(p))throw new FormatException("Неизвестная команда");
@@ -162,6 +186,17 @@ namespace OrbitalApes.Celestial
                 node.parent=prev;node.bank=0;prev=node.id;id=next;
             }
         }
+        public double InitialMass
+        {
+            get
+            {
+                double kg=0;
+                foreach(var p in parts)
+                    kg+=p.Spec.Dry+p.Fuel+(FairingProfile.IsBase(p)?new FairingProfile(p,parts).Mass:0);
+                return kg;
+            }
+        }
+
         public Bounds Bounds()
         {
             var b=new Bounds(parts.Count==0?Vector3.zero:parts[0].position,Vector3.zero);
@@ -171,6 +206,16 @@ namespace OrbitalApes.Celestial
                 float Extent(float x)=>Mathf.Abs(x)*p.Spec.Height*.5f+p.Spec.Radius*Mathf.Sqrt(Mathf.Max(0,1-x*x));
                 var size=new Vector3(Extent(a.x),Extent(a.y),Extent(a.z));
                 b.Encapsulate(p.position-size);b.Encapsulate(p.position+size);
+                if(!FairingProfile.IsBase(p))continue;
+                var skin=new FairingProfile(p,parts);
+                var projected=new Vector3(Mathf.Sqrt(Mathf.Max(0,1-a.x*a.x)),
+                    Mathf.Sqrt(Mathf.Max(0,1-a.y*a.y)),Mathf.Sqrt(Mathf.Max(0,1-a.z*a.z)));
+                foreach(var q in skin.Points)
+                {
+                    var middle=p.Top+a*q.y;
+                    b.Encapsulate(middle-projected*q.x);
+                    b.Encapsulate(middle+projected*q.x);
+                }
             }
             return b;
         }

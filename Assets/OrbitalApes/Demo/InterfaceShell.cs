@@ -12,13 +12,31 @@ namespace OrbitalApes.Demo
 {
     public sealed partial class AurelisView
     {
-        enum Window { Play, Menu, Settings, Programs, Exit, Load, Time, Launcher, Replace, Notices }
+        enum Window { Play, Menu, Settings, Programs, Exit, Load, Time, Launcher, Replace, Notices, Careers, Budget }
         OaControls ui;
         Window window,backWindow;
         RectTransform page;
         CanvasGroup pageFade;
         float uiScale=1,fadeAge;
         bool legacyFlight;
+        const string FocusPreference="OA.UI.focus";
+        bool focusInterface=true;
+        public bool FocusInterface
+        {
+            get=>focusInterface;
+            set
+            {
+                if(value==focusInterface)return;
+                focusInterface=value;
+                if(Exploring)folded=value;
+                collapsedEvents=null;
+                briefExpanded=false;
+                uiDirty=true;
+            }
+        }
+
+        // A temporary look at the other layout never overwrites the player's default.
+        void ToggleDetail()=>FocusInterface=!FocusInterface;
         bool compact,bigText,uiDirty=true,resumeSession,exitPending;
         bool overlay=>window!=Window.Play;
         int previousState,settingsTab,savedRate;
@@ -49,6 +67,7 @@ namespace OrbitalApes.Demo
         void InstallInterface()
         {
             options.Read();
+            FocusInterface=PlayerPrefs.GetInt(FocusPreference,1)!=0;
             StartVoice();
             ui=new OaControls{Feedback=ClickFeedback};
             uiScale=PlayerPrefs.GetFloat("OA.UI.size",1);
@@ -58,8 +77,10 @@ namespace OrbitalApes.Demo
             ui.Tips=PlayerPrefs.GetInt("OA.UI.tips",1)!=0;
             // Programmatic review routes and test fixtures use the existing scene API.
             bool route=Array.Exists(Environment.GetCommandLineArgs(),a=>a.StartsWith("-oa",StringComparison.Ordinal));
+            InstallDevice(!route && !Application.isBatchMode);
             savedRate=Clock.Rate;
             if(!route && !Application.isBatchMode){window=Window.Menu;Clock.SetRate(0);}
+            ApplyPacing();
             RefreshInterface();
         }
 
@@ -80,7 +101,9 @@ namespace OrbitalApes.Demo
                 Clock.SetRate(savedRate);
                 resumeSession=true;
             }
+            if(window==Window.Settings && next!=Window.Settings){PlayerPrefs.Save();displayAdvanced=limitsOpen=resolutions=false;}
             window=next;
+            ApplyPacing();
             uiDirty=true;
             hide=false;
             ClosePopups();
@@ -107,6 +130,12 @@ namespace OrbitalApes.Demo
         {
             if(ui==null) return false;
             if(k.f1Key.wasPressedThisFrame && !overlay){MainMenu();return true;}
+            if(!overlay && !hide && k.backquoteKey.wasPressedThisFrame && !BayTyping() &&
+                !InHand && !draggingEvent && !planningScience && !inputSurvey && !editing && (LaunchLab || AtCenter || IsMap || Observation))
+            {
+                ToggleDetail();
+                return true;
+            }
             if(!overlay) return false;
             if(k.escapeKey.wasPressedThisFrame){Back();return true;}
             if(window==Window.Menu && EventSystem.current && !EventSystem.current.currentSelectedGameObject &&
@@ -124,6 +153,56 @@ namespace OrbitalApes.Demo
             if(overlay && window==Window.Menu && !resumeSession && (LabOpen || !IsMap)){window=Window.Play;resumeSession=true;}
             SyncPlacement();
             RefreshInterface();
+            RefreshPartCard();
+            RefreshFilm();
+        }
+
+        // Suspend at most one flight HUD while its onboard lab is open.
+        // Never reuse a page for another flight, camera mode, stage or UI layout.
+        RectTransform parkedHud;
+        Action hudTelemetry,hudInstrument;
+        bool flightPage;
+        ProbeFlight hudFlight;
+        int hudKey;
+
+        bool SwapLabHud(int state)
+        {
+            bool eligible=LaunchLab && Payload!=null && !IsMap && !overlay && !hide &&
+                !AtCenter && !stageDesk && !legacyFlight && !planningScience;
+            int key=HashCode.Combine(state,shot,uiScale,compact,bigText,FocusInterface,
+                eligible?Journal.Waypoint?.id:null);
+            if(!eligible || key!=hudKey || hudFlight!=ContactFlight)
+            {
+                if(parkedHud)Destroy(parkedHud.gameObject);
+                parkedHud=null;
+                hudTelemetry=hudInstrument=null;
+                flightPage=false;
+                hudFlight=null;
+            }
+            if(flightPage && scienceOpen && page)
+            {
+                parkedHud=page;
+                parkedHud.gameObject.SetActive(false);
+                hudTelemetry=onTelemetry;
+                hudInstrument=onInstrument;
+                page=null;
+            }
+            flightPage=eligible && !scienceOpen;
+            if(!flightPage)return false;
+            hudKey=key;
+            hudFlight=ContactFlight;
+            if(!parkedHud)return false;
+            if(page){page.gameObject.SetActive(false);Destroy(page.gameObject);}
+            page=parkedHud;
+            parkedHud=null;
+            onTelemetry=hudTelemetry;
+            onInstrument=hudInstrument;
+            hudTelemetry=hudInstrument=null;
+            pageFade=page.GetComponent<CanvasGroup>();
+            pageFade.alpha=fadeAge=1;
+            page.gameObject.SetActive(true);
+            refreshAt=0;
+            return true;
         }
 
         void RefreshInterface()
@@ -132,36 +211,44 @@ namespace OrbitalApes.Demo
             if(!ui.Root || Screen.height==0) return;
             int state=HashCode.Combine(Screen.width,Screen.height,window,hide,IsMap,LaunchLab,LabOpen,
                 IsMap?HashCode.Combine(popup,Selected,Chart.Layers,MapParent,Units.Kilograms,Chart.Following,probeSelected):0);
+            if(Observation)state=HashCode.Combine(state,Mode,Selected,Mounted,folded,FocusInterface);
             if(LaunchLab) state=HashCode.Combine(state,ContactFlight.NextEvent,ContactFlight.StageIndex,ContactFlight.Recovery.Detached,ContactFlight.Recovery.Phase!=ReturnPhase.None,ContactFlight.CanDrift,ContactFlight.Motor.Released);
             if(uiDirty || previousState!=state)
             {
                 previousState=state;
                 uiDirty=false;
-                PageBuilds++;
                 ui.HideTip();
-                if(page){page.gameObject.SetActive(false);Destroy(page.gameObject);}
-                onTelemetry=onInstrument=null;
-                onPartSelection=null;
-                cancelEventDrag=null;
-                draggingEvent=false;
-                refreshAt=0;
-                ui.Resize(uiScale*(compact && !overlay?.91f:1));
-                ui.TextBoost=bigText?3:0;
-                page=ui.Layer(window.ToString());
-                pageFade=page.GetComponent<CanvasGroup>();
-                fadeAge=(scienceOpen || stageDesk || AtCenter && InRoom && Center.RoomId==0) && !overlay?1:0;
-                if(fadeAge==1)pageFade.alpha=1;
-                if(ui.Events) ui.Events.GetComponent<EventSystem>().sendNavigationEvents=overlay;
-                if(overlay) DrawWindow();
-                else if(planningScience)DrawManifest();
-            else if(scienceOpen)ScienceDesk();
-                else if(stageDesk)StageDesk();
-                else if(AtCenter){if(!hide) BuildPort();}
-                else if(!hide)
+                if(!SwapLabHud(state))
                 {
-                    if(IsMap && (!LabOpen || LaunchLab)) BuildChart();
-                    if(LaunchLab && !legacyFlight) BuildFlight();
-                    if(Center!=null && IsMap) ui.Button(page,"Назад в «Венец»",W/2-110,H-132,220,48,ReturnToPort,false,"House");
+                    PageBuilds++;
+                    if(page){page.gameObject.SetActive(false);Destroy(page.gameObject);}
+                    onTelemetry=onInstrument=null;
+                    onPartSelection=null;
+                    cancelEventDrag=null;
+                    draggingEvent=false;
+                    refreshAt=0;
+                    ui.Resize(uiScale*(compact && !overlay?.91f:1));
+                    ui.TextBoost=bigText?3:0;
+                    ui.Quiet=FocusInterface;
+                    page=ui.Layer(window.ToString());
+                    pageFade=page.GetComponent<CanvasGroup>();
+                    fadeAge=(scienceOpen || stageDesk || AtCenter && InRoom && Center.RoomId==0) && !overlay?1:0;
+                    if(fadeAge==1)pageFade.alpha=1;
+                    if(ui.Events) ui.Events.GetComponent<EventSystem>().sendNavigationEvents=overlay ||
+                        scienceOpen && (labPage==LabPage.Studio && studioPopup==StudioPopup.Search ||
+                            labPage==LabPage.Notebook && writing!=null);
+                    if(overlay) DrawWindow();
+                    else if(planningScience)DrawManifest();
+                    else if(scienceOpen)ScienceDesk();
+                    else if(stageDesk)StageDesk();
+                    else if(AtCenter){if(!hide) BuildPort();}
+                    else if(!hide)
+                    {
+                        if(IsMap && (!LabOpen || LaunchLab)) BuildChart();
+                        else if(Observation)BuildObservation();
+                        if(LaunchLab && !legacyFlight) BuildFlight();
+                        if(Center!=null && IsMap) ui.Button(page,"Назад в «Венец»",W/2-110,H-(FocusInterface?88:157),220,48,ReturnToPort,false,"House");
+                    }
                 }
                 LayoutUs=(Watch.GetTimestamp()-t)*1e6/Watch.Frequency;
             }
@@ -192,12 +279,15 @@ namespace OrbitalApes.Demo
             ui.Image(page,null,0,0,W,H,new Color(Ink.r,Ink.g,Ink.b,.68f)).raycastTarget=true;
             var sheet=ui.Panel(page,(W-690)/2,(H-712)/2,690,712);
             string title=window switch {
+                Window.Careers=>"Космические программы",Window.Budget=>InRoom && Center.RoomId==0?"Смета аппарата":"Счёт программы",
                 Window.Settings=>"Настройки",Window.Programs=>"Новая программа",Window.Exit=>"Выйти из игры?",
                 Window.Time=>"Время системы",Window.Launcher=>"Навигация",Window.Notices=>"Лицензии",
                 Window.Replace=>"Завершить текущий сеанс?",_=>"Загрузить полёт"};
             ui.CaptionAt(sheet,title,28,47,565,26,null,700);
             ui.Tool(sheet,"X",638,46,Back,"Назад   Esc");
             ui.Rule(sheet,26,87,638);
+            if(window==Window.Careers){CareerPicker(sheet);return;}
+            if(window==Window.Budget){BuildBudget(sheet);return;}
             if(window==Window.Settings){BuildSettings(sheet);return;}
             if(window==Window.Notices)
             {
@@ -213,17 +303,30 @@ namespace OrbitalApes.Demo
             }
             if(window==Window.Time){BuildDate(sheet);return;}
             if(window==Window.Launcher){BuildNavigation(sheet);return;}
-            bool canLoad=PlayerPrefs.HasKey(FlightSlot);
+            bool canLoad=HasFlightSave;
+            if(window==Window.Load || window==Window.Programs)ProgramEntry(sheet);
+            if(window==Window.Load && Career!=null)
+            {
+                ui.CaptionAt(sheet,Career.Name,30,143,610,23,null,700);
+                Paragraph(sheet,"Возврат к последней записи заменит текущий сеанс. Полученные данные и расходы программы сохраняются.",30,198,620,104,17);
+                ui.Button(sheet,"Восстановить программу",30,320,630,58,RestoreCheckpoint,true,"FolderOpen");
+                if(programMessage!=null)ui.CaptionAt(sheet,programMessage,30,421,628,15,Secondary);
+                return;
+            }
             if(window==Window.Programs)
             {
-                ui.CaptionAt(sheet,"Песочница   /   система Аурелис",30,146,606,22,Lavender);
-                ui.CaptionAt(sheet,"Исследование планет и испытания без карьеры.",30,190,618);
-                ui.Button(sheet,"Открыть карту",30,244,630,58,()=>{if(LabOpen) OpenWindow(Window.Replace);else StartProgram();},true,"Orbit");
-                ui.Button(sheet,"Космодром «Венец»",30,322,290,58,LabOpen&&!LaunchLab?null:OpenCenter,false,"House");
+                ui.CaptionAt(sheet,Career?.Name??"Свободная программа",30,146,606,22,Lavender);
+                ui.CaptionAt(sheet,"Собери аппарат или исследуй систему с карты.",30,190,618);
+                ui.Button(sheet,"Космодром «Венец»",30,244,630,58,LabOpen&&!LaunchLab?null:OpenCenter,true,"House");
+                ui.Button(sheet,"Открыть карту",30,322,290,58,()=>{
+                    if(LabOpen)OpenWindow(Window.Replace);
+                    else if(Center!=null){PlayWorld();PortMap();}
+                    else StartProgram();
+                },false,"Orbit");
                 ui.Button(sheet,"Загрузить центр",332,322,328,58,HasCenterSave&&!LabOpen?()=>LoadCenter():null,false,"Save");
                 return;
             }
-            string description=window==Window.Exit?"Несохранённый полёт будет потерян.":window==Window.Replace?
+            string description=window==Window.Exit?(Career!=null?"Игра сохранит текущую программу перед выходом.":"Несохранённый полёт будет потерян."):window==Window.Replace?
                 "Будет остановлен текущий полёт. Запись на диске сохранится.":
                 canLoad?"Последняя запись полётной лаборатории. Текущий полёт заменится.":"Нет сохранённых полётов. Используй «Записать» во время полёта.";
             ui.CaptionAt(sheet,description,30,166,630,16,Secondary);
@@ -234,6 +337,7 @@ namespace OrbitalApes.Demo
             }:null,true,"FolderOpen");
             else ui.Button(sheet,window==Window.Exit?"Выйти":"Начать",30,320,630,58,()=>{
                 if(window==Window.Replace){StartProgram();return;}
+                if(Career!=null && !CheckpointProgram()){note.text=programMessage;uiDirty=false;return;}
 #if UNITY_EDITOR
                 UnityEditor.EditorApplication.isPlaying=false;
 #else
@@ -249,11 +353,11 @@ namespace OrbitalApes.Demo
             var rail=OaControls.Node(page,"04-Menu · Программа",left,top,650,1080);
             ui.CaptionAt(rail,"ORBITAL",130,194,510,85,null,900);
             ui.CaptionAt(rail,"APES",120,309,530,143,Accent,900);
-            bool slot=PlayerPrefs.HasKey(FlightSlot);
+            bool slot=HasFlightSave;
             ui.Image(rail,"Buttons/Primary-500x104-r23",130,450,500,104);
             ui.Icon(rail,"Play-Bold",175,502,31,Ink);
             ui.CaptionAt(rail,resumeSession||slot?"Продолжить":"Начать",212,485,342,28,Ink,700);
-            ui.CaptionAt(rail,resumeSession?"Текущий сеанс":slot?"Последний полёт":"Аурелис   ·   Песочница",212,522,346,17,new Color32(31,61,29,255));
+            ui.CaptionAt(rail,resumeSession?(Career?.Name??"Текущий сеанс"):slot?"Последний полёт":"Аурелис   ·   Песочница",212,522,346,17,new Color32(31,61,29,255));
             ui.Icon(rail,"ChevronRight-Bold",590,502,27,Ink);
             var first=ui.Hit(rail,"Continue",130,450,500,104,()=>{
                 if(resumeSession) PlayWorld();
@@ -274,15 +378,16 @@ namespace OrbitalApes.Demo
             Item(1,"Загрузить игру","FolderOpen",Window.Load);
             Item(2,"Настройки","Settings",Window.Settings);
             Item(3,"Выйти из игры","LogOut",Window.Exit);
-            ui.Button(rail,"Космодром «Венец»",130,860,500,58,LabOpen&&!LaunchLab?null:OpenCenter,false,"House");
+            if(Career!=null)ui.Button(rail,"Счёт и сохранение",130,860,500,58,OpenBudget,false,"Save");
+            else ui.Button(rail,"Космодром «Венец»",130,860,500,58,LabOpen&&!LaunchLab?null:OpenCenter,false,"House");
             var footer=OaControls.Node(rail,"Footer",0,FooterOffset(H),650,1080);
             ui.Panel(footer,130,946,228,55,"Panels/Panel-228x55-r18-747481-1");
             ui.Icon(footer,"Globe",160,973);
             ui.CaptionAt(footer,"Русский",184,973,94,17);
             ui.Hit(footer,"Language",130,946,167,55,null,null,"Доступен русский язык");
             ui.Image(footer,null,299,961,1,24,Line);
-            ui.Icon(footer,"Volume2",328,973,22,AudioListener.volume>0?OaTheme.Text:Disabled);
-            ui.Hit(footer,"Audio",301,946,55,55,()=>{AudioListener.volume=AudioListener.volume>0?0:1;uiDirty=true;},null,"Включить или отключить звук");
+            ui.Icon(footer,"Volume2",328,973,22,deviceProfile.muted?Disabled:OaTheme.Text);
+            ui.Hit(footer,"Audio",301,946,55,55,ToggleMute,null,"Включить или отключить звук");
             ui.Hit(footer,"Licenses",130,1014,240,40,()=>OpenWindow(Window.Notices));
             ui.CaptionAt(footer,"v"+Application.version+"    /    Лицензии",136,1034,350,14,Secondary);
             if(EventSystem.current && Mouse.current==null)
