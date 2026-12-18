@@ -467,7 +467,7 @@ namespace OrbitalApes.Demo
             Center.Exit();
             PortState.mode=Place.Flight;uiDirty=true;transition=0;
             Clock.SetRate(0);Clock.Seek(Snapshot.Instant);
-            StartRocket(sim);
+            StartRocket(sim,name:draftName);
             if(Career!=null)
             {
                 string after=CaptureCentre(out string flight);

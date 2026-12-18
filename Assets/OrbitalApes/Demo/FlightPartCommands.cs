@@ -65,9 +65,9 @@ namespace OrbitalApes.Demo
             if(p.Spec.Control)
             {
                 ReadingRow("Управление",()=>p.kind==K.Cabin?$"{p.Spec.Seats} мест":"Автономное");
-                ReadingRow("Стабилизация",()=>s.Orders.Assist.ToString());
-                if(!s.Recovery.Detached)
-                    DeviceButton("Переключить SAS",()=>
+                ReadingRow("Стабилизация",()=>AssistName(s.Orders.Assist));
+                if(s.Recovery.Phase==ReturnPhase.None)
+                    DeviceButton("Сменить режим",()=>
                     {
                         var cmd=s.Orders;
                         cmd.Assist=(Sas)(((int)cmd.Assist+1)%7);
@@ -235,6 +235,7 @@ namespace OrbitalApes.Demo
             DeviceButton(label,()=>
             {
                 var cmd=s.Orders;
+                if(s.Recovery.Phase!=ReturnPhase.None || !s.Motor.Released && !cmd.Ignition && !AllowStageInput())return;
                 cmd.Ignition=!cmd.Ignition;
                 s.Command(Snapshot,cmd);
             },false,"Flame","Действует на весь работающий контур ступени");

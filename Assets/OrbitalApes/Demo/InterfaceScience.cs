@@ -18,45 +18,114 @@ namespace OrbitalApes.Demo
         ScienceReading selectedReading,referenceReading;
         public bool ScienceOpen=>scienceOpen;
 
-        void ResearchButton(bool passive)
+        // Flight always exposes the actual bus. Opening the lab is optional.
+        // Energy is stored in J and continuous loads are in W.
+        void FlightServices()
         {
-            int height=FocusInterface?60:112;
-            float offset=passive?height+91:FocusInterface?(ContactFlight.Recovery.Detached?470:357):522;
-            var p=ui.Panel(page,W-364,H-offset,332,height,CardArt);
-            if(FocusInterface)
+            var lab=Payload;
+            var p=ui.Panel(page,W-446,28,414,68,CardArt);
+            var battery=ui.Icon(p,"Icons/Flight/Battery",32,30,26,Secondary);
+            var charge=ui.CaptionAt(p,"",55,27,83,19,null,700);
+            var level=ui.Meter(p,20,50,106,5,Accent);
+            var powerHit=ui.Hit(p,"Батарея",6,4,132,60,lab==null?null:()=>ShowFlightPanel(FlightPanel.Power),
+                null,lab==null?"На этом аппарате нет научной батареи":"Заряд, выработка и расход энергии");
+            ui.Image(p,null,140,14,1,40,Line);
+            var aerial=ui.Icon(p,"Icons/Flight/Signal",167,33,23,Secondary);
+            var signal=ui.CaptionAt(p,"",186,33,83,15,Secondary);
+            var linkHit=ui.Hit(p,"Сеанс связи",144,4,124,60,lab!=null?OpenContact:null,
+                null,lab!=null?"Видимость Венца и очередь передач":"Нет радиомодуля");
+            ui.Image(p,null,270,14,1,40,Line);
+            ui.Icon(p,"Icons/Flight/Map",296,34,21,OaTheme.Text);
+            ui.CaptionAt(p,"Карта",314,34,45,15);
+            ui.Hit(p,"Map",274,6,86,56,CentreTrial,null,"Орбита аппарата   ·   M");
+            ui.Tool(p,"Menu",382,34,FlightMenu,"Пауза, сохранение, настройки и новый старт");
+
+            if(lab==null)
             {
-                ui.Button(p,"Наука    N",8,8,157,44,()=>OpenScience(false),false,"FlaskConical");
-                if(!Payload.Broken)
-                {
-                    ui.Hit(p,"Сеанс связи",168,8,157,44,OpenContact,null,"Связь с Венцом и передача данных");
-                    ui.Icon(p,"RadioTower",188,30,17,Secondary);
-                }
-                var live=ui.CaptionAt(p,"",201,29,120,15,Secondary,600,Middle);
-                onTelemetry+=()=>{
-                    var lab=Payload;
-                    if(lab==null)return;
-                    var tx=lab.Active;
-                    double fraction=lab.Bus.Capacity>0?lab.Bus.Charge/lab.Bus.Capacity:0;
-                    live.text=lab.Broken?"Связь потеряна":tx!=null?
-                        lab.Bus.Link.State!=LinkState.Ready?"Ждёт связи":Clock.Paused?"Пауза":
-                        lab.Bus.Charge<=0 && lab.Bus.Generation<=0?"Нет питания":$"Передача  {tx.uploaded/tx.Size:P0}":
-                        $"{(lab.Automatic?"●   ":"")}{lab.Records.Count} зап.    {fraction:P0}";
-                    live.color=lab.Broken || fraction<.1?Warning:tx!=null?OaTheme.Focus:Secondary;
-                };
+                charge.text="—";signal.text="—";
+                level(0);
                 return;
             }
-            ui.Button(p,"Наука    N",12,9,306,45,()=>OpenScience(false),false,"FlaskConical");
-            var message=ui.CaptionAt(p,"",20,74,293,16,Secondary);
-            var fill=ui.Meter(p,20,94,292,5,OaTheme.Focus);
+
+            var bus=lab.Bus;
+            bool panels=bus.HasWing;
+            var row=OaControls.Node(page,"Бортовые системы",W-446,108,414,48);
+            var science=ui.Button(row,"Наука",0,0,panels?134:190,48,()=>OpenScience(false),false,
+                "Icons/Flight/Science",false,"Измерения и научный журнал   ·   N");
+            science.name="Наука    N";
+            var scienceTitle=science.GetComponentInChildren<Label>();
+            var transmit=ui.Button(row,"Передать",panels?142:198,0,panels?136:216,48,()=>{
+                if(lab.Broken)return;
+                int queued=lab.QueueAll();
+                FlightMessage(queued==0?"Все доступные записи уже в очереди":Clock.Paused?
+                    "Задание принято. Продолжи полёт для передачи.":bus.Link.State==LinkState.Ready?
+                    "Записи добавлены в очередь":"Записи будут переданы при появлении связи");
+                refreshAt=0;
+            },false,"ArrowUpFromDot",false,"Отправить все новые записи. Образцы останутся на борту.");
+            var packet=transmit.GetComponentInChildren<Label>();
+
+            Label wing=null;
+            if(panels)
+            {
+                var actuator=ui.Button(row,"Панели",286,0,128,48,()=>{
+                    if(lab.Broken)return;
+                    bool moved=lab.Extend(!bus.Deployed);
+                    FlightMessage(moved && Clock.Paused?"Привод начнёт движение после паузы":lab.Message);
+                },false,"Sun",false,"Раскрыть или сложить солнечные панели");
+                wing=actuator.GetComponentInChildren<Label>();
+                onTelemetry+=()=>actuator.interactable=bus.HasWing && !lab.Broken;
+            }
             onTelemetry+=()=>
             {
-                if(Payload==null)return;
-                var bus=Payload.Bus;
-                var pending=Payload.Active;
-                message.text=Payload.Broken?$"Утрачено   {Payload.Lost}     /     В архиве   {Research.Points} очк.":
-                    pending!=null?$"{RadioStatus()}   /   {pending.uploaded/pending.Size:P0}":
-                    $"{bus.Charge/3600:F1} Вт·ч     /     Записей   {Payload.Records.Count}    "+(Payload.Automatic?"●  Серия":"");
-                fill(pending!=null?pending.uploaded/pending.Size:bus.Capacity>0?bus.Charge/bus.Capacity:0);
+                bool hasCell=!lab.Broken && bus.Capacity>0;
+                double amount=hasCell?bus.Charge/bus.Capacity:0;
+                level(amount);
+                charge.text=hasCell?$"{amount:P0}":"Нет батареи";
+                charge.color=battery.color=hasCell?amount<.1?Warning:amount>.99?Success:OaTheme.Text:Secondary;
+                bool connected=bus.Link.State==LinkState.Ready && !lab.Broken;
+                aerial.color=connected?Success:Secondary;
+                signal.text=lab.Broken?"Потеря":connected?"Венец":bus.Link.State==LinkState.NoAntenna?"Нет связи":"Вне сети";
+                powerHit.interactable=linkHit.interactable=!lab.Broken;
+                int n=lab.Records.Count;
+                scienceTitle.text=n==0?"Наука":$"Наука  {n}";
+                bool available=false;
+                for(int i=0;i<n;i++)
+                    if(!lab.Records[i].sent && !lab.Records[i].pending){available=true;break;}
+                transmit.interactable=available && !lab.Broken;
+                var tx=lab.Active;
+                packet.text=available || tx==null?"Передать":!connected?"В очереди":Clock.Paused?"На паузе":
+                    !hasCell || amount<=0 && bus.Generation<=0?"Нет заряда":$"{tx.uploaded/tx.Size:P0}";
+                packet.color=available?OaTheme.Text:tx!=null?Lavender:Secondary;
+                if(wing)wing.text=bus.Deployed?"Сложить":"Панели";
+            };
+            if(flightPanel==FlightPanel.Power && !lab.Broken)PowerDetails(lab);
+        }
+
+        void PowerDetails(SciencePayload lab)
+        {
+            var card=ui.Panel(page,W-446,168,414,292,CardArt);
+            ui.Icon(card,"Icons/Flight/Battery",32,34,26);
+            ui.CaptionAt(card,"Энергия борта",58,34,264,20,null,700);
+            ui.Tool(card,"X",382,34,()=>ShowFlightPanel(FlightPanel.None),"Закрыть");
+            var storage=ui.Value(card,"Заряд",82,414);
+            var generation=ui.Value(card,"Панели",115,414);
+            var comms=ui.Value(card,"Передатчик",148,414);
+            var motors=ui.Value(card,"Приводы",181,414);
+            ui.Rule(card,20,205,374);
+            var balance=ui.Value(card,"Баланс",229,414);
+            var note=ui.CaptionAt(card,"",20,264,374,15,Secondary,500);
+            onTelemetry+=()=>{
+                var bus=lab.Bus;
+                storage.text=bus.Capacity>0?$"{bus.Charge/3600:N1} / {bus.Capacity/3600:N1} Вт·ч":"Нет батареи";
+                generation.text=$"{bus.Generation:N1} Вт";
+                comms.text=$"{lab.RadioLoad:N1} Вт";
+                motors.text=$"{lab.DriveLoad:N1} Вт";
+                double net=bus.Generation-lab.RadioLoad-lab.DriveLoad;
+                balance.text=$"{net:+0.0;-0.0;0} Вт";
+                balance.color=net<-.05?Warning:net>.05?Success:OaTheme.Text;
+                note.text=lab.Broken?"Электрическая цепь потеряна":bus.Capacity<=0?"Установи батарею в сборочном цехе":
+                    net<-.05 && bus.Charge>0?"С текущей нагрузкой ещё ≈ "+FlightDuration(bus.Charge/-net):
+                    "Замеры и съёмка расходуют заряд сразу.";
             };
         }
 

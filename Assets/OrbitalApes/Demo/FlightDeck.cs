@@ -1,0 +1,172 @@
+using System;
+using System.Linq;
+using OrbitalApes.Celestial;
+using UnityEngine;
+using Unity.Mathematics;
+using static OrbitalApes.Demo.OaTheme;
+using Label=UnityEngine.UI.Text;
+
+namespace OrbitalApes.Demo
+{
+    public sealed partial class AurelisView
+    {
+        static string FlightDuration(double seconds)
+        {
+            if(!double.IsFinite(seconds) || seconds<0 || seconds>=1e12)return "—";
+            long s=(long)seconds;
+            return s>=86400?$"{s/86400} д {s/3600%24:00}:{s/60%60:00}":$"{s/3600:00}:{s/60%60:00}:{s%60:00}";
+        }
+
+        // A single command position. The visible caption names the action,
+        // the button id still identifies the saved command row in reviews.
+        void EngineDeck(ProbeFlight s,bool brief)
+        {
+            float x=W-364;
+            bool returning=s.Recovery.Phase!=ReturnPhase.None;
+            bool released=s.Motor.Released;
+            bool modular=s.Vehicle!=null;
+            bool waiting=released && s.Motor.Waiting;
+            int next=s.NextEvent;
+            var queue=s.Vehicle?.Sequence;
+            bool cut=next>=0 && next==s.Stack.ExitRow;
+            bool locked=modular && stagingLocked;
+            bool showEscape=!brief && modular && released && s.CanRecover && !returning;
+            float height=184+(brief?0:96)+(showEscape?54:0);
+            var p=ui.Panel(page,x,H-(returning?32:98)-height,332,height,CardArt);
+            string Id(int i)=>string.Join(" + ",queue[i].Select(part=>part.Spec.Code).Distinct());
+            string parts=next<0?"":Id(next);
+            if(parts.Length>20)parts=parts.Substring(0,19)+"…";
+            if(modular && !returning)
+            {
+                string step=next<0?"Ступени":$"Ступень   {queue.Number(next):00}";
+                ui.Button(p,step,10,9,175,44,s.Mode==PhysicsMode.Active?()=>OpenStageDesk(true):null,
+                    false,"Pencil",false,s.Mode==PhysicsMode.Active?"Изменить порядок команд   ·   T":"Для изменения ступеней замедли время");
+                ui.Button(p,locked?"Снять защиту":"Защитить",191,9,131,44,ToggleStagingLock,
+                    false,locked?null:"Icons/Flight/Lock",locked,"Защита от случайного запуска и ручного сброса   ·   Alt + L");
+            }
+            else
+            {
+                ui.Icon(p,"Icons/Flight/Engine",33,30);
+                ui.CaptionAt(p,returning?"Возвращение":"Двигатель",58,30,248,19,null,700);
+            }
+
+            var thrust=ui.Value(p,"Тяга",80,332);
+            var fuel=ui.Value(p,"Топливо",112,332);
+            var supply=ui.Meter(p,21,130,290,6,Success);
+            var status=ui.CaptionAt(p,"",20,159,292,15,Secondary);
+            Label flow=null,mass=null,dv=null;
+            if(!brief)
+            {
+                flow=ui.Value(p,"Расход",191,332);
+                mass=ui.Value(p,"Масса / TWR",222,332);
+                dv=ui.Value(p,"Запас Δv",253,332);
+                if(showEscape)
+                    ui.Button(p,"Отделить кабину",12,275,308,46,locked?null:()=>TriggerStage(true),
+                        false,"Umbrella",false,"Аварийное отделение   ·   Shift + J");
+            }
+            onTelemetry+=()=>{
+                var m=s.Motor;
+                double kg=m.Fuel;
+                double fraction=s.FuelCapacity>0?kg/s.FuelCapacity:0;
+                double rate=m.Spool*s.Engine.Flow;
+                thrust.text=$"{s.Thrust*.001:N1} кН";
+                supply(fraction);
+                fuel.text=$"{kg:N0} кг   ·   {fraction:P0}";
+                fuel.color=fraction<.1?Warning:OaTheme.Text;
+                bool dry=cut && !s.Stack.ShellOnly && m.Feed.Supply(s.StageIndex,m.Fuel)<=0;
+                status.text=locked?"Ручной сброс защищён":
+                    !m.Released?m.Phase!=LaunchPhase.Hand?"Автопилот запущен":s.Orders.Ignition?"Зажигание":
+                        s.Orders.Throttle==0?"Регулятор тяги на нуле":modular?"К запуску    ·    "+parts:"Готов к запуску":
+                    waiting?"Ожидание запуска двигателя":
+                    dry?"Бак пуст. Можно отделять ступень":
+                    cut && s.Stack.ShellOnly?$"Обтекатель    ·    {s.Loads.Dynamic:N0} Па":
+                    rate>.0001?"До выработки    "+FlightDuration(kg/rate):
+                    returning?"Автоматическое торможение":kg<=0?"Нет подачи топлива":"Двигатель выключен";
+                status.color=locked || waiting || dry || !m.Released && s.Orders.Throttle==0?Warning:Secondary;
+                if(brief)return;
+                flow.text=$"{rate:N1} кг/с";
+                mass.text=$"{m.Mass.Mass*.001:F2} т / {s.Thrust/s.Weight:F2}";
+                dv.text=$"{s.AvailableDeltaV(s.Loads.Air.Pressure):N0} м/с";
+            };
+            if(returning)return;
+
+            bool hasStep=next>=0 || !released;
+            if(hasStep)
+            {
+                string title=!released?"Старт":string.Join(" + ",queue[next].Select(SequenceTitle).Distinct());
+                if(title.Length>20)title="Выполнить шаг";
+                string icon=!released || !cut?"Flame":"Icons/Flight/Decouple";
+                var trigger=ui.Button(page,locked?"Защищено":title,x,H-86,waiting?332:192,54,
+                    locked?null:modular?AdvanceSequence:LaunchSingle,!locked,icon,false,!released?
+                    "Ручной старт. Управляй тягой и направлением"+(modular?"   ·   Пробел":"   ·   Z"):
+                    $"Выполнить один шаг   ·   {parts}   ·   Пробел");
+                if(modular)trigger.name=parts+"    J";
+            }
+            if(!released)
+            {
+                ui.Button(page,"Автостарт",x+200,H-86,132,54,locked?null:AutoLaunch,false,null,false,
+                    "Поручить подъём и разгон автопилоту   ·   Enter");
+                return;
+            }
+            if(waiting && hasStep)return;
+            var control=ui.Button(page,"Двигатель",x+(hasStep?200:0),H-86,hasStep?132:332,54,()=>{
+                var orders=s.Orders;
+                bool active=s.Motor.Spool>.001 || s.Motor.Phase==LaunchPhase.Hand && orders.Ignition;
+                orders.Ignition=!active;
+                if(!active && orders.Throttle==0)orders.Throttle=1;
+                s.Command(Snapshot,orders);
+                Clock.SetRate(1);
+            },false,hasStep?null:"Flame",false,"Перейти на ручное управление. Пуск   Z, отсечка   X");
+            var toggle=control.GetComponentInChildren<Label>();
+            onTelemetry+=()=>toggle.text=s.Motor.Spool>.001 || s.Motor.Phase==LaunchPhase.Hand && s.Orders.Ignition?"Отсечка":"Зажигание";
+
+            void LaunchSingle()
+            {
+                var orders=s.Orders;
+                orders.Ignition=true;
+                orders.Clamp=false;
+                if(orders.Throttle==0)orders.Throttle=1;
+                s.Command(Snapshot,orders);
+                Clock.SetRate(1);
+            }
+        }
+
+        void CapsuleDeck(ProbeFlight s)
+        {
+            float x=W-364;
+            var p=ui.Panel(page,x,H-326,332,228,CardArt);
+            var canopy=ui.Value(p,"Парашюты",30,332);
+            var shield=ui.Value(p,"Аблятор",64,332);
+            var reserve=ui.Meter(p,21,82,290,5,Accent);
+            var flux=ui.Value(p,"Нагрев",108,332);
+            var feet=ui.Value(p,"Опоры",139,332);
+            var hull=ui.Value(p,"Корпус",170,332);
+            var contact=ui.Value(p,"До контакта",201,332);
+            onTelemetry+=()=>{
+                var r=s.Recovery;
+                var climb=math.dot(s.Working.Velocity,math.normalizesafe(s.Working.Position));
+                canopy.text=r.PackMissing?"Нет купола":$"{Silk[(int)r.Drogue.Stage]} / {Silk[(int)r.Main.Stage]}";
+                shield.text=$"{r.Shield:F2} кг";
+                reserve(r.Shield/18);
+                flux.text=$"{s.Loads.Flux/1000:F1} кВт/м²";
+                feet.text=r.Depth>0?(s.Vehicle!=null?"На воде":$"Вода  {r.Depth:F2} м"):$"{r.Feet} / 4";
+                hull.text=$"{1-r.Hull.Damage:P1}";
+                contact.text=r.ImpactImpulse>0?"Контакт":climb<-.1?$"≈ {s.Clearance/-climb:F0} с":"—";
+            };
+            if(s.Recovery.PackMissing || s.Recovery.Success || s.Recovery.Phase==ReturnPhase.Failed)
+            {
+                ui.Button(page,Center!=null?"Вернуться в космодром":"Меню полёта",x,H-86,332,54,Center!=null?ReturnToPort:FlightMenu,false,"House");
+                return;
+            }
+            if(s.NextEvent>=0)
+                ui.Button(page,stagingLocked?"Снять защиту":"Включить автоматику купола",x,H-86,332,54,
+                    stagingLocked?ToggleStagingLock:AdvanceSequence,!stagingLocked,"Umbrella");
+            else
+            {
+                ui.Button(page,"Раскрыть купол",x,H-86,192,54,()=>s.ChuteCommand(true,true),false,"Umbrella",
+                    false,"Открыть, как только условия позволят   ·   P");
+                ui.Button(page,"Автоспуск",x+200,H-86,132,54,()=>s.ChuteCommand(false,false));
+            }
+        }
+    }
+}

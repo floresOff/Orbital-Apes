@@ -12,7 +12,7 @@ namespace OrbitalApes.Demo
 {
     public sealed partial class AurelisView
     {
-        enum Window { Play, Menu, Settings, Programs, Exit, Load, Time, Launcher, Replace, Notices, Careers, Budget }
+        enum Window { Play, Menu, Settings, Programs, Exit, Load, Time, Launcher, Replace, Notices, Careers, Budget, FlightMenu, Retry }
         OaControls ui;
         Window window,backWindow;
         RectTransform page;
@@ -117,7 +117,7 @@ namespace OrbitalApes.Demo
                 else OpenWindow(Window.Exit);
             }
             else if(window==Window.Replace) OpenWindow(Window.Menu);
-            else if(window==Window.Launcher || window==Window.Time) PlayWorld();
+            else if(window is Window.Launcher or Window.Time or Window.FlightMenu or Window.Retry)PlayWorld();
             else
             {
                 var old=backWindow;
@@ -138,6 +138,7 @@ namespace OrbitalApes.Demo
             }
             if(!overlay) return false;
             if(k.escapeKey.wasPressedThisFrame){Back();return true;}
+            if(window is Window.FlightMenu or Window.Retry)return true;
             if(window==Window.Menu && EventSystem.current && !EventSystem.current.currentSelectedGameObject &&
                 (k.tabKey.wasPressedThisFrame || k.downArrowKey.wasPressedThisFrame))
                 EventSystem.current.SetSelectedGameObject(page.GetComponentInChildren<UnityEngine.UI.Button>().gameObject);
@@ -155,6 +156,7 @@ namespace OrbitalApes.Demo
             RefreshInterface();
             RefreshPartCard();
             RefreshFilm();
+            ui.RefreshTip();
         }
 
         // Suspend at most one flight HUD while its onboard lab is open.
@@ -169,7 +171,7 @@ namespace OrbitalApes.Demo
         {
             bool eligible=LaunchLab && Payload!=null && !IsMap && !overlay && !hide &&
                 !AtCenter && !stageDesk && !legacyFlight && !planningScience;
-            int key=HashCode.Combine(state,shot,uiScale,compact,bigText,FocusInterface,
+            int key=HashCode.Combine(state,shot,uiScale,compact,bigText,FocusInterface,flightPanel,
                 eligible?Journal.Waypoint?.id:null);
             if(!eligible || key!=hudKey || hudFlight!=ContactFlight)
             {
@@ -213,6 +215,8 @@ namespace OrbitalApes.Demo
                 IsMap?HashCode.Combine(popup,Selected,Chart.Layers,MapParent,Units.Kilograms,Chart.Following,probeSelected):0);
             if(Observation)state=HashCode.Combine(state,Mode,Selected,Mounted,folded,FocusInterface);
             if(LaunchLab) state=HashCode.Combine(state,ContactFlight.NextEvent,ContactFlight.StageIndex,ContactFlight.Recovery.Detached,ContactFlight.Recovery.Phase!=ReturnPhase.None,ContactFlight.CanDrift,ContactFlight.Motor.Released);
+            if(LaunchLab)state=HashCode.Combine(state,ContactFlight.Motor.Waiting,ContactFlight.Recovery.Success,
+                ContactFlight.Recovery.Phase==ReturnPhase.Failed,ContactFlight.Debris.Count!=0,Payload?.Broken);
             if(uiDirty || previousState!=state)
             {
                 previousState=state;
@@ -269,6 +273,7 @@ namespace OrbitalApes.Demo
 
         void DrawWindow()
         {
+            if(window is Window.FlightMenu or Window.Retry){FlightOverlay();return;}
             if(window==Window.Menu || backWindow==Window.Menu && window!=Window.Launcher && window!=Window.Time)
             {
                 float w=Math.Max(W,H*16/9),h=w*9/16;

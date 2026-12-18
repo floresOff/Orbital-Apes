@@ -278,12 +278,13 @@ namespace OrbitalApes.Demo
             dragShipLeft&=mouse.leftButton.isPressed;
             dragShipRight&=mouse.rightButton.isPressed;
             dragFraming&=mouse.middleButton.isPressed;
-            if(clear && steps!=0)ZoomFlight(steps);
+            if(clear && steps!=0){ZoomFlight(steps);cameraLearned=true;}
             // Capture a gesture where it starts. Crossing the HUD doesn't
             // steal it, dragging a throttle slider doesn't rotate the camera.
             var delta=mouse.delta.ReadValue();
             if(delta==Vector2.zero)return;
             float scale=1f/Mathf.Max(360,Screen.height);
+            if(dragFraming || dragShipLeft || dragShipRight && partOrbit)cameraLearned=true;
             if(dragFraming && !middle && !WatchingSection && !inspectClose)
                 shipPan=Vector2.ClampMagnitude(shipPan-delta*scale,.48f);
             else if(dragShipLeft && !left || dragShipRight && !right && (!CanInspect || modulePress && partOrbit))

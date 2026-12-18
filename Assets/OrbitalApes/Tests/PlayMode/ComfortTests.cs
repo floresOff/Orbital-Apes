@@ -96,6 +96,130 @@ namespace OrbitalApes.PlayTests
             }
             finally{InputSystem.RemoveDevice(mouse);}
         }
+
+        static bool FlightLabel(string value)=>Object.FindObjectsByType<Text>().Any(t=>t.text==value);
+
+        static void CheckFlightSurface()
+        {
+            Canvas.ForceUpdateCanvases();
+            var root=GameObject.Find("Horizon").GetComponentInParent<Canvas>().transform;
+            var corners=new Vector3[4];
+            foreach(var button in root.GetComponentsInChildren<Button>())
+            {
+                ((RectTransform)button.transform).GetWorldCorners(corners);
+                Assert.IsTrue(corners.All(v=>v.x>=-1 && v.y>=-1 && v.x<=Screen.width+1 && v.y<=Screen.height+1),
+                    "Control outside viewport "+button.name);
+            }
+            foreach(var label in root.GetComponentsInChildren<Text>())
+            {
+                if(string.IsNullOrWhiteSpace(label.text))continue;
+                Assert.Greater(label.cachedTextGenerator.characterCountVisible,0,label.text);
+                if(label.cachedTextGenerator.lineCount>1 || label.cachedTextGenerator.characterCountVisible<label.text.Length)
+                    Debug.Log($"OA type check: {label.text} at {label.cachedTextGenerator.fontSizeUsedForBestFit} in {label.rectTransform.rect}");
+            }
+            Assert.AreEqual(1,Object.FindObjectsByType<UnityEngine.EventSystems.EventSystem>().Length);
+            Assert.AreEqual(1,Object.FindObjectsByType<UnityEngine.InputSystem.UI.InputSystemUIInputModule>().Length);
+        }
+
+        [UnityTest] public IEnumerator FlightConsoleCanFlyWithoutShortcuts()
+        {
+            yield return BoardSpectrum();
+            var sim=view.ContactFlight;
+            var lab=view.Payload;
+            yield return InterfaceReview("CalmPad",2);
+            CheckFlightSurface();
+            Assert.True(FlightLabel("Спектр-03"));
+            Assert.True(FlightLabel("Старт"));
+            Assert.True(FlightLabel("Курс —    Нос +90°"));
+            Assert.False(FlightLabel("Новый старт"));
+            Assert.False(FlightLabel("Апоцентр"));
+            Assert.True(FlightLabel($"{lab.Bus.Charge/lab.Bus.Capacity:P0}"));
+            Tap("Батарея");
+            yield return InterfaceReview("CalmPower",2);
+            Assert.True(FlightLabel("Энергия борта"));
+            Assert.True(FlightLabel($"{lab.Bus.Charge/3600:N1} / {lab.Bus.Capacity/3600:N1} Вт·ч"));
+            Tap("Камера");yield return null;
+            Assert.False(FlightLabel("Энергия борта"));
+            Tap("Дальше");yield return null;
+            Assert.Greater(view.Dolly,1.15);
+            Tap("В центр");yield return null;
+            Assert.AreEqual(1,view.Dolly,.001);
+            yield return InterfaceReview("CalmCamera",2);
+            Tap("X");yield return null;
+            Tap("SAS");yield return InterfaceReview("CalmSteering",2);
+            Tap("Удерживать");yield return null;
+            Assert.AreEqual(Sas.Hold,sim.Orders.Assist);
+            var lever=Object.FindObjectsByType<Slider>().Single(l=>l.name=="Заданная тяга");
+            lever.value=.57f;yield return null;
+            Assert.AreEqual(.57,sim.Orders.Throttle,.0001);
+            Assert.False(sim.Orders.Ignition);
+            lever.value=1;
+            Tap("Приборы");yield return InterfaceReview("CalmFull",2);
+            CheckFlightSurface();
+            Assert.True(FlightLabel("Апоцентр"));
+            Assert.False(Object.FindObjectsByType<Text>().Any(t=>t.text.Contains("-1198")));
+            Tap("Приборы");yield return null;
+            Assert.True(lab.Capture(ModuleKind.Densimeter));
+            yield return null;yield return null;
+            Tap("Передать");yield return null;
+            Assert.True(lab.Records.First().pending);
+            string save=view.CaptureFlight();
+            Assert.True(view.RestoreFlight(save));yield return null;yield return null;
+            Assert.True(FlightLabel("Спектр-03"));
+            sim=view.ContactFlight;
+            Tap("Автостарт");view.Clock.SetRate(0);
+            yield return RunDrive(7m);
+            Assert.True(sim.Motor.Released);
+            Assert.False(FlightLabel("Автостарт"));
+            yield return InterfaceReview("CalmClimb",2);
+            CheckFlightSurface();
+            Tap("Защитить");yield return null;
+            view.TriggerStage(true);yield return null;
+            Assert.False(sim.Recovery.Detached);
+            Tap("Снять защиту");yield return null;
+            Tap("Menu");yield return InterfaceReview("CalmPause",1);
+            Tap("Новый старт");yield return InterfaceReview("CalmRestart",1);
+            Tap("Продолжить полёт");yield return null;
+            Assert.AreSame(sim,view.ContactFlight);
+            Assert.True(view.Clock.Paused);
+            view.Clock.SetRate(1);yield return null;
+            Tap("Menu");yield return null;
+            Assert.True(view.Clock.Paused);
+            Tap("Новый старт");yield return null;
+            Tap("X");yield return null;
+            Assert.AreEqual(1,view.Clock.Rate);
+            Assert.AreSame(sim,view.ContactFlight);
+            Tap("Menu");yield return null;
+            Tap("Новый старт");yield return null;
+            Tap("Начать заново");yield return null;yield return null;
+            Assert.AreNotSame(sim,view.ContactFlight);
+            Assert.False(view.ContactFlight.Motor.Released);
+            Assert.True(view.Clock.Paused);
+            Assert.True(FlightLabel("Спектр-03"));
+        }
+
+        [UnityTest] public IEnumerator FlightLargeTypeAndPowerControls()
+        {
+            yield return PrepareMeridian();
+            // The test changes only the running view, never the saved preference.
+            void Set(string key,object value)=>typeof(AurelisView).GetField(key,
+                System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance).SetValue(view,value);
+            Set("uiScale",1.1f);Set("bigText",true);Set("compact",false);
+            view.FocusInterface=false;
+            yield return InterfaceReview("CalmLarge",2);
+            CheckFlightSurface();
+            Tap("Батарея");yield return null;
+            Tap("Панели");yield return null;
+            Assert.True(view.Payload.Bus.Deployed);
+            yield return RunDrive(1.7m);
+            Assert.Greater(view.Payload.DriveLoad,0);
+            yield return InterfaceReview("CalmWing",2);
+            CheckFlightSurface();
+            Tap("Панели");yield return null;
+            Assert.False(view.Payload.Bus.Deployed);
+            Assert.False(view.ScienceOpen);
+            Assert.True(view.Clock.Paused);
+        }
     }
 }
 #endif

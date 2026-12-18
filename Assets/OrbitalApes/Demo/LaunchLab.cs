@@ -84,8 +84,12 @@ namespace OrbitalApes.Demo
             StartRocket(sim);
         }
 
-        void StartRocket(ProbeFlight sim,SciencePayload restored=null)
+        void StartRocket(ProbeFlight sim,SciencePayload restored=null,string name=null)
         {
+            flightName=string.IsNullOrWhiteSpace(name)?null:name.Trim().Replace('\n',' ').Replace('\r',' ');
+            if(flightName?.Length>24)flightName=flightName.Substring(0,24);
+            flightPanel=FlightPanel.None;
+            flightToast=null;cameraLearned=false;
             Experiment=Trial.Landing;
             stagingLocked=false;
             Payload=restored??CreatePayload(sim,Snapshot,Ground);
@@ -121,11 +125,15 @@ namespace OrbitalApes.Demo
         public void AutoLaunch()
         {
             var s=ContactFlight;
+            if(!LaunchLab || s==null || s.Wrecked || s.Recovery.Phase!=ReturnPhase.None || s.Motor.Released)return;
+            if(!AllowStageInput())return;
             var o=s.Orders;
             o.Ignition=o.Clamp=false;
             o.Throttle=1;
-            if(s.Motor.Released || s.Motor.Fuel<=0 || s.Engine.Thrust(s.Loads.Air.Pressure,1)<=s.Weight)
+            if(s.Motor.Fuel<=0 || s.Engine.Thrust(s.Loads.Air.Pressure,1)<=s.Weight ||
+                math.dot(s.AirState.Axes.c2,math.normalize(s.Working.Position))<.995)
             {flightNote="Проверь опору, запас топлива и тягу";return;}
+            flightNote=null;
             s.Command(Snapshot,o,LaunchPhase.Climb);
             Clock.SetRate(1);
         }
@@ -155,7 +163,12 @@ namespace OrbitalApes.Demo
             var s=ContactFlight;
             var o=s.Orders;
             if(k.xKey.wasPressedThisFrame) o.Ignition=false;
-            else if(k.zKey.wasPressedThisFrame) o.Ignition=true;
+            else if(k.zKey.wasPressedThisFrame)
+            {
+                if(!s.Motor.Released && !AllowStageInput())return true;
+                o.Ignition=true;
+                if(!s.Motor.Released)Clock.SetRate(1);
+            }
             else if(k.tabKey.wasPressedThisFrame)
             {
                 o.Assist=(Sas)(((int)o.Assist+1)%7);

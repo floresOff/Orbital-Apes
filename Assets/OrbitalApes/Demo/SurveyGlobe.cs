@@ -69,7 +69,7 @@ namespace OrbitalApes.Demo
             return n;
         }
 
-        public GlobePose Pose;
+        [System.NonSerialized] public GlobePose Pose;
         public Texture Relief;
         public SurveyInk Overlay;
         public Action Moved;

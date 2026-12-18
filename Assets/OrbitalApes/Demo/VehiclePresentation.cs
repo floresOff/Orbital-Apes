@@ -14,10 +14,17 @@ namespace OrbitalApes.Demo
         bool stagingLocked;
         void ToggleStagingLock(){stagingLocked=!stagingLocked;uiDirty=true;}
 
+        bool AllowStageInput()
+        {
+            if(!stagingLocked)return true;
+            FlightMessage("Ступени защищены. Сними защиту у номера ступени.");
+            return false;
+        }
+
         void AdvanceSequence()
         {
             var sim=ContactFlight;
-            if(!LaunchLab || sim?.Vehicle==null || stagingLocked || sim.NextEvent<0)return;
+            if(!LaunchLab || sim?.Vehicle==null || !AllowStageInput() || sim.NextEvent<0)return;
             if(!sim.Motor.Released)
             {
                 if(!sim.Orders.Ignition && sim.Motor.Spool==0)
@@ -40,7 +47,7 @@ namespace OrbitalApes.Demo
 
         public void TriggerStage(bool escape=false)
         {
-            if(!LaunchLab || ContactFlight.Vehicle==null)return;
+            if(!LaunchLab || ContactFlight.Vehicle==null || !AllowStageInput())return;
             var s=ContactFlight;
             if(!s.Stage(Snapshot,escape))
             {
@@ -57,10 +64,11 @@ namespace OrbitalApes.Demo
             if(s.Vehicle==null){RunLaunch();return;}
             var model=s.Vehicle;
             var site=s.Stand;
+            var name=flightName;
             ReleaseProbes();
             Clock.SetRate(0);Clock.Seek(Snapshot.Instant);
             Ground=new TerrainColliders(elyria.Atlas);
-            StartRocket(ProbeFlight.OnPad(Snapshot,earth,Ground,site,vehicle:model));
+            StartRocket(ProbeFlight.OnPad(Snapshot,earth,Ground,site,vehicle:model),name:name);
             uiDirty=true;
         }
 

@@ -420,11 +420,15 @@ namespace OrbitalApes.Demo
             if (PartInput(k,Mouse.current))return;
             if (WindowInput(k)) return;
             if(AtCenter){PortInput(k);return;}
+            if(LaunchLab && CloseProbe && !IsMap && flightPanel!=FlightPanel.None && k.escapeKey.wasPressedThisFrame)
+            {ShowFlightPanel(FlightPanel.None);return;}
             if(Center!=null && k.escapeKey.wasPressedThisFrame){ReturnToPort();return;}
             if (k.escapeKey.wasPressedThisFrame) { StopRoute(); Chart.Interrupt(); GUIFocusReset=true; ClosePopups(); }
             if(k.escapeKey.wasPressedThisFrame) { Navigator?.Stop(); inputSurvey=false; }
             if (editing || inputSurvey) return;
-            if(k.f12Key.wasPressedThisFrame){RunLaunch();return;}
+            if(k.f12Key.wasPressedThisFrame){if(LaunchLab)RequestRestart();else RunLaunch();return;}
+            if(LaunchLab && Center!=null && (k.f9Key.wasPressedThisFrame || k.f10Key.wasPressedThisFrame || k.f11Key.wasPressedThisFrame))
+            {FlightMessage("Сначала выйди из полёта в космодром");return;}
             if(LaunchLab && CloseProbe && Mouse.current!=null && !ProbeFilm)ProbeCameraInput(Mouse.current);
             if(LaunchLab && RocketInput(k)) return;
             if(k.f11Key.wasPressedThisFrame)

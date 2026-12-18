@@ -11,7 +11,7 @@ namespace OrbitalApes.Demo
     sealed class SurveyInk : MaskableGraphic
     {
         public SurveyGlobe Globe;
-        public PlanetSurvey Survey;
+        [System.NonSerialized] public PlanetSurvey Survey;
         public int Selected=-1;
         public bool Grid=true;
         public static Color Ramp(float t)=>t<.5f?Color.Lerp(OaTheme.Lavender,OaTheme.Focus,2*t):

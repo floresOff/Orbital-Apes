@@ -48,7 +48,7 @@ namespace OrbitalApes.Demo
             public Trial trial;
             public LandingTest landing;
             public int contactVersion,airVersion,rocketVersion;
-            public string vehicle,blueprint,science,looseSections;
+            public string vehicle,blueprint,science,looseSections,displayName;
             public int stage,commandRow;
             public long[] tankStart;
             public bool lit,clamp,released,spent,waiting,stageLock;
@@ -100,6 +100,7 @@ namespace OrbitalApes.Demo
                     record.looseSections=sim.SaveSections();
                     record.vehicle=sim.Vehicle==null?"OA-R1.1":"OA-VE.1";
                     record.blueprint=sim.Vehicle?.Blueprint;
+                    record.displayName=flightName;
                     record.stage=sim.StageIndex;
                     if(m.Feed!=null)
                     {
@@ -227,7 +228,7 @@ namespace OrbitalApes.Demo
                 Clock.SetRate(0);
                 Clock.Seek(instant);
                 Snapshot=date;
-                StartRocket(sim,payload);
+                StartRocket(sim,payload,r.displayName);
                 stagingLocked=modular && r.stageLock;
                 StepProbes();
                 return true;
