@@ -116,6 +116,7 @@ namespace OrbitalApes.Celestial
         // Every sample of one vacuum arc comes from the same epoch. Repeated
         // map zooms and huge time warp must not accumulate orbital phase error.
         AirNode vacuumStart;
+        internal AirNode VacuumOrigin {get=>vacuumStart;set=>vacuumStart=value;}
         internal bool Coast(BodyDefinition primary,double outer,SimulationInstant end)
         {
             if(math.lengthsq(State.Position)<=outer*outer)return false;

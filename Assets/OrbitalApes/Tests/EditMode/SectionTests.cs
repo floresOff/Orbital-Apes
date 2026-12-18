@@ -163,6 +163,73 @@ namespace OrbitalApes.Tests
             }
         }
 
+        [Test] public void SaveKeepsSeparateOrbitalEpochsAndRefusesCorruptionBeforeReplacingLiveData()
+        {
+            var a=Orbit(true);
+            Assert.True(a.Stage(Date(0)));
+            var order=a.Orders;
+            order.Ignition=false;
+            a.Command(Date(0),order);
+            Assert.True(a.Switch(PhysicsMode.Rails,Date(0)));
+            Assert.True(a.Advance(Date(5300)));
+            string packet=a.SaveSections();
+            var b=Orbit(true);
+            Assert.True(b.Stage(Date(0)));
+            b.Command(Date(0),order);
+            Assert.True(b.Switch(PhysicsMode.Rails,Date(0)));
+            Assert.True(b.Advance(Date(5300)));
+            b.RestoreSections(packet);
+            Assert.AreEqual(packet,b.SaveSections());
+            var selected=b.Debris[0];
+            var bytes=Convert.FromBase64String(packet);
+            bytes[bytes.Length/2]^=4;
+            Assert.Throws<FormatException>(()=>b.RestoreSections(Convert.ToBase64String(bytes)));
+            Assert.AreSame(selected,b.Debris[0]);
+            Assert.AreEqual(packet,b.SaveSections());
+            Assert.Throws<FormatException>(()=>Orbit().RestoreSections(packet));
+            foreach(var flight in new[]{a,b})Assert.True(flight.Advance(Date(81000)));
+            Assert.AreEqual(a.SaveSections(),b.SaveSections());
+        }
+
+        [TestCase(3,false)][TestCase(65,true)]
+        public void ReturnStrikeIsPhysicalAndDependsOnRelativeEnergy(double closure,bool lethal)
+        {
+            var sim=Orbit();
+            Assert.True(sim.Stage(Date(0)));
+            Assert.True(sim.Advance(Date(1),80));
+            var block=sim.Debris.Single();
+            var initial=block.State;
+            // Put the ship on a collision course with the real dropped assembly.
+            // No contact state, event or outcome is injected into the solver.
+            double centre=sim.Motor.Mass.Centre;
+            double farEnd=block.Hull.Max(x=>math.max(x.A.z,x.B.z)+x.Radius);
+            var sep=initial.Axes.c2;
+            var where=initial.Position+sep*(farEnd+centre+1.1);
+            var speed=initial.Velocity-sep*closure;
+            var ship=new AirNode(where,speed,initial.Axes,default,ThermalState.Initial);
+            var o=sim.Orders;o.Ignition=false;
+            var m=sim.Motor;m.Spool=0;
+            sim.ResumePowered(Date(1),Date(1).Instant,0,9,PhysicsMode.Active,ship,m,o,ContactPhase.Free,default,stageIndex:1);
+            Assert.True(sim.Advance(Date(1.7m),60));
+            Assert.AreEqual(ContactTarget.Vehicle,sim.VehicleStrike.Target);
+            Assert.AreEqual(lethal,sim.Wrecked);
+            Assert.AreEqual(closure,sim.VehicleStrike.Speed,.01);
+            if(lethal)
+            {
+                Assert.Zero(sim.Thrust);
+                Assert.AreEqual(-1,sim.NextEvent);
+                Assert.False(sim.Stage(Date(1.7m),true));
+                Assert.Greater(sim.Debris.Count,2);
+                Assert.IsTrue(sim.Debris.Any(x=>x.Breakup.Ignited));
+                Assert.IsTrue(sim.Debris.All(x=>x.Charred));
+            }
+            else
+            {
+                Assert.Less(math.dot(block.State.Velocity-initial.Velocity,sep),-.01);
+                Assert.IsFalse(sim.Debris.Any(x=>x.Charred));
+            }
+        }
+
         [Test] public void AutomaticReleaseIsIndependentOfRenderedFrames()
         {
             var a=Build(automatic:true);var b=Build(automatic:true);
@@ -195,6 +262,9 @@ namespace OrbitalApes.Tests
             Assert.True(sim.Advance(Date(22),1200));
             var left=sim.Debris.Where(d=>d.Parts.Any(q=>detachedIds.Contains(q.id))).ToList();
             Assert.AreEqual(count,left.Count);
+            var landed=sim.SaveSections();
+            sim.RestoreSections(landed);
+            Assert.AreEqual(landed,sim.SaveSections());
             Assert.True(lost);
             foreach(var block in left)
             {

@@ -81,7 +81,7 @@ namespace OrbitalApes.Celestial
         {
             get
             {
-                if(Vehicle==null)return -1;
+                if(Vehicle==null || Wrecked)return -1;
                 if(Recovery.Detached)
                     return Recovery.AwaitingCanopy && !Recovery.Drogue.Active && !Recovery.Main.Active &&
                            !Recovery.Success && Recovery.Phase!=ReturnPhase.Failed?Vehicle.CanopyRow:-1;
@@ -131,7 +131,7 @@ namespace OrbitalApes.Celestial
 
         public bool Stage(CelestialSnapshot date,bool escape=false)
         {
-            if(Vehicle==null || escape && !CanRecover || !Motor.Released || Recovery.Phase!=ReturnPhase.None ||
+            if(Wrecked || Vehicle==null || escape && !CanRecover || !Motor.Released || Recovery.Phase!=ReturnPhase.None ||
                 !date.Instant.Equals(State.Instant) || date.System!=System ||
                 Phase>=ContactPhase.Contact || Clearance<5 || (!escape && (!HasNextStage || NextEvent!=Stack.ExitRow))) return false;
             var orders=Orders;

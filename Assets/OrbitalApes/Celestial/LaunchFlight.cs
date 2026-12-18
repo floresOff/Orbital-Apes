@@ -20,7 +20,7 @@ namespace OrbitalApes.Celestial
         public UniversalArc CurrentOrbit=>new(Working,primary.Mu,State.Instant);
         public double Thrust=>Engine.Thrust(Loads.Air.Pressure,Motor.Spool);
         public double Weight=>Motor.Mass.Mass*primary.Mu/math.lengthsq(Working.Position);
-        public bool CanDrift=>Powered && Motor.Released && Motor.Spool==0 && !Orders.Ignition &&
+        public bool CanDrift=>Powered && !Wrecked && Motor.Released && Motor.Spool==0 && !Orders.Ignition &&
             (Motor.Phase==LaunchPhase.Orbit || Motor.Phase==LaunchPhase.Hand) &&
             Loads.Air.Vacuum && CurrentOrbit.Alpha>0 &&
             (Recovery.Phase==ReturnPhase.None && CurrentOrbit.Periapsis>primary.Radius+AtmosphereProfile.For(primary.Id).Top ||
@@ -78,6 +78,8 @@ namespace OrbitalApes.Celestial
                 !orders.ValidFor(System) || (uint)phase>5 || !(orders.Throttle>=0 && orders.Throttle<=1) ||
                 !math.all(math.abs(orders.Stick)<=1) || orders.Clamp && Motor.Released)
                 throw new ArgumentException();
+            if(Wrecked)return;
+            if(debris.Count!=0)TravelSections(date.Instant);
             if(Stack?.Passive==true)
             {
                 orders.Ignition=false;orders.Throttle=0;
@@ -174,6 +176,7 @@ namespace OrbitalApes.Celestial
             double horizontal=math.length(tangent);
             var along=math.normalizesafe(tangent,east);
             target=along;
+            if(Wrecked){target=x.Axes.c2;return 0;}
             if(trialRecovery.Phase!=ReturnPhase.None)
             {
                 target=-velocity;

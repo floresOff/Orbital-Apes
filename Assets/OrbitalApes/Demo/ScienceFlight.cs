@@ -48,7 +48,7 @@ namespace OrbitalApes.Demo
         readonly List<Transform> solarWings=new();
         Mesh solarArray;
 
-        static bool LostCargo(ProbeFlight sim)=>sim.Recovery.Hull.Failed ||
+        static bool LostCargo(ProbeFlight sim)=>sim.Wrecked || sim.Recovery.Hull.Failed ||
             !sim.Recovery.Detached && sim.LastImpact.NormalSpeed>12;
 
         public static Survey SurveyPoint(TerrainColliders ground,double3 n)=>SampleHome(ground.Atlas,n,ground.BedHeight(n));

@@ -48,7 +48,7 @@ namespace OrbitalApes.Demo
             public Trial trial;
             public LandingTest landing;
             public int contactVersion,airVersion,rocketVersion;
-            public string vehicle,blueprint,science;
+            public string vehicle,blueprint,science,looseSections;
             public int stage,commandRow;
             public long[] tankStart;
             public bool lit,clamp,released,spent,waiting,stageLock;
@@ -97,6 +97,7 @@ namespace OrbitalApes.Demo
                     SyncPayload();
                     record.rocketVersion=sim.Vehicle==null?1:Payload==null?3:4;
                     record.science=Payload?.Save();
+                    record.looseSections=sim.SaveSections();
                     record.vehicle=sim.Vehicle==null?"OA-R1.1":"OA-VE.1";
                     record.blueprint=sim.Vehicle?.Blueprint;
                     record.stage=sim.StageIndex;
@@ -217,6 +218,7 @@ namespace OrbitalApes.Demo
                     !(math.distance(sim.State.Barycentric.Velocity,(double3)q.velocity)<=tolerance)) return false;
                 if((r.rocketVersion==4)!=SciencePayload.Installed(vehicle?.Stages[0]) ||
                    (r.rocketVersion==4)!=!string.IsNullOrEmpty(r.science))return false;
+                sim.RestoreSections(r.looseSections);
                 var payload=CreatePayload(sim,date,ground,r.science);
                 ReleaseProbes();
                 Ground=ground;
