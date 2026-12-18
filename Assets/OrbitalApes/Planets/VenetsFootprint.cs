@@ -23,6 +23,7 @@ namespace OrbitalApes.Planets
             // Prioritise the assembly yard and launch island. A sample is
             // needed per parent (about 580 m at L12), not per vertex.
             Include(0,0,13);
+            Include(69,-23,14); // Service lane across the assembly cut.
             Include(174,67,13); // Narrowest foundation, at launch control.
             Include(316,344,12);
             for(int z=-450;z<=450;z+=450)

@@ -11,6 +11,17 @@ Shader "Orbital Apes/Venets"
     SubShader
     {
         Tags { "RenderPipeline"="UniversalPipeline" "Queue"="Geometry" }
+
+        HLSLINCLUDE
+        // At this distance a spray also covers twigs and dry litter. Keep
+        // their lower chroma in both the direct and indirect passes.
+        float3 CrownPigment(float3 leaf)
+        {
+            float y=dot(leaf,float3(.2126,.7152,.0722));
+            return lerp(leaf,y*float3(.88,1.055,.79),.23);
+        }
+        ENDHLSL
+
         Pass
         {
             Cull Off
@@ -76,7 +87,7 @@ Shader "Orbital Apes/Venets"
                 }
                 float kind=round(i.tint.a*255);
                 float3 colour=SRGBToLinear(i.tint.rgb);
-                if(_Grove>.5 && (kind==8 || kind==11))colour=FoliageColour(colour,0,1);
+                if(_Grove>.5 && (kind==8 || kind==11))colour=CrownPigment(FoliageColour(colour,0,.68));
                 if(kind==11 && i.uv.x<-.5){
                     colour*=Frond(i.uv);
                     i.uv.x=-i.uv.x-1;
@@ -89,7 +100,7 @@ Shader "Orbital Apes/Venets"
                     clip(leaves.a-.29);
                     map=SAMPLE_TEXTURE2D_ARRAY(_Grain,sampler_Grain,uv,17);
                     tile.a=.66+.34*leaves.g;
-                    tile.rgb=leaves.rgb*1.23;
+                    tile.rgb=leaves.rgb*1.075;
                 }
                 else if(_PortMaps>.5)
                 {
@@ -109,6 +120,8 @@ Shader "Orbital Apes/Venets"
                 float wet=(kind==6 || kind==7)?_PortConditions.z*smoothstep(.22,.91,stain):0;
                 float rough=clamp(map.b-.04*_Anim.w-.55*wet,.095,1);
                 if(kind==0)rough=lerp(.5,.32,colour.b);
+                if(kind==8)rough=max(rough,.75);
+                if(kind==11)rough=max(rough,.56);
                 float3 n=normalize(i.n);
                 float3 axis=abs(n.y)<.9?float3(0,1,0):float3(1,0,0);
                 float3 T=normalize(cross(n,axis));
@@ -124,9 +137,13 @@ Shader "Orbital Apes/Venets"
                 }
                 float sun=lerp(smoothstep(-.05,.32,_Day.w),1,_Anim.z);
                 bool thin=kind==8 || kind==11;
-                if(thin && dot(n,v)<0)n=-n;
+                // The interpolated crown normal belongs to the whole spray.
+                // Flipping a complete cluster toward the camera makes it flash
+                // between sun and shadow when walking around a tree.
+                if(kind==11 && dot(n,v)<0)n=-n;
                 float3 h=normalize(l+v);
-                float ndv=max(.01,saturate(dot(n,v))),ndl=saturate(dot(l,n));
+                float ndv=max(.01,kind==8?abs(dot(n,v)):saturate(dot(n,v)));
+                float ndl=kind==8?saturate((dot(l,n)+.14)/1.14):saturate(dot(l,n));
                 float a2=rough*rough*rough*rough;
                 float nh=saturate(dot(n,h));
                 float den=nh*nh*(a2-1)+1;
@@ -222,7 +239,8 @@ Shader "Orbital Apes/Venets"
                     }
                 }
                 float3 pools=room?0:PortNight(p);
-                float3 lit=(albedo*(1-f)+min(f*d*g,1.52))*ndl*direct*visibility;
+                float specLimit=kind==8?.012:kind==11?.055:1.52;
+                float3 lit=(albedo*(1-f)+min(f*d*g,specLimit))*ndl*direct*visibility;
                 lit+=albedo*(indirect+pools*1.52);
                 float3 reflected=reflect(-v,n);
                 float3 ray=mul((float3x3)_PortLocal,reflected);
@@ -358,7 +376,7 @@ Shader "Orbital Apes/Venets"
                 if(indoors)clip(7-(i.local.y-_PortExtent.y));
                 float3 base=SRGBToLinear(i.tint.rgb);
                 if(kind==11 && i.uv.x<-.5)base*=Frond(i.uv);
-                if(_Grove>.5 && (kind==8 || kind==11))base=FoliageColour(base,0,1);
+                if(_Grove>.5 && (kind==8 || kind==11))base=CrownPigment(FoliageColour(base,0,.68));
                 float3 direct=PortDay()*saturate(dot(i.n,_PortSun))*PortVisibility(i.local);
                 float3 radiance=base*(indoors?float3(.58,.69,.8):direct+PortNight(i.local));
                 if(kind==3)radiance+=float3(1,.69,.41);

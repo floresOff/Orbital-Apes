@@ -381,9 +381,10 @@ namespace OrbitalApes.Demo
                 lens.nearClipPlane=(float)(RenderScale*math.min(Chart.Range*.0002,math.max(10,(Chart.Range-Catalogue[Chart.Target].Radius)*.05)));
                 lens.farClipPlane=extent*4096;
             }
-            // The local campus needs the real terrain even on the first frame.
+            // The campus meshes and their support must use exactly the same
+            // visibility test, also after returning from the map fully zoomed out.
             bool localLaunch=Center!=null && LaunchLab && CloseProbe &&
-                math.lengthsq(Eye.Global-world.Position-math.mul(world.Rotation.Axes,Center.Origin))<1500*1500;
+                math.lengthsq(world.Position-Eye.Global+math.mul(world.Rotation.Axes,Center.Origin))<5000*5000;
             elyria.SetVenetsView(detail && (AtCenter || localLaunch));
             Switched=Near!=detail;
             SwitchMs=0;
@@ -406,7 +407,7 @@ namespace OrbitalApes.Demo
             }
             ProjectVisuals();
             RenderProbes();
-            DrawPort();
+            DrawPort(localLaunch);
             if (IsMap) ProjectPins(); else MarkerUs=0;
             ProjectionMs=(Watch.GetTimestamp()-projection)*1000d/Watch.Frequency;
         }

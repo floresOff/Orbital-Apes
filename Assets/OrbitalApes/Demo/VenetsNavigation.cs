@@ -382,19 +382,18 @@ namespace OrbitalApes.Demo
             SurveyPose(Center.Planet(eye),math.mul(Venets.Basis,(double3)(float3)(aim-eye)),
                 Venets.Up,InRoom?(Center.RoomId==0?bayFov:62):outsideFov,InRoom?8:Mathf.Min(eye.y,70));
         }
-        void DrawPort()
+        void DrawPort(bool activity)
         {
-            DrawDistrict();
+            DrawDistrict(activity);
             LivingTick();
         }
-        void DrawDistrict()
+        void DrawDistrict(bool activity)
         {
             Shader.SetGlobalFloat("_PortActive",0);
             if(Center==null) return;
             var world=Snapshot[earth];
             var p=math.mul(world.Rotation.Axes,Center.Origin);
             var position=world.Position-Eye.Global+p;
-            bool activity=LaunchLab && CloseProbe && math.length(position)<5000;
             bool show=AtCenter || activity;
             var root=Center.Root;
             if(show!=root.gameObject.activeSelf) root.gameObject.SetActive(show);

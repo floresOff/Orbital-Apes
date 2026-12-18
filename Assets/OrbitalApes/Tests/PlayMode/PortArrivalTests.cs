@@ -17,11 +17,12 @@ namespace OrbitalApes.PlayTests
     public sealed partial class VenetsTests
     {
         // Intersect the actual stitched triangles, independently of the height sampler.
-        static double FoundationHeight(PlanetChunk patch,double3 radial,double radius)
+        static double FoundationHeight(PlanetChunk patch,double3 radial,double radius,
+            Vector3[] positions=null,int[] triangles=null)
         {
             var origin=patch.Centre-radial*radius;
-            var positions=patch.Mesh.vertices;
-            var triangles=patch.Mesh.triangles;
+            positions??=patch.Mesh.vertices;
+            triangles??=patch.Mesh.triangles;
             double3 Vertex(int i)=>origin+(double3)(float3)positions[triangles[i]];
             for(int i=0;i<triangles.Length;i+=3)
             {
@@ -83,7 +84,7 @@ namespace OrbitalApes.PlayTests
                 $"{tree.Leaves} live, {scheduler.GeometryMiB:F2} MiB geometry budget, max foundation error {worst:F5} m");
         }
 
-        [UnityTest] public IEnumerator VenetsOnResidentTerrainFromArrivalThroughMapAndRooms()
+        [UnityTest] public IEnumerator PortArrivalHasResidentTerrainThroughMapAndRooms()
         {
             CheckFoundations();
             yield return InterfaceReview("PortGround",1);
@@ -109,7 +110,7 @@ namespace OrbitalApes.PlayTests
             CheckPointerAccess(buildings.GetComponentInParent<Canvas>().transform);
         }
 
-        [UnityTest] public IEnumerator PortCanReachWorkshopAndScienceWithoutHotkeys()
+        [UnityTest] public IEnumerator PortArrivalOffersWorkshopAndScienceWithoutHotkeys()
         {
             view.ReviewArchive(new ResearchArchive());
             view.FocusInterface=true;
@@ -153,7 +154,59 @@ namespace OrbitalApes.PlayTests
             Assert.IsFalse(view.LaunchLab);
         }
 
-        [UnityTest] public IEnumerator PortFlightHandoffAndLargeType()
+        [UnityTest] public IEnumerator PortArrivalKeepsBothTrafficLanesAboveTerrain()
+        {
+            view.Overview();
+            var surface=view.elyria;
+            var scheduler=surface.Scheduler;
+            var tree=scheduler.Tree;
+            var geometry=new System.Collections.Generic.Dictionary<ChunkKey,(Vector3[],int[])>();
+            int samples=0,hidden=0;
+            foreach(var route in VenetsPlan.Roads)
+            {
+                double worst=double.NegativeInfinity;
+                var position=Vector3.zero;
+                int low=99;
+                // Match the road vertices, including crossfall on both lanes.
+                for(int i=1;i<route.Nodes.Length;i+=6)
+                for(int lane=-1;lane<=1;lane++)
+                {
+                    var p=route.Nodes[i];
+                    var forward=route.Nodes[math.min(route.Nodes.Length-1,i+1)]-route.Nodes[i-1];
+                    float offset=lane*route.Width*.28f;
+                    p.y+=.36f-(p.x*p.x+p.z*p.z)/2400000-math.abs(offset)*route.Crossfall;
+                    p+=Vector3.Cross(Vector3.up,forward).normalized*offset;
+                    if(route.Use==VenetsPlan.Type.Access)p.y-=.045f;
+                    if(route.Use==VenetsPlan.Type.Haul)p.y+=.025f;
+                    var deck=view.Center.Planet(p);
+                    var ray=math.normalize(deck);
+                    var key=ChunkKey.Locate(ray,0,out _);
+                    for(int level=1;level<=scheduler.Settings.maxLevel;level++)
+                    {
+                        var child=ChunkKey.Locate(ray,level,out _);
+                        if(tree.Find(child)==null)break;
+                        key=child;
+                    }
+                    low=math.min(low,key.Level);
+                    var radius=surface.RadiusMetres;
+                    var patch=surface.Chunks.Find(key);
+                    if(!geometry.TryGetValue(key,out var data))
+                        geometry.Add(key,data=(patch.Mesh.vertices,patch.Mesh.triangles));
+                    double height=FoundationHeight(patch,ray,radius,data.Item1,data.Item2);
+                    double rise=height-(math.length(deck)-radius);
+                    if(rise>worst){worst=rise;position=p;}
+                    if(rise>0)hidden++;
+                    samples++;
+                }
+                Debug.Log($"OA street {route.Name} L{low} min gap {-worst:F3} m at {position.x:F1}/{position.z:F1}");
+            }
+            Debug.Log($"OA street total {samples} points, invisible {hidden}");
+            Assert.Greater(samples,800);
+            Assert.AreEqual(0,hidden,"Ground rose through a marked traffic lane");
+            yield return null;
+        }
+
+        [UnityTest] public IEnumerator PortArrivalRetainsFlightWithLargeType()
         {
             yield return BoardSpectrum();
             var flight=view.ContactFlight;
@@ -196,7 +249,31 @@ namespace OrbitalApes.PlayTests
             Assert.True(FlightLabel("Спектр-03"));
         }
 
-        [UnityTest] public IEnumerator PortZoomAndDragCannotEnterABuildingByMistake()
+        [UnityTest] public IEnumerator PortArrivalSupportsZoomedFlightAfterSystemMap()
+        {
+            yield return BoardSpectrum();
+            var active=view.ContactFlight;
+            var at=view.Snapshot.Instant;
+            double distance=math.distance(view.ActiveProbe.Barycentric.Position,view.Eye.Global);
+            view.Dolly*=(float)(2600/distance);
+            float saved=view.Dolly;
+            yield return null;
+            Assert.IsTrue(view.Center.Root.gameObject.activeSelf);
+            Assert.That(Vector3.Distance(view.Center.Root.position,view.transform.position),Is.InRange(1500f,4800f));
+            Tap("Map");yield return null;
+            view.Map(ObservatoryMode.System);yield return null;
+            Assert.True(view.IsMap);
+            Assert.False(view.Near);
+            Tap("К ракете    M");yield return null;
+            Assert.IsTrue(view.Center.Root.gameObject.activeSelf);
+            Assert.AreSame(active,view.ContactFlight);
+            Assert.AreEqual(saved,view.Dolly);
+            Assert.AreEqual(at,view.Snapshot.Instant);
+            CheckFoundations();
+            yield return InterfaceReview("PortHighFlight",2);
+        }
+
+        [UnityTest] public IEnumerator PortArrivalSeparatesCameraGesturesFromBuildingSelection()
         {
             view.FocusInterface=true;
             view.Overview();
@@ -250,7 +327,13 @@ namespace OrbitalApes.PlayTests
                 Assert.AreEqual(zoom,state.distance,.01);
                 Tap("Дальше");yield return null;
                 Assert.Greater(state.distance,zoom);
-                Tap("Сверху");yield return InterfaceReview("PortPlan",13);
+                Tap("Сверху");
+                // Pin visibility depends on the interpolated view, including
+                // CI runs where the optional screenshot settling wait is off.
+                double end=Time.realtimeSinceStartupAsDouble+3;
+                do{yield return null;}while(lens.fieldOfView<47 && Time.realtimeSinceStartupAsDouble<end);
+                Assert.Greater(lens.fieldOfView,46);
+                yield return InterfaceReview("PortPlan",5);
                 Assert.Greater(state.elevation,80);
                 Assert.IsTrue(FlightLabel("Стартовая А"));
                 Assert.IsTrue(FlightLabel("Ангар"));
