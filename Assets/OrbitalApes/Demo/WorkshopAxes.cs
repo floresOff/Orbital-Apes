@@ -8,6 +8,7 @@ namespace OrbitalApes.Demo
 {
     // One retained overlay; real axes follow the part and camera. Never use
     // an invisible physics collider to compete with the attachment picker.
+    [RequireComponent(typeof(CanvasRenderer))]
     internal sealed class WorkshopAxes : MaskableGraphic
     {
         readonly Vector2[] ends=new Vector2[3];

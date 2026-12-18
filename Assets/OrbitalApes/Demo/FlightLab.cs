@@ -240,8 +240,7 @@ namespace OrbitalApes.Demo
             FollowingProbe=false;
             Focus(Catalogue[ActiveProbe.Primary].Id);
             CloseProbe=true;
-            Dolly=1;
-            ArcTilt=0;
+            if(!LaunchLab){Dolly=1;ArcTilt=0;}
         }
         public void DisplayRelativeTo(string id){autoReference=false;reference=Catalogue.Index(id);}
 

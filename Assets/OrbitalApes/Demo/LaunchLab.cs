@@ -114,8 +114,7 @@ namespace OrbitalApes.Demo
             forecastTime=-1;
             heading=0;tilt=72;routeRange=4300000;
             WatchProbe();
-            ArcTilt=.89f;
-            CameraPitch=.13f;
+            FrameFlight();
             probeSelected=true;
         }
 
@@ -211,6 +210,7 @@ namespace OrbitalApes.Demo
             var offset=math.normalize(side+up*CameraPitch)*range;
             if(!baseline && !IsMap) FollowShot(s,axis,up,ref target,ref range,ref offset);
             bool focused=PartPose(s,ref target,ref offset,ref range,out var partUp);
+            if(!focused && !baseline)FrameAboveGround(up,side,ref target,ref offset);
             offset+=up*math.max(0,1-Ground.SurfaceDistance(target+offset));
             SurveyPose(target+offset,-offset,focused?partUp:up,44,range);
         }

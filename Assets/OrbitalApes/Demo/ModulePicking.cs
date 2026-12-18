@@ -209,34 +209,108 @@ namespace OrbitalApes.Demo
             nearDolly=1;
         }
 
-        void ProbeCameraInput(Mouse mouse)
+        // Wheel events from the Input System are normally in notches, even
+        // on Windows. Some player configurations explicitly request Win32 deltas.
+        static double WheelSteps(Mouse mouse)
         {
-            if(OnCard(mouse.position.ReadValue()))return;
-            float zoom=(float)math.exp(-mouse.scroll.y.ReadValue()*.0016);
-            bool orbit=mouse.rightButton.isPressed && (!CanInspect || modulePress && partOrbit);
-            var delta=mouse.delta.ReadValue();
+            double value=mouse.scroll.y.ReadValue();
+            if(value==0)return 0;
+            bool native=InputSystem.settings.scrollDeltaBehavior==
+                InputSettings.ScrollDeltaBehavior.KeepPlatformSpecificInputRange &&
+                Application.platform is RuntimePlatform.WindowsEditor or RuntimePlatform.WindowsPlayer;
+            return OrbitalMap.Notches(value,native,false,false);
+        }
+
+        bool dragShipLeft,dragShipRight,dragFraming;
+        Vector2 shipPan;
+        void FrameFlight()
+        {
+            if(inspectClose)InspectDistance();
+            shot=FlightShot.Follow;
+            shotRange=1;aim=raise=0;
+            shipPan=default;
+            dragShipLeft=dragShipRight=dragFraming=false;
+            Dolly=1;ArcTilt=.89f;CameraPitch=.13f;
+        }
+
+        void ZoomFlight(double steps)
+        {
+            float factor=(float)math.exp(-steps*.17);
+            if(inspectClose && CanInspect)nearDolly=math.clamp(nearDolly*factor,.48f,32);
+            else if(WatchingSection)sectionZoom=math.clamp(sectionZoom*factor,.35,5000);
+            else Dolly=math.clamp(Dolly*factor,LaunchLab?.18f:.82f,GroundTrial?180000f:100f);
+        }
+
+        void TurnFlight(float yaw,float pitch)
+        {
             if(inspectClose && CanInspect)
             {
-                nearDolly=math.clamp(nearDolly*zoom,.58f,18);
-                if(orbit)
-                {
-                    nearAzimuth+=delta.x*.006f;
-                    nearAltitude=math.clamp(nearAltitude-delta.y*.006f,-1.37f,1.37f);
-                }
-                return;
+                nearAzimuth+=yaw;
+                nearAltitude=math.clamp(nearAltitude+pitch,-1.47f,1.47f);
             }
-            if(WatchingSection)
+            else if(WatchingSection)
             {
-                sectionZoom=math.clamp(sectionZoom*zoom,.35,5000);
-                if(orbit)
-                {
-                    sectionAzimuth+=delta.x*.006;
-                    sectionElevation=math.clamp(sectionElevation-.006*delta.y,-1.42,1.42);
-                }
-                return;
+                sectionAzimuth+=yaw;
+                sectionElevation=math.clamp(sectionElevation+pitch,-1.42,1.42);
             }
-            Dolly=math.clamp(Dolly*zoom,.82f,GroundTrial?180000f:100f);
-            if(orbit)ArcTilt=math.clamp(ArcTilt+.003f*delta.x,-1.6f,1.6f);
+            else if(LaunchLab)
+            {
+                // RocketPose stores the slope in the local vertical plane.
+                // Integrating the angle keeps travel uniform near the poles.
+                ArcTilt=Mathf.Repeat(ArcTilt+yaw+Mathf.PI,2*Mathf.PI)-Mathf.PI;
+                CameraPitch=Mathf.Tan(Mathf.Clamp(Mathf.Atan(CameraPitch)+pitch,-1.48f,1.48f));
+            }
+            else ArcTilt=math.clamp(ArcTilt+yaw,-1.6f,1.6f);
+        }
+
+        void ProbeCameraInput(Mouse mouse)
+        {
+            var pos=mouse.position.ReadValue();
+            bool left=mouse.leftButton.wasPressedThisFrame;
+            bool right=mouse.rightButton.wasPressedThisFrame;
+            bool middle=mouse.middleButton.wasPressedThisFrame;
+            double steps=WheelSteps(mouse);
+            bool start=left || right || middle || steps!=0;
+            bool clear=start && !OnCard(pos) && (hide || !HitsControls(pos));
+            if(left)dragShipLeft=clear && LaunchLab;
+            if(right)dragShipRight=clear;
+            if(middle)dragFraming=clear && LaunchLab;
+            dragShipLeft&=mouse.leftButton.isPressed;
+            dragShipRight&=mouse.rightButton.isPressed;
+            dragFraming&=mouse.middleButton.isPressed;
+            if(clear && steps!=0)ZoomFlight(steps);
+            // Capture a gesture where it starts. Crossing the HUD doesn't
+            // steal it, dragging a throttle slider doesn't rotate the camera.
+            var delta=mouse.delta.ReadValue();
+            if(delta==Vector2.zero)return;
+            float scale=1f/Mathf.Max(360,Screen.height);
+            if(dragFraming && !middle && !WatchingSection && !inspectClose)
+                shipPan=Vector2.ClampMagnitude(shipPan-delta*scale,.48f);
+            else if(dragShipLeft && !left || dragShipRight && !right && (!CanInspect || modulePress && partOrbit))
+                TurnFlight(delta.x*scale*4.8f,-delta.y*scale*4.2f);
+        }
+
+        void FrameAboveGround(double3 up,double3 side,ref double3 point,ref double3 offset)
+        {
+            double distance=math.length(offset);
+            if(shipPan!=Vector2.zero)
+            {
+                var look=math.normalizesafe(-offset,-side);
+                var right=math.normalizesafe(math.cross(up,look));
+                var vertical=math.cross(look,right);
+                point+=(right*shipPan.x+vertical*shipPan.y)*(2*distance*math.tan(math.radians(22)));
+            }
+            // Tilting below the pad used to push the eye straight towards the
+            // hull. Move it along the viewing sphere up to the local horizon.
+            double y=math.dot(offset,up);
+            if(y>=0)return;
+            double floor=1-Ground.SurfaceDistance(point);
+            if(y>=floor || distance<1e-5)return;
+            floor=math.clamp(floor,-.997*distance,.997*distance);
+            double horizontal=math.sqrt(distance*distance-floor*floor);
+            offset=math.normalizesafe(offset-up*y,side)*horizontal+up*floor;
+            if(shot==FlightShot.Follow && shipPan==Vector2.zero)
+                CameraPitch=math.max(CameraPitch,(float)(floor/horizontal));
         }
 
         // Target in the same rotating ground frame as RocketPose. Draw in

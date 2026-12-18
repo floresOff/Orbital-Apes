@@ -397,7 +397,7 @@ namespace OrbitalApes.Demo
         void Instrument(RectTransform p)
         {
             ui.Image(p,"Navball/Base",14,14,184,184);
-            var horizon=OaControls.Node(p,"Horizon",24,24,164,164).gameObject.AddComponent<OaHorizon>();
+            var horizon=OaControls.Node(p,"Horizon",27,27,158,158).gameObject.AddComponent<OaHorizon>();
             horizon.raycastTarget=false;
             foreach(string k in new[]{"Ticks","Glass","Trim","Pointer"}) ui.Image(p,"Navball/"+k,14,14,184,184);
             string[] keys={"Prograde","Retrograde","Normal","AntiNormal","RadialOut","RadialIn"};
@@ -409,12 +409,14 @@ namespace OrbitalApes.Demo
                 var up=math.normalize(s.Working.Position);
                 var v=surfaceSpeed?math.mul(Snapshot[earth].Rotation.Axes,s.Local.Velocity):s.Working.Velocity;
                 var normal=math.cross(up,v);
-                horizon.Set(math.mul(inv,up));
+                var axes=Snapshot[earth].Rotation.Axes;
+                var east=math.normalizesafe(math.cross(axes.c1,up),axes.c0);
+                horizon.Set(math.mul(inv,up),math.mul(inv,math.cross(up,east)));
                 for(int i=0;i<marks.Length;i++)
                 {
                     var vector=i<2?v:i<4?normal:up;
                     var d=math.mul(inv,math.normalizesafe(vector))*(i%2==0?1:-1);
-                    marks[i].enabled=d.z>=0 && math.lengthsq(vector)>1e-6;
+                    marks[i].enabled=d.z>=0 && (i<4?math.lengthsq(vector)>.04:d.z<.995);
                     marks[i].rectTransform.anchoredPosition=new Vector2(94.5f+(float)d.x*70,-94.5f+(float)d.y*70);
                 }
             };

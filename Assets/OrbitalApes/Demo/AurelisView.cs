@@ -425,6 +425,7 @@ namespace OrbitalApes.Demo
             if(k.escapeKey.wasPressedThisFrame) { Navigator?.Stop(); inputSurvey=false; }
             if (editing || inputSurvey) return;
             if(k.f12Key.wasPressedThisFrame){RunLaunch();return;}
+            if(LaunchLab && CloseProbe && Mouse.current!=null && !ProbeFilm)ProbeCameraInput(Mouse.current);
             if(LaunchLab && RocketInput(k)) return;
             if(k.f11Key.wasPressedThisFrame)
             {
@@ -455,7 +456,7 @@ namespace OrbitalApes.Demo
                 if(k.tKey.wasPressedThisFrame) return;
                 if(k.tabKey.wasPressedThisFrame && ProbeCount>1)
                 {ChooseProbe((choice+1)%ProbeCount,FollowingProbe);return;}
-                if(CloseProbe && Mouse.current!=null && !ProbeFilm)ProbeCameraInput(Mouse.current);
+                if(!LaunchLab && CloseProbe && Mouse.current!=null && !ProbeFilm)ProbeCameraInput(Mouse.current);
             }
             if (k.f7Key.wasPressedThisFrame) NextRenderQuality(true);
             if (k.f8Key.wasPressedThisFrame) NextRenderQuality(false);
