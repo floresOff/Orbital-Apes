@@ -45,6 +45,22 @@ namespace OrbitalApes.Celestial
 
         public double Total(int i)=>scatter[i]+emission[i];
         public bool Detected(int i)=>ratio[i]>=Limit;
+        public enum Contrast { Missing, Unresolved, Brighter, Fainter }
+
+        // Treat calibration errors as independent between visits. A measured
+        // difference smaller than twice the combined error is inconclusive.
+        public Contrast Compare(SpectralTrace reference,int i,out double factor)
+        {
+            factor=0;
+            if(reference==null || (uint)i>=Bins || !Detected(i) || !reference.Detected(i))
+                return Contrast.Missing;
+            double a=Total(i),b=reference.Total(i);
+            if(!(a>0 && b>0))return Contrast.Missing;
+            double error=math.sqrt(math.square(a/ratio[i])+math.square(b/reference.ratio[i]));
+            if(math.abs(a-b)<=2*error)return Contrast.Unresolved;
+            factor=math.max(a,b)/math.min(a,b);
+            return a>b?Contrast.Brighter:Contrast.Fainter;
+        }
         public int Detections
         {
             get

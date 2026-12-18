@@ -13,6 +13,7 @@ namespace OrbitalApes.Demo
         SpectralTrace current,reference;
         internal Action<int> Readout;
         public int Channel {get;private set;}
+        internal int Step {get;private set;}
         internal int Floor {get;private set;}
         internal int Ceiling {get;private set;}
         internal static float X(double microns)=>(float)(Math.Log(microns/SpectralTrace.First)/Math.Log(100));
@@ -24,7 +25,11 @@ namespace OrbitalApes.Demo
             int Power(SpectralTrace s)=>s!=null && s.Maximum>=0?
                 (int)Math.Ceiling(Math.Log10(s.Total(s.Maximum))+.08):-18;
             Ceiling=Math.Max(-10,Math.Max(Power(current),Power(reference)));
-            Floor=Ceiling-6;
+            // Keep both maxima visible for widely separated exposures.
+            int lowest=reference!=null && reference.Maximum>=0 && current.Maximum>=0?
+                Math.Min(Power(current),Power(reference)):Ceiling;
+            Step=Math.Max(1,(Ceiling-lowest+7)/6);
+            Floor=Ceiling-6*Step;
             if(sample<0)sample=trace.Maximum>=0?trace.Maximum:SpectralTrace.Channel(.55);
             Inspect(sample);
         }
@@ -84,7 +89,7 @@ namespace OrbitalApes.Demo
             Color tint=OaTheme.Lavender;tint.a=.072f;
             Quad(new(a,b+h),new(z,b+h),new(z,b),new(a,b),tint,tint);
             var grid=OaTheme.Line;grid.a=.63f;
-            for(int i=Floor;i<=Ceiling;i++)
+            for(int i=Floor;i<=Ceiling;i+=Step)
             {
                 float y=b+h*(i-Floor)/(Ceiling-Floor);
                 Bar(new(l,y),new(l+w,y),grid,1,false);

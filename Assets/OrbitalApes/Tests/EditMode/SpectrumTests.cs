@@ -358,6 +358,25 @@ namespace OrbitalApes.Tests
             Assert.AreEqual(r.Image.spectrum,receipt.Data.Image.spectrum);
         }
 
+        [Test] public void ComparingBrightnessRespectingTwoIndependentNoiseFloors()
+        {
+            var a=Record(Lab(),home).Image.Spectrum;
+            var b=Record(Lab(),home).Image.Spectrum;
+            int bin=S.Channel(.55);
+            Assert.AreEqual(S.Contrast.Unresolved,a.Compare(b,bin,out var equal));
+            Assert.Zero(equal);
+            b.scatter[bin]*=1.02;
+            Assert.AreEqual(S.Contrast.Unresolved,a.Compare(b,bin,out _));
+            b.scatter[bin]=a.scatter[bin]*3;
+            Assert.AreEqual(S.Contrast.Fainter,a.Compare(b,bin,out var ratio));
+            Assert.AreEqual(3,ratio,.001);
+            Assert.AreEqual(S.Contrast.Brighter,b.Compare(a,bin,out var inverse));
+            Assert.AreEqual(ratio,inverse,1e-10);
+            a.ratio[bin]=2.999;
+            Assert.AreEqual(S.Contrast.Missing,a.Compare(b,bin,out _));
+            Assert.AreEqual(S.Contrast.Missing,b.Compare(a,bin,out _));
+        }
+
         [Test] public void SameSceneSameTopicOnlyNewInformationEarnsScience()
         {
             var p=Lab();

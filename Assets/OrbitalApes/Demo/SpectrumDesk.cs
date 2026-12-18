@@ -45,7 +45,7 @@ namespace OrbitalApes.Demo
             const int x0=116,y0=154,w=1109,h=359;
             var graph=OaControls.Node(board,"Каналы L6",x0,y0,w,h).gameObject.AddComponent<SpectralPlot>();
             graph.Show(trace,other,selectedChannel);
-            for(int i=graph.Floor;i<=graph.Ceiling;i++)
+            for(int i=graph.Floor;i<=graph.Ceiling;i+=graph.Step)
             {
                 float y=y0+h-h*(i-graph.Floor)/(float)(graph.Ceiling-graph.Floor);
                 string value=i is >=-3 and <=3?Math.Pow(10,i).ToString("0.###"):"1E"+i;
@@ -58,7 +58,7 @@ namespace OrbitalApes.Demo
             }
 
             ui.CaptionAt(board,"Длина волны, мкм",36,602,223,18);
-            ui.CaptionAt(board,"Нажми на график или выбери диапазон",248,602,470,16,Secondary,500);
+            var contrast=ui.CaptionAt(board,"Нажми на график или выбери диапазон",248,602,521,16,Secondary,500);
             void Select(string label,int x,int width,int bin)
             {
                 ui.Button(board,label,x,639,width,51,bin<0?null:()=>graph.Inspect(bin));
@@ -113,6 +113,18 @@ namespace OrbitalApes.Demo
                 wavelength.text=$"{um:F2} мкм";
                 band.text=Band(um);
                 total(ok?Signal(trace.Total(i)):"Ниже порога");
+                if(other!=null)
+                {
+                    var test=trace.Compare(other,i,out double factor);
+                    string multiplier=factor>10000?Signal(factor):factor.ToString(factor<2?"N2":"N1");
+                    contrast.text=test switch
+                    {
+                        SpectralTrace.Contrast.Brighter=>"Ярче текущий кадр    × "+multiplier,
+                        SpectralTrace.Contrast.Fainter=>"Ярче закреплённый кадр    × "+multiplier,
+                        SpectralTrace.Contrast.Unresolved=>"Разница в пределах погрешности",
+                        _=>"Для сравнения нужны два уверенных сигнала"
+                    };
+                }
                 reflected(ok && !trace.star?Signal(trace.scatter[i]):"—");
                 thermal(ok?Signal(trace.emission[i]):"—");
                 below.text=other!=null?(other.Detected(i)?Signal(other.Total(i)):"Ниже порога"):
