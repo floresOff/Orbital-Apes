@@ -97,12 +97,40 @@ namespace OrbitalApes.PlayTests
             finally{InputSystem.RemoveDevice(mouse);}
         }
 
-        static bool FlightLabel(string value)=>Object.FindObjectsByType<Text>().Any(t=>t.text==value);
+        static bool FlightLabel(string value)=>Object.FindObjectsByType<Text>().Any(t=>t.isActiveAndEnabled && t.text==value);
+
+        // Calling onClick alone cannot detect an invisible panel which
+        // swallows the player's click. Test the actual GraphicRaycaster first.
+        static void CheckPointerAccess(Transform layer)
+        {
+            Canvas.ForceUpdateCanvases();
+            var events=UnityEngine.EventSystems.EventSystem.current;
+            Assert.IsTrue(events);
+            var results=new System.Collections.Generic.List<UnityEngine.EventSystems.RaycastResult>();
+            var pointer=new UnityEngine.EventSystems.PointerEventData(events);
+            int checkedCount=0;
+            foreach(var item in layer.GetComponentsInChildren<Selectable>())
+            {
+                if(!item.IsInteractable() || !item.isActiveAndEnabled)continue;
+                var area=(RectTransform)item.transform;
+                pointer.Reset();
+                pointer.position=area.TransformPoint(area.rect.center);
+                events.RaycastAll(pointer,results);
+                Assert.IsNotEmpty(results,item.name+" has no pointer target");
+                var top=results[0].gameObject;
+                Assert.AreSame(item,top.GetComponentInParent<Selectable>(),
+                    item.name+" blocked at its centre by "+top.name+" / "+top.transform.parent?.name);
+                checkedCount++;
+            }
+            Assert.Positive(checkedCount);
+            Debug.Log("OA pointer check "+layer.name+" "+checkedCount);
+        }
 
         static void CheckFlightSurface()
         {
             Canvas.ForceUpdateCanvases();
             var root=GameObject.Find("Horizon").GetComponentInParent<Canvas>().transform;
+            CheckPointerAccess(root);
             var corners=new Vector3[4];
             foreach(var button in root.GetComponentsInChildren<Button>())
             {
@@ -112,7 +140,7 @@ namespace OrbitalApes.PlayTests
             }
             foreach(var label in root.GetComponentsInChildren<Text>())
             {
-                if(string.IsNullOrWhiteSpace(label.text))continue;
+                if(!label.isActiveAndEnabled || string.IsNullOrWhiteSpace(label.text))continue;
                 Assert.Greater(label.cachedTextGenerator.characterCountVisible,0,label.text);
                 if(label.cachedTextGenerator.lineCount>1 || label.cachedTextGenerator.characterCountVisible<label.text.Length)
                     Debug.Log($"OA type check: {label.text} at {label.cachedTextGenerator.fontSizeUsedForBestFit} in {label.rectTransform.rect}");
@@ -126,7 +154,16 @@ namespace OrbitalApes.PlayTests
             yield return BoardSpectrum();
             var sim=view.ContactFlight;
             var lab=view.Payload;
+            view.ReplayRate="";
             yield return InterfaceReview("CalmPad",2);
+            Assert.True(FlightLabel("Пауза"));
+            view.ReplayRate="0,5×";
+            yield return new WaitForSecondsRealtime(.18f);
+            Assert.True(FlightLabel("0,5×"));
+            view.ReplayRate=" ";
+            yield return new WaitForSecondsRealtime(.18f);
+            Assert.True(FlightLabel("Пауза"));
+            view.ReplayRate=null;
             CheckFlightSurface();
             Assert.True(FlightLabel("Спектр-03"));
             Assert.True(FlightLabel("Старт"));
@@ -136,6 +173,7 @@ namespace OrbitalApes.PlayTests
             Assert.True(FlightLabel($"{lab.Bus.Charge/lab.Bus.Capacity:P0}"));
             Tap("Батарея");
             yield return InterfaceReview("CalmPower",2);
+            CheckFlightSurface();
             Assert.True(FlightLabel("Энергия борта"));
             Assert.True(FlightLabel($"{lab.Bus.Charge/3600:N1} / {lab.Bus.Capacity/3600:N1} Вт·ч"));
             Tap("Камера");yield return null;
@@ -145,8 +183,11 @@ namespace OrbitalApes.PlayTests
             Tap("В центр");yield return null;
             Assert.AreEqual(1,view.Dolly,.001);
             yield return InterfaceReview("CalmCamera",2);
+            CheckFlightSurface();
             Tap("X");yield return null;
             Tap("SAS");yield return InterfaceReview("CalmSteering",2);
+            Assert.False(FlightLabel("Отключит автопилот"));
+            CheckFlightSurface();
             Tap("Удерживать");yield return null;
             Assert.AreEqual(Sas.Hold,sim.Orders.Assist);
             var lever=Object.FindObjectsByType<Slider>().Single(l=>l.name=="Заданная тяга");
@@ -174,6 +215,13 @@ namespace OrbitalApes.PlayTests
             yield return InterfaceReview("CalmClimb",2);
             CheckFlightSurface();
             Assert.False(FlightLabel("Выполнить шаг"));
+            var guidance=sim.Motor.Phase;
+            Assert.AreNotEqual(LaunchPhase.Hand,guidance);
+            Tap("SAS");yield return null;yield return null;
+            Assert.True(FlightLabel("Отключит автопилот"));
+            CheckFlightSurface();
+            Tap("X");yield return null;
+            Assert.AreEqual(guidance,sim.Motor.Phase);
             var mouse=InputSystem.AddDevice<Mouse>();
             try
             {
@@ -207,7 +255,9 @@ namespace OrbitalApes.PlayTests
             Assert.False(sim.Recovery.Detached);
             Tap("Снять защиту");yield return null;
             Tap("Menu");yield return InterfaceReview("CalmPause",1);
+            CheckPointerAccess(GameObject.Find("Продолжить полёт").GetComponentInParent<Canvas>().transform);
             Tap("Новый старт");yield return InterfaceReview("CalmRestart",1);
+            CheckPointerAccess(GameObject.Find("Продолжить полёт").GetComponentInParent<Canvas>().transform);
             Tap("Продолжить полёт");yield return null;
             Assert.AreSame(sim,view.ContactFlight);
             Assert.True(view.Clock.Paused);

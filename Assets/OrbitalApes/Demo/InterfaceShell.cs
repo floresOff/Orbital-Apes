@@ -216,7 +216,7 @@ namespace OrbitalApes.Demo
             if(Observation)state=HashCode.Combine(state,Mode,Selected,Mounted,folded,FocusInterface);
             if(LaunchLab) state=HashCode.Combine(state,ContactFlight.NextEvent,ContactFlight.StageIndex,ContactFlight.Recovery.Detached,ContactFlight.Recovery.Phase!=ReturnPhase.None,ContactFlight.CanDrift,ContactFlight.Motor.Released);
             if(LaunchLab)state=HashCode.Combine(state,ContactFlight.Motor.Waiting,ContactFlight.Recovery.Success,
-                ContactFlight.Recovery.Phase==ReturnPhase.Failed,ContactFlight.Debris.Count!=0,Payload?.Broken);
+                ContactFlight.Recovery.Phase==ReturnPhase.Failed,ContactFlight.Debris.Count!=0,Payload?.Broken,ContactFlight.Mode,ContactFlight.Wrecked);
             if(uiDirty || previousState!=state)
             {
                 previousState=state;

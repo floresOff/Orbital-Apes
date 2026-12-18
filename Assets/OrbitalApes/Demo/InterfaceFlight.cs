@@ -67,7 +67,7 @@ namespace OrbitalApes.Demo
                 var s=ContactFlight;
                 if(s==null)return;
                 elapsed.text="T+ "+FlightDuration(s.Elapsed);
-                warp.text=ReplayRate??(Clock.Paused?"Пауза":$"{Clock.Rate}×");
+                warp.text=FlightRateText;
                 pause.sprite=ui.Kit.Art(Clock.Paused?"Icons/Common/Play-Bold":"Icons/Common/Pause");
             };
         }
