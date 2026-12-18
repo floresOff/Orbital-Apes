@@ -36,7 +36,7 @@ namespace OrbitalApes.Demo
         float saveUntil;
         bool opening,buildingList;
         public bool Transitioning=>transition>0;
-        public bool HasCenterSave=>PlayerPrefs.HasKey(CenterKey);
+        public bool HasCenterSave=>Career==null?PlayerPrefs.HasKey(CenterKey):!string.IsNullOrEmpty(Career.Centre);
         static SolarSite PortSite=>new(Venets.Up,PlanetAtlas.ReferenceRadius+VenetsRelief.Datum);
 
         void CreatePort()
@@ -77,23 +77,20 @@ namespace OrbitalApes.Demo
         public void SaveCenter()
         {
             if(Center==null || LabOpen && !LaunchLab) return;
-            RememberRoom();
-            PortState.drawing=Workbench?.Drawing.Encode();
-            PortState.craftName=draftName;
-            PortState.time=Clock.Save(Catalogue.Revision);
-            PortState.mission=LaunchLab?CaptureFlight():null;
-            PlayerPrefs.SetString(CenterKey,JsonUtility.ToJson(PortState));PlayerPrefs.Save();
-            PortState.mission=null;
+            if(Career!=null){CheckpointProgram();return;}
+            PlayerPrefs.SetString(CenterKey,CaptureCentre(out _));PlayerPrefs.Save();
             saveMessage="Сеанс сохранён";saveUntil=Time.unscaledTime+2;
         }
-        public bool LoadCenter()
+        public bool LoadCenter()=>HasCenterSave && RestoreCentre(CentreRecord);
+
+        bool RestoreCentre(string saved)
         {
-            if(!HasCenterSave || LabOpen) return false;
+            if(LabOpen) return false;
             CenterState data;
             VehicleDrawing restored=null;
             try
             {
-                data=JsonUtility.FromJson<CenterState>(PlayerPrefs.GetString(CenterKey));
+                data=JsonUtility.FromJson<CenterState>(saved);
                 if(data==null || data.version!=1 || (uint)data.mode>7 || (uint)data.back>5 ||
                     data.selected< -1 || data.selected>=Venets.Sites.Length ||
                     data.mode==Place.Flight && string.IsNullOrEmpty(data.mission) ||

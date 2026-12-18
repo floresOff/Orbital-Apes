@@ -6,35 +6,18 @@ namespace OrbitalApes.Demo
 {
     internal sealed partial class VehicleTooling
     {
-        const uint CellBlue=0x20357776, CellViolet=0x30478755, Cyan=0x54C7CC36;
+        const uint Cyan=0x54C7CC36;
         static readonly V X=V.right,Z=V.forward;
 
         void Equipment()
         {
             switch(part.Kind)
             {
-                case K.Telescope:Optics();break;
                 case K.Rack:case K.Truss:Frame();break;
-                case K.PowerBank:case K.Sampler:Carousel();break;
-                case K.SolarStrip:case K.SolarTile:case K.SolarWing:Panel();break;
+                case K.Sampler:Carousel();break;
                 case K.Dish:case K.DeepDish:Reflector();break;
                 default:Instrument();break;
             }
-        }
-
-        void Optics()
-        {
-            float r=part.Radius,h=part.Height;
-            Foot(r,h);
-            var p=Y*(h*.47f);
-            Tube(p-X*.18f,p,.093f,.115f,Nickel);
-            Tube(p-Y*.30f,p+Y*.29f,.177f,.177f,Pearl,32);
-            Tube(p-Y*.31f,p-Y*.23f,.186f,.186f,Lapis,32);
-            Tube(p+Y*.21f,p+Y*.34f,.204f,.211f,Graphite,32);
-            Tube(p+Y*.32f,p+Y*.35f,.173f,.17f,CellViolet,32);
-            Tube(p+Y*.35f,p+Y*.355f,.122f,.12f,CellBlue,32);
-            for(int i=0;i<4;i++)Plate(X,.17f,.19f+.057f*i,.18f,.027f,.03f,Nickel);
-            Plate(X,.17f,.43f,.077f,.036f,.026f,Amber);
         }
 
         void Frame()
@@ -96,54 +79,6 @@ namespace OrbitalApes.Demo
             Plate(X,-r*.4f,h/2,r*1.1f,h*.74f,r*.27f,Graphite);
         }
 
-        void Array(V centre,V along,V across,V normal,float width,float height,int columns,int rows)
-        {
-            Box(centre,along*width,across*height,normal*.036f,Alloy);
-            float w=width/columns,h=height/rows;
-            for(int i=0;i<columns;i++)
-            for(int j=0;j<rows;j++)
-            {
-                var p=centre+along*((i+.5f)*w-width*.5f)+across*((j+.5f)*h-height*.5f);
-                Box(p+normal*.021f,along*(w-.009f),across*(h-.009f),normal*.009f,
-                    (i+2*j)%5==0?CellViolet:CellBlue);
-                Box(p+normal*.026f,along*(w*.033f),across*(h-.008f),normal*.002f,Alloy);
-            }
-        }
-
-        void Panel()
-        {
-            float r=part.Radius,h=part.Height;
-            Foot(r,h);
-            var centre=Y*(h/2);
-            if(part.Kind==K.SolarWing)
-            {
-                Tube(centre-X*.11f,centre+X*.05f,.112f,.112f,Nickel,24);
-                for(int i=0;i<4;i++)Plate(X,.055f+i*.048f,h/2,.346f,h-.12f,.04f,Graphite);
-                for(int i=0;i<2;i++)Plate(X,.202f,.18f+i*(h-.36f),.37f,.065f,.036f,Amber);
-                Array(centre+X*.22f,Z,Y,X,.32f,h-.5f,3,7);
-            }
-            else
-            {
-                bool wide=part.Kind==K.SolarStrip;
-                Array(centre,Z,Y,X,wide?.56f:.38f,wide?2.16f:.86f,wide?5:3,wide?16:6);
-            }
-        }
-
-        // Separate moving surface on the flight model. Local X is the spar.
-        public static Mesh Wing()
-        {
-            var tool=new VehicleTooling(OrbitalApes.Celestial.PartSpec.Get(K.SolarWing));
-            var p=Y*(tool.part.Height/2);
-            tool.Tube(p,p+X*4.38f,.046f,.028f,Nickel);
-            for(int i=0;i<4;i++)
-            {
-                V q=p+X*(.80f+1.02f*i);
-                tool.Array(q+Z*.057f,X,Y,Z,1,1.2f,6,8);
-                tool.Tube(q-X*.5f-Y*.61f,q-X*.5f+Y*.61f,.016f,.016f,Amber,6);
-            }
-            return tool.Finish("Луч  /  фотоэлементы");
-        }
-
         void Reflector()
         {
             float r=part.Radius;
@@ -197,6 +132,14 @@ namespace OrbitalApes.Demo
                 else if(part.Kind==K.Thermometer)
                     for(int i=0;i<5;i++)Tube(top-Y*(i*.033f),top-Y*(i*.033f-.018f),.082f,.081f,Enamel,16);
                 else Tube(top,top+Y*(.07f*h),r*.11f,r*.085f,part.Kind==K.Whip?Amber:Copper);
+            }
+            else if(part.Kind==K.Magnetometer)
+            {
+                var tip=p+X*(r*.69f);
+                Tube(p,tip,.042f,.032f,Nickel);
+                Tube(tip-Y*.148f,tip+Y*.148f,.046f,.046f,Graphite);
+                for(int i=-2;i<=2;i++)
+                    Tube(tip+Y*(.05f*i-.013f),tip+Y*(.05f*i+.013f),.055f,.055f,i==0?Cyan:Copper,16);
             }
             else if(part.Kind==K.Pyrometer)
             {
