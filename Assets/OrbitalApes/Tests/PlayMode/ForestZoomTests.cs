@@ -49,6 +49,45 @@ namespace OrbitalApes.PlayTests
             Assert.True(mayDraw(box,box.min-Vector3.forward*2219));
             Assert.False(mayDraw(box,box.max+Vector3.up*2221));
             Assert.False(mayDraw(box,box.center+new Vector3(-1999,0,1999)));
+            var run=forest.GetType().GetMethod("VisibleRun",BindingFlags.NonPublic|BindingFlags.Static);
+            var trim=(System.Func<Matrix4x4[],Vector3,(int,int)>)run.CreateDelegate(
+                typeof(System.Func<Matrix4x4[],Vector3,(int,int)>));
+            var far=Matrix4x4.Translate(new Vector3(700,-270,2140));
+            var near=Matrix4x4.Translate(new Vector3(600,-270,2110));
+            Assert.AreEqual((1,3),trim(new[]{far,near,far,near,far},Vector3.zero));
+            Assert.AreEqual((0,1),trim(new[]{far,near},far.GetColumn(3)+new Vector4(2219,0,0,0)));
+            Assert.AreEqual((2,0),trim(new[]{far,far},Vector3.zero));
+            Assert.AreEqual((0,0),trim(new Matrix4x4[0],Vector3.zero));
+        }
+
+        [UnityTest] public IEnumerator ForestQualitySwitchKeepsCampusAndSunThroughTheAerialThreshold()
+        {
+            var c=view.Center;
+            int population=c.Plants;
+            var at=view.Snapshot.Instant;
+            var snap=typeof(AurelisView).GetMethod("SnapPort",BindingFlags.NonPublic|BindingFlags.Instance);
+            foreach(var tier in new[]{SpaceQuality.High,SpaceQuality.Performance,SpaceQuality.High})
+            {
+                view.SetSpaceQuality(tier);
+                foreach(var tilt in new[]{16f,51f})
+                {
+                    view.PortOrbit(7,tilt,440,new Vector3(15,9,10));
+                    snap.Invoke(view,null);
+                    for(int i=0;i<4;i++)yield return null;
+                    float h=c.Root.InverseTransformPoint(view.transform.position).y;
+                    Assert.AreEqual(tilt>30,h>218);
+                    Assert.AreEqual(tier,c.Cinema.Tier);
+                    Assert.AreEqual(population,c.Plants);
+                    Assert.Greater(c.ForestSubmissions,0);
+                    Assert.That(c.SubmittedPlants,Is.InRange(1,population));
+                    Assert.That(c.ShadowPlants,Is.InRange(1,population));
+                    var depth=Shader.GetGlobalTexture("_PortDepth") as RenderTexture;
+                    Assert.True(depth && depth.IsCreated());
+                    Assert.AreEqual(tier==SpaceQuality.Performance?1536:3072,depth.width);
+                    Assert.AreEqual(c.SunHeight,Shader.GetGlobalVector("_PortSun").y,1e-4);
+                    Assert.AreEqual(at,view.Snapshot.Instant);
+                }
+            }
         }
 
         [UnityTest] public IEnumerator ForestZoomAndMapRestoreTheSameStandsAndSunMask()

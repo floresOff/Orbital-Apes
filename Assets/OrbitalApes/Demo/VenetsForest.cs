@@ -19,6 +19,21 @@ namespace OrbitalApes.Demo
         internal static bool MayDrawPage(Bounds roots,V eye)=>
             roots.SqrDistance(eye)<CanopyDistance*CanopyDistance;
 
+        // Keep one draw per packet. Strip the two invisible ends, never
+        // discard an interior run just because a page straddles the horizon.
+        static bool Outside(in Matrix4x4 m,V eye)
+        {
+            float x=m.m03-eye.x,y=m.m13-eye.y,z=m.m23-eye.z;
+            return x*x+y*y+z*z>=CanopyDistance*CanopyDistance;
+        }
+        internal static (int start,int count) VisibleRun(Matrix4x4[] items,V eye)
+        {
+            int first=0,end=items.Length;
+            while(first<end && Outside(in items[first],eye))first++;
+            while(first<end && Outside(in items[end-1],eye))end--;
+            return (first,end-first);
+        }
+
         sealed class Batch
         {
             public Mesh mesh;
@@ -163,6 +178,16 @@ namespace OrbitalApes.Demo
                 if(species==Flora.Stone) size*=Mathf.Clamp(slope*1.84f,.54f,3);
                 float radius=(kind<2?7:kind<5?11:kind==5?4:2)*size;
                 if(margin<radius+1 || gap<radius+2)continue;
+                // The second planting pass overlaps the sparse regional stands.
+                // Keep its roots, species and random stream. Break up the square
+                // outline with younger crowns outside the maintained campus.
+                if(extent==745 && kind<6 && x*x+z*z>380*380)
+                {
+                    float t=Mathf.Clamp01((Mathf.Sqrt(x*x+z*z)-380)/365);
+                    float grove=.72f*Mathf.PerlinNoise(15+x/135,7+z/135)+.28f*soil;
+                    t+=3.2f*(.5f-grove)*t*(1-t);
+                    size*=Mathf.SmoothStep(1,.14f+.14f*soil,t);
+                }
                 var p=new V(x,(float)local-.07f,z);
                 var key=new Vector2Int(Mathf.FloorToInt(x/48),Mathf.FloorToInt(z/48));
                 if(!cells.TryGetValue(key,out var cell))
@@ -203,13 +228,30 @@ namespace OrbitalApes.Demo
         void PackAerial()
         {
             var groups=new Dictionary<(int kind,int x,int z,Support support),List<Matrix4x4>>();
-            foreach(var cell in cells.Values)
-            foreach(var plant in cell.members)
+            // A 720 m group spans 15 x 15 planting cells. Interleave the
+            // four bits of each local cell coordinate (Morton order) so a
+            // packet of 511 stems covers a compact part of a dense group.
+            // Sorting the small cell list once leaves planting order intact.
+            static int Spread(int n)
             {
-                if(plant.kind>=6 && plant.kind!=10)continue;
-                var key=(plant.kind,Mathf.FloorToInt(cell.center.x/720),Mathf.FloorToInt(cell.center.z/720),cell.support);
-                if(!groups.TryGetValue(key,out var list))groups[key]=list=new List<Matrix4x4>();
-                list.Add(plant.transform);
+                n=(n%15+15)%15;
+                n=(n|(n<<2))&0x33;
+                return (n|(n<<1))&0x55;
+            }
+            var ordered=new List<(int rank,Cluster cell)>(cells.Count);
+            foreach(var pair in cells)
+                ordered.Add((Spread(pair.Key.x)|(Spread(pair.Key.y)<<1),pair.Value));
+            ordered.Sort((a,b)=>a.rank.CompareTo(b.rank));
+            foreach(var (_,cell) in ordered)
+            {
+                int x=Mathf.FloorToInt(cell.center.x/720),z=Mathf.FloorToInt(cell.center.z/720);
+                foreach(var plant in cell.members)
+                {
+                    if(plant.kind>=6 && plant.kind!=10)continue;
+                    var key=(plant.kind,x,z,cell.support);
+                    if(!groups.TryGetValue(key,out var list))groups[key]=list=new List<Matrix4x4>();
+                    list.Add(plant.transform);
+                }
             }
             foreach(var kv in groups){
                 // Use actual root bounds, not the coarse cell used for grouping.
@@ -307,9 +349,11 @@ namespace OrbitalApes.Demo
                     if(group.support!=null && !group.support.ready)continue;
                     if(!MayDrawPage(group.roots,eye) ||
                        !GeometryUtility.TestPlanesAABB(planes,new Bounds(basis.MultiplyPoint3x4(group.roots.center),V.one*group.span)))continue;
-                    Graphics.RenderMeshInstanced(rp,batches[24+group.kind].mesh,0,group.matrices,group.matrices.Length);
+                    var (first,count)=VisibleRun(group.matrices,eye);
+                    if(count==0)continue;
+                    Graphics.RenderMeshInstanced(rp,batches[24+group.kind].mesh,0,group.matrices,count,first);
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
-                    Sent+=group.matrices.Length;
+                    Sent+=count;
                     Submissions++;
 #endif
                 }

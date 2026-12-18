@@ -276,9 +276,16 @@ Shader "Orbital Apes/Venets"
                     float3 transmit=exp(-thickness*(1.28-colour)*1.62);
                     lit+=albedo*float3(1.09,1.06,.72)*transmit*through*visibility*direct;
                 }
-                if(!room && _PortOptions.y>=6 && (_Grove<.5 || _LegacyGroves>.5)){
-                    float haze=1-exp(-length(_WorldSpaceCameraPos-i.world)*.000205);
-                    lit=lerp(lit,float3(.24,.418,.63)*sun,haze);
+                if(!room && _PortOptions.y>=6){
+                    float distanceM=length(_WorldSpaceCameraPos-i.world);
+                    if(_Grove>.5 && _LegacyGroves<.5){
+                        // Soft air over the far crowns shares its colour with the
+                        // filtered ground. Leave the nearby park unaltered.
+                        lit+=solar*PortAerialTint(distanceM)*smoothstep(670,1880,distanceM);
+                    }else{
+                        float haze=1-exp(-distanceM*.000205);
+                        lit=lerp(lit,float3(.24,.418,.63)*sun,haze);
+                    }
                 }
                 if(room && _PortConditions.w==0)
                 {

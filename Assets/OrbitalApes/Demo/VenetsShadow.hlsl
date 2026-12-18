@@ -19,6 +19,10 @@ float2 PortUV(float3 p,float4 frame)
 {
     return (float2(dot(p,_PortX),dot(p,_PortY))-frame.xy)*frame.z+.5;
 }
+float3 PortAerialTint(float range)
+{
+    return float3(.046,.112,.174)*smoothstep(360,1970,range);
+}
 float3 PortDay()
 {
     float column=max(0,rcp(max(_PortSun.y,.075))-1.14);

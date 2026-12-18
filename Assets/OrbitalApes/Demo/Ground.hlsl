@@ -316,11 +316,12 @@ float3 GroundRadiance(float3 ray,float3 normalWS,float3 world,float3 p,float2 xy
         float fineLeaf=Field3(port*4,2048)+.53*Field3(port*11,2048);
         turf*=1.04+.26*variation+.55*fineLeaf*(1-smoothstep(.12,1.3,footprint));
         float inland=smoothstep(2,12,bed);
-        float margin=length(port.xz)+209*broadPatch+86*mesa;
+        float siteRadius=length(port.xz);
+        float margin=siteRadius+smoothstep(275,1090,siteRadius)*(347*large+154*band+92*broadPatch);
         portMaterial*=1-smoothstep(785,2690,margin)*inland;
         crownAmount=PortCrownAmount(range*range);
         portTrees=portWeight*inland*smoothstep(218,605,margin)*
-            smoothstep(410,1630,range)*(1-smoothstep(1550,2750,margin));
+            smoothstep(410,1630,range)*(1-smoothstep(1030,2490,margin));
         base=lerp(base,turf,portMaterial);
     }
     float3 water=float3(.012,.06,.142),waveN=radial;
@@ -481,7 +482,7 @@ float3 GroundRadiance(float3 ray,float3 normalWS,float3 world,float3 p,float2 xy
         if(_PortOptions.y>=6)
             // The local aerial tint must follow the same dry-land fade as
             // the canopy, or it draws a bright circle at the survey border.
-            extra+=float3(.046,.112,.174)*PortDay()*smoothstep(360,1970,range)*lerp(portMaterial,1,sea);
+            extra+=PortAerialTint(range)*PortDay()*lerp(portMaterial,1,sea);
     }
     return direct*lerp(1,ao,.37)+flux*window*openness*(base*ao*(sky+bounce)+spec)+extra*portWeight;
 }
