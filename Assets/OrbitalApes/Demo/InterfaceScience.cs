@@ -9,7 +9,7 @@ namespace OrbitalApes.Demo
 {
     public sealed partial class AurelisView
     {
-        enum LabPage { Sensors, Cargo, Archive, Projects, Locations, Programs, Knowledge, Studio, Notebook, Radar, Globe, Finder, Gallery }
+        enum LabPage { Sensors, Cargo, Archive, Projects, Locations, Programs, Knowledge, Studio, Notebook, Radar, Globe, Finder, Gallery, Contact }
         LabPage labPage;
         bool atLaboratory,plotTime=true,confirmErase;
         K instrument=K.Densimeter;
@@ -18,19 +18,28 @@ namespace OrbitalApes.Demo
         ScienceReading selectedReading,referenceReading;
         public bool ScienceOpen=>scienceOpen;
 
-        void ResearchButton()
+        void ResearchButton(bool passive)
         {
-            var p=ui.Panel(page,W-364,H-(FocusInterface?(ContactFlight.Recovery.Detached?470:357):522),332,FocusInterface?60:112,CardArt);
+            int height=FocusInterface?60:112;
+            float offset=passive?height+91:FocusInterface?(ContactFlight.Recovery.Detached?470:357):522;
+            var p=ui.Panel(page,W-364,H-offset,332,height,CardArt);
             if(FocusInterface)
             {
                 ui.Button(p,"Наука    N",8,8,157,44,()=>OpenScience(false),false,"FlaskConical");
-                var live=ui.CaptionAt(p,"",174,29,148,15,Secondary,600,Middle);
+                if(!Payload.Broken)
+                {
+                    ui.Hit(p,"Сеанс связи",168,8,157,44,OpenContact,null,"Связь с Венцом и передача данных");
+                    ui.Icon(p,"RadioTower",188,30,17,Secondary);
+                }
+                var live=ui.CaptionAt(p,"",201,29,120,15,Secondary,600,Middle);
                 onTelemetry+=()=>{
                     var lab=Payload;
                     if(lab==null)return;
                     var tx=lab.Active;
                     double fraction=lab.Bus.Capacity>0?lab.Bus.Charge/lab.Bus.Capacity:0;
-                    live.text=lab.Broken?"Связь потеряна":tx!=null?$"{RadioStatus()}   {tx.uploaded/tx.Size:P0}":
+                    live.text=lab.Broken?"Связь потеряна":tx!=null?
+                        lab.Bus.Link.State!=LinkState.Ready?"Ждёт связи":Clock.Paused?"Пауза":
+                        lab.Bus.Charge<=0 && lab.Bus.Generation<=0?"Нет питания":$"Передача  {tx.uploaded/tx.Size:P0}":
                         $"{(lab.Automatic?"●   ":"")}{lab.Records.Count} зап.    {fraction:P0}";
                     live.color=lab.Broken || fraction<.1?Warning:tx!=null?OaTheme.Focus:Secondary;
                 };
@@ -66,6 +75,7 @@ namespace OrbitalApes.Demo
 
         void CloseScience()
         {
+            ReleaseRadioWindow();
             radar=null;
             globeTrial=null;
             scienceOpen=false;
@@ -75,6 +85,7 @@ namespace OrbitalApes.Demo
 
         void ScienceInput(Keyboard k)
         {
+            if(labPage==LabPage.Contact){ContactKeys(k);return;}
             if(labPage==LabPage.Finder){FinderKeys(k);return;}
             if(labPage==LabPage.Gallery){GalleryKeys(k);return;}
             if(labPage==LabPage.Globe){GlobeKeys(k);return;}
@@ -94,6 +105,7 @@ namespace OrbitalApes.Demo
 
         void ChangeSciencePage(LabPage mode,ScienceReading data=null)
         {
+            if(labPage==LabPage.Contact && mode!=LabPage.Contact)ReleaseRadioWindow();
             labPage=mode;
             ResetFilter();
             selectedReading=data;
@@ -106,6 +118,7 @@ namespace OrbitalApes.Demo
             recordLayer=locationLayer=null;
             if(labPage==LabPage.Radar){FieldDesk();return;}
             if(!atLaboratory && Payload==null){CloseScience();return;}
+            if(labPage==LabPage.Contact){ContactDesk();return;}
             if(labPage==LabPage.Finder){FinderDesk();return;}
             if(labPage==LabPage.Gallery){PictureDesk();return;}
             if(labPage==LabPage.Globe){PlanetDesk();return;}
@@ -206,7 +219,9 @@ namespace OrbitalApes.Demo
             var supply=ui.CaptionAt(p,"",25,90,387,16,Secondary);
             ui.Rule(p,24,112,390);
             ui.Icon(p,"RadioTower",37,143,23,Lavender);
-            var status=ui.CaptionAt(p,"",63,143,350,18,null,700);
+            var status=ui.CaptionAt(p,"",63,143,246,17,null,700);
+            if(!Payload.Broken)ui.Button(p,"Сеанс",314,122,105,40,OpenContact,false,null,false,
+                "Связь с Венцом. Прогноз, очередь и приоритет записей");
             var transfer=ui.CaptionAt(p,"",25,176,386,16,Secondary);
             onTelemetry+=()=>
             {

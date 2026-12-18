@@ -218,5 +218,112 @@ namespace OrbitalApes.Tests
             TestContext.WriteLine(FormattableString.Invariant(
                 $"contact edge={(acquisition?"open":"close")} dt=6.06 visible={seconds:F6} s charge={initial-lab.Bus.Charge:F6} J"));
         }
+
+        [TestCase(1)]
+        [TestCase(-1)]
+        public void SynchronousOrbitCanReportAnOpenEndedPassOrNoContact(int sign)
+        {
+            var site=Site(default);
+            var fixedUp=site.Frame[home].Rotation;
+            var pole=math.normalize(fixedUp.Spin);
+            var n=math.normalize(site.Local.Position);
+            var equator=math.normalize(n-pole*math.dot(n,pole))*sign;
+            double radius=Math.Pow(site.Body.Mu/math.lengthsq(fixedUp.Spin),1d/3);
+            var state=new Cartesian(equator*radius,math.cross(fixedUp.Spin,equator*radius));
+            var lab=Lab(new ScienceSite(site.Frame,home,state,site.Attitude));
+            var pass=lab.NextContact();
+            Assert.AreEqual(21600,pass.Horizon,.0001);
+            Assert.AreEqual(sign>0,pass.Available);
+            Assert.AreEqual(sign>0,pass.Truncated);
+            Assert.AreEqual(sign>0?pass.Horizon:0,pass.Close,.0001);
+            Assert.That(pass.Evaluations,Is.LessThan(480));
+            if(sign<0)Assert.IsNotEmpty(pass.Reason);
+        }
+
+        [Test] public void ElevationUsesTheRotatingStationAndAnExactHorizon()
+        {
+            var site=Site(new SimulationInstant(9321));
+            var up=math.normalize(site.Local.Position);
+            Assert.That(Lab(site).Bus.Link.Elevation,Is.EqualTo(90).Within(.00001));
+            var east=math.normalize(site.Local.Velocity);
+            var state=new Cartesian(up*(site.Body.Radius+54)+east*900000,site.Local.Velocity);
+            var lab=Lab(new ScienceSite(site.Frame,home,state,site.Attitude));
+            Assert.AreEqual(LinkState.Ready,lab.Bus.Link.State);
+            Assert.That(lab.Bus.Link.Elevation,Is.EqualTo(0).Within(.000001));
+        }
+
+        [Test] public void ForecastStopsAtGasInsteadOfProjectingASubterraneanPass()
+        {
+            var site=Site(default);
+            var down=math.normalize(site.Local.Position)*-630;
+            var arc=new Cartesian(site.Local.Position,site.Local.Velocity*.84+down);
+            var pass=Lab(new ScienceSite(site.Frame,home,arc,site.Attitude)).NextContact();
+            var orbit=new UniversalArc(arc,site.Body.Mu,site.Frame.Instant);
+            Assert.AreEqual(orbit.Crossing(site.Body.Radius+site.Air.Top,false),pass.Horizon,.0001);
+            Assert.That(pass.Horizon,Is.InRange(2,240));
+            Assert.LessOrEqual(pass.Close,pass.Horizon);
+        }
+
+        [Test] public void RapidCoastFromBlackoutToBlackoutCanDeliverWithinAPass()
+        {
+            var site=Site(default,-1);
+            var lab=Lab(site);
+            for(int i=0;i<6;i++)Assert.True(lab.Capture(K.Gravimeter));
+            var first=lab.Records[4];
+            lab.QueueAll();lab.SendFirst(first);
+            var pass=lab.NextContact();
+            double power=lab.Bus.Charge;
+            var stop=Later(site,pass.Close+100);
+            lab.Advance(stop,stack,false,false,true);
+            Assert.AreEqual(6,lab.Sent);
+            Assert.IsNull(lab.Active);
+            Assert.AreEqual(LinkState.Occulted,lab.Bus.Link.State);
+            Assert.AreEqual(first.data.id,lab.Archive.Items[0].Data.id);
+            var budget=pass.Budget(0,6*first.Size);
+            Assert.That(power-lab.Bus.Charge,Is.EqualTo(budget.TransmitJ).Within(.005));
+        }
+
+        [Test] public void OldSavesNeedNoPriorityAndDuplicateClaimsAreInvalid()
+        {
+            var site=Site(default);
+            var lab=Lab(site);
+            Assert.True(lab.Capture(K.Gravimeter));
+            Assert.True(lab.Capture(K.Gravimeter));
+            lab.QueueAll();
+            string legacy=lab.Save().Substring(65).Replace(",\"first\":false","");
+            var restored=Lab(site,CelestialSystem.Hash(legacy)+" "+legacy);
+            Assert.AreSame(restored.Records[0],restored.Active);
+            restored.Records[0].first=restored.Records[1].first=true;
+            Assert.Throws<System.IO.InvalidDataException>(()=>Lab(site,restored.Save()));
+        }
+
+        [Test] public void BenchWindowBuildAndReadWithoutMovingTheClock()
+        {
+            var lab=Lab(Site(default,-1));
+            lab.NextContact();
+            long total=0,bytes=0;
+            const int builds=9;
+            ContactWindow pass=null;
+            for(int i=0;i<builds;i++)
+            {
+                long alloc=GC.GetAllocatedBytesForCurrentThread();
+                long then=System.Diagnostics.Stopwatch.GetTimestamp();
+                pass=lab.NextContact();
+                total+=System.Diagnostics.Stopwatch.GetTimestamp()-then;
+                bytes+=GC.GetAllocatedBytesForCurrentThread()-alloc;
+            }
+            double read=pass.Budget(0,1).CapacityKiB;
+            long a=GC.GetAllocatedBytesForCurrentThread();
+            long t=System.Diagnostics.Stopwatch.GetTimestamp();
+            for(int i=0;i<2000;i++)
+                if(pass.Fits(lab))read+=pass.Budget(i,3000).TransmitJ;
+            long ticks=System.Diagnostics.Stopwatch.GetTimestamp()-t;
+            long extra=GC.GetAllocatedBytesForCurrentThread()-a;
+            double hz=System.Diagnostics.Stopwatch.Frequency;
+            Assert.Greater(read,1000);
+            Assert.Less(extra,128);
+            TestContext.WriteLine(FormattableString.Invariant(
+                $"Radio bench build n={builds} us={1e6*total/hz/builds:F2} bytes={bytes/builds} sample n=2000 us={1e6*ticks/hz/2000:F3} bytesTotal={extra}"));
+        }
     }
 }

@@ -128,10 +128,12 @@ namespace OrbitalApes.Demo
                 bool on=lab.Bus.Connected(p.id);
                 bool Sending()=>lab.Bus.Link.Transmitter==p.id && lab.Bus.Link.State==LinkState.Ready;
                 ReadingRow("Дальность",()=>$"{spec.Range/1000:N0} км");
-                ReadingRow("Канал",()=>!on?"Выключен":lab.Bus.Link.Distance>spec.Range?"Вне дальности":
+                ReadingRow("Канал",()=>!on?"Выключен":lab.Bus.Enclosed(p.id)?"Под обтекателем":
+                    lab.Bus.Link.Distance>spec.Range?"Вне дальности":
                     lab.Bus.Link.State==LinkState.Occulted?"Нет видимости":Sending()?$"{lab.Bus.Link.Rate:N1} КиБ/с":"Резерв");
                 ReadingRow("Потребление",()=>$"{(Sending()?lab.RadioLoad:0):N1} Вт");
                 DeviceButton(on?"Отключить антенну":"Включить антенну",()=>DeviceOrder(lab.ConnectRadio(p.id,!on)),!on,"RadioTower");
+                DeviceButton("Связь с Венцом",OpenContact,true,"RadioTower","Прогноз и очередь всего аппарата");
                 DeviceButton("Передать все записи",()=>lab.QueueAll(),false,null,"Выбор канала автоматический. Образцы остаются на борту");
             }
             if(spec.BatteryJ>0)
@@ -144,6 +146,7 @@ namespace OrbitalApes.Demo
             {
                 ReadingRow("Записи",()=>$"{lab.Used(p.id)} из {spec.Slots}");
                 DeviceButton("Память аппарата",()=>{OpenScience(false);ChangeSciencePage(LabPage.Cargo);},false,"FolderOpen");
+                if(p.kind==K.Recorder)DeviceButton("Связь с Венцом",OpenContact,false,"RadioTower");
                 if(p.kind==K.Recorder)DeviceButton(lab.PreferRecorder?"Писать в компьютер":"Сначала на рекордер",
                     ()=>lab.PreferRecorder=!lab.PreferRecorder);
             }

@@ -17,6 +17,7 @@ namespace OrbitalApes.Demo
             bool released=sim.Motor.Released;
             if(sim.IsSatellite || sim.Vehicle.TestStand)
             {
+                if(sim.IsSatellite && FocusInterface && Payload!=null)return;
                 var guide=ui.Panel(page,32,FocusInterface?181:541,332,96,CardArt);
                 ui.CaptionAt(guide,sim.IsSatellite?"Свободный полёт":"Испытания на столе",18,30,296,19,null,700);
                 ui.CaptionAt(guide,Payload!=null?"N   ·   Связь, питание и приборы":"Двигатель не установлен",18,64,296,16,Secondary);
@@ -148,7 +149,7 @@ namespace OrbitalApes.Demo
                 return;
             }
 
-            if(Payload!=null)ResearchButton();
+            if(Payload!=null)ResearchButton(passive);
             if(ContactFlight.Vehicle!=null)FieldBearing();
             bool separated=ContactFlight.Debris.Count!=0;
             var mission=ui.Panel(page,32,28,separated?332:256,68,"Panels/Panel-256x68-r34-747481-1");
@@ -240,7 +241,6 @@ namespace OrbitalApes.Demo
             }
             if(passive || capsule && ContactFlight.Recovery.PackMissing)
             {
-                if(passive && Payload!=null)ui.Button(page,"Наука    N",x,H-136,332,50,()=>OpenScience(false),true,"FlaskConical");
                 ui.Button(page,"Новый старт",x+169,H-78,163,46,Relaunch);
             }
             else if(capsule)

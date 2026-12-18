@@ -12,6 +12,8 @@ namespace OrbitalApes.Celestial
     public readonly struct Downlink
     {
         public readonly double Distance,Rate,Watts;
+        readonly double sinElevation;
+        public double Elevation=>math.degrees(math.asin(math.clamp(sinElevation,-1,1)));
         public readonly K Antenna;
         public readonly int Transmitter;
         public readonly LinkState State;
@@ -29,6 +31,7 @@ namespace OrbitalApes.Celestial
             var fromHome=primary==home?local:frame[primary].Position-planet.Position+local;
             var ray=fromHome-station;
             Distance=math.length(ray);
+            sinElevation=math.dot(station,ray)/((planet.Body.Radius+54)*math.max(1e-9,Distance));
             for(int i=0;i<parts.Count;i++)
             {
                 var radio=ScienceSpec.For(parts[i].kind);

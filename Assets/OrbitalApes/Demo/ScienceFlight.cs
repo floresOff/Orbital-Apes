@@ -91,6 +91,7 @@ namespace OrbitalApes.Demo
 
         void ReleasePayload()
         {
+            ReleaseRadioWindow();
             if(Payload!=null)uiDirty=true;
             EndReadout();
             opticId=0;
