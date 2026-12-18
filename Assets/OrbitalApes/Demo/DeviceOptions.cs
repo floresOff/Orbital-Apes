@@ -94,6 +94,7 @@ namespace OrbitalApes.Demo
         void OnApplicationFocus(bool focused)
         {
             appFocused=focused;
+            if(!focused)EndPortGesture();
             ApplyPacing();
             if(window==Window.Settings && settingsTab==0 && QuietRendering)uiDirty=true;
         }

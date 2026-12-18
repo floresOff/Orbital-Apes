@@ -153,10 +153,11 @@ namespace OrbitalApes.Demo
         void StudioHeader(Transform root,Discovery d,List<Discovery> rows)
         {
             var home=ui.Panel(root,32,28,318,64,TileArt);
-            ui.Tool(home,"ArrowLeft",32,32,CloseScience,"Вернуться в научный центр");
+            ui.Icon(home,"ArrowLeft",32,32,22);
             ui.Icon(home,"FlaskConical",91,32,23);
             ui.CaptionAt(home,"Венец",116,32,96,21,null,700);
             ui.CaptionAt(home,d!=null?IndexBook.Code(d):"OA • SC",219,32,89,16,Secondary,700);
+            ui.Hit(home,"ArrowLeft",6,6,306,52,CloseScience,null,InRoom?"Вернуться в научный центр":"Вернуться в Венец");
             var bar=ui.Panel(root,376,28,1203,64,TileArt);
             float x=8;
             void Tab(string label,string icon,int width,Action run,bool active=false)

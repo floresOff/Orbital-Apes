@@ -72,15 +72,27 @@ namespace OrbitalApes.Demo
             };
         }
 
+        string FlightVessel(ProbeFlight s)=>s.Recovery.Detached?"Капсула":flightName??
+            (s.Vehicle?.SatelliteBus==true && !s.Vehicle.Crewed?"Борт C0":s.Launch.Id);
+
+        static string FlightPhase(ProbeFlight s)
+        {
+            if(s.Recovery.Phase!=ReturnPhase.None)return Stages[(int)s.Recovery.Phase];
+            if(s.Stack?.Passive==true)return s.Motor.Released?"Спутник":"Испытания";
+            if(!s.Motor.Released)return "На старте";
+            return s.Motor.Phase switch {
+                LaunchPhase.Hand=>"Ручной полёт",LaunchPhase.Climb=>"Набор высоты",LaunchPhase.Coast=>"Без тяги",
+                LaunchPhase.Insert=>"Разгон",LaunchPhase.Orbit=>"На орбите",_=>"Прервано"};
+        }
+
         void BuildFlight()
         {
             if(!IsMap && WatchingSection){BuildSectionView();return;}
             var s=ContactFlight;
             bool capsule=s.Recovery.Detached;
             bool returning=s.Recovery.Phase!=ReturnPhase.None;
-            bool bus=s.Vehicle?.SatelliteBus==true && !s.Vehicle.Crewed;
             bool passive=s.Stack?.Passive==true;
-            string vessel=capsule?"Капсула":flightName??(bus?"Борт C0":s.Launch.Id);
+            string vessel=FlightVessel(s);
             bool brief=FocusInterface && !IsMap;
             if(IsMap)
             {
@@ -128,12 +140,7 @@ namespace OrbitalApes.Demo
             FlightLocator(s);
             if(flightPanel==FlightPanel.Assist && !returning)AssistPanel();
             FlightBanner(s);
-            onTelemetry+=()=>{
-                phase.text=returning?Stages[(int)s.Recovery.Phase]:passive?s.Motor.Released?"Спутник":"Испытания":
-                    !s.Motor.Released?"На старте":s.Motor.Phase switch {
-                        LaunchPhase.Hand=>"Ручной полёт",LaunchPhase.Climb=>"Набор высоты",LaunchPhase.Coast=>"Без тяги",
-                        LaunchPhase.Insert=>"Разгон",LaunchPhase.Orbit=>"На орбите",_=>"Прервано"};
-            };
+            onTelemetry+=()=>phase.text=FlightPhase(s);
         }
 
         void FlightAltitude(ProbeFlight s)

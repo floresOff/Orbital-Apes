@@ -10,87 +10,28 @@ namespace OrbitalApes.Demo
         const string BarArt="Panels/Panel-418x64-r32-747481-1";
         const string CardArt="Panels/Panel-414x212-r28-747481-1";
         const string TileArt="Panels/Panel-302x56-r18-747481-1";
-        string MissionStatus=>LaunchLab?(ContactFlight.Recovery.Detached?"OA-C1    /    "+ContactFlight.Recovery.Phase:
-            ContactFlight.Launch.Id+"    /    "+(ContactFlight.Motor.Released?ContactFlight.Motor.Phase.ToString():"На старте")):"Нет активных полётов";
+        string MissionStatus=>LaunchLab?FlightVessel(ContactFlight)+"   ·   "+FlightPhase(ContactFlight):
+            "Нет активных полётов";
 
         void BuildPort()
         {
-            if(InRoom) BuildRoom();
+            if(InRoom)BuildRoom();
             else
             {
                 BuildPins();
-                var title=ui.Panel(page,32,28,306,68,BarArt);
-                ui.Icon(title,"House",36,34,25,Lavender);
-                ui.CaptionAt(title,"Космодром «Венец»",62,34,211,20);
-                ui.Icon(title,"ChevronDown",277,34,17);
-                ui.Hit(title,"Здания",0,0,306,68,()=>{buildingList=!buildingList;uiDirty=true;});
-                var time=ui.Panel(page,W*.5f-171,24,342,58,TileArt);
-                ui.Icon(time,"Sun",32,29,23,Warning);
-                var timeText=ui.CaptionAt(time,"",58,29,225,19);
-                onTelemetry+=()=>{
-                    var local=calendar.At(PortSite,Snapshot.Instant);
-                    var t=SunClock(local);
-                    timeText.text=$"{t:hh\\:mm\\:ss}   ·   {Clock.Rate}×    Аравея";
-                };
-                ui.Tool(time,Clock.Rate==0?"Play-Bold":"Pause",308,29,
-                    ()=>{Clock.SetRate(Clock.Rate==0?1:0);uiDirty=true;},"Пуск / пауза");
-                var tools=ui.Panel(page,W-340,28,308,60,TileArt);
-                ui.Tool(tools,"LocateFixed",33,30,Overview,"Общий вид   F");
-                ui.Tool(tools,"Save",96,30,SaveCenter,"Сохранить центр");
-                ui.Tool(tools,"Map",159,30,PortMap,"Карта   M");
-                ui.Tool(tools,"Layers",222,30,ToggleDetail,FocusInterface?"Все подписи    Ё":"Только главное    Ё");
-                ui.Tool(tools,"Menu",275,30,MainMenu,"Меню   F1");
-
-                if(Career!=null && !buildingList)
-                {
-                    float x=W>=1550?354:32;
-                    float y=W>=1550?33:108;
-                    var funds=ui.Button(page,Coins(Career.Balance),x,y,199,57,OpenBudget,false,"ListTree",false,"Бюджет программы");
-                    funds.name="Бюджет";
-                    var current=funds.GetComponentInChildren<UnityEngine.UI.Text>();
-                    long balance=Career.Balance;
-                    onTelemetry+=()=>
-                    {
-                        if(Career!=null && balance!=Career.Balance)current.text=Coins(balance=Career.Balance);
-                    };
-                }
-                if(LaunchLab || !FocusInterface)
-                {
-                    var mission=ui.Panel(page,32,H-184,386,152,CardArt);
-                    ui.Icon(mission,"RadioTower",37,33,23,Lavender);
-                    ui.CaptionAt(mission,"Управление полётами",64,33,288,21);
-                    ui.Rule(mission,22,61,340);
-                    var status=ui.CaptionAt(mission,"",24,87,334,17,Secondary);
-                    onTelemetry+=()=>status.text=MissionStatus;
-                    ui.CaptionAt(mission,LaunchLab?"К аппарату   ›":"К центру управления   ›",24,123,338,17,Lavender);
-                    ui.Hit(mission,"Миссии",0,0,386,152,()=>{if(LaunchLab) PortLaunch();else SelectFacility(1);});
-                }
-                int id=PortState.selected;
-                if(id>=0)
-                {
-                    var site=Venets.Sites[id];
-                    var card=ui.Panel(page,W/2-300,H-136,600,104,CardArt);
-                    ui.Icon(card,site.Icon,45,52,32,Lavender);
-                    ui.CaptionAt(card,site.Name,83,36,305,22,null,700);
-                    ui.CaptionAt(card,site.Action,83,69,298,16,Secondary);
-                    bool usable=(PortState.available&(1<<id))!=0 && id<6;
-                    ui.Button(card,usable?"Войти":"Закрыто",399,21,179,62,usable?EnterFacility:null,usable,"ChevronRight");
-                }
-                else if(!FocusInterface)ui.Button(page,"Выбрать здание",W/2-124,H-92,248,56,()=>{buildingList=!buildingList;uiDirty=true;},false,"ListTree");
-                ui.Button(page,FocusInterface?PortState.tags?"Скрыть метки":"Показать метки":"Подписи",W-214,H-88,182,56,
-                    ()=>{PortState.tags=!PortState.tags;uiDirty=true;},false,"Tags",!FocusInterface && PortState.tags,"Метки зданий   H");
-                if(buildingList)
-                {
-                    var list=ui.Panel(page,32,108,350,448);
-                    for(int i=0;i<Venets.Sites.Length;i++)
-                    {
-                        int key=i;var item=Venets.Sites[i];
-                        ui.Button(list,item.Name,14,16+i*60,322,54,()=>SelectFacility(key),false,item.Icon,id==i);
-                    }
-                }
+                PortHeader();
+                PortActions();
+                if(buildingList)FacilityList();
+                else if(portCameraOpen)PortViews();
             }
-            var toast=ui.CaptionAt(page,"",W/2-160,105,320,20,Success,700,TextAnchor.MiddleCenter);
-            onTelemetry+=()=>toast.text=Time.unscaledTime<saveUntil?saveMessage:"";
+            var notice=ui.Panel(page,W/2-196,104,392,49,TileArt);
+            notice.GetComponent<UnityEngine.UI.Image>().raycastTarget=false;
+            var toast=ui.CaptionAt(notice,"",10,24,372,18,Success,700,TextAnchor.MiddleCenter);
+            onTelemetry+=()=>{
+                bool shown=Time.unscaledTime<saveUntil;
+                if(shown)toast.text=saveMessage;
+                if(shown!=notice.gameObject.activeSelf)notice.gameObject.SetActive(shown);
+            };
             var shade=ui.Image(page,null,0,0,W,H,Color.clear);
             onInstrument+=()=>{
                 float a=transition<=0?0:Mathf.Clamp01(1-transition/.18f);
@@ -98,53 +39,177 @@ namespace OrbitalApes.Demo
             };
         }
 
+        void PortHeader()
+        {
+            var title=ui.Panel(page,32,28,332,68,BarArt);
+            ui.Icon(title,"House",36,34,25,Lavender);
+            ui.CaptionAt(title,"Космодром «Венец»",62,23,218,20,null,700);
+            ui.CaptionAt(title,"Аравея   /   Здания",62,47,218,15,Secondary);
+            ui.Icon(title,"ChevronDown",296,34,17);
+            ui.Hit(title,"Здания",0,0,332,68,()=>{
+                portCameraOpen=false;buildingList=!buildingList;uiDirty=true;
+            },null,"Все здания и стартовые площадки");
+
+            if(Career!=null)
+            {
+                var funds=ui.Button(page,Coins(Career.Balance),378,33,186,57,OpenBudget,false,"ListTree",false,"Бюджет программы");
+                funds.name="Бюджет";
+                var current=funds.GetComponentInChildren<UnityEngine.UI.Text>();
+                long balance=Career.Balance;
+                onTelemetry+=()=>{
+                    if(Career!=null && balance!=Career.Balance)current.text=Coins(balance=Career.Balance);
+                };
+            }
+
+            var time=ui.Panel(page,W/2-154,28,308,60,TileArt);
+            var sun=ui.Icon(time,"Sun",32,30,23,Warning);
+            var localTime=ui.CaptionAt(time,"",56,30,116,20,null,700);
+            var rate=ui.CaptionAt(time,"",174,30,80,16,Secondary,600,TextAnchor.MiddleCenter);
+            var flow=ui.Icon(time,"Pause",275,30,21,Secondary);
+            ui.Hit(time,"Время",251,7,48,46,()=>Clock.SetRate(Clock.Paused?1:0),null,"Пауза и ход времени");
+            onTelemetry+=()=>{
+                var local=calendar.At(PortSite,Snapshot.Instant);
+                localTime.text=SunClock(local).ToString(@"hh\:mm\:ss");
+                sun.color=local.Sun.Above?Warning:Secondary;
+                rate.text=Clock.Paused?"Пауза":Clock.Rate+"×";
+                flow.sprite=ui.Kit.Art("Icons/Common/"+(Clock.Paused?"Play-Bold":"Pause"));
+            };
+
+            var tools=ui.Panel(page,W-372,28,340,60,TileArt);
+            ui.Icon(tools,"Map",32,30,22);
+            ui.CaptionAt(tools,"Карта",53,30,79,18);
+            ui.Hit(tools,"Карта",7,7,126,46,PortMap,null,"Открыть карту системы");
+            ui.Image(tools,null,138,13,1,34,Line);
+            ui.Tool(tools,"Save",174,30,SaveCenter,"Сохранить сеанс");
+            ui.Tool(tools,"Layers",236,30,ToggleDetail,FocusInterface?"Все подписи":"Только главное");
+            ui.Tool(tools,"Menu",304,30,MainMenu,"Меню");
+        }
+
+        void PortActions()
+        {
+            int id=PortState.selected;
+            bool busy=LaunchLab;
+            if(id>=0)
+            {
+                var site=Venets.Sites[id];
+                bool usable=CanEnterPort(id);
+                var card=ui.Panel(page,W/2-325,H-134,650,102,CardArt);
+                ui.Icon(card,site.Icon,44,51,32,Lavender);
+                ui.CaptionAt(card,site.Name,81,35,304,22,null,700);
+                ui.CaptionAt(card,usable?site.Action:"Площадка в резерве",81,67,304,17,Secondary);
+                ui.Button(card,usable?"Войти":"Закрыто",399,21,177,60,usable?EnterFacility:null,usable,"ChevronRight");
+                ui.Tool(card,"X",612,51,Overview,"Вернуться к общему виду");
+            }
+            else
+            {
+                float width=busy?640:487;
+                var dock=ui.Panel(page,(W-width)/2,H-111,width,79,BarArt);
+                if(busy)ui.Button(dock,"К аппарату",11,10,205,59,PortLaunch,true,"Rocket",false,MissionStatus);
+                float left=busy?226:11;
+                ui.Button(dock,busy?"Сборка":"Собрать аппарат",left,10,busy?179:254,59,
+                    CanEnterPort(0)?()=>VisitBuilding(0):null,!busy,"Warehouse",false,"Открыть цех вертикальной сборки");
+                ui.Button(dock,"Наука",left+(busy?189:265),10,busy?214:200,59,
+                    CanEnterPort(2)?OpenStudio:null,false,"FlaskConical",false,"Перейти в лабораторию");
+            }
+
+            var nav=ui.Panel(page,32,H-94,260,62,TileArt);
+            ui.Button(nav,"Камера",8,8,157,46,()=>{
+                buildingList=false;portCameraOpen=!portCameraOpen;uiDirty=true;
+            },false,"Icons/Flight/Camera",portCameraOpen);
+            ui.Tool(nav,"LocateFixed",212,31,Overview,"Показать весь космодром");
+            ui.Button(page,PortState.tags?"Скрыть метки":"Показать метки",W-252,H-94,220,62,
+                ()=>{PortState.tags=!PortState.tags;uiDirty=true;},false,"Tags",false,"Подписи зданий");
+        }
+
+        void PortViews()
+        {
+            var panel=ui.Panel(page,32,H-409,334,300,CardArt);
+            ui.CaptionAt(panel,"Обзор Венца",21,31,237,21,null,700);
+            ui.Tool(panel,"X",300,30,()=>{ClosePortTools();uiDirty=true;},"Закрыть");
+            void Pose(float yaw,float pitch,float distance)
+            {
+                Overview();
+                PortOrbit(yaw,pitch,distance,pitch>75?new Vector3(15,0,110):PortState.target);
+            }
+            ui.Button(panel,"Сверху",16,65,146,49,()=>Pose(0,84,939));
+            ui.Button(panel,"С берега",172,65,146,49,()=>Pose(154,18,464));
+            void Zoom(float k)=>PortOrbit(PortState.heading,PortState.elevation,PortState.distance*k,PortState.target);
+            ui.Button(panel,"Дальше",16,124,146,49,()=>Zoom(1.33f),false,"Minus");
+            ui.Button(panel,"Ближе",172,124,146,49,()=>Zoom(1/1.33f),false,"Plus");
+            ui.CaptionAt(panel,"Тяни мышью, чтобы повернуть вид.",19,205,300,16,Secondary);
+            ui.CaptionAt(panel,"Колесо меняет расстояние.",19,236,300,16,Secondary);
+            ui.CaptionAt(panel,"Зажми колесо для сдвига.",19,267,300,16,Secondary);
+        }
+
+        void FacilityList()
+        {
+            var list=ui.Panel(page,32,108,372,496);
+            ui.CaptionAt(list,"Здания и площадки",19,35,299,21,null,700);
+            ui.Tool(list,"X",339,35,()=>{ClosePortTools();uiDirty=true;},"Закрыть список");
+            for(int i=0;i<Venets.Sites.Length;i++)
+            {
+                int key=i;var item=Venets.Sites[key];
+                ui.Button(list,item.Name,14,68+i*60,344,53,()=>SelectFacility(key),false,
+                    item.Icon,PortState.selected==key,CanEnterPort(key)?item.Action:"В резерве");
+            }
+        }
+
+        // Give the five public destinations first choice. The service office
+        // and reserve pad are always in the list and the expanded layout.
+        static readonly int[] PortPriority={0,5,2,1,3,4,6};
         void BuildPins()
         {
-            if(!PortState.tags) return;
-            var pins=new RectTransform[Venets.Sites.Length];
-            var occupied=new Rect[pins.Length];
-            var stems=new RectTransform[pins.Length];
-            var dots=new RectTransform[pins.Length];
-            for(int i=0;i<pins.Length;i++)
+            if(!PortState.tags || buildingList)return;
+            int count=Venets.Sites.Length;
+            var pins=new RectTransform[count];
+            var occupied=new Rect[count];
+            var stems=new RectTransform[count];
+            var dots=new RectTransform[count];
+            var icons=new UnityEngine.UI.Image[count];
+            int selected=PortState.selected;
+            for(int i=0;i<count;i++)
             {
+                if(FocusInterface && (i is 4 or 6) && i!=selected)continue;
                 int key=i;var s=Venets.Sites[i];
-                bool quiet=FocusInterface && i!=PortState.selected;
-                float w=quiet?48:Mathf.Max(127,s.Name.Length*9+62);
-                if(quiet)
-                {
-                    var b=ui.Hit(page,s.Name,0,0,w,44,()=>SelectFacility(key),TileArt,s.Name);
-                    pins[i]=(RectTransform)b.transform;
-                    ui.Icon(pins[i],s.Icon,24,22,23);
-                }
-                else pins[i]=(RectTransform)ui.Button(page,s.Name,0,0,w,44,()=>SelectFacility(key),false,
-                    s.Icon,i==PortState.selected).transform;
-                stems[i]=ui.Image(pins[i],null,w/2-1,44,2,22,Lavender).rectTransform;
-                dots[i]=ui.Icon(pins[i],"LocateFixed",w/2,69,14,Lavender).rectTransform;
+                float w=Mathf.Max(132,s.Name.Length*(10+ui.TextBoost*.4f)+68);
+                bool hot=i==selected;
+                var b=ui.Hit(page,s.Name,0,0,w,48,()=>PickBuilding(key),hot?Active:TileArt,
+                    hot && CanEnterPort(i)?"Войти":s.Action);
+                pins[i]=(RectTransform)b.transform;
+                icons[i]=ui.Icon(pins[i],s.Icon,26,24,21,hot?OaTheme.Text:Lavender);
+                ui.CaptionAt(pins[i],s.Name,48,24,w-56,17,null,hot?700:600);
+                stems[i]=ui.Image(pins[i],null,w/2-1,48,2,17,Lavender).rectTransform;
+                dots[i]=ui.Icon(pins[i],"LocateFixed",w/2,67,13,OaTheme.Text).rectTransform;
             }
             onInstrument+=()=>{
                 int n=0;
-                for(int j=0;j<pins.Length;j++)
+                for(int j=-1;j<PortPriority.Length;j++)
                 {
-                    int i=(j+Mathf.Max(0,PortState.selected))%pins.Length;
+                    int i=j==-1?selected:PortPriority[j];
+                    if(i<0 || !pins[i] || j>=0 && i==selected)continue;
                     var pt=lens.WorldToScreenPoint(Center.Label(i));
                     float w=pins[i].sizeDelta.x;
-                    var rect=new Rect(pt.x*W/Screen.width-w/2,H-pt.y*H/Screen.height-74,w,78);
-                    bool show=pt.z>0 && rect.x>10 && rect.xMax<W-10 && rect.y>102 && rect.yMax<H-170;
+                    var rect=new Rect(pt.x*W/Screen.width-w/2,H-pt.y*H/Screen.height-72,w,77);
+                    bool show=pt.z>0 && rect.x>12 && rect.xMax<W-12 && rect.y>103 && rect.yMax<H-152;
                     float top=rect.y;
                     for(int k=0;k<n && show;k++)
                     {
-                        if(!rect.Overlaps(occupied[k])) continue;
-                        rect.y=occupied[k].y-81;
-                        show=rect.y>104 && top-rect.y<145;
+                        if(!rect.Overlaps(occupied[k]))continue;
+                        rect.y=occupied[k].y-86;
+                        show=rect.y>104 && top-rect.y<110;
                         k=-1;
                     }
+                    if(portCameraOpen && rect.x<382 && rect.yMax>H-420)show=false;
+                    if(Time.unscaledTime<saveUntil && rect.y<158 && rect.xMax>W/2-206 && rect.x<W/2+206)show=false;
                     if(show)
                     {
-                        occupied[n++]=rect;pins[i].anchoredPosition=new Vector2(rect.x,-rect.y);
-                        stems[i].sizeDelta=new Vector2(2,22+top-rect.y);
-                        dots[i].anchoredPosition=new Vector2(w/2-7,-62-top+rect.y);
+                        occupied[n++]=new Rect(rect.x-5,rect.y,rect.width+10,rect.height);
+                        pins[i].anchoredPosition=new Vector2(rect.x,-rect.y);
+                        stems[i].sizeDelta=new Vector2(2,17+top-rect.y);
+                        dots[i].anchoredPosition=new Vector2(w/2-6.5f,-60.5f-top+rect.y);
+                        icons[i].color=selected==i || Center.Hover==i?OaTheme.Text:Lavender;
                     }
-                    if(pins[i].gameObject.activeSelf!=show) pins[i].gameObject.SetActive(show);
+                    if(pins[i].gameObject.activeSelf!=show)pins[i].gameObject.SetActive(show);
                 }
             };
         }
@@ -154,8 +219,8 @@ namespace OrbitalApes.Demo
             int id=Center.RoomId;
             if(id==0){BuildAssembly();return;}
             ui.Button(page,"Венец   /   "+Venets.Sites[id].Name,32,28,385,68,PortBack,false,"ChevronLeft");
-            ui.Button(page,"Карта",W-265,38,105,46,PortMap,false,"Map");
-            ui.Button(page,"Запись",W-150,38,118,46,SaveCenter,false,"Save",false,"Сохранить сеанс");
+            ui.Button(page,"Карта",W-288,38,105,46,PortMap,false,"Map");
+            ui.Button(page,"Сохранить",W-173,38,141,46,SaveCenter,false,"Save",false,"Сохранить сеанс");
             if(!FocusInterface)
             {
                 var help=ui.Panel(page,W/2-230,H-88,460,56,TileArt);

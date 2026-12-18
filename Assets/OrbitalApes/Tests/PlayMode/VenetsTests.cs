@@ -718,6 +718,8 @@ namespace OrbitalApes.PlayTests
                 Move(true);yield return null;Move(false);yield return null;
                 Assert.AreEqual(0,view.PortState.selected);
                 Assert.Less(view.PortState.distance,180);
+                // Mouse release selects in Update. Let LateUpdate build the selected card.
+                yield return null;
                 Tap("Войти");view.CompleteTransition();yield return null;
                 Assert.AreEqual(AurelisView.Place.Assembly,view.PortState.mode);
                 view.PortBack();view.CompleteTransition();yield return null;

@@ -381,6 +381,10 @@ namespace OrbitalApes.Demo
                 lens.nearClipPlane=(float)(RenderScale*math.min(Chart.Range*.0002,math.max(10,(Chart.Range-Catalogue[Chart.Target].Radius)*.05)));
                 lens.farClipPlane=extent*4096;
             }
+            // The local campus needs the real terrain even on the first frame.
+            bool localLaunch=Center!=null && LaunchLab && CloseProbe &&
+                math.lengthsq(Eye.Global-world.Position-math.mul(world.Rotation.Axes,Center.Origin))<1500*1500;
+            elyria.SetVenetsView(detail && (AtCenter || localLaunch));
             Switched=Near!=detail;
             SwitchMs=0;
             if (Switched)
@@ -412,7 +416,9 @@ namespace OrbitalApes.Demo
             var k=Keyboard.current;
             if(k==null)
             {
-                if(!overlay && !AtCenter && !stageDesk && !scienceOpen && !planningScience &&
+                if(!overlay && AtCenter && !stageDesk && !scienceOpen && !planningScience)
+                    PortInput(null);
+                else if(!overlay && !AtCenter && !stageDesk && !scienceOpen && !planningScience &&
                     CloseProbe && !ProbeFilm && Mouse.current!=null)
                 {
                     PartInput(null,Mouse.current);

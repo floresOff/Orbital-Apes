@@ -1,0 +1,221 @@
+#if UNITY_EDITOR
+using System.Collections;
+using System.Linq;
+using NUnit.Framework;
+using OrbitalApes.Celestial;
+using OrbitalApes.Demo;
+using OrbitalApes.Planets;
+using Unity.Mathematics;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
+using UnityEngine.TestTools;
+using UnityEngine.UI;
+
+namespace OrbitalApes.PlayTests
+{
+    public sealed partial class VenetsTests
+    {
+        // Intersect the actual stitched triangles, independently of the height sampler.
+        static double FoundationHeight(PlanetChunk patch,double3 radial,double radius)
+        {
+            var origin=patch.Centre-radial*radius;
+            var positions=patch.Mesh.vertices;
+            var triangles=patch.Mesh.triangles;
+            double3 Vertex(int i)=>origin+(double3)(float3)positions[triangles[i]];
+            for(int i=0;i<triangles.Length;i+=3)
+            {
+                double3 p=Vertex(i),u=Vertex(i+1)-p,v=Vertex(i+2)-p;
+                var normal=math.cross(u,v);
+                double denominator=math.dot(normal,radial);
+                if(math.abs(denominator)<1e-10)continue;
+                double height=math.dot(normal,p)/denominator;
+                var hit=radial*height-p;
+                double s=math.dot(math.cross(hit,v),normal)/math.lengthsq(normal);
+                double t=math.dot(math.cross(u,hit),normal)/math.lengthsq(normal);
+                if(s>=-1e-6 && t>=-1e-6 && s+t<=1.000001)return height;
+            }
+            Assert.Fail("No resident surface at "+patch.Key);
+            return double.NaN;
+        }
+
+        void CheckFoundations()
+        {
+            var surface=view.elyria;
+            var scheduler=surface.Scheduler;
+            Assert.IsNotNull(scheduler);
+            var tree=scheduler.Tree;
+            Assert.AreEqual(tree.Leaves,surface.Chunks.Count);
+            Assert.LessOrEqual(tree.Leaves,scheduler.Settings.maxActive);
+            Assert.LessOrEqual(scheduler.GeometryMiB,scheduler.Settings.memoryMiB);
+            foreach(var node in tree.Nodes)
+            {
+                if(!node.Leaf)continue;
+                var chunk=surface.Chunks.Find(node.Key);
+                Assert.IsNotNull(chunk);
+                int seam=tree.StitchMask(node);
+                for(int e=0;e<4;e++)
+                {
+                    if((seam&(1<<e))==0)continue;
+                    var coarse=tree.Find(node.Key.Neighbour((ChunkEdge)e).Parent);
+                    Assert.IsTrue(coarse!=null && coarse.Leaf,"Neighbour differs by more than one level");
+                }
+            }
+
+            double worst=0;
+            foreach(var site in Venets.Sites)
+            {
+                var ray=math.normalize(view.Center.Planet(site.At));
+                var key=ChunkKey.Locate(ray,0,out _);
+                for(int level=1;level<=scheduler.Settings.maxLevel;level++)
+                {
+                    var child=ChunkKey.Locate(ray,level,out _);
+                    if(tree.Find(child)==null)break;
+                    key=child;
+                }
+                Assert.GreaterOrEqual(key.Level,12,site.Name);
+                double actual=FoundationHeight(surface.Chunks.Find(key),ray,surface.RadiusMetres);
+                double target=surface.Atlas.Sample(ray,surface.RadiusMetres,out _);
+                worst=math.max(worst,math.abs(actual-target));
+                Assert.AreEqual(target,actual,.12,site.Name);
+            }
+            Debug.Log($"OA district: {scheduler.BootstrapLeaves} seed leaves, {scheduler.BootstrapMs:F1} ms, "+
+                $"{tree.Leaves} live, {scheduler.GeometryMiB:F2} MiB geometry budget, max foundation error {worst:F5} m");
+        }
+
+        [UnityTest] public IEnumerator VenetsOnResidentTerrainFromArrivalThroughMapAndRooms()
+        {
+            CheckFoundations();
+            yield return InterfaceReview("PortGround",1);
+            view.PortOrbit(154,18,464,view.PortState.target);
+            for(int i=0;i<12;i++)yield return null;
+            CheckFoundations();
+            view.Overview();
+            view.SelectFacility(1);view.EnterFacility();view.CompleteTransition();yield return null;
+            view.PortBack();view.CompleteTransition();yield return null;
+            CheckFoundations();
+            view.PortMap();yield return null;
+            Assert.IsTrue(view.IsMap);
+            view.ReturnToPort();yield return null;
+            Assert.IsTrue(view.AtCenter);
+            CheckFoundations();
+            view.Overview();yield return null;
+            yield return InterfaceReview("PortBack",10);
+        }
+
+        static void CheckPortButtons()
+        {
+            var buildings=Object.FindObjectsByType<Button>().Single(b=>b.name=="Здания");
+            CheckPointerAccess(buildings.GetComponentInParent<Canvas>().transform);
+        }
+
+        [UnityTest] public IEnumerator PortCanReachWorkshopAndScienceWithoutHotkeys()
+        {
+            view.ReviewArchive(new ResearchArchive());
+            view.FocusInterface=true;
+            view.Overview();yield return null;
+            yield return InterfaceReview("PortGuide",7);
+            CheckPortButtons();
+            foreach(int site in new[]{0,1,2,3,5})
+                Assert.True(FlightLabel(Venets.Sites[site].Name),Venets.Sites[site].Name);
+            Assert.True(FlightLabel("Пауза"));
+            Tap("Время");yield return null;
+            Assert.False(view.Clock.Paused);
+            Tap("Время");yield return null;
+            Assert.True(view.Clock.Paused);
+            Tap("Скрыть метки");yield return null;
+            Assert.False(FlightLabel("Ангар"));
+            Tap("Показать метки");yield return null;
+            Tap("Здания");yield return InterfaceReview("PortList",2);
+            CheckPortButtons();
+            Tap("Стартовая Б");yield return null;
+            Assert.AreEqual(6,view.PortState.selected);
+            Assert.False(Object.FindObjectsByType<Button>().Single(b=>b.name=="Закрыто").IsInteractable());
+            CheckPortButtons();
+            Tap("X");yield return null;
+            yield return InterfaceReview("PortReturn",10);
+            Tap("Цех вертикальной сборки");yield return null;
+            yield return InterfaceReview("PortWarehouse",10);
+            Assert.AreEqual(0,view.PortState.selected);
+            CheckPortButtons();
+            Tap("X");yield return null;
+            Tap("Наука");yield return null;
+            Assert.True(view.ScienceOpen);
+            Tap("ArrowLeft");yield return null;
+            Assert.IsFalse(view.ScienceOpen);
+            Tap("Карта");yield return null;
+            Assert.True(view.IsMap);
+            Tap("Назад в «Венец»");yield return null;
+            Assert.True(view.AtCenter);
+            Tap("Собрать аппарат");view.CompleteTransition();yield return null;
+            Assert.AreEqual(AurelisView.Place.Assembly,view.PortState.mode);
+            Assert.NotNull(view.Workbench);
+            Assert.IsFalse(view.LaunchLab);
+        }
+
+        [UnityTest] public IEnumerator PortZoomAndDragCannotEnterABuildingByMistake()
+        {
+            view.FocusInterface=true;
+            view.Overview();
+            yield return null;
+            var mouse=InputSystem.AddDevice<Mouse>();
+            var lens=view.GetComponent<Camera>();
+            bool native=InputSystem.settings.scrollDeltaBehavior==
+                InputSettings.ScrollDeltaBehavior.KeepPlatformSpecificInputRange &&
+                Application.platform is RuntimePlatform.WindowsEditor or RuntimePlatform.WindowsPlayer;
+            void Move(Vector2 at,ushort keys=0,Vector2 delta=default,float wheel=0)=>
+                InputSystem.QueueStateEvent(mouse,new MouseState{position=at,delta=delta,buttons=keys,
+                    scroll=new Vector2(0,native?120*wheel:wheel)});
+            try
+            {
+                Vector2 a=lens.WorldToScreenPoint(view.Center.Root.TransformPoint(Vector3.up*35));
+                var b=a+new Vector2(Screen.width*.16f,-Screen.height*.12f);
+                var state=view.PortState;
+                float zoom=state.distance,heading=state.heading,tilt=state.elevation;
+                Move(a);yield return null;
+                Move(a,wheel:-1);yield return null;yield return null;
+                Assert.Greater(state.distance,zoom*1.14f);
+                Move(a,wheel:1);yield return null;yield return null;
+                Assert.AreEqual(zoom,state.distance,.01f);
+                Move(a,1);yield return null;
+                Move(b,1,b-a);yield return null;
+                Move(a,1,a-b);yield return null;
+                Move(a);yield return null;
+                Assert.AreEqual(-1,state.selected);
+                Move(a,2);yield return null;
+                Move(b,2,b-a);yield return null;
+                Move(b);yield return null;
+                Assert.Greater(math.abs(Mathf.DeltaAngle(heading,state.heading)),18);
+                Assert.Greater(state.elevation,tilt+8);
+                var original=state.target;
+                Move(a,4);yield return null;
+                Move(b,4,b-a);yield return null;
+                Move(b);yield return null;
+                Assert.Greater(Vector3.Distance(original,state.target),15);
+                Tap("LocateFixed");yield return null;
+                Assert.AreEqual(zoom,state.distance,.01);
+                Assert.AreEqual(heading,state.heading,.01);
+                Tap("Камера");yield return InterfaceReview("PortCamera",6);
+                CheckPortButtons();
+                var rect=(RectTransform)GameObject.Find("Дальше").transform;
+                Vector2 over=rect.TransformPoint(rect.rect.center);
+                Move(over,wheel:1);yield return null;
+                Move(over,2);yield return null;
+                Move(b,2,b-over);yield return null;
+                Move(b);yield return null;
+                Assert.AreEqual(heading,state.heading,.01);
+                Assert.AreEqual(zoom,state.distance,.01);
+                Tap("Дальше");yield return null;
+                Assert.Greater(state.distance,zoom);
+                Tap("Сверху");yield return InterfaceReview("PortPlan",13);
+                Assert.Greater(state.elevation,80);
+                Assert.IsTrue(FlightLabel("Стартовая А"));
+                Assert.IsTrue(FlightLabel("Ангар"));
+                CheckPortButtons();
+                Assert.IsTrue(view.Clock.Paused);
+            }
+            finally{InputSystem.RemoveDevice(mouse);}
+        }
+    }
+}
+#endif
