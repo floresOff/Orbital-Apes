@@ -23,6 +23,7 @@ namespace OrbitalApes.Celestial
 
         public static ScienceSpec For(K kind)=>kind switch
         {
+            K.Spectrograph=>new("65 каналов   ·   0,28–28 мкм","Вплотную под O4 или O5   ·   +620 Дж"),
             K.Observatory=>new("Осевой   ·   Ø 1,16 м","Над C0 или фермой   ·   3–36 м"),
             K.FlightComputer=>new("Без экипажа   ·   24 записи","Носитель снизу   ·   72 Вт·ч",wh:72,slots:24),
             K.Cabin=>new("Защищённая память","Возвращается с кабиной",slots:12),

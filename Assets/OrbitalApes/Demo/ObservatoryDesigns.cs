@@ -56,6 +56,14 @@ namespace OrbitalApes.Demo
         void LoadObservatory(bool satellite)
         {
             var source=OpticalVehicle(satellite);
+            // New example only. Saved designs and the basic carrier stay unchanged.
+            if(satellite)
+            {
+                int lens=source.Selected;
+                source.Selected=source.Active.parent;
+                source.Add(K.Spectrograph,Mount.Top);
+                source.Selected=lens;
+            }
             Workbench.Replace(source.Drawing,source.Selected);
             StartDraft();
             draftName=satellite?"Обсерватория":"Меридиан-04";

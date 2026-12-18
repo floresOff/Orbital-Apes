@@ -14,7 +14,7 @@ namespace OrbitalApes.Demo
         static readonly string[] mountNames={"Сверху","Снизу","Сбоку","Свободно"};
         static readonly string[] groups={"Все детали","Управление","Баки","Двигатели","Конструкция","Возвращение","Энергия и связь","Наука"};
         static readonly string[] groupArt={"LayoutGrid","ScanFace","Cylinder","Flame","Unplug","Umbrella","Icons/Flight/Battery","FlaskConical"};
-        static int Category(PartSpec p)=>p.Control?1:p.Instrument?7:p.Equipment?6:p.Motor?3:p.Capacity>0?2:(p.Kind==ModuleKind.Chute || p.Kind==ModuleKind.Shield)?5:4;
+        static int Category(PartSpec p)=>p.Control?1:p.Instrument || p.Kind==ModuleKind.Spectrograph?7:p.Equipment?6:p.Motor?3:p.Capacity>0?2:(p.Kind==ModuleKind.Chute || p.Kind==ModuleKind.Shield)?5:4;
 
         void InspectionPanel()
         {
@@ -565,7 +565,7 @@ namespace OrbitalApes.Demo
             ui.CaptionAt(panel,replaceSlot==slot?$"Ячейка {slot+1:00} занята. Заменить существующий чертёж?":
                 $"Сохранение в ячейку {slot+1:00}",26,474,521,16,replaceSlot==slot?OaTheme.Focus:Secondary);
             ui.Rule(panel,26,578,524);
-            ui.Button(panel,"Обсерватория",26,589,183,48,()=>LoadObservatory(true),false,"Target",false,"Осевой O5   ·   Спутник с C0");
+            ui.Button(panel,"Обсерватория",26,589,183,48,()=>LoadObservatory(true),false,"Target",false,"Телескоп O5 с L6   ·   Спутник с C0");
             ui.Button(panel,"Меридиан",216,589,155,48,()=>LoadObservatory(false),false,"Scan",false,"Комплект из четырёх типов оптики");
             ui.Button(panel,"Носитель",378,589,172,48,LoadCarrier,false,"Rocket",false,"O5 внутри раскрываемого N2");
             ui.Button(panel,"Новый чертёж",26,506,185,58,()=>{showFiles=false;ClearVehicle();},false,"Plus");

@@ -61,7 +61,11 @@ namespace OrbitalApes.Demo
             var spec=OpticalTrain.For(part.kind);
             var top=ui.Panel(root,40,32,1840,84,TileArt);
             ui.Tool(top,"ArrowLeft",44,42,()=>ChangeSciencePage(LabPage.Sensors),"К приборам");
-            ui.CaptionAt(top,part.Spec.Code+"    /    "+part.Spec.Name,96,42,532,24,null,700);
+            bool canMeasure=Payload.Spectrometer(opticId)!=null;
+            bool spectral=MeasuringSpectrum;
+            ui.CaptionAt(top,part.Spec.Code+"    /    "+part.Spec.Name,96,42,canMeasure?340:532,24,null,700);
+            if(canMeasure)ui.Button(top,"Спектр",454,16,198,52,ToggleSpectrum,false,"Scan",spectral,
+                "Записать 65 каналов с основного объекта вместе с кадром    /    +620 Дж");
             var context=ui.CaptionAt(top,"",684,42,462,17,Secondary,600,Middle);
             var pause=ui.Icon(top,"Pause",1178,42,22);
             ui.Hit(top,"Пауза",1154,18,48,48,()=>Clock.Toggle(),null,"Пауза    Ctrl + Пробел");
@@ -120,7 +124,9 @@ namespace OrbitalApes.Demo
                 ui.Hit(side,"Фокус "+i,x-3,410,34,44,()=>ChangeStop(step-opticalZoom));
             }
             var detail=ui.CaptionAt(side,"",27,491,354,16,Secondary);
-            ui.CaptionAt(side,$"{spec.Width} × {spec.Height}    /    {spec.Joules} Дж за кадр",27,531,354,16,Secondary);
+            int cost=spec.Joules+(spectral?SpectralTrace.Joules:0);
+            string capture=spectral?"Кадр и 65 каналов":$"{spec.Width} × {spec.Height}";
+            ui.CaptionAt(side,$"{capture}    /    {cost} Дж",27,531,354,16,spectral?OaTheme.Focus:Secondary);
             bool fixedAxis=part.kind==K.Observatory;
             if(fixedAxis)ui.Button(side,"Навести аппарат",26,568,356,50,()=>
             {
@@ -129,7 +135,7 @@ namespace OrbitalApes.Demo
             else ui.CaptionAt(side,part.kind==K.Reflector?"Выдвижная платформа    /    до 120°":"Поворотная оптика",27,594,354,16,Secondary);
             ui.Rule(side,28,649,352);
             var charge=ui.CaptionAt(side,"",27,687,354,16,Secondary);
-            var trigger=ui.Button(side,"Сделать снимок",26,719,356,58,()=>TakePhoto(),true,CameraGlyph,false,"Снимок    Пробел");
+            var trigger=ui.Button(side,spectral?"Снять спектр":"Сделать снимок",26,719,356,58,()=>TakePhoto(),true,CameraGlyph,false,"Снимок    Пробел");
             ui.CaptionAt(root,"Наведение мышью или WASD     /     Зум колесом     /     Снимок пробелом",45,996,940,17,Secondary);
             var status=ui.CaptionAt(root,"",957,996,487,18,Lavender,600,TextAnchor.MiddleRight);
             if(LastFrame!=null)ui.Button(root,"Последний снимок",1472,968,408,56,()=>ShowPictures(LastFrame),false,CameraGlyph);
@@ -152,7 +158,7 @@ namespace OrbitalApes.Demo
                 zoom.text=$"{spec.Focal(opticalZoom)/spec.First:F1}×";
                 for(int i=0;i<stops.Length;i++)stops[i].color=i<=opticalZoom?Lavender:Line;
                 detail.text=$"{spec.Focal(opticalZoom):N0} мм    /    Поле {math.degrees(spec.WidthRad(opticalZoom)):F3}°";
-                var warning=Payload.ExposureBlock(opticId);
+                var warning=ExposureWarning(spectral);
                 charge.text=warning??$"Заряд   {Payload.Bus.Charge/1000:N1} кДж";
                 charge.color=warning!=null?Warning:Secondary;
                 trigger.interactable=warning==null && !shutter;

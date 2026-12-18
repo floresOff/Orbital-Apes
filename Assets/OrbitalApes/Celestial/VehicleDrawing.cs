@@ -11,7 +11,7 @@ namespace OrbitalApes.Celestial
         Truss, Rack, Battery, PowerBank, SolarTile, SolarStrip, SolarWing,
         Whip, Dish, DeepDish, Recorder, Gravimeter, Barometer, Thermometer,
         Densimeter, Anemometer, VacuumGauge, Radiometer, Radar, ImpactProbe, Sampler, Telescope, Pyrometer, Magnetometer,
-        PanCamera, SurveyCamera, Reflector, Observatory, FlightComputer, Fairing }
+        PanCamera, SurveyCamera, Reflector, Observatory, FlightComputer, Fairing, Spectrograph }
     public enum Mount { Top, Bottom, Side, Free }
 
     public sealed class PartSpec
@@ -22,11 +22,11 @@ namespace OrbitalApes.Celestial
         public readonly double Dry,Capacity;
         public readonly int Seats;
         public readonly RocketEngine Engine;
-        public bool Equipment=>Kind>=ModuleKind.Battery && Kind<=ModuleKind.FlightComputer;
+        public bool Equipment=>Kind>=ModuleKind.Battery && Kind<=ModuleKind.FlightComputer || Kind==ModuleKind.Spectrograph;
         public bool Control=>Kind is ModuleKind.Cabin or ModuleKind.FlightComputer;
         public bool SkinMount=>Equipment && Kind is not (ModuleKind.PowerBank or ModuleKind.Sampler or
-            ModuleKind.Reflector or ModuleKind.Observatory or ModuleKind.FlightComputer);
-        public bool Instrument=>Equipment && Kind>=ModuleKind.Gravimeter && !Control;
+            ModuleKind.Reflector or ModuleKind.Observatory or ModuleKind.FlightComputer or ModuleKind.Spectrograph);
+        public bool Instrument=>Equipment && Kind>=ModuleKind.Gravimeter && !Control && Kind!=ModuleKind.Spectrograph;
         public bool RailHost=>Capacity>0 || Kind is ModuleKind.Truss or ModuleKind.Rack or ModuleKind.Sampler or ModuleKind.FlightComputer;
         public bool Accepts(PartSpec device)=>RailHost && device.SkinMount &&
             (Kind!=ModuleKind.Sampler || device.Height<=Height && device.Radius<=.22f);
@@ -83,7 +83,8 @@ namespace OrbitalApes.Celestial
             new PartSpec(ModuleKind.Reflector,"O4","Отсек «Дозор»",2.46f,.72f,154),
             new PartSpec(ModuleKind.Observatory,"O5","Телескоп «Взор»",3.64f,.72f,318),
             new PartSpec(ModuleKind.FlightComputer,"C0","Бортовой компьютер",.92f,.72f,104),
-            new PartSpec(ModuleKind.Fairing,"N2","Сбросной обтекатель",.4f,1,69)
+            new PartSpec(ModuleKind.Fairing,"N2","Сбросной обтекатель",.4f,1,69),
+            new PartSpec(ModuleKind.Spectrograph,"L6","Спектрометр «Призма»",.354f,.72f,28)
         });
         public static PartSpec Get(ModuleKind k)=>All[(int)k];
     }
@@ -326,12 +327,14 @@ namespace OrbitalApes.Celestial
             var p=Active;
             if(p==null || p.parent==0)return false;
             var parent=Drawing.Find(p.parent);
-            if((parent.Bottom-p.Top).sqrMagnitude>.000025f)return false;
+            bool above=(p.Bottom-parent.Top).sqrMagnitude<=.000025f;
+            if(!above && (parent.Bottom-p.Top).sqrMagnitude>.000025f)return false;
             var children=Drawing.parts.FindAll(q=>q.parent==p.id);
-            if(children.Count!=1 || (children[0].Top-p.Bottom).sqrMagnitude>.000025f)return false;
+            if(children.Count!=1 || (above?children[0].Bottom-p.Top:children[0].Top-p.Bottom).sqrMagnitude>.000025f)return false;
             var d=Drawing.Copy();
             var child=d.Find(children[0].id);
-            foreach(var member in d.Branch(child.id))member.position+=parent.Bottom-children[0].Top;
+            var offset=above?parent.Top-children[0].Bottom:parent.Bottom-children[0].Top;
+            foreach(var member in d.Branch(child.id))member.position+=offset;
             child.parent=parent.id;
             d.parts.Remove(d.Find(p.id));Replace(d,parent.id);
             return true;
@@ -410,6 +413,17 @@ namespace OrbitalApes.Celestial
                     rotation=attached?parent.rotation*(side?Quaternion.AngleAxis(a,Vector3.up):Quaternion.identity):Quaternion.identity};
                 if(linked && parent.id==Selected)select=node.id;
                 if(attached && mount==Mount.Bottom)InsertBelow(d,parent,node);
+                if(attached && mount==Mount.Top && kind==ModuleKind.Spectrograph)
+                {
+                    var optic=d.parts.Find(p=>p.parent==parent.id && SpectralTrace.Supports(p.kind) &&
+                        (p.Bottom-parent.Top).sqrMagnitude<.000025f);
+                    if(optic!=null)
+                    {
+                        var delta=node.Top-optic.Bottom;
+                        foreach(var p in d.Branch(optic.id))p.position+=delta;
+                        optic.parent=node.id;
+                    }
+                }
                 if(attached && mount==Mount.Top && kind==ModuleKind.Sampler && parent.kind==ModuleKind.Cabin)
                 {
                     var pack=d.parts.Find(p=>p.parent==parent.id && p.kind==ModuleKind.Chute);

@@ -27,6 +27,23 @@ namespace OrbitalApes.Celestial
         public bool footprint;
         public double latitude,longitude;
         public string digest;
+        public string spectrum,spectrumDigest;
+        [NonSerialized] SpectralTrace cachedTrace;
+        [NonSerialized] string cachedSpectrum;
+        public SpectralTrace Spectrum
+        {
+            get
+            {
+                if(string.IsNullOrEmpty(spectrum) || spectrum.Length>16384)return null;
+                if(cachedSpectrum!=spectrum)
+                {
+                    cachedSpectrum=spectrum;
+                    try{cachedTrace=JsonUtility.FromJson<SpectralTrace>(spectrum);}
+                    catch(ArgumentException){cachedTrace=null;}
+                }
+                return cachedTrace;
+            }
+        }
         public ImageSubject[] bodies;
         public ImageSubject Main=>bodies?.Length>0?bodies[0]:null;
         public int Area=>footprint?SurveyGrid.Index(latitude,longitude):-1;
@@ -45,16 +62,20 @@ namespace OrbitalApes.Celestial
         {
             get
             {
-                if(Main==null || light<.008 || clipped>.995)return 0;
+                if(Main==null)return 0;
+                // Keep the existing observation key: the added information
+                // improves the best record for this region or phase only.
+                int points=Spectrum is { } trace?2*math.min(8,trace.Detections/6):0;
+                if(light<.008 || clipped>.995)return points;
                 int detail=Main.pixels>=65536?4:Main.pixels>=4096?3:Main.pixels>=256?2:1;
                 if(Main.edge && !footprint)detail=Math.Min(2,detail);
-                return detail*(footprint?2:6);
+                return points+detail*(footprint?2:6);
             }
         }
 
         public bool Valid(ScienceReading r)
         {
-            if(version!=1 || part<1 || !OpticalTrain.Fits(r.kind) || (uint)stop>OpticalTrain.Stops ||
+            if((version!=1 && version!=2) || part<1 || !OpticalTrain.Fits(r.kind) || (uint)stop>OpticalTrain.Stops ||
                 !PhotoStore.ValidDigest(digest) || bytes<=0 || bytes>PhotoStore.Maximum ||
                 !(bearing>=0 && bearing<360 && Math.Abs(elevation)<=90 && light>=0 && light<=1 &&
                     clipped>=0 && clipped<=1 && Math.Abs(latitude)<=90 && Math.Abs(longitude)<=180) ||
@@ -62,6 +83,12 @@ namespace OrbitalApes.Celestial
             var lens=OpticalTrain.For(r.kind);
             if(width!=lens.Width || height!=lens.Height || Math.Abs(r.value-lens.PixelScale(stop))>1e-6 ||
                 Math.Abs(r.aux-math.degrees(lens.WidthRad(stop)))>1e-6)return false;
+            if(version==1)
+            {
+                if(!string.IsNullOrEmpty(spectrum) || !string.IsNullOrEmpty(spectrumDigest))return false;
+            }
+            else if(Spectrum==null || Spectrum.adapter==part || !Spectrum.Valid(Main,lens,stop) ||
+                Spectrum.star!=(Main.id=="aurelis") || CelestialSystem.Hash(spectrum)!=spectrumDigest)return false;
             int left=width*height;
             for(int i=0;i<bodies.Length;i++)
             {
@@ -91,9 +118,15 @@ namespace OrbitalApes.Celestial
         readonly int w,h;
         int samples,clipped,centre=-1;
         long intensity;
-        public ExposureMeter(int count,OpticalTrain lens)
+        // Deterministic reservoir of actual target pixels. No extra readback
+        // or screen-size mask, and nothing collected for an ordinary exposure.
+        readonly int2[][] directions;
+        readonly OpticalTrain optics;
+        public ExposureMeter(int count,OpticalTrain lens,bool spectrum=false)
         {
+            optics=lens;
             w=lens.Width;h=lens.Height;
+            if(spectrum)directions=new int2[count][];
             counts=new ImageSubject[count];
             for(int i=0;i<count;i++)counts[i]=new ImageSubject{x0=w,y0=h};
         }
@@ -108,6 +141,19 @@ namespace OrbitalApes.Celestial
             var b=counts[index];
             if(x==w/2 && y==h/2)centre=index;
             b.pixels++;
+            if(directions!=null)
+            {
+                int slot=b.pixels-1;
+                if(slot==0)directions[index]=new int2[SpectralTrace.MaxSamples];
+                if(slot>=SpectralTrace.MaxSamples)
+                {
+                    // Algorithm R with a stateless, reproducible hash per ordinal.
+                    uint word=math.hash(new uint2((uint)b.pixels,(uint)index+0xB3E5u));
+                    word^=word>>16;word*=0x7feb352du;word^=word>>15;
+                    slot=(int)(((ulong)word*(uint)b.pixels)>>32);
+                }
+                if(slot<SpectralTrace.MaxSamples)directions[index][slot]=new int2(x,y);
+            }
             b.x0=Math.Min(x,b.x0);b.x1=Math.Max(x,b.x1);
             b.y0=Math.Min(y,b.y0);b.y1=Math.Max(y,b.y1);
         }
@@ -139,6 +185,19 @@ namespace OrbitalApes.Celestial
             frame.bodies=detected.ToArray();
             if(centre==pose.Primary && frame.Main?.central==true)Intersect(frame,pose);
             return frame;
+        }
+
+        internal bool SampleSpectrum(in LensPose pose,PhotoPlate plate,int adapter)
+        {
+            if(directions==null || plate.Main==null)return false;
+            int index=Array.IndexOf(counts,plate.Main);
+            if(index<0 || directions[index]==null)return false;
+            var trace=SpectralTrace.Observe(pose,optics,plate.stop,plate.Main,index,adapter,directions[index]);
+            if(trace==null)return false;
+            plate.version=2;
+            plate.spectrum=JsonUtility.ToJson(trace);
+            plate.spectrumDigest=CelestialSystem.Hash(plate.spectrum);
+            return true;
         }
 
         // Reference-sphere intercept only; mountains cannot manufacture an

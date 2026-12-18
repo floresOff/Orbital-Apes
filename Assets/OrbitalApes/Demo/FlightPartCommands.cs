@@ -85,6 +85,19 @@ namespace OrbitalApes.Demo
                 return;
             }
             var spec=ScienceSpec.For(p.kind);
+            if(p.kind==K.Spectrograph)
+            {
+                var lens=lab.Bus.Parts.FirstOrDefault(q=>lab.Spectrometer(q.id)?.id==p.id);
+                ReadingRow("Окно",()=>"0,28 – 28 мкм");
+                ReadingRow("Канал",()=>lens?.Spec.Code??"Нужен O4 или O5 сверху");
+                ReadingRow("Расход",()=>$"+{SpectralTrace.Joules} Дж за кадр");
+                if(lens!=null)DeviceButton("Открыть спектрометр",()=>
+                {
+                    if(!OpenOptics(lens.id,true))
+                        cardNotice=lab.SpectrumBlock(lens.id)??"Открой видоискатель";
+                },true,"Scan");
+                return;
+            }
             if(spec.Area>0)
             {
                 ReadingRow("Фотоэлементы",()=>$"{spec.Area:N2} м²    ·    {spec.Efficiency:P0}");

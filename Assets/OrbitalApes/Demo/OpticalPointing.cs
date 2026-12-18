@@ -11,7 +11,17 @@ namespace OrbitalApes.Demo
     {
         int opticId,opticalZoom,aimTarget=-1;
         double azimuth,altitude;
-        bool dirtyOptics,shutter;
+        bool dirtyOptics,shutter,requestSpectrum,shutterSpectrum;
+        public bool MeasuringSpectrum=>requestSpectrum && Payload?.Spectrometer(opticId)!=null;
+        string ExposureWarning(bool spectral)=>spectral?Payload.SpectrumBlock(opticId):Payload.ExposureBlock(opticId);
+
+        void ToggleSpectrum()
+        {
+            if(shutter || !FinderActive || Payload.Spectrometer(opticId)==null)return;
+            requestSpectrum=!requestSpectrum;
+            opticNote=null;
+            uiDirty=true;
+        }
         string opticNote;
         LensPose boresight,requestedPose;
         bool stopReached;
@@ -23,7 +33,7 @@ namespace OrbitalApes.Demo
         bool FinderActive=>scienceOpen && labPage==LabPage.Finder && !atLaboratory && opticId>0;
         VehiclePart SelectedLens=>Payload?.Bus.Find(opticId);
 
-        public bool OpenOptics(int part)
+        public bool OpenOptics(int part,bool measure=false)
         {
             if(!LaunchLab || Payload==null || Payload.Broken || overlay || stageDesk ||
                 Payload.Bus.Find(part) is not { } p || Payload.Bus.Enclosed(part) || !OpticalTrain.Fits(p.kind))return false;
@@ -32,6 +42,7 @@ namespace OrbitalApes.Demo
             ClosePartCard();
             OpenScience(false);
             instrument=p.kind;
+            requestSpectrum=measure && Payload.Spectrometer(part)!=null;
             if(opticId!=part)
             {
                 opticId=part;
@@ -98,7 +109,8 @@ namespace OrbitalApes.Demo
         public bool TakePhoto()
         {
             if(!FinderActive || shutter || overlay || SelectedLens==null)return false;
-            opticNote=Payload.ExposureBlock(opticId);
+            shutterSpectrum=MeasuringSpectrum;
+            opticNote=ExposureWarning(shutterSpectrum);
             if(opticNote!=null)return false;
             shutter=true;
             return true;

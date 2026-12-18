@@ -306,8 +306,23 @@ namespace OrbitalApes.Demo
             var mode=nextMount;
             if(Picked!=null && nextMount!=Mount.Free)
             {
+                if(kind==ModuleKind.Spectrograph)
+                {
+                    if(SpectralTrace.Supports(Picked.kind))
+                    {
+                        var below=Drawing.Find(Picked.parent);
+                        if(below!=null && (below.Top-Picked.Bottom).sqrMagnitude<.000025f)
+                        {
+                            Workbench.Selected=below.id;
+                            mode=Mount.Top;
+                        }
+                        else mode=Mount.Bottom;
+                    }
+                    else if(Picked.Spec.Control || Picked.kind is ModuleKind.Rack or ModuleKind.Truss or ModuleKind.PowerBank ||
+                        Drawing.parts.Exists(p=>p.parent==Picked.id && SpectralTrace.Supports(p.kind)))mode=Mount.Top;
+                }
                 if(kind is (ModuleKind.Reflector or ModuleKind.Observatory) &&
-                    (Picked.Spec.Control || Picked.kind is ModuleKind.Rack or ModuleKind.Truss or ModuleKind.Adapter or ModuleKind.PowerBank))
+                    (Picked.Spec.Control || Picked.kind is ModuleKind.Rack or ModuleKind.Truss or ModuleKind.Adapter or ModuleKind.PowerBank or ModuleKind.Spectrograph))
                     mode=Mount.Top;
                 if(kind==ModuleKind.Fairing && Picked.kind is ModuleKind.Decoupler or ModuleKind.FlightComputer or ModuleKind.Rack or ModuleKind.PowerBank)
                     mode=Mount.Bottom;

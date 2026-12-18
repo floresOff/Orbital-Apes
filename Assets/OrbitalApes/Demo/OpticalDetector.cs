@@ -140,7 +140,7 @@ namespace OrbitalApes.Demo
 
         void ExposeSensor()
         {
-            if(Payload.ExposureBlock(opticId) is { } why){opticNote=why;return;}
+            if(ExposureWarning(shutterSpectrum) is { } why){opticNote=why;return;}
             var spec=OpticalTrain.For(instrument);
             Buffer(ref plateTarget,spec.Width,spec.Height,"Негатив");
             DrawLens(plateTarget,true);
@@ -157,7 +157,7 @@ namespace OrbitalApes.Demo
                 ids=ReadSensor(silhouettes.Pixels,true);
                 var brightness=rgb.GetRawTextureData<Color32>();
                 var index=ids.GetRawTextureData<Color32>();
-                var meter=new ExposureMeter(Catalogue.Count,spec);
+                var meter=new ExposureMeter(Catalogue.Count,spec,shutterSpectrum);
                 int w=spec.Width,h=spec.Height,iw=ids.width,ih=ids.height;
                 for(int y=0;y<h;y++)
                 {
@@ -168,11 +168,12 @@ namespace OrbitalApes.Demo
                         meter.Add(x,y,id==255?earth:id-1,brightness[y*w+x]);
                     }
                 }
-                if(Payload.Expose(opticId,opticalZoom,boresight,meter,rgb.EncodeToJPG(94)))
+                if(Payload.Expose(opticId,opticalZoom,boresight,meter,rgb.EncodeToJPG(94),shutterSpectrum))
                 {
                     LastFrame=Payload.Records[Payload.Records.Count-1].data;
                     var plate=LastFrame.Image;
-                    opticNote=(plate.Main?.name??"Без объекта")+"   ·   "+math.max(1,plate.bytes/1024)+" КБ";
+                    opticNote=(plate.Main?.name??"Без объекта")+"   ·   "+math.max(1,plate.bytes/1024)+" КБ"+
+                        (plate.Spectrum is { } trace?$"   /   {trace.Detections} из {SpectralTrace.Bins}":string.Empty);
                     Graphics.Blit(plateTarget,monitor);
                     uiDirty=true;
                 }
