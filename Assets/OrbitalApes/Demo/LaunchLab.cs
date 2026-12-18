@@ -133,6 +133,8 @@ namespace OrbitalApes.Demo
 
         bool RocketInput(Keyboard k)
         {
+            if(CloseProbe && SectionInput(k))return true;
+            if(ContactFlight.Wrecked || CloseProbe && WatchingSection)return false;
             if(Payload!=null && k.nKey.wasPressedThisFrame){OpenScience(false);return true;}
             if(CloseProbe && k.cKey.wasPressedThisFrame){CycleShot();return true;}
             if(ContactFlight.Vehicle!=null)
@@ -184,6 +186,7 @@ namespace OrbitalApes.Demo
         void RocketPose()
         {
             var s=ContactFlight;
+            if(SectionPose(s))return;
             var up=math.normalize(s.Local.Position);
             var east=math.normalizesafe(math.cross(new double3(0,1,0),up),forward);
             var side=east*math.cos(ArcTilt)+math.cross(up,east)*math.sin(ArcTilt);
@@ -264,13 +267,17 @@ namespace OrbitalApes.Demo
         {
             RocketTrack();
             var s=ContactFlight;
-            if(flightKit!=null){PresentStages(s);RenderPanels(s.Stack);}
-            satellite.gameObject.SetActive(CloseProbe && !s.Recovery.Detached);
-            foreach(var item in rig) if(item && (!CloseProbe || !s.Recovery.Detached)) item.gameObject.SetActive(false);
+            if(flightKit!=null)
+            {
+                PresentStages(s);
+                if(!s.Wrecked)RenderPanels(s.Stack);
+            }
+            satellite.gameObject.SetActive(CloseProbe && !s.Wrecked && !s.Recovery.Detached);
+            foreach(var item in rig) if(item && (!CloseProbe || s.Wrecked || !s.Recovery.Detached)) item.gameObject.SetActive(false);
             deck.gameObject.SetActive(false);
             jet.gameObject.SetActive(false);
             if(wash) wash.gameObject.SetActive(false);
-            if(!CloseProbe) return;
+            if(!CloseProbe || s.Wrecked) return;
             if(s.Recovery.Detached){RenderC1(s);return;}
             var world=Snapshot[earth];
             var inv=Quaternion.Inverse(transform.rotation);

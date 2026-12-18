@@ -104,8 +104,28 @@ namespace OrbitalApes.Demo
             };
         }
 
+        void FlightClock()
+        {
+            var clock=ui.Panel(page,W/2-209,H-96,418,64,"Panels/Panel-418x64-r32-747481-1");
+            var pause=ui.Icon(clock,"Pause",33,32);
+            ui.Hit(clock,"Pause",9,10,49,44,()=>Clock.Toggle());
+            var elapsed=ui.CaptionAt(clock,"",66,32,142,18,null,700);
+            ui.Tool(clock,"Minus",229,32,()=>Clock.Step(-1),"Замедлить");
+            var warp=ui.CaptionAt(clock,"",252,32,71,16,Lavender,700,Middle);
+            ui.Tool(clock,"Plus",345,32,()=>Clock.Step(1),"Ускорить");
+            ui.Tool(clock,"Icons/Flight/Clock",392,32,()=>Clock.SetRate(1),"Скорость 1×");
+            onTelemetry+=()=>{
+                var s=ContactFlight;
+                if(s==null)return;
+                elapsed.text=$"T+ {s.Elapsed:F1} с";
+                warp.text=ReplayRate??$"×{Clock.Rate}";
+                pause.sprite=ui.Kit.Art(Clock.Paused?"Icons/Common/Play-Bold":"Icons/Common/Pause");
+            };
+        }
+
         void BuildFlight()
         {
+            if(!IsMap && WatchingSection){BuildSectionView();return;}
             float x=W-364;
             bool capsule=ContactFlight.Recovery.Detached;
             bool returning=ContactFlight.Recovery.Phase!=ReturnPhase.None;
@@ -127,7 +147,10 @@ namespace OrbitalApes.Demo
 
             if(Payload!=null)ResearchButton();
             if(ContactFlight.Vehicle!=null)FieldBearing();
-            var mission=ui.Panel(page,32,28,256,68,"Panels/Panel-256x68-r34-747481-1");
+            bool separated=ContactFlight.Debris.Count!=0;
+            var mission=ui.Panel(page,32,28,separated?332:256,68,"Panels/Panel-256x68-r34-747481-1");
+            if(separated)
+                ui.Tool(mission,"Unplug",285,34,()=>NextSection(1),"Отделённые части    [  ]");
             if(ContactFlight.Vehicle?.Crewed==false)ui.Icon(mission,"Orbit",34,34,32,Lavender);
             else ui.Image(mission,"Characters/Pilot",10,9,50,50);
             ui.CaptionAt(mission,vessel,72,23,146,19,null,700);
@@ -140,7 +163,7 @@ namespace OrbitalApes.Demo
             else
             {
                 ui.Button(page,"Камера    /    "+shot+"     C",32,482,332,47,CycleShot);
-                ui.Tool(page,"Minus",327,62,ToggleDetail,"Только главное    Ё");
+                ui.Tool(page,"Minus",separated?381:327,62,ToggleDetail,"Только главное    Ё");
             }
             ui.Tool(mission,"ChevronDown",228,34,MainMenu,"Меню   F1");
             var right=ui.Panel(page,W-334,28,302,56,"Panels/Panel-302x56-r18-747481-1");
@@ -240,14 +263,7 @@ namespace OrbitalApes.Demo
                     ui.Button(page,"Автостарт",x,H-78,163,46,AutoLaunch);
             ui.Button(page,"Новый старт",x+169,H-78,163,46,Relaunch);
             }
-            var clock=ui.Panel(page,W/2-209,H-96,418,64,"Panels/Panel-418x64-r32-747481-1");
-            var pause=ui.Icon(clock,"Pause",33,32);
-            ui.Hit(clock,"Pause",9,10,49,44,()=>Clock.Toggle());
-            var elapsed=ui.CaptionAt(clock,"",66,32,142,18,null,700);
-            ui.Tool(clock,"Minus",229,32,()=>Clock.Step(-1),"Замедлить");
-            var warp=ui.CaptionAt(clock,"",252,32,71,16,Lavender,700,Middle);
-            ui.Tool(clock,"Plus",345,32,()=>Clock.Step(1),"Ускорить");
-            ui.Tool(clock,"Icons/Flight/Clock",392,32,()=>Clock.SetRate(1),"Скорость 1×");
+            FlightClock();
             var banner=ui.Panel(page,W/2-322,H-158,644,46,Strip);
             var hint=ui.CaptionAt(banner,"",10,23,624,16,OaTheme.Text,600,Middle);
             var nav=ui.Panel(page,32,H-244,414,212,"Panels/Panel-414x212-r28-747481-1");
@@ -281,9 +297,6 @@ namespace OrbitalApes.Demo
                 var v=s.Working.Velocity;
                 double climb=math.dot(v,up);
                 phase.text=passive?m.Released?"Спутник":"На столе":returning?Stages[(int)s.Recovery.Phase]:Missions[(int)m.Phase];
-                elapsed.text=$"T+ {s.Elapsed:F1} с";
-                warp.text=ReplayRate??$"×{Clock.Rate}";
-                pause.sprite=ui.Kit.Art(Clock.Paused?"Icons/Common/Play-Bold":"Icons/Common/Pause");
                 altitude.text=$"{f.Air.Altitude:N0} м";
                 height.text=$"{math.max(0,s.Clearance):N1} м";
                 rise.text=$"{climb:+0.0;-0.0;0} м/с";

@@ -82,10 +82,11 @@ namespace OrbitalApes.Celestial
             // not automatically destroy a heavy launcher even if the cover tears.
             double load=hit.Energy/(.5*kg*limit*limit);
             VehicleStrike=hit;
-            CollisionDamage=math.saturate(CollisionDamage+math.max(0,load-.04)/.96);
+            double delta=math.max(0,load-.04)/.96;
+            CollisionDamage=math.saturate(CollisionDamage+delta);
             if(trialRecovery.Detached)
             {
-                trialRecovery.Hull.Damage=math.saturate(trialRecovery.Hull.Damage+CollisionDamage);
+                trialRecovery.Hull.Damage=math.saturate(trialRecovery.Hull.Damage+delta);
                 if(trialRecovery.Hull.Failed)
                 {
                     trialRecovery.Phase=ReturnPhase.Failed;

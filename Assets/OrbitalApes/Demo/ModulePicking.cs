@@ -61,7 +61,7 @@ namespace OrbitalApes.Demo
         public int InspectedId=>inspectedPart?.id??0;
         public bool InspectClose=>inspectClose;
         public bool InspectorPinned=>partPinned;
-        bool CanInspect=>LaunchLab && CloseProbe && !baseline && !IsMap && !overlay && !hide && !scienceOpen &&
+        bool CanInspect=>LaunchLab && CloseProbe && !WatchingSection && !ContactFlight.Wrecked && !baseline && !IsMap && !overlay && !hide && !scienceOpen &&
             !stageDesk && !legacyFlight && !ProbeFilm && !planningScience && flightKit!=null &&
             ContactFlight?.Stack!=null && PartRoot && PartRoot.gameObject.activeInHierarchy;
         V PartOrigin=>ContactFlight.Stack.AxisOrigin+(ContactFlight.Recovery.Detached?
@@ -210,6 +210,16 @@ namespace OrbitalApes.Demo
                 {
                     nearAzimuth+=delta.x*.006f;
                     nearAltitude=math.clamp(nearAltitude-delta.y*.006f,-1.37f,1.37f);
+                }
+                return;
+            }
+            if(WatchingSection)
+            {
+                sectionZoom=math.clamp(sectionZoom*zoom,.35,5000);
+                if(orbit)
+                {
+                    sectionAzimuth+=delta.x*.006;
+                    sectionElevation=math.clamp(sectionElevation-.006*delta.y,-1.42,1.42);
                 }
                 return;
             }

@@ -8,6 +8,7 @@ Shader "Orbital Apes/Vehicle"
         _Selected("Highlight",Float)=0
         _Motor("Power, deck, range, time",Vector)=(0,0,0,0)
         _Heat("Entry heat",Float)=0
+        _Damage("Ruptured casing",Float)=0
     }
     SubShader
     {
@@ -24,7 +25,7 @@ Shader "Orbital Apes/Vehicle"
             SAMPLER(sampler_ToolFinish);
             CBUFFER_START(UnityPerMaterial)
                 float4 _LightDir,_Motor;
-                float _Studio,_Selected,_Heat,_Preview;
+                float _Studio,_Selected,_Heat,_Preview,_Damage;
                 float4x4 _IconProjection;
             CBUFFER_END
             struct Varyings
@@ -61,6 +62,14 @@ Shader "Orbital Apes/Vehicle"
                 float3 base=SRGBToLinear(i.paint.rgb)*(.93+.14*detail.b);
                 float metal=i.paint.a;
                 float rough=clamp(lerp(.42,.245,metal)+.11*(detail.b-.5),.18,.54);
+                if(_Damage>0)
+                {
+                    float seam=sin(dot(i.local,float3(6.7,3.8,1.3))+detail.b*2.7);
+                    float scorch=saturate(_Damage*(.7+seam*.25+detail.r*.18));
+                    base=lerp(base,base*.18+float3(.036,.024,.016),scorch);
+                    metal*=1-.62*scorch;
+                    rough=lerp(rough,.73,scorch);
+                }
                 float3 v=normalize(i.v);
                 float3 n=normalize(i.n);
                 float3 t=i.tangent.xyz;
