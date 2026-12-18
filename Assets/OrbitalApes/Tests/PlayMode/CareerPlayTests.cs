@@ -75,10 +75,22 @@ namespace OrbitalApes.PlayTests
                 var packet=view.Payload.Records.Last();
                 Assert.AreEqual(before,view.Career.Balance);
                 Assert.True(view.Payload.Queue(packet,true));
+                // Let the first pad frame finish at the normal launch pause.
+                // Starting the clock in the loading frame can trip the active
+                // physics step guard (0.32 s on the stand) before the HUD opens.
+                yield return null;yield return null;yield return null;
+                Assert.AreSame(packet,view.Payload.Active);
+                Assert.Zero(packet.uploaded);
+                Assert.AreEqual(before,view.Career.Balance);
+                var start=view.Snapshot.Instant.Total;
                 view.Clock.SetRate(1);
-                for(int i=0;i<60 && !packet.sent;i++)yield return null;
+                for(int i=0;i<60 && !packet.sent && !view.Clock.Paused;i++)yield return null;
+                int rate=view.Clock.Rate;
                 view.Clock.SetRate(0);
-                Assert.True(packet.sent,view.Payload.Message);
+                Assert.True(packet.sent,$"{view.Payload.Message} dt={view.Snapshot.Instant.Total-start} rate={rate} " +
+                    $"upload={packet.uploaded} link={view.Payload.Bus.Link.State}");
+                Assert.AreEqual(1,rate);
+                Assert.Greater(view.Snapshot.Instant.Total,start);
                 view.OpenScience(false);yield return null;
                 Tap("Архив");yield return null;
                 var study=Object.FindObjectsByType<Button>().Single(t=>t.name.StartsWith("Провести анализ"));

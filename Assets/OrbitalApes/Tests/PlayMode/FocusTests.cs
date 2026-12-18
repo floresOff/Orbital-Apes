@@ -191,7 +191,15 @@ namespace OrbitalApes.PlayTests
                 Assert.IsNull(GameObject.Find("Динамика"));
                 Tap("Снять показания");yield return null;
                 Assert.AreEqual(1,view.Payload.Records.Count);
+                Assert.IsTrue(GameObject.Find("Паспорт замера"));
+                Assert.IsTrue(GameObject.Find("Доставка"));
+                Assert.IsNull(GameObject.Find("Динамика"));
+                view.Clock.Seek(SimulationInstant.FromSeconds(flight.State.Instant.Total+.25m));
+                yield return null;yield return null;
+                Tap("Снять показания");yield return null;
+                Assert.AreEqual(2,view.Payload.Records.Count);
                 Assert.IsNotNull(GameObject.Find("Динамика"));
+                Assert.IsNull(GameObject.Find("Паспорт замера"));
                 Tap("X");yield return null;
                 Assert.True(Has("Приборы"));
                 Assert.False(Has("Апоцентр"));
