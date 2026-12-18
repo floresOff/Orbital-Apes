@@ -82,10 +82,10 @@ namespace OrbitalApes.Demo
             }
             else
             {
-                ui.Button(panel,"Ступени",11,12,146,41,()=>OpenStageDesk(false),false,"Pencil",false,"Настроить программу    T");
-                ui.Button(panel,"Состав",164,12,124,41,()=>{CancelDrag();showTree=!showTree;uiDirty=true;},false,"ListTree",showTree);
-                ui.Tool(panel,folded?"Plus":"Minus",319,32,()=>{collapsedEvents=!folded;uiDirty=true;},
-                    folded?"Раскрыть очередь запуска":"Свернуть очередь запуска");
+                ui.Button(panel,"Ступени",10,10,102,43,()=>OpenStageDesk(false),false,null,false,"Настроить программу    T");
+                ui.Button(panel,"Состав",118,10,93,43,()=>{CancelDrag();showTree=!showTree;uiDirty=true;},false,null,showTree,"Связи деталей");
+                ui.Button(panel,"Очередь",217,10,125,43,()=>{collapsedEvents=!folded;uiDirty=true;},
+                    false,folded?"Plus":"Minus",!folded,folded?"Раскрыть очередь запуска":"Свернуть очередь запуска");
                 if(folded)return;
             }
             string guide=full?"Тяни на строку   ·   На + для новой":"Пуск снизу   ·   тяни значок или номер";

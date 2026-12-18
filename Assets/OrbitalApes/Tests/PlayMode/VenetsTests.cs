@@ -74,7 +74,9 @@ namespace OrbitalApes.PlayTests
         }
         static void Tap(string title)
         {
-            var b=Object.FindObjectsByType<Button>().Single(x=>x.name==title);
+            var options=Object.FindObjectsByType<Button>().Where(x=>x.name==title).ToArray();
+            Assert.AreEqual(1,options.Length,"Активная кнопка «"+title+"»");
+            var b=options[0];
             Assert.True(b.IsInteractable(),title);b.onClick.Invoke();
         }
 
@@ -276,11 +278,13 @@ namespace OrbitalApes.PlayTests
 
         [UnityTest] public IEnumerator DragIgnitionToNewEventThenCoastAndRestore()
         {
+            view.FocusInterface=true;
             view.SelectFacility(0);view.EnterFacility();view.CompleteTransition();yield return null;
             var w=view.Workbench;
             var mouse=InputSystem.AddDevice<Mouse>();
             try
             {
+                Tap("Очередь");yield return null;
                 Tap("Вставить перед 0");yield return null;
                 Assert.AreEqual(4,w.Drawing.sequenceSize);
                 Assert.IsNotNull(view.BuildPlan);
@@ -407,6 +411,7 @@ namespace OrbitalApes.PlayTests
 
         [UnityTest] public IEnumerator VehicleFromCatalogToUpperStage()
         {
+            view.FocusInterface=true;
             const string file="OA.Workshop.Drawing.1.0";
             string backup=PlayerPrefs.HasKey(file)?PlayerPrefs.GetString(file):null;
             string title=PlayerPrefs.HasKey(file+".title")?PlayerPrefs.GetString(file+".title"):null;
@@ -436,6 +441,8 @@ namespace OrbitalApes.PlayTests
                 }
                 Assert.IsNotNull(view.BuildPlan,view.BuildIssue);
                 Assert.AreEqual(2,view.BuildPlan.Stages.Count);
+                Tap("Очередь");yield return null;
+                yield return InterfaceReview("CalmQueue");
                 int builds=view.PageBuilds;
                 Tap("Ступень 1");yield return null;
                 Assert.AreEqual(ModuleKind.Decoupler,w.Active.kind);
