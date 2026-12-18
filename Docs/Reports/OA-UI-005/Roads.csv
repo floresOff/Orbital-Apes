@@ -1,0 +1,16 @@
+link,lowest_level,min_gap_m,x_m,z_m
+Administration,13,0.381,-178.8,-52.0
+Assembly,13,0.303,-15.8,-49.5
+Science,14,0.264,40.3,-49.5
+East,14,0.296,122.2,-49.5
+Control bend,14,0.255,168.6,-36.3
+Launch control,14,0.311,174.5,-9.8
+Reserve B,13,0.291,-281.3,80.7
+Flight control,13,0.288,-120.3,-9.2
+Front gate,14,0.253,-12.2,-50.7
+Observatory,14,0.289,119.6,-53.1
+Hangar,13,0.218,-40.3,-63.9
+Transport A,13,0.329,311.5,305.2
+Service link,14,0.232,67.3,-50.8
+Strip,13,0.197,-185.7,-85.7
+Apron,13,0.261,-74.2,-160.8
