@@ -67,7 +67,7 @@ namespace OrbitalApes.Demo
             writing=null;discoveryIndex=null;selectionFilter=default;
             globePick=-1;globeBody=null;
             Navigator=null;book=null;selectedMark=0;location="";
-            ownedSlot=replaceSlot=-1;slot=0;
+            currentDraft=new DraftHeader();replaceSlot=-1;
             savedRate=0;
             Clock.SetRate(0);
             Clock.Seek(default);

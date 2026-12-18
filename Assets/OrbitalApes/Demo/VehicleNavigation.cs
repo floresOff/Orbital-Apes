@@ -34,8 +34,34 @@ namespace OrbitalApes.Demo
         V bayTarget;
         float bayStep=0,bayAngle=15,sideAngle;
         const int DrawingSlots=5;
-        int copies=1,axisFilter=1,partGroup,slot,ownedSlot=-1,replaceSlot=-1;
-        string search="",draftName="Вектор-01",lastWritten,assemblyNotice;
+        // The workshop already keeps immutable drawing versions for undo.
+        // Share one title and save target across edits within a document, never
+        // across "new", example or load. Evict along with the workshop history.
+        sealed class DraftHeader
+        {
+            public string Name="Вектор-01",Written,WrittenName;
+            public int Slot,Owner=-1;
+        }
+        readonly System.Runtime.CompilerServices.ConditionalWeakTable<VehicleDrawing,DraftHeader> draftHistory=new();
+        DraftHeader currentDraft=new();
+        string draftName { get=>currentDraft.Name; set=>currentDraft.Name=value; }
+        int slot { get=>currentDraft.Slot; set=>currentDraft.Slot=value; }
+
+        bool SyncDraft()
+        {
+            if(!draftHistory.TryGetValue(Drawing,out var saved))
+            {
+                draftHistory.Add(Drawing,currentDraft);
+                return false;
+            }
+            if(saved==currentDraft)return false;
+            currentDraft=saved;
+            replaceSlot=-1;
+            return true;
+        }
+
+        int copies=1,axisFilter=1,partGroup,replaceSlot=-1;
+        string search="",assemblyNotice;
         float messageUntil;
         string notice
         {
@@ -160,7 +186,7 @@ namespace OrbitalApes.Demo
             draftName=compass?"Компас-01":"Спектр-03";
             showFiles=false;nextMount=Mount.Bottom;copies=1;
             listOffset=0;partGroup=7;search="";
-            RefreshDrawing("На орбите и в полёте   ·   N    Наука",true);
+            RefreshDrawing(compass?"Сканер готов к съёмке с орбиты":"Приборы можно проверить до запуска",true);
         }
 
         void LoadExample(bool heavy)
@@ -254,6 +280,11 @@ namespace OrbitalApes.Demo
         }
         internal void RefreshDrawing(string message=null,bool fit=false)
         {
+            if(SyncDraft())
+            {
+                fit=true;
+                message="Возврат к чертежу «"+draftName+"»";
+            }
             ClearActionMarks();
             problemRow=-1;
             try
@@ -394,13 +425,14 @@ namespace OrbitalApes.Demo
 
         void StartDraft()
         {
-            ownedSlot=replaceSlot=-1;lastWritten=null;
-            slot=0;
+            currentDraft=new DraftHeader();
+            replaceSlot=-1;
             for(int i=0;i<DrawingSlots;i++)
                 if(!PlayerPrefs.HasKey(Slot(i))){slot=i;break;}
         }
 
-        bool OwnsSlot=>ownedSlot==slot && lastWritten==PlayerPrefs.GetString(Slot(slot));
+        bool OwnsSlot=>currentDraft.Owner==slot && currentDraft.Written==PlayerPrefs.GetString(Slot(slot)) &&
+                       currentDraft.WrittenName==PlayerPrefs.GetString(Slot(slot)+".title","Вектор");
         void Files(bool open)
         {
             CancelDrag();
@@ -415,9 +447,11 @@ namespace OrbitalApes.Demo
                 return;
             }
             draftName=string.IsNullOrWhiteSpace(draftName)?"Проект-"+(slot+1).ToString("00"):draftName.Trim();
-            ownedSlot=slot;replaceSlot=-1;
-            lastWritten=Drawing.Encode();
-            PlayerPrefs.SetString(key,lastWritten);
+            currentDraft.Owner=slot;
+            replaceSlot=-1;
+            currentDraft.Written=Drawing.Encode();
+            currentDraft.WrittenName=draftName;
+            PlayerPrefs.SetString(key,currentDraft.Written);
             PlayerPrefs.SetString(key+".title",draftName);
             PlayerPrefs.Save();
             showFiles=false;RefreshDrawing("Сохранено   /   "+draftName);
@@ -432,8 +466,9 @@ namespace OrbitalApes.Demo
                 var drawing=VehicleDrawing.Decode(encoded);
                 var root=drawing.parts.Find(p=>p.parent==0);
                 Workbench.Replace(drawing,root?.id??0);
-                ownedSlot=slot=index;replaceSlot=-1;lastWritten=encoded;
-                draftName=PlayerPrefs.GetString(key+".title","Вектор");
+                string title=PlayerPrefs.GetString(key+".title","Вектор");
+                currentDraft=new DraftHeader { Slot=index,Owner=index,Written=encoded,WrittenName=title,Name=title };
+                replaceSlot=-1;
                 showFiles=false;RefreshDrawing("Чертёж открыт",true);
                 return true;
             }

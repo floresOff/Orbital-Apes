@@ -53,7 +53,7 @@ namespace OrbitalApes.Demo
         void ReleasePort()
         {
             Center?.Dispose();Center=null;
-            Workbench=null;BuildPlan=null;lastWritten=null;draftName="Вектор-01";
+            Workbench=null;BuildPlan=null;currentDraft=new DraftHeader();
             transition=0;opening=false;ClosePortTools();
             PortState=new CenterState();
         }
@@ -111,7 +111,8 @@ namespace OrbitalApes.Demo
             if(overlay){savedRate=0;PlayWorld();}
             CreatePort();PortState=data;PortState.mission=null;
             Workbench=restored==null?null:new VehicleWorkshop(restored,restored.parts.Find(p=>p.parent==0)?.id??0);
-            draftName=data.craftName??"Вектор-01";lastWritten=null;
+            StartDraft();
+            draftName=data.craftName??"Вектор-01";
             Clock.SetRate(0);
             StopRoute();ClosePopups();SnapPort();
             if(PortState.mode==Place.Flight) WatchProbe();

@@ -97,22 +97,24 @@ namespace OrbitalApes.Demo
             ui.Tool(title,"Layers",299,34,ToggleDetail,FocusInterface?"Все панели    Ё":"Только главное    Ё");
             ui.Tool(title,"Map",350,34,PortMap,"Орбитальная карта    M");
 
-            var file=ui.Panel(page,W*.5f-300,18,600,58,TileArt);
-            ui.Tool(file,"FolderOpen",35,29,()=>Files(!showFiles),"Чертежи");
-            ui.Image(file,null,522,13,1,32,Line);
-            ui.Tool(file,"ListTree",560,29,()=>{CancelDrag();OpenNotebook(direct:true);},"Блокнот экспедиций");
-            ui.CaptionAt(file,draftName,70,30,189,20,null,700);
-            ui.Tool(file,"Pencil",266,29,()=>Files(true),"Имя и файлы");
-            bool saved=OwnsSlot && lastWritten==Drawing.Encode() && PlayerPrefs.GetString(Slot(slot)+".title")==draftName;
-            ui.Icon(file,saved?"Check":"CircleDashed",311,29,18,saved?Success:Secondary);
-            ui.CaptionAt(file,saved?"Сохранено":"Черновик",329,30,122,16,Secondary);
-            ui.Tool(file,"Save",489,29,StoreDrawing,"Сохранить     Ctrl + S");
-
-            if(parts.Any(p=>p.Spec.Equipment) || research?.Notebook.Pinned!=null)
-            {
-                if(W>=1770)ui.Button(page,"Расчёт",W-573,35,153,53,()=>SciencePlan(true),false,"FlaskConical",false,"Проверить питание, приборы и передачу");
-                else ui.Button(page,"Расчёт",W*.5f-77,86,154,49,()=>SciencePlan(true),false,"FlaskConical");
-            }
+            bool equipped=parts.Any(p=>p.Spec.Equipment) || research?.Notebook.Pinned!=null;
+            float fileX=Mathf.Min(W*.5f-340,W-(equipped?1268:1100));
+            var file=ui.Panel(page,fileX,28,680,68,BarArt);
+            ui.Button(file,"Чертежи",10,9,147,50,()=>Files(true),false,"FolderOpen",false,
+                "Новый аппарат, свои чертежи и готовые примеры").name="FolderOpen";
+            bool saved=OwnsSlot && currentDraft.Written==Drawing.Encode() && currentDraft.WrittenName==draftName;
+            ui.CaptionAt(file,draftName,176,23,200,18,null,700);
+            ui.Icon(file,saved?"Check":"CircleDashed",185,47,16,saved?Success:Secondary);
+            ui.CaptionAt(file,saved?"Сохранено":"Черновик",201,47,163,15,Secondary);
+            ui.Icon(file,"Pencil",397,34,19,Secondary);
+            ui.Hit(file,"Pencil",163,6,257,56,()=>Files(true),null,"Изменить название");
+            ui.Button(file,"Сохранить",430,9,168,50,StoreDrawing,false,"Save",false,
+                $"Сохранить в ячейку {slot+1:00}    Ctrl + S").name="Save";
+            ui.Image(file,null,612,18,1,32,Line);
+            ui.Tool(file,"ListTree",645,34,()=>{CancelDrag();OpenNotebook(direct:true);},"Блокнот экспедиций");
+            if(equipped)
+                ui.Button(page,"Расчёт",W-573,35,153,53,()=>SciencePlan(true),false,"FlaskConical",false,
+                    "Проверить питание, приборы и передачу");
             var go=ui.Panel(page,W-408,28,376,68,BarArt);
             if(Career==null)
             {
@@ -543,34 +545,70 @@ namespace OrbitalApes.Demo
 
         void FilePanel()
         {
-            ui.Hit(page,"Закрыть чертежи",0,0,W,H,()=>{showFiles=false;uiDirty=true;});
-            var panel=ui.Panel(page,W/2-288,H/2-326,576,652);
-            ui.CaptionAt(panel,"Чертежи",27,39,248,23,null,700);
-            ui.Button(panel,"Компас",166,15,157,48,()=>LoadLab(true),false,"Target",false,"Магнитный обзор · тест");
-            ui.Button(panel,"Спектр",334,15,158,48,LoadResearch,false,"FlaskConical",false,"Научная ракета");
-            ui.Tool(panel,"X",533,40,()=>{showFiles=false;uiDirty=true;},"Закрыть");
-            var name=ui.Field(panel,draftName,26,81,335,false);
+            void Close()=>Files(false);
+            // A backdrop is a click target, not a screen-sized hover highlight.
+            var outside=ui.Hit(page,"Закрыть чертежи",0,0,W,H,Close);
+            outside.transition=Selectable.Transition.None;
+            var shade=Ink;
+            shade.a=.7f;
+            outside.targetGraphic.CrossFadeColor(Color.white,0,true,true);
+            outside.targetGraphic.color=shade;
+            var panel=ui.Panel(page,W/2-552,H/2-351,1104,702);
+            ui.Icon(panel,"FolderOpen",47,43,26,Lavender);
+            ui.CaptionAt(panel,"Чертежи",77,43,304,24,null,700);
+            ui.Tool(panel,"X",1062,43,Close,"Закрыть");
+            ui.Rule(panel,28,80,1048);
+            ui.Image(panel,null,574,107,1,564,Line);
+
+            ui.CaptionAt(panel,"Имя аппарата",32,118,348,18,null,700);
+            var name=ui.Field(panel,draftName,30,141,514,false);
+            name.name="Имя чертежа";
             name.characterLimit=24;
             name.onValueChanged.AddListener(value=>draftName=value);
-            ui.Button(panel,replaceSlot==slot?"Заменить":"Сохранить",374,79,176,46,StoreDrawing,true,"Save");
+            ui.CaptionAt(panel,"Мои чертежи",32,220,239,18,null,700);
+            ui.CaptionAt(panel,"Выбери ячейку для записи",254,220,288,15,Secondary,500,TextAnchor.MiddleRight);
             for(int i=0;i<DrawingSlots;i++)
             {
                 int index=i;
                 string key=Slot(index);
                 bool present=PlayerPrefs.HasKey(key);
-                string title=PlayerPrefs.GetString(key+".title","Свободно");
-                ui.Button(panel,$"{i+1:00}     {title}",26,148+i*62,335,52,()=>{slot=index;replaceSlot=-1;uiDirty=true;},false,null,i==slot);
-                ui.Button(panel,"Открыть",375,148+i*62,175,52,present?()=>ReadDrawing(index):null,false,"FolderOpen");
+                string title=present?PlayerPrefs.GetString(key+".title","Без названия"):"Свободно";
+                float y=245+i*61;
+                var cell=ui.Hit(panel,$"{i+1:00}     {title}",30,y,355,51,()=>{
+                    slot=index;replaceSlot=-1;uiDirty=true;
+                },i==slot?Active:SecondaryButton,"Выбрать ячейку для записи");
+                ui.CaptionAt(cell.transform,$"{i+1:00}",17,26,34,15,i==slot?OaTheme.Text:Secondary);
+                ui.CaptionAt(cell.transform,title,58,26,278,17,present || i==slot?OaTheme.Text:Secondary);
+                ui.Button(panel,"Открыть",394,y,150,51,present?()=>ReadDrawing(index):null,false,"FolderOpen");
             }
-            ui.CaptionAt(panel,replaceSlot==slot?$"Ячейка {slot+1:00} занята. Заменить существующий чертёж?":
-                $"Сохранение в ячейку {slot+1:00}",26,474,521,16,replaceSlot==slot?OaTheme.Focus:Secondary);
-            ui.Rule(panel,26,578,524);
-            ui.Button(panel,"Обсерватория",26,589,183,48,()=>LoadObservatory(true),false,"Target",false,"Телескоп O5 с L6   ·   Спутник с C0");
-            ui.Button(panel,"Меридиан",216,589,155,48,()=>LoadObservatory(false),false,"Scan",false,"Комплект из четырёх типов оптики");
-            ui.Button(panel,"Носитель",378,589,172,48,LoadCarrier,false,"Rocket",false,"O5 внутри раскрываемого N2");
-            ui.Button(panel,"Новый чертёж",26,506,185,58,()=>{showFiles=false;ClearVehicle();},false,"Plus");
-            ui.Button(panel,"Вектор",218,506,155,58,()=>LoadExample(false),false,"Rocket",false,"Две ступени");
-            ui.Button(panel,"Стрела",380,506,170,58,()=>LoadExample(true),false,"Rocket",false,"Два боковых ускорителя");
+            bool confirm=replaceSlot==slot;
+            string note=confirm?$"Заменить чертёж в ячейке {slot+1:00}? Старый будет утрачен.":
+                !OwnsSlot && PlayerPrefs.HasKey(Slot(slot))?"Для замены потребуется подтверждение.":
+                $"Чертёж сохранится в ячейке {slot+1:00}.";
+            ui.CaptionAt(panel,note,32,579,514,16,confirm?Warning:Secondary);
+            ui.Button(panel,"Новый чертёж",30,612,241,56,()=>{showFiles=false;ClearVehicle();},false,"Plus");
+            ui.Button(panel,confirm?"Заменить":"Сохранить",284,612,260,56,StoreDrawing,true,"Save");
+
+            ui.CaptionAt(panel,"Готовые примеры",605,118,443,18,null,700);
+            int row=0;
+            void Example(string title,string icon,string description,Action open)
+            {
+                float y=141+row++*75;
+                var item=ui.Hit(panel,title,600,y,473,71,open);
+                ui.Image(item.transform,Cell,6,11,49,49);
+                ui.Icon(item.transform,icon,31,36,23,Lavender);
+                ui.CaptionAt(item.transform,title,73,23,354,18,null,700);
+                ui.CaptionAt(item.transform,description,73,48,354,15,Secondary,500);
+                ui.Icon(item.transform,"ChevronRight",451,36,20,Secondary);
+                if(row<7)ui.Rule(panel,670,y+72,393);
+            }
+            Example("Вектор","Rocket","Две ступени и возвращаемая кабина",()=>LoadExample(false));
+            Example("Стрела","Flame","Два боковых ускорителя",()=>LoadExample(true));
+            Example("Спектр","FlaskConical","Научная ракета с набором датчиков",LoadResearch);
+            Example("Компас","Globe","Магнитная съёмка с орбиты",()=>LoadLab(true));
+            Example("Меридиан","Scan","Четыре типа оптики",()=>LoadObservatory(false));
+            Example("Обсерватория","Target","Спутник с телескопом и спектрометром",()=>LoadObservatory(true));
+            Example("Носитель","Orbit","Телескоп под раскрываемым обтекателем",LoadCarrier);
         }
     }
 }
