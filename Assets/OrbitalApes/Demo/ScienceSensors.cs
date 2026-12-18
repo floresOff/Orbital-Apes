@@ -103,6 +103,7 @@ namespace OrbitalApes.Demo
             var rule=ScienceRule.For(instrument);
             float h=H-154;
             var p=ui.Panel(page,W-602,126,570,h,CardArt);
+            ui.HintRail=p;
             ui.CaptionAt(p,part.Code+"    /    "+part.Name,28,41,476,25,null,700);
             ui.Icon(p,"Scan",525,41,26);
             var place=ui.CaptionAt(p,"",28,81,instrument==K.Telescope?254:510,17,Secondary);
@@ -133,24 +134,29 @@ namespace OrbitalApes.Demo
             var capture=ui.Button(p,instrument==K.Sampler?"Взять пробу":"Снять показания",28,h-148,284,56,Acquire,true,"FlaskConical",false,"Разовый замер    Enter");
             ui.Button(p,lab.Relay?"Автосвязь   вкл":"Автосвязь   выкл",322,h-148,219,56,
                 ()=>{lab.Relay=!lab.Relay;uiDirty=true;},false,"RadioTower",lab.Relay,"Передавать новые записи при первой возможности");
-            int period=lab.Interval(instrument);
-            bool active=period>0;
-            bool mapping=lab.Mapping(instrument);
-            if(active && !mapping)intervalChoice=Math.Max(0,Array.IndexOf(Cadence,period));
-            ui.Button(p,mapping?"Остановить съёмку":active?"Остановить серию":"Запустить серию",28,h-79,284,49,
-                instrument==K.Sampler?null:()=>{lab.Series(instrument,active?0:Cadence[intervalChoice]);uiDirty=true;},
-                false,active?"Pause":"Play-Bold",active,"Серия работает и при закрытой панели");
-            ui.Button(p,mapping?"Новые районы":$"Шаг   {Cadence[intervalChoice]} с",322,h-79,219,49,mapping || instrument==K.Sampler?null:()=>
+            if(instrument==K.Sampler)
+                ui.CaptionAt(p,"Для каждой новой пробы нужен свободный K1",28,h-54,514,17,Secondary);
+            else
             {
-                intervalChoice=(intervalChoice+1)%Cadence.Length;
-                if(active)lab.Series(instrument,Cadence[intervalChoice]);
-                uiDirty=true;
-            },false,"Icons/Flight/Clock");
+                int period=lab.Interval(instrument);
+                bool active=period>0;
+                bool mapping=lab.Mapping(instrument);
+                if(active && !mapping)intervalChoice=Math.Max(0,Array.IndexOf(Cadence,period));
+                ui.Button(p,mapping?"Остановить съёмку":active?"Остановить серию":"Запустить серию",28,h-79,284,49,
+                    ()=>{lab.Series(instrument,active?0:Cadence[intervalChoice]);uiDirty=true;},
+                    false,active?"Pause":"Play-Bold",active,"Серия работает и при закрытой панели");
+                ui.Button(p,mapping?"Новые районы":$"Шаг   {Cadence[intervalChoice]} с",322,h-79,219,49,mapping?null:()=>
+                {
+                    intervalChoice=(intervalChoice+1)%Cadence.Length;
+                    if(active)lab.Series(instrument,Cadence[intervalChoice]);
+                    uiDirty=true;
+                },false,"Icons/Flight/Clock");
+            }
             var caption=capture.GetComponentInChildren<UnityEngine.UI.Text>();
             var icon=capture.transform.GetChild(0).GetComponent<UnityEngine.UI.Image>();
             onTelemetry+=()=>
             {
-                place.text=FieldNotes.Coordinates(lab.Site.Latitude,lab.Site.Longitude)+"    ·    "+FieldNotes.Height(lab.Site.Air.Altitude);
+                place.text=instrument==K.Telescope?"Цель измерения":"Сейчас    ·    "+FieldNotes.Coordinates(lab.Site.Latitude,lab.Site.Longitude);
                 var storage=lab.Carrier(instrument);
                 destination.text=storage==null?"Нет места":$"{storage.Spec.Code}     {lab.Used(storage.id)} / {ScienceSpec.For(storage.kind).Slots}";
                 string reason=lab.Blocked(instrument);

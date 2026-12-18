@@ -60,13 +60,13 @@ namespace OrbitalApes.Demo
                 PrintArt(panel,"probe",24,24,664,614,23);
                 ui.CaptionAt(panel,"НАУЧНЫЙ ЦЕНТР    /    ВЕНЕЦ",761,110,713,17,Secondary);
                 ui.CaptionAt(panel,"Свободная экспедиция",757,183,762,42,null,700);
-                Paragraph(panel,"Куда отправиться и что проверить, решаешь ты. В блокноте можно записать свой вопрос и подобрать приборы. Лететь можно и без плана.",
-                    762,249,687,159,24);
+                Paragraph(panel,"Установи прибор на аппарат. В полёте открой «Наука» и сними показания или включи съёмку по пути. Куда лететь и что изучать, решаешь ты.",
+                    762,248,694,159,23);
                 var own=Journal.Pinned;
                 if(own!=null)ui.CaptionAt(panel,"Закреплено    ·    "+NoteLabel(own.Title,37),762,427,713,18,Lavender);
                 string button=Journal.Pages.Count>0?"Мой блокнот":"Записать замысел";
-                ui.Button(panel,button,758,478,345,66,()=>OpenNotebook(),true,"Pencil");
-                ui.Button(panel,Workbench==null?"Собрать с нуля":"Мой чертёж",1118,478,335,66,FreeWorkshop,false,"Rocket");
+                ui.Button(panel,Workbench==null?"Собрать с нуля":"Мой чертёж",758,478,345,66,FreeWorkshop,true,"Rocket");
+                ui.Button(panel,button,1118,478,335,66,()=>OpenNotebook(),false,"Pencil");
                 ui.Icon(panel,"FlaskConical",773,596,21,Secondary);
                 ui.CaptionAt(panel,"Идеи для старта",801,596,371,18,Secondary);
                 ui.Hit(panel,"Идеи для старта",753,570,264,52,()=>{starterIdeas=true;uiDirty=true;});

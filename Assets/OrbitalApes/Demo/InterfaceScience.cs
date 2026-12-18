@@ -58,7 +58,7 @@ namespace OrbitalApes.Demo
                 if(lab.Broken)return;
                 int queued=lab.QueueAll();
                 FlightMessage(queued==0?"Все доступные записи уже в очереди":Clock.Paused?
-                    "Задание принято. Продолжи полёт для передачи.":bus.Link.State==LinkState.Ready?
+                    "Записи в очереди. Сними паузу для передачи.":bus.Link.State==LinkState.Ready?
                     "Записи добавлены в очередь":"Записи будут переданы при появлении связи");
                 refreshAt=0;
             },false,"ArrowUpFromDot",false,"Отправить все новые записи. Образцы останутся на борту.");
@@ -201,7 +201,7 @@ namespace OrbitalApes.Demo
             if(labPage==LabPage.Gallery){PictureDesk();return;}
             if(labPage==LabPage.Globe){PlanetDesk();return;}
             if(labPage==LabPage.Notebook){NotebookScreen();return;}
-            if(atLaboratory && labPage==LabPage.Studio){DrawStudio();return;}
+            if(atLaboratory && labPage==LabPage.Studio){DrawStudio();if(extraScience)MoreScience();return;}
             if(atLaboratory)SkyBackdrop();
             bool library=labPage is LabPage.Archive or LabPage.Projects or LabPage.Locations or LabPage.Programs or LabPage.Knowledge;
             if(library && !atLaboratory)ui.Image(page,null,0,0,W,H,new Color(Ink.r,Ink.g,Ink.b,.68f));
@@ -231,8 +231,6 @@ namespace OrbitalApes.Demo
                 context.text="Венец     /     Аравея";
                 float x=(W-64-930)*.5f;
                 GroundScienceLinks(top,x,17);
-                ScienceLink(top,"Ещё","Menu",x+805,17,119,ShowScienceTools,
-                    extraScience || labPage is LabPage.Projects or LabPage.Knowledge);
             }
             var score=ui.CaptionAt(top,"",W-285,41,142,19,FocusInterface?Secondary:Success,600,Middle);
             onTelemetry+=()=>score.text=$"Наука    {Research.Points:N0}";
@@ -265,7 +263,19 @@ namespace OrbitalApes.Demo
             var link=Payload.Bus.Link;
             if(Payload.Broken)return "Груз утрачен";
             if(Research.Error!=null)return "Архив недоступен";
-            if(link.State==LinkState.NoAntenna)return "Нет антенны";
+            if(link.State==LinkState.NoAntenna)
+            {
+                var bus=Payload.Bus;
+                bool covered=false;
+                for(int i=0;i<bus.Parts.Count;i++)
+                {
+                    var p=bus.Parts[i];
+                    if(!ScienceSpec.For(p.kind).Antenna)continue;
+                    if(!bus.Enclosed(p.id))return "Антенна выключена";
+                    covered=true;
+                }
+                return covered?"Антенна под N2":"Нет антенны";
+            }
             if(link.State==LinkState.Range)return "Вне дальности";
             if(link.State==LinkState.Occulted)return "Заслоняет "+link.Obstacle;
             if(Payload.Bus.Capacity<=0)return "Нет батареи";

@@ -300,7 +300,7 @@ namespace OrbitalApes.Demo
             int channels=r.Physical?1:ScienceTable.ChannelCount(r.kind);
             if(plotChannel>=channels)plotChannel=0;
             string axis=ScienceTable.Channel(r.kind,plotChannel);
-            ui.CaptionAt(q,r.Physical?"История проб":"Профиль измерений",28,41,w-235,23,null,700);
+            var heading=ui.CaptionAt(q,r.Physical?"История проб":"Профиль измерений",28,41,w-235,23,null,700);
             if(channels>1)
                 ui.Button(q,$"Канал   {plotChannel+1} / {channels}",w-213,18,137,45,()=>
                 {
@@ -311,8 +311,6 @@ namespace OrbitalApes.Demo
             string ordinate=plotChannel==0 && r.kind==K.VacuumGauge && r.value<1e-6?"< 0,000001":
                 Note.Number(ScienceTable.Value(r,plotChannel));
             ui.CaptionAt(q,ordinate,w-233,81,205,18,OaTheme.Focus,700,TextAnchor.MiddleRight);
-            ui.Button(q,"По времени",25,111,(w-60)/2,45,()=>{plotTime=true;uiDirty=true;},false,"Icons/Flight/Clock",plotTime);
-            ui.Button(q,"По высоте",35+(w-60)/2,111,(w-60)/2,45,()=>{plotTime=false;uiDirty=true;},false,"ArrowUpFromDot",!plotTime);
             float graphH=h-600;
             var plot=OaControls.Node(q,"Профиль измерений",122,184,w-152,graphH).gameObject.AddComponent<OaSciencePlot>();
             var series=data.Where(a=>r.SameChannel(a) && (!plotTime || a.flight==r.flight))
@@ -325,13 +323,34 @@ namespace OrbitalApes.Demo
                 if(Research.Lookup(point.id)?.Studied==true)unreadOnly=false;
                 ReadPacket(point);
             };
-            plot.Plot(plotTime,plotChannel);
-            ui.CaptionAt(q,Note.Number(plot.High),12,192,103,16,Secondary,600,TextAnchor.MiddleRight);
-            if(plot.Low!=plot.High)ui.CaptionAt(q,Note.Number(plot.Low),12,176+graphH,103,16,Secondary,600,TextAnchor.MiddleRight);
-            string Scale(double x)=>plotTime?$"{x:N1} с":Note.Height(x);
-            ui.CaptionAt(q,Scale(plot.Left),125,212+graphH,184,15,Secondary);
-            if(plot.Right>plot.Left)ui.CaptionAt(q,Scale(plot.Right),w-220,212+graphH,192,15,Secondary,600,TextAnchor.MiddleRight);
-            var caption=ui.CaptionAt(q,$"{(plotTime?"Один полёт":"Все полёты")}    /    {plot.Points.Count} из {series.Count}    /    Нажми точку",26,h-343,w-52,16,Secondary);
+            plot.Plot(plotTime,plotChannel,matchDisplay:true);
+            // A single coordinate is not a curve. Show where the instrument
+            // was located, and keep the original channel and TSV operations.
+            bool comparable=series.Count>1 || plotTime && data.Any(a=>a.flight!=r.flight && r.SameChannel(a));
+            if(comparable)
+            {
+                ui.Button(q,"По времени",25,111,(w-60)/2,45,()=>{plotTime=true;uiDirty=true;},false,"Icons/Flight/Clock",plotTime);
+                ui.Button(q,"По высоте",35+(w-60)/2,111,(w-60)/2,45,()=>{plotTime=false;uiDirty=true;},false,"ArrowUpFromDot",!plotTime);
+            }
+            string legend;
+            if(plot.Right>plot.Left)
+            {
+                ui.CaptionAt(q,Note.Number(plot.High),12,plot.SameReadout?184+graphH*.5f:192,103,16,Secondary,600,TextAnchor.MiddleRight);
+                if(!plot.SameReadout)ui.CaptionAt(q,Note.Number(plot.Low),12,176+graphH,103,16,Secondary,600,TextAnchor.MiddleRight);
+                string Scale(double x)=>plotTime?$"{x:N1} с":Note.Height(x);
+                ui.CaptionAt(q,Scale(plot.Left),125,212+graphH,184,15,Secondary);
+                ui.CaptionAt(q,Scale(plot.Right),w-220,212+graphH,192,15,Secondary,600,TextAnchor.MiddleRight);
+                legend=plot.SameReadout?$"Замеров    {plot.Points.Count}    ·    Без изменений в пределах округления":
+                    $"{(plotTime?"Один полёт":"Все полёты")}    /    {plot.Points.Count} из {series.Count}    /    Нажми точку";
+            }
+            else
+            {
+                plot.gameObject.SetActive(false);
+                heading.text="Место замера";
+                ShowReadingSite(q,f,w,comparable?176:108,h-372);
+                legend=r.name+"    ·    "+Note.Height(r.altitude)+"    ·    Открыть карту";
+            }
+            var caption=ui.CaptionAt(q,legend,26,h-343,w-52,16,Secondary);
             ui.Tool(q,"Copy",w-46,41,()=>
             {
                 GUIUtility.systemCopyBuffer=ScienceTable.Tsv(plot.Points,Research);
@@ -379,7 +398,8 @@ namespace OrbitalApes.Demo
                 ui.CaptionAt(q,"Изменение    "+(delta>0?"+":"")+Note.Number(delta)+" "+unit+relative,27,h-143,w-54,17,Secondary);
             }
             else Paragraph(q,pinned?"Выбери другую запись того же прибора. Точка отсчёта сохранится при смене высоты и места.":
-                "Сохрани ещё один замер этим прибором. Можно сравнивать разные высоты и миры.",27,h-228,w-54,105,19);
+                comparable && plotTime?"В других полётах есть замеры. Выбери «По высоте», чтобы увидеть их вместе.":
+                "После второго замера можно сравнить показания. Выбери другую высоту или место, если тебе интересно, что изменится.",27,h-228,w-54,105,19);
             int batchSize=r.Physical?0:Math.Min(ResearchArchive.PageLimit,
                 Research.Items.Count(item=>!item.Studied && ResearchArchive.Related(item.Data,r)));
             bool canBatch=batchSize>1 || f.Studied && batchSize>0;

@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 using OrbitalApes.Celestial;
@@ -41,6 +42,42 @@ namespace OrbitalApes.Demo
         }
         bool currentTrip;
 
+        // One projection and one relief cache for the profile card and full chart.
+        // On uncharted worlds only draw the graticule and real coordinates.
+        ScienceMap ReadingMap(RectTransform panel,ScienceReading r,IReadOnlyList<Finding> readings,
+            float left,float top,float width,int zoom,out RawImage picture)
+        {
+            float height=width*.5f;
+            var plane=OaControls.Node(panel,"Поверхность",left,top,width,height);
+            picture=plane.gameObject.AddComponent<RawImage>();
+            picture.raycastTarget=false;
+            var map=OaControls.Node(panel,"Измерения",left,top,width,height).gameObject.AddComponent<ScienceMap>();
+            map.Entries=readings;
+            map.Focus=r;
+            picture.uvRect=map.SetArea(zoom);
+            if(r.body==PlanetScienceProfile.Home)
+            {
+                if(!researchRelief)researchRelief=ScienceMap.Relief(elyria.Atlas);
+                picture.texture=researchRelief;
+            }
+            else picture.color=Ink;
+            return map;
+        }
+
+        void ShowReadingSite(RectTransform panel,Finding f,float width,float y,float end)
+        {
+            float size=Mathf.Min(width-60,2*(end-y));
+            float top=y+(end-y-size*.5f)*.5f;
+            var map=ReadingMap(panel,f.Data,new[]{f},(width-size)*.5f,top,size,1,out _);
+            map.raycastTarget=false;
+            ui.Hit(panel,"Место замера",26,top,width-52,end+49-top,()=>
+            {
+                researchZoom=1;
+                currentTrip=plotTime;
+                Locations(true);
+            },null,"Показать место измерения во весь экран");
+        }
+
         void DrawLocations()
         {
             var r=selectedReading??Research.Items.LastOrDefault()?.Data;
@@ -70,19 +107,7 @@ namespace OrbitalApes.Demo
             ui.Tool(panel,"Map",w-45,42,()=>{ScaleMap(1);},"Весь мир");
             float width=Mathf.Min(w-66,2*(h-276)),height=width*.5f;
             float left=(w-width)*.5f,top=(h-height)/2-36;
-            var plane=OaControls.Node(panel,"Поверхность",left,top,width,height);
-            var picture=plane.gameObject.AddComponent<RawImage>();
-            picture.raycastTarget=false;
-            var map=OaControls.Node(panel,"Измерения",left,top,width,height).gameObject.AddComponent<ScienceMap>();
-            map.Entries=readings;
-            map.Focus=r;
-            picture.uvRect=map.SetArea(researchZoom);
-            if(r.body==PlanetScienceProfile.Home)
-            {
-                if(!researchRelief)researchRelief=ScienceMap.Relief(elyria.Atlas);
-                picture.texture=researchRelief;
-            }
-            else picture.color=Ink;
+            var map=ReadingMap(panel,r,readings,left,top,width,researchZoom,out var picture);
             string Lon(double a)
             {
                 if(a>180)a-=360;

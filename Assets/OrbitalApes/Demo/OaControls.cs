@@ -293,6 +293,8 @@ namespace OrbitalApes.Demo
 
         // One timer for the entire interface. Crossing a bank of instruments
         // should not flash a succession of hints across the player's view.
+        // A stack of controls can reserve the column beside it for hints.
+        public RectTransform HintRail;
         RectTransform tipSource;
         string tipText;
         double tipAt;
@@ -331,7 +333,13 @@ namespace OrbitalApes.Demo
             var pt=button.TransformPoint(button.rect.center)/Root.scaleFactor;
             float margin=button.rect.height*.5f+8;
             float y=pt.y>h+margin+8?pt.y-margin:pt.y+margin+h;
-            tooltip.anchoredPosition=new Vector2(Mathf.Clamp(pt.x-w/2,8,Width-w-8),Mathf.Clamp(y,h+8,Height-8)-Height);
+            float x=pt.x-w/2;
+            if(HintRail && button.IsChildOf(HintRail))
+            {
+                float edge=HintRail.TransformPoint(new Vector3(HintRail.rect.xMin,0,0)).x/Root.scaleFactor;
+                if(edge>w+24){x=edge-w-14;y=pt.y+h/2;}
+            }
+            tooltip.anchoredPosition=new Vector2(Mathf.Clamp(x,8,Width-w-8),Mathf.Clamp(y,h+8,Height-8)-Height);
             tooltip.SetAsLastSibling();
             tooltip.gameObject.SetActive(true);
         }

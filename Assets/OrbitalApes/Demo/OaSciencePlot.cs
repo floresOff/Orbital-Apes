@@ -19,10 +19,11 @@ namespace OrbitalApes.Demo
         double Ordinate(ScienceReading r)=>Forecast!=null || LogDensity?Math.Log10(r.value):ScienceTable.Value(r,channel);
         public Action<ScienceReading> Select;
         public double Low,High,Left,Right;
+        public bool SameReadout {get;private set;}
         bool time;
         int channel;
         double X(ScienceReading r)=>ByRange?r.range:ByLongitude?r.longitude:time?(double)(r.Instant.Total-Points[0].Instant.Total):r.altitude;
-        public void Plot(bool elapsed,int axis=0)
+        public void Plot(bool elapsed,int axis=0,bool matchDisplay=false)
         {
             channel=axis;
             time=elapsed;
@@ -45,6 +46,11 @@ namespace OrbitalApes.Demo
                     Low=Math.Min(Low,y);High=Math.Max(High,y);
                 }
             }
+            // The profile and the instrument use the same public precision.
+            // Avoid stretching sub-display jitter over the full chart. Raw values,
+            // exports, calibrated plots and regression models stay untouched.
+            SameReadout=matchDisplay && Points.Count>0 && Forecast==null && !LogDensity &&
+                FieldNotes.Number(Low)==FieldNotes.Number(High);
             SetVerticesDirty();
         }
         double ForecastPoint(int i)=>Math.Log10(Forecast.Predict(i==128?Right:Left+(Right-Left)*i/128));
@@ -53,7 +59,7 @@ namespace OrbitalApes.Demo
         {
             Rect rect=rectTransform.rect;
             float x=Right-Left<.0001?.5f:(float)((valueX-Left)/(Right-Left));
-            float y=High-Low<1e-12?.5f:(float)((valueY-Low)/(High-Low));
+            float y=SameReadout || High-Low<1e-12?.5f:(float)((valueY-Low)/(High-Low));
             return new Vector2(rect.xMin+8+x*(rect.width-16),rect.yMin+8+y*(rect.height-16));
         }
         public void OnPointerClick(PointerEventData e)

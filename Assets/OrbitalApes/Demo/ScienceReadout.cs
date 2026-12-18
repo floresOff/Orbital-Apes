@@ -24,9 +24,23 @@ namespace OrbitalApes.Demo
             // The first observation has a location and two companion channels.
             // A trend only exists once a second compatible record is on board.
             var single=OaControls.Node(p,"Паспорт замера",28,340,514,h-748);
-            var metadata=ui.CaptionAt(single,"",0,17,514,17,Secondary);
-            var left=ui.CaptionAt(single,"",0,54,252,18,null,600);
-            var right=ui.CaptionAt(single,"",259,54,255,18,null,600);
+            float offset=Mathf.Clamp((h-828)*.19f,0,30);
+            var labelA=ui.CaptionAt(single,"",0,16+offset,247,17,Secondary);
+            var labelB=ui.CaptionAt(single,"",267,16+offset,247,17,Secondary);
+            var left=ui.CaptionAt(single,"",0,54+offset,247,21,null,700);
+            var right=ui.CaptionAt(single,"",267,54+offset,247,21,null,700);
+            ui.Image(single,null,254,8+offset,1,55,Line);
+            var metadata=ui.CaptionAt(single,"",0,h-768,514,16,Secondary);
+            metadata.gameObject.SetActive(h>=891);
+            void Channel(UnityEngine.UI.Text caption,UnityEngine.UI.Text reading,string channel,double? number)
+            {
+                int comma=channel.LastIndexOf(',');
+                caption.text=comma<0?channel:channel.Substring(0,comma);
+                string unit=comma<0?"":channel.Substring(comma+1).Trim();
+                reading.text=number.HasValue?FieldNotes.Number(number.Value)+" "+unit:
+                    string.IsNullOrEmpty(unit)?"Безразмерное":unit;
+                reading.color=number.HasValue?OaTheme.Text:Secondary;
+            }
             var high=ui.CaptionAt(p,"",12,353,96,15,Secondary,600,TextAnchor.MiddleRight);
             var low=ui.CaptionAt(p,"",12,h-419,96,15,Secondary,600,TextAnchor.MiddleRight);
             var chart=OaControls.Node(p,"Динамика",119,343,419,h-752).gameObject.AddComponent<OaSciencePlot>();
@@ -101,7 +115,8 @@ namespace OrbitalApes.Demo
                 else
                 {
                     bool risk=lab.AtRisk(displayed);
-                    state.text=risk?$"{carrier} уйдёт со ступенью. Открой запись":
+                    state.text=risk && r.Physical?"K1 уйдёт со ступенью. Передай паспорт пробы":
+                        risk?$"{carrier} уйдёт со ступенью. Открой запись":
                         !clear?$"Запись в {carrier}    ·    "+RadioStatus():
                         r.Physical?"Проба в K1. Радио передаст только паспорт":
                         $"Записано в {carrier}    ·    {displayed.Size} КиБ";
@@ -137,39 +152,46 @@ namespace OrbitalApes.Demo
                     help.gameObject.SetActive(r==null);
                     delivery.gameObject.SetActive(r!=null);
                     chart.gameObject.SetActive(series);
-                    if(series)chart.Plot(true);
+                    if(series)chart.Plot(true,matchDisplay:true);
+                    bool constant=series && chart.SameReadout;
+                    high.rectTransform.anchoredPosition=new Vector2(12,high.rectTransform.sizeDelta.y*.5f-
+                        (constant?343+(h-752)*.5f:353));
                     high.text=series?FieldNotes.Number(chart.High):"";
-                    low.text=series && chart.Low!=chart.High?FieldNotes.Number(chart.Low):"";
-                    heading.text=r==null?"Основной канал":rule.Channel+"    ·    "+FieldNotes.Height(r.altitude);
-                    value.text=r==null?rule.Channel:FieldNotes.Value(r);
+                    low.text=series && !constant?FieldNotes.Number(chart.Low):"";
+                    heading.text=r==null?(kind==K.Sampler?"Физический образец":"Основной канал"):
+                        (r.Physical?"Место отбора":rule.Channel)+"    ·    "+FieldNotes.Height(r.altitude);
+                    value.text=r==null?(kind==K.Sampler?"Грунт или вода":rule.Channel):FieldNotes.Value(r);
                     value.color=r==null?OaTheme.Text:OaTheme.Focus;
                     if(r==null)
                     {
-                        detail.text="Единица измерения    "+rule.Unit;
-                        metadata.text="Дополнительные каналы";
-                        left.text=rule.Second;
-                        right.text=rule.Third;
-                        note.text=kind==K.Sampler?"Контейнер вмещает одну пробу":"Серия автоматически повторяет замер с выбранным шагом";
+                        detail.text=kind==K.Sampler?"В паспорте также указана гравитация":"Единица измерения    "+rule.Unit;
+                        Channel(labelA,left,rule.Second,null);
+                        Channel(labelB,right,rule.Third,null);
+                        metadata.text=kind==K.Sampler?"В воде прибор также проверит глубину":"Оба канала входят в тот же замер";
+                        note.text=kind==K.Sampler?"Паспорт сохранит координаты места отбора":"Серия повторяет замер с выбранным шагом";
                     }
                     else
                     {
-                        string sample=rule.Second+"    "+FieldNotes.Number(r.aux);
-                        string extra=rule.Third+"    "+FieldNotes.Number(r.third);
-                        if(r.Physical)
-                        {
-                            sample=rule.Channel+"    "+FieldNotes.Number(r.value)+" "+rule.Unit;
-                            extra=r.mode==SiteMode.Water && r.waterDepth>0?
-                                "Глубина    "+FieldNotes.Height(r.waterDepth):rule.Second+"    "+FieldNotes.Number(r.aux);
-                        }
                         detail.text=kind==K.Magnetometer?$"±{r.ErrorBand:F2} мкТл    /    Изоляция {r.third:F0} %    /    "+
                             (r.UsableField?"Для карты":r.surveyOrbit?"Помехи":"Вне орбиты"):
-                            series?sample+"      /      "+extra:FieldNotes.Area(r);
+                            series?$"{rule.Second}    {FieldNotes.Number(r.aux)}      /      {rule.Third}    {FieldNotes.Number(r.third)}":
+                            FieldNotes.Area(r);
                         metadata.text=FieldNotes.Coordinates(r.latitude,r.longitude);
-                        left.text=sample;
-                        right.text=extra;
-                        note.text=series?$"{chart.Points.Count} замеров    /    {chart.Right:F1} с    ·    Нажми точку для разбора":
+                        if(r.Physical)
+                        {
+                            Channel(labelA,left,rule.Channel+", "+rule.Unit,r.value);
+                            bool water=r.mode==SiteMode.Water && r.waterDepth>0;
+                            Channel(labelB,right,water?"Глубина, м":rule.Second,water?r.waterDepth:r.aux);
+                        }
+                        else if(!series)
+                        {
+                            Channel(labelA,left,rule.Second,r.aux);
+                            Channel(labelB,right,rule.Third,r.third);
+                        }
+                        note.text=constant?$"За {chart.Right:F1} с без изменений в пределах округления":
+                            series?$"Замеров    {chart.Points.Count}    /    {chart.Right:F1} с    ·    Нажми точку для разбора":
                             r.Physical?"Сохрани контейнер до возвращения":multiple?"Для графика нужны замеры в разные моменты":
-                            "Для графика нужен ещё один замер этим прибором";
+                            "Второй замер покажет изменение на графике";
                     }
                 }
                 if(displayed!=null)Receipt();

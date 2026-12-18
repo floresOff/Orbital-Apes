@@ -26,8 +26,7 @@ namespace OrbitalApes.Demo
             var cell=ui.Hit(parent,"Дело "+IndexBook.Code(d),19,y,428,76,select,selected?Active:SecondaryButton,d.Question).transform;
             PrintArt(cell,Illustration(d),7,7,82,62,12);
             ui.CaptionAt(cell,d.Title,108,25,281,19,null,700);
-            ui.CaptionAt(cell,IndexBook.Code(d)+"    /    "+d.Subject+"    /    "+StatusOf(d),
-                108,53,285,15,selected?OaTheme.Text:Hue(d),600);
+            ui.CaptionAt(cell,d.Subject+"    ·    "+StatusOf(d),108,53,285,16,selected?OaTheme.Text:Hue(d),600);
             ui.Icon(cell,"ChevronRight",402,38,19);
         }
 
@@ -55,7 +54,7 @@ namespace OrbitalApes.Demo
             Paragraph(card,d.Question,35,471,661,91,22);
             ui.Rule(card,33,571,667);
             ui.CaptionAt(card,d.TestedRange??d.Progress,35,598,653,17,Secondary);
-            ui.Button(card,"В лабораторию",27,632,333,54,()=>Studio(StudioTab.Lab,d),true,"FlaskConical");
+            ui.Button(card,"В лабораторию",27,632,333,54,()=>Studio(StudioTab.Lab,d),false,"FlaskConical");
             ui.Button(card,"На карте",376,632,335,54,()=>ChangeSciencePage(LabPage.Locations,r),false,"Map",
                 false,"Координаты прибора в момент измерения");
 

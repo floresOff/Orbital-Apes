@@ -24,6 +24,7 @@ namespace OrbitalApes.PlayTests
             Tap("Лаборатория");yield return null;
             bool Has(string label)=>Object.FindObjectsByType<Text>().Any(t=>t.text==label);
             Assert.True(Has("Свободная экспедиция"));
+            Assert.False(Has("Доска"),"Empty research should not offer an empty board");
             Assert.IsNull(a.Graph.Active);
             Tap("Идеи для старта");yield return null;
             Assert.True(Has("Слои воздуха"));
@@ -38,6 +39,9 @@ namespace OrbitalApes.PlayTests
                 Assert.True(a.Receive(r,false));
                 Assert.True(a.Study(r.id));
             }
+            // Injected measurements become visible when the index refreshes.
+            for(int i=0;i<12 && !Has("Доска");i++)yield return null;
+            Assert.True(Has("Доска"));
             Tap("Доска");yield return null;
             Assert.IsTrue(Has("Плотность, кг/м³"));
             Tap("Иллюстрация");yield return null;

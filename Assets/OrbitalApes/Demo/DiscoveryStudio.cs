@@ -132,7 +132,8 @@ namespace OrbitalApes.Demo
             int oldBoost=ui.TextBoost;
             ui.TextBoost+=studioSize==2?3:studioSize==0?-1:0;
             StudioHeader(root,d,rows);
-            if(rows.Count>0 || selectionFilter.Active)StudioFooter(root,d,rows);
+            if(rows.Count>0 || selectionFilter.Active || journal)StudioFooter(root,d,rows);
+            else IncomingReading(root);
             if(studioTab==StudioTab.Lab && !FocusInterface && rows.Count>0)DisciplineRail(root);
             if(rows.Count==0)StudioEmpty(root,journal);
             else switch(studioTab)
@@ -154,34 +155,23 @@ namespace OrbitalApes.Demo
         {
             var home=ui.Panel(root,32,28,318,64,TileArt);
             ui.Icon(home,"ArrowLeft",32,32,22);
-            ui.Icon(home,"FlaskConical",91,32,23);
-            ui.CaptionAt(home,"Венец",116,32,96,21,null,700);
-            ui.CaptionAt(home,d!=null?IndexBook.Code(d):"OA • SC",219,32,89,16,Secondary,700);
+            ui.CaptionAt(home,"Венец",66,32,89,21,null,700);
+            ui.Image(home,null,163,16,1,32,Line);
+            ui.CaptionAt(home,$"Наука    {Research.Points:N0}",179,32,123,17,Secondary,600,Middle);
             ui.Hit(home,"ArrowLeft",6,6,306,52,CloseScience,null,InRoom?"Вернуться в научный центр":"Вернуться в Венец");
-            var bar=ui.Panel(root,376,28,1203,64,TileArt);
-            float x=8;
-            void Tab(string label,string icon,int width,Action run,bool active=false)
-            {
-                var p=ui.Hit(bar,label,x,8,width,48,run,active?Active:null).transform;
-                ui.Icon(p,icon,25,24,21,active?OaTheme.Text:Secondary);
-                ui.CaptionAt(p,label,47,24,width-55,18,active?OaTheme.Text:Secondary,active?700:600);
-                x+=width+3;
-            }
-            Tab("Лаборатория","FlaskConical",196,()=>Studio(StudioTab.Lab),studioTab==StudioTab.Lab);
-            Tab("Доска","LayoutGrid",127,()=>Studio(StudioTab.Board),studioTab==StudioTab.Board);
-            Tab("Глобус","Globe",125,OpenPlanetSurvey);
-            Tab("Снимки",CameraGlyph,142,()=>ShowPictures());
-            Tab("Архив","Cylinder",135,()=>ChangeSciencePage(LabPage.Archive,d?.Source.First??Research.Items.LastOrDefault()?.Data));
-            Tab("План","Rocket",122,()=>Studio(StudioTab.Plan),studioTab==StudioTab.Plan);
-            Tab("Журнал","FolderOpen",157,()=>Studio(StudioTab.Journal),studioTab==StudioTab.Journal);
-            Tab("Блокнот","Pencil",139,()=>OpenNotebook());
+            var bar=ui.Panel(root,483,28,954,64,TileArt);
+            GroundScienceLinks(bar,12,8);
+            if(Research.Error!=null)ui.CaptionAt(root,Research.Error,550,113,823,16,Warning,600,Middle);
             if(rows.Count==0 && !selectionFilter.Active && studioTab!=StudioTab.Journal)return;
-            var tools=ui.Panel(root,1670,28,218,64,TileArt);
+            var tools=ui.Panel(root,1718,28,170,64,TileArt);
             ui.Tool(tools,"Search",33,32,()=>ShowPopup(StudioPopup.Search),"Поиск внутри выборки    /");
-            ui.Tool(tools,"SlidersHorizontal",84,32,()=>ShowPopup(StudioPopup.Filters),"Мир, дисциплина и состояние");
-            if(selectionFilter.Active)ui.Image(tools,null,71,53,26,2,Success);
-            ui.Tool(tools,"Target",139,32,()=>ChangeSciencePage(LabPage.Projects),"Идеи для сравнения");
-            ui.Tool(tools,"Menu",187,32,()=>ShowPopup(StudioPopup.Help),"Как вести исследование");
+            ui.Tool(tools,"SlidersHorizontal",85,32,()=>ShowPopup(StudioPopup.Filters),"Мир, дисциплина и состояние");
+            if(selectionFilter.Active)ui.Image(tools,null,72,53,26,2,Success);
+            ui.Tool(tools,"Menu",137,32,()=>ShowPopup(StudioPopup.Help),"Как вести исследование");
+            var modes=ui.Panel(root,1154,140,461,64,TileArt);
+            ScienceLink(modes,"Доска","LayoutGrid",9,8,134,()=>Studio(StudioTab.Board),studioTab==StudioTab.Board);
+            ScienceLink(modes,"План","Rocket",149,8,126,()=>Studio(StudioTab.Plan),studioTab==StudioTab.Plan);
+            ScienceLink(modes,"Журнал","FolderOpen",281,8,171,()=>Studio(StudioTab.Journal),studioTab==StudioTab.Journal);
             string title=studioTab switch
             {
                 StudioTab.Lab=>"Карта открытий",StudioTab.Board=>"Доска наблюдений",
@@ -190,8 +180,7 @@ namespace OrbitalApes.Demo
             ui.CaptionAt(root,title,43,149,1060,33,null,700);
             string sub=d==null?"Научный центр Венца":studioTab==StudioTab.Worlds?"Выбери мир, чтобы увидеть его находки":
                 d.Subject+"    /    "+PartSpec.Get(d.Source.First.kind).Name+"    /    "+StatusOf(d);
-            ui.CaptionAt(root,sub,44,197,1152,19,d!=null?Hue(d):Secondary,600);
-            if(Research.Error!=null)ui.CaptionAt(root,Research.Error,1200,156,673,19,Warning,600,TextAnchor.MiddleRight);
+            ui.CaptionAt(root,sub,44,197,1076,19,d!=null?Hue(d):Secondary,600);
             if(studioTab==StudioTab.Lab && rows.Count>1)
             {
                 int i=rows.IndexOf(d);
@@ -218,33 +207,37 @@ namespace OrbitalApes.Demo
                 ui.Button(size,"A+",145,10,52,42,studioSize<2?()=>{studioSize++;uiDirty=true;}:null);
             }
             else {Size("Малая",0,8,90);Size("Обычная",1,101,128);Size("Большая",2,232,108);}
-            var count=ui.Panel(root,1560,990,328,62,TileArt);
-            ui.Icon(count,"Cylinder",34,31,24,OaTheme.Focus);
-            ui.CaptionAt(count,Research.Items.Count.ToString("N0"),65,31,86,20,null,700);
-            ui.Hit(count,"Все измерения",0,0,151,62,()=>ChangeSciencePage(LabPage.Archive),null,"Все записи в архиве");
-            ui.Image(count,null,153,16,1,30,Line);
-            ui.Icon(count,"Scan",213,31,24);
-            ui.CaptionAt(count,rows.Count.ToString("N0"),247,31,73,20,null,700);
-            ui.Hit(count,"Открыть список",155,0,173,62,()=>Studio(StudioTab.Board),null,"Исследования в выборке");
-            if(studioTab==StudioTab.Lab || studioTab==StudioTab.Worlds)
+            if(selectionFilter.Active)ui.Button(root,"Сбросить фильтры",396,994,238,54,
+                ()=>{selectionFilter=default;Studio(studioTab);},false,"X");
+            if(d!=null && (studioTab==StudioTab.Lab || studioTab==StudioTab.Worlds))
             {
-                var desk=ui.Panel(root,718,990,484,62,TileArt);
+                var active=Research.Graph.Active;
+                var desk=ui.Panel(root,670,990,active==null?562:624,62,TileArt);
                 void Zoom(int n){studioZoom=Mathf.Clamp(studioZoom+n,0,2);uiDirty=true;}
                 ui.Tool(desk,"Minus",36,31,()=>Zoom(-1),"Уменьшить карту");
                 ui.CaptionAt(desk,(90+10*studioZoom)+"%",72,31,84,18,null,700,Middle);
-                ui.Tool(desk,"Plus",187,31,()=>Zoom(1),"Увеличить карту");
+                ui.Hit(desk,"LocateFixed",65,8,98,46,()=>{studioZoom=1;Studio(StudioTab.Lab,d);},null,"Вернуться к находке и масштабу 100%");
+                ui.Tool(desk,"Plus",191,31,()=>Zoom(1),"Увеличить карту");
                 ui.Image(desk,null,222,16,1,30,Line);
-                ui.Tool(desk,"LocateFixed",259,31,()=>{studioZoom=1;Studio(StudioTab.Lab,d);},"Вернуться к находке");
-                ui.Tool(desk,"ListTree",321,31,()=>Studio(StudioTab.Worlds),"Все миры в выборке");
-                ui.Tool(desk,"Layers",381,31,()=>InspectProgram(d),"Все связи и расчёты");
-                ui.Tool(desk,"Crosshair",445,31,()=>
-                {
-                    if(Research.Graph.Active is { } active)StudioItem(active,StudioTab.Plan);
-                    else Studio(StudioTab.Plan);
-                },"Текущий план сборочного цеха");
+                ScienceLink(desk,"Миры","ListTree",239,7,142,()=>Studio(StudioTab.Worlds),studioTab==StudioTab.Worlds);
+                ScienceLink(desk,"Связи","Layers",392,7,141,()=>InspectProgram(d));
+                if(active!=null)ui.Tool(desk,"Crosshair",585,31,()=>StudioItem(active,StudioTab.Plan),"Текущий план сборочного цеха");
             }
-            if(selectionFilter.Active)ui.Button(root,"Сбросить фильтры",1238,994,283,54,
-                ()=>{selectionFilter=default;Studio(studioTab);},false,"X");
+            if(!IncomingReading(root))
+                ui.CaptionAt(root,$"Замеров    {Research.Items.Count:N0}        Исследований    {rows.Count:N0}",1350,1021,530,18,Secondary,600,TextAnchor.MiddleRight);
+        }
+
+        bool IncomingReading(Transform root)
+        {
+            // Merely opening a report never spends energy or awards study credit.
+            var pending=Research.Items.LastOrDefault(f=>!f.Studied);
+            if(pending==null)return false;
+            var r=pending.Data;
+            var spec=PartSpec.Get(r.kind);
+            var arrival=ui.Panel(root,1310,990,578,62,TileArt);
+            ui.CaptionAt(arrival,"Ждёт анализа    ·    "+spec.Name,20,31,331,17,OaTheme.Focus,600);
+            ui.Button(arrival,"Открыть "+spec.Code,361,8,206,46,()=>ChangeSciencePage(LabPage.Archive,r),false,"FolderOpen");
+            return true;
         }
     }
 }

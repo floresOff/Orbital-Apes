@@ -1,12 +1,22 @@
 using System;
 using OrbitalApes.Celestial;
 using UnityEngine;
-using UnityEngine.UI;
+using UnityEngine.EventSystems;
 using static OrbitalApes.Demo.OaTheme;
 using Label=UnityEngine.UI.Text;
 
 namespace OrbitalApes.Demo
 {
+    // A backdrop is not a full-screen selectable competing with its own dialog.
+    internal sealed class ScienceBackdrop : MonoBehaviour,IPointerClickHandler
+    {
+        public Action Dismiss;
+        public void OnPointerClick(PointerEventData e)
+        {
+            if(e.button==PointerEventData.InputButton.Left)Dismiss?.Invoke();
+        }
+    }
+
     public sealed partial class AurelisView
     {
         bool extraScience;
@@ -45,7 +55,7 @@ namespace OrbitalApes.Demo
             };
         }
 
-        void GroundScienceLinks(RectTransform bar,float x,float y,Discovery current=null)
+        void GroundScienceLinks(RectTransform bar,float x,float y)
         {
             bool studio=labPage==LabPage.Studio;
             void OpenLab()
@@ -59,9 +69,11 @@ namespace OrbitalApes.Demo
             ScienceLink(bar,"Глобус","Globe",x+207,y,137,OpenPlanetSurvey,id:studio?"Глобус":"Съёмка");
             ScienceLink(bar,"Снимки",CameraGlyph,x+350,y,145,()=>ShowPictures(),id:studio?"Снимки":"Галерея");
             ScienceLink(bar,"Архив","FolderOpen",x+501,y,138,()=>
-                ChangeSciencePage(LabPage.Archive,current?.Source.First),
+                ChangeSciencePage(LabPage.Archive,labPage is LabPage.Archive or LabPage.Locations?selectedReading:null),
                 labPage is LabPage.Archive or LabPage.Locations);
             ScienceLink(bar,"Блокнот","Pencil",x+645,y,151,()=>OpenNotebook());
+            ScienceLink(bar,"Ещё","Menu",x+805,y,119,ShowScienceTools,
+                extraScience || labPage is LabPage.Projects or LabPage.Knowledge);
         }
 
         void ShowScienceTools()
@@ -86,15 +98,13 @@ namespace OrbitalApes.Demo
             }
             var shade=ui.Image(page,null,0,0,W,H,new Color(.03f,.03f,.05f,.66f));
             shade.raycastTarget=true;
-            var outside=shade.gameObject.AddComponent<Button>();
-            outside.name="Закрыть инструменты";
-            outside.transition=Selectable.Transition.None;
-            outside.onClick.AddListener(HideScienceTools);
+            shade.gameObject.AddComponent<ScienceBackdrop>().Dismiss=HideScienceTools;
             int n=atLaboratory?2:labPage==LabPage.Sensors?3:4;
             int h=107+n*89;
             var box=ui.Panel(page,W*.5f-278,(H-h)*.5f,556,h,CardArt);
             ui.CaptionAt(box,"Инструменты",28,43,445,25,null,700);
-            ui.Tool(box,"X",511,43,HideScienceTools,"Назад");
+            ui.Icon(box,"X",511,43,23,Secondary);
+            ui.Hit(box,"Закрыть инструменты",487,20,48,46,HideScienceTools,null,"Назад");
             float y=83;
             void Option(string title,string icon,string text,Action go)
             {
