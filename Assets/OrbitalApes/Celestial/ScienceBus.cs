@@ -18,13 +18,15 @@ namespace OrbitalApes.Celestial
         public readonly string Obstacle;
         public Downlink(in ScienceSite site,double3 stationUp,IReadOnlyList<VehiclePart> parts,
             EngineeringCapability capabilities=0,List<int> offline=null,VehicleStage cover=null)
+            :this(site.Frame,site.Primary,site.Local.Position,stationUp,parts,capabilities,offline,cover){}
+        internal Downlink(CelestialSnapshot frame,int primary,double3 local,double3 stationUp,IReadOnlyList<VehiclePart> parts,
+            EngineeringCapability capabilities,List<int> offline,VehicleStage cover)
         {
             this=default;
-            var frame=site.Frame;
             int home=frame.System.Index("elyria");
             var planet=frame[home];
             var station=math.mul(planet.Rotation.Axes,stationUp)*(planet.Body.Radius+54);
-            var fromHome=site.Primary==home?site.Local.Position:site.Observer-planet.Position;
+            var fromHome=primary==home?local:frame[primary].Position-planet.Position+local;
             var ray=fromHome-station;
             Distance=math.length(ray);
             for(int i=0;i<parts.Count;i++)
@@ -179,6 +181,9 @@ namespace OrbitalApes.Celestial
             double cosine=math.saturate(math.dot(Normal(site,p,out _),site.Light.Direction));
             return spec.Area*spec.Efficiency*site.Light.DirectFlux*cosine;
         }
+
+        internal Downlink Channel(CelestialSnapshot frame,int primary,double3 local,double3 station,EngineeringCapability capabilities)=>
+            new(frame,primary,local,station,attached,capabilities,devices.offline,cover);
 
         internal void Sample(in ScienceSite site,double3 station,EngineeringCapability capabilities=0)
         {

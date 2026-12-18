@@ -167,6 +167,7 @@ namespace OrbitalApes.Celestial
         public bool ConnectRadio(int part,bool value)
         {
             if(Bus.Find(part) is not { } p || !ScienceSpec.For(p.kind).Antenna)return false;
+            if(Bus.Connected(part)!=value)RadioRevision++;
             log.devices.offline.Remove(part);
             if(!value)log.devices.offline.Add(part);
             Bus.Sample(site,station,Archive.Graph.Capabilities);
@@ -192,7 +193,7 @@ namespace OrbitalApes.Celestial
         // Split a physics sample only at real events such as a motor stop,
         // an empty bus or connection of a newly deployed array. A long coast
         // never grants generation retroactively for time spent folded.
-        void SupplyDevices(double dt)
+        void SupplyDevices(double dt,double boundary,in Downlink prior)
         {
             DriveLoad=0;
             foreach(var b in log.devices.bays)
@@ -205,7 +206,9 @@ namespace OrbitalApes.Celestial
             double remaining=dt,radioJ=0;
             while(remaining>1e-10)
             {
-                double demand=0,next=double.PositiveInfinity,slice=remaining;
+                double earlier=boundary-(dt-remaining);
+                bool usePrior=earlier>1e-9;
+                double demand=0,next=double.PositiveInfinity,slice=usePrior?math.min(earlier,remaining):remaining;
                 foreach(var b in log.devices.bays)if(b.Moving)
                 {
                     demand+=OpticalBay.Watts;
@@ -247,7 +250,7 @@ namespace OrbitalApes.Celestial
                 double input=solar*slice;
                 Bus.Flow(-math.max(0,cost-input));
                 DriveLoad+=cost/dt;
-                Radio(slice,math.max(0,input-cost)/slice);
+                Radio(slice,math.max(0,input-cost)/slice,usePrior?prior:Bus.Link);
                 radioJ+=RadioLoad*slice;
                 if(connect)Bus.Sample(site,station,Archive.Graph.Capabilities);
                 remaining-=slice;

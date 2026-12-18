@@ -15,7 +15,6 @@ namespace OrbitalApes.Demo
             {
                 case K.Rack:case K.Truss:Frame();break;
                 case K.Sampler:Carousel();break;
-                case K.Dish:case K.DeepDish:Reflector();break;
                 default:Instrument();break;
             }
         }
@@ -79,29 +78,6 @@ namespace OrbitalApes.Demo
             Plate(X,-r*.4f,h/2,r*1.1f,h*.74f,r*.27f,Graphite);
         }
 
-        void Reflector()
-        {
-            float r=part.Radius;
-            var centre=Y*r;
-            Tube(centre-X*r,centre-X*(r*.54f),.31f*r,.42f*r,Graphite,18);
-            Tube(centre-X*(r*.6f),centre-X*(r*.22f),.23f*r,.26f*r,Copper,18);
-            V q=centre-X*(r*.27f);
-            for(int i=0;i<8;i++)
-            {
-                float a=i/8f,b=(i+1)/8f;
-                V from=q+X*(.36f*a*a*r),to=q+X*(.36f*b*b*r);
-                Tube(from,to,r*.93f*a,r*.93f*b,Enamel,40,false,true);
-                Tube(from-X*.01f,to-X*.01f,r*.93f*a,r*.93f*b,Graphite,40,false);
-            }
-            for(int i=0;i<8;i++)
-            {
-                V n=Quaternion.AngleAxis(45*i,X)*Y;
-                Tube(q-X*.03f,q+n*(r*.93f)+X*(r*.34f),.011f,.008f,Alloy,6);
-                if(i%2==0)Tube(q+n*(r*.83f)+X*(r*.25f),centre+X*(r*.74f),.009f,.01f,Alloy,8);
-            }
-            Tube(centre+X*(r*.49f),centre+X*(r*.78f),r*.12f,r*.07f,Amber,16);
-        }
-
         void Instrument()
         {
             float r=part.Radius,h=part.Height;
@@ -109,10 +85,10 @@ namespace OrbitalApes.Demo
             Foot(r,h);
             uint paint=part.Kind switch
             {
-                K.Battery=>Lapis,K.Recorder=>Graphite,K.Radar=>Alloy,K.Gravimeter=>Copper,
-                K.Whip=>Amber,K.Densimeter=>Cyan,_=>Pearl
+                K.Radar=>Alloy,K.Gravimeter=>Copper,
+                K.Densimeter=>Cyan,_=>Pearl
             };
-            bool mast=part.Kind is K.Whip or K.Thermometer or K.ImpactProbe or K.Anemometer;
+            bool mast=part.Kind is K.Thermometer or K.ImpactProbe or K.Anemometer;
             if(mast)p*=.51f;
             Box(p,X*(r*.93f),Y*(mast?h*.36f:h*.81f),Z*(r*1.23f),paint);
             if(mast)
@@ -131,7 +107,7 @@ namespace OrbitalApes.Demo
                 }
                 else if(part.Kind==K.Thermometer)
                     for(int i=0;i<5;i++)Tube(top-Y*(i*.033f),top-Y*(i*.033f-.018f),.082f,.081f,Enamel,16);
-                else Tube(top,top+Y*(.07f*h),r*.11f,r*.085f,part.Kind==K.Whip?Amber:Copper);
+                else Tube(top,top+Y*(.07f*h),r*.11f,r*.085f,Copper);
             }
             else if(part.Kind==K.Magnetometer)
             {
@@ -148,11 +124,6 @@ namespace OrbitalApes.Demo
                 Tube(p+X*.093f,p+X*.099f,.053f,.053f,Glass);
                 for(int i=0;i<5;i++)
                     Plate(X,.062f,p.y+.091f+i*.009f,.119f,.005f,.017f,Nickel);
-            }
-            else if(part.Kind is K.Battery or K.Recorder)
-            {
-                for(int i=-2;i<=2;i++)
-                    Plate(X,r*.49f,p.y+i*h*.136f,r*.99f,h*.085f,.027f,i==2?Cyan:Nickel);
             }
             else
             {

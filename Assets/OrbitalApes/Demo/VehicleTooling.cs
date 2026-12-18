@@ -30,7 +30,8 @@ namespace OrbitalApes.Demo
             if(spec.Kind==ModuleKind.SolarWing)return SolarHardware.Fixed(false,true);
             if(OpticalTrain.Fits(spec.Kind) || spec.Kind is ModuleKind.FlightComputer or ModuleKind.Fairing
                 or ModuleKind.SolarTile or ModuleKind.SolarStrip or ModuleKind.Battery or ModuleKind.PowerBank
-                or ModuleKind.Spectrograph)
+                or ModuleKind.Spectrograph or ModuleKind.Whip or ModuleKind.Dish
+                or ModuleKind.DeepDish or ModuleKind.Recorder)
             {
                 // Shared for every copy on this craft. VehicleAssets owns the
                 // runtime mesh, not the underlying imported resource.

@@ -12,6 +12,7 @@ namespace OrbitalApes.Celestial
         public ScienceReading data;
         public int carrier;
         public bool pending,sent;
+        public bool first;
         [NonSerialized] internal bool unreadable;
         public double uploaded;
         public int Size=>data.Image is { } photo?
@@ -119,8 +120,13 @@ namespace OrbitalApes.Celestial
         {
             get
             {
-                for(int i=0;i<log.records.Count;i++)if(log.records[i].pending)return log.records[i];
-                return null;
+                Specimen oldest=null;
+                foreach(var item in log.records)if(item.pending)
+                {
+                    if(item.first)return item;
+                    oldest??=item;
+                }
+                return oldest;
             }
         }
 
@@ -263,6 +269,7 @@ namespace OrbitalApes.Celestial
         {
             if(p==null || !log.records.Contains(p) || p.sent)return false;
             p.pending=send;
+            if(!send)p.first=false;
             return Notify(send?"В очереди на передачу":"Передача приостановлена",true);
         }
 
@@ -339,6 +346,7 @@ namespace OrbitalApes.Celestial
         void Rewire(VehicleStage current,bool capsule,bool destroyed)
         {
             log.broken|=destroyed;
+            RadioRevision++;
             stage=current;
             detached=capsule;
             Bus.Connect(stage,detached,Broken,false);
@@ -368,21 +376,20 @@ namespace OrbitalApes.Celestial
                 {
                     if(p.data.HasImage && Archive.Error==null)
                     {
-                        p.unreadable=true;p.pending=false;
+                        p.unreadable=true;p.pending=p.first=false;
                         Notify(Archive.Photos.Error);
                         continue;
                     }
                     Notify(Archive.Error);return;
                 }
-                p.sent=true;p.pending=false;
+                p.sent=true;p.pending=p.first=false;
                 count++;log.recovered++;
             }
             if(count>0)Notify("Возвращено   "+count+"    +"+(Archive.Points-before)+" науки",true);
         }
 
-        void Radio(double seconds,double generation)
+        void Radio(double seconds,double generation,in Downlink link)
         {
-            var link=Bus.Link;
             double remaining=seconds;
             double on=0;
             if(link.State==LinkState.Ready && Archive.Error==null && Bus.Capacity>0)
@@ -402,14 +409,14 @@ namespace OrbitalApes.Celestial
                     {
                         if(p.data.HasImage && Archive.Error==null)
                         {
-                            p.pending=false;p.unreadable=true;
+                            p.pending=p.first=false;p.unreadable=true;
                             Notify(Archive.Photos.Error);
                             continue;
                         }
                         Notify(Archive.Error);break;
                     }
                     p.uploaded=p.Size;
-                    p.pending=false;p.sent=true;log.transmissions++;
+                    p.pending=p.first=false;p.sent=true;log.transmissions++;
                     Notify("Венец принял "+PartSpec.Get(p.data.kind).Code+"    +"+(Archive.Points-before)+" науки",true);
                 }
             }
@@ -417,7 +424,7 @@ namespace OrbitalApes.Celestial
             RadioLoad=seconds>0?link.Watts*on/seconds:0;
         }
 
-        void Tick(in ScienceSite next)
+        void Tick(in ScienceSite next,bool rails)
         {
             double dt=(double)(next.Frame.Instant.Total-site.Frame.Instant.Total);
             if(dt>0 && Bus.First(K.Magnetometer)!=null)
@@ -425,12 +432,14 @@ namespace OrbitalApes.Celestial
                 double alignment=math.min(math.dot(next.Attitude.c1,site.Attitude.c1),math.dot(next.Attitude.c0,site.Attitude.c0));
                 settled=alignment>=math.cos(math.radians(1)*math.min(3,dt))?settled+dt:0;
             }
+            var previous=site;
+            var prior=Bus.Link;
             site=next;
             bool open=Bus.Deployed;
             Bus.Sample(site,station,Archive.Graph.Capabilities);
             if(open && !Bus.Deployed)Notify("Защита от напора   ·   S8 складываются");
             if(dt<=0)return;
-            SupplyDevices(dt);
+            SupplyDevices(dt,rails?RadioBoundary(previous,prior,dt):0,prior);
             if(!Automatic)return;
             foreach(var program in log.programs)
             {
@@ -467,10 +476,10 @@ namespace OrbitalApes.Celestial
                     var date=SimulationInstant.FromSeconds(start+span*i/count);
                     if(!arc.TryAt(date,out var state))break;
                     var frame=CelestialEphemeris.EvaluateAll(now.Frame.System,date);
-                    Tick(new ScienceSite(frame,now.Primary,state,now.Attitude));
+                    Tick(new ScienceSite(frame,now.Primary,state,now.Attitude),true);
                 }
             }
-            Tick(now);
+            Tick(now,rails);
             Recover();
         }
 
@@ -516,12 +525,18 @@ namespace OrbitalApes.Celestial
             }
             foreach(var c in log.cells)if(ScienceSpec.For(Bus.Find(c.part).kind).BatteryJ==0)
                 throw new InvalidDataException("Not a battery");
+            bool priority=false;
             var used=new Dictionary<int,int>();
             foreach(var p in log.records)
             {
                 if(p==null || !Experiment.Valid(p.data) || log.flight!=p.data.flight || !ids.Add(p.data.id) ||
                    p.data.Instant.Total>site.Frame.Instant.Total || !(p.uploaded>=0 && p.uploaded<=p.Size) ||
                    p.sent && p.pending || Bus.Find(p.carrier)==null)throw new InvalidDataException("Invalid packet");
+                if(p.first)
+                {
+                    if(priority || !p.pending)throw new InvalidDataException("Invalid radio priority");
+                    priority=true;
+                }
                 var k=Bus.Find(p.carrier).kind;
                 used.TryGetValue(p.carrier,out int n);
                 used[p.carrier]=++n;
