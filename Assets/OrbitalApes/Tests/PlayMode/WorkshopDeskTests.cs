@@ -315,6 +315,84 @@ namespace OrbitalApes.PlayTests
             }
             finally{InputSystem.RemoveDevice(mouse);}
         }
+
+        [UnityTest] public IEnumerator WorkshopDeskBranchActionsAndUndo()
+        {
+            yield return EnterBay();
+            var mouse=InputSystem.AddDevice<Mouse>();
+            try
+            {
+                var stage=view.Workbench;
+                var before=stage.Drawing;
+                yield return BayClick(mouse,"Действия детали");
+                yield return InterfaceReview("HangarActions",2);
+                CheckBayTarget("Copy");
+                yield return BayClick(mouse,"Удалить ветвь");
+                Assert.AreSame(before,stage.Drawing);
+                yield return BayClick(mouse,"Назад");
+                Assert.AreSame(before,stage.Drawing);
+                yield return BayClick(mouse,"Удалить ветвь");
+                yield return BayClick(mouse,"Удалить");
+                Assert.IsEmpty(stage.Drawing.parts);
+                yield return BayClick(mouse,"Undo2");
+                Assert.AreSame(before,stage.Drawing);
+                yield return BayClick(mouse,"FolderOpen");
+                yield return BayClick(mouse,"Стрела");
+                var original=stage.Drawing;
+                Assert.Greater(stage.Partners,1);
+                yield return BayClick(mouse,"Menu");
+                yield return BayClick(mouse,"Удалить всю группу");
+                Assert.AreSame(original,stage.Drawing);
+                yield return BayClick(mouse,"Удалить");
+                Assert.IsFalse(stage.Drawing.parts.Any(p=>p.kind==ModuleKind.Radial));
+                Assert.AreEqual(before.parts.Count,stage.Drawing.parts.Count);
+                yield return BayClick(mouse,"Undo2");
+                Assert.AreSame(original,stage.Drawing);
+            }
+            finally{InputSystem.RemoveDevice(mouse);}
+        }
+
+        [UnityTest] public IEnumerator WorkshopDeskReadableSequenceAndMultipleSelection()
+        {
+            yield return EnterBay();
+            var mouse=InputSystem.AddDevice<Mouse>();
+            try
+            {
+                var w=view.Workbench;
+                var before=w.Drawing;
+                yield return BayClick(mouse,"Очередь");
+                Assert.IsTrue(FlightLabel("Кабина и автоматика купола"));
+                Assert.IsTrue(FlightLabel("Сброс и запуск   ·   авто"));
+                Assert.IsTrue(FlightLabel("Зажигание"));
+                Assert.IsTrue(FlightLabel("Тяга / вес"));
+                yield return BayClick(mouse,"Ступени");
+                yield return BayClick(mouse,"Несколько");
+                yield return BayClick(mouse,"Действие 5");
+                yield return BayClick(mouse,"Действие 6");
+                Assert.IsTrue(FlightLabel("Выбрано команд   2"));
+                yield return InterfaceReview("HangarMultiple",3);
+                yield return BayClick(mouse,"Действие 5");
+                Assert.AreEqual(6,w.Selected);
+                yield return BayClick(mouse,"Действие 5");
+                yield return BayClick(mouse,"Отдельно");
+                Assert.AreNotSame(before,w.Drawing);
+                var order=new StageSequence(w.Drawing);
+                Assert.AreEqual(order.At(5),order.At(6));
+                Assert.AreNotEqual(new StageSequence(before).At(6),order.At(6));
+                yield return BayClick(mouse,"Undo2");
+                Assert.AreSame(before,w.Drawing);
+                yield return BayClick(mouse,"К сборке");
+                yield return BayClick(mouse,"FolderOpen");
+                yield return BayClick(mouse,"Спектр");
+                CheckBayTarget("Расчёт");
+                double energy=w.Drawing.parts.Sum(p=>ScienceSpec.For(p.kind).BatteryJ)/3600;
+                Assert.Greater(energy,0);
+                Assert.IsTrue(FlightLabel($"{energy:N0} Вт·ч"));
+                yield return BayClick(mouse,"Расчёт");
+                Assert.IsTrue(FlightLabel("Батареи"));
+            }
+            finally{InputSystem.RemoveDevice(mouse);}
+        }
     }
 }
 #endif

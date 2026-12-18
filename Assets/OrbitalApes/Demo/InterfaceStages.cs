@@ -40,6 +40,25 @@ namespace OrbitalApes.Demo
         static string SequenceIcon(VehiclePart p)=>p.Spec.Motor?"Flame":
             p.kind==ModuleKind.Cabin?"ScanFace":p.kind==ModuleKind.Chute?"Umbrella":"Unplug";
 
+        // Commands are listed in the same order as the drawing. A chute action
+        // arms deployment once safe; it does not open both canopies immediately.
+        static string StageSummary(IReadOnlyList<VehiclePart> items)
+        {
+            if(items.Count==0)return "Свободно";
+            bool pod=items.Any(p=>p.kind==ModuleKind.Cabin);
+            bool chute=items.Any(p=>p.kind==ModuleKind.Chute);
+            if(pod)return chute?"Кабина и автоматика купола":"Отделение кабины";
+            if(chute)return "Автоматика купола";
+            bool cut=items.Any(StageSequence.IsCut);
+            bool fire=items.Any(p=>p.Spec.Motor);
+            bool opens=items.Any(FairingProfile.IsBase);
+            bool auto=cut && items.Where(StageSequence.IsCut).All(p=>p.automatic);
+            string result=opens?(cut?fire?"Створки, сброс и пуск":"Створки и сброс":fire?"Створки и пуск":"Сброс створок"):
+                cut?fire?"Сброс и запуск":items.Any(p=>p.kind==ModuleKind.Radial)?"Сброс ускорителей":"Сброс ступени":
+                "Зажигание";
+            return auto?result+"   ·   авто":result;
+        }
+
         void EventStack(float x,float limit,int error=-1)
         {
             var book=OrderBook;
@@ -69,7 +88,7 @@ namespace OrbitalApes.Demo
                     ids.UnionWith(linked);
                     group.Add(linked);
                 }
-                heights[i]=(full?103:74)+49*Math.Max(0,(group.Count-1)/2);
+                heights[i]=(full?103:96)+49*Math.Max(0,(group.Count-1)/2);
                 total+=heights[i];
             }
             bool folded=!full && (collapsedEvents??FocusInterface);
@@ -88,7 +107,7 @@ namespace OrbitalApes.Demo
                     false,folded?"Plus":"Minus",!folded,folded?"Раскрыть очередь запуска":"Свернуть очередь запуска");
                 if(folded)return;
             }
-            string guide=full?"Тяни на строку   ·   На + для новой":"Пуск снизу   ·   тяни значок или номер";
+            string guide=full?"Тяни на строку   ·   На + для новой":"Старт внизу   ·   Тяни номер или деталь";
             var help=ui.CaptionAt(panel,guide,19,76,width-34,16,Secondary);
             float slotHeight=panelHeight-156;
             var content=ui.Scroll(panel,7,92,width-14,slotHeight+12,total);
@@ -244,7 +263,7 @@ namespace OrbitalApes.Demo
                 foreach(var group in groups[i])
                 {
                     var p=model.Find(group[0]);
-                    float left=61+span*(j%2),top=(full?39:13)+49*(j/2);
+                    float left=61+span*(j%2),top=(full?39:34)+49*(j/2);
                     var chip=ui.Image(card,Cell,left,top,span-5,47);
                     var active=ui.Image(card,Active,left,top,span-5,47);
                     ui.Icon(card,SequenceIcon(p),left+17,top+23,18,p.Spec.Motor?Warning:Lavender);
@@ -258,7 +277,8 @@ namespace OrbitalApes.Demo
                         chip.enabled=!active.enabled;
                     };
                     var button=ui.Hit(card,"Действие "+p.id,left,top,span-5,47,()=>{
-                        bool multi=!locked && Keyboard.current!=null && Keyboard.current.ctrlKey.isPressed;
+                        bool multi=!locked && (full && multiCommands ||
+                            Keyboard.current!=null && Keyboard.current.ctrlKey.isPressed);
                         if(!multi)ClearActionMarks();
                         if(multi)
                         {
@@ -266,27 +286,19 @@ namespace OrbitalApes.Demo
                             else markedActions.UnionWith(group);
                             markRevision++;
                         }
-                        Select(p.id);
+                        Select(markedActions.Count>0 && !markedActions.Contains(p.id)?markedActions.Min():p.id);
                     },null,SequenceTitle(p)+"   ·   Ctrl выбор");
                     Bind(button,row,group,p);
                     j++;
                 }
-                if(full)
-                {
-                    bool cut=items.Any(StageSequence.IsCut);
-                    bool fire=items.Any(p=>p.Spec.Motor);
-                    bool opens=items.Any(FairingProfile.IsBase);
-                    string effect=opens?(cut?"Створки и сброс":fire?"Створки и запуск":"Сброс створок"):
-                        cut?fire?"Сброс и запуск":"Сброс":fire?"Зажигание":
-                        items.Any(p=>p.kind==ModuleKind.Cabin)?"Отделение кабины":items.Count>0?"Парашют":"Свободно";
-                    if(cut && items.Where(StageSequence.IsCut).All(p=>p.automatic))effect+="   /   авто";
-                    ui.CaptionAt(card,locked?"Выполнено":bad?"Проверь порядок":row==rehearsal?"Показ   ·   "+effect:effect,65,21,276,16,
-                        bad?Warning:row==(rehearsal>=0?rehearsal:sequence.After(frozen))?Success:Secondary,600);
-                }
+                string effect=StageSummary(items);
+                string description=locked?"Выполнено":bad?"Проверь порядок":row==rehearsal?"Показ   ·   "+effect:effect;
+                ui.CaptionAt(card,description,65,full?21:17,width-132,full?16:15,
+                    bad?Warning:row==(rehearsal>=0?rehearsal:sequence.After(frozen))?Success:Secondary,600);
                 if(items.Count==0 && !locked)
                 {
-                    ui.CaptionAt(card,"Перенеси сюда",73,full?64:36,151,16,Secondary);
-                    ui.Tool(card,"Minus",width-103,full?64:37,()=>EventEdit(()=>book.RemoveEmpty(row)),"Убрать пустую ступень");
+                    ui.CaptionAt(card,"Перенеси сюда",73,full?64:57,151,16,Secondary);
+                    ui.Tool(card,"Minus",width-103,full?64:57,()=>EventEdit(()=>book.RemoveEmpty(row)),"Убрать пустую ступень");
                 }
                 if(!locked)
                 {

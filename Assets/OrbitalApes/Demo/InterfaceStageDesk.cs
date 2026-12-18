@@ -9,7 +9,7 @@ namespace OrbitalApes.Demo
 {
     public sealed partial class AurelisView
     {
-        bool stageDesk,expandCommands,seaLevel;
+        bool stageDesk,expandCommands,seaLevel,multiCommands;
         int previousRate;
         float deskScroll;
         VehicleWorkshop flightEdit;
@@ -31,10 +31,11 @@ namespace OrbitalApes.Demo
             else
             {
                 CancelDrag();buildTool=BuildTool.Select;
-                detailStats=snapMenu=showFiles=showTree=false;
+                detailStats=snapMenu=showFiles=showTree=advancedTools=false;
+                bayFlyout=BayFlyout.None;
             }
             ClearActionMarks();
-            stageDesk=true;expandCommands=false;deskScroll=0;hide=false;uiDirty=true;
+            stageDesk=true;multiCommands=expandCommands=false;deskScroll=0;hide=false;uiDirty=true;
         }
 
         void CloseStageDesk(bool apply)
@@ -113,17 +114,18 @@ namespace OrbitalApes.Demo
                 bool radial=w.Drawing.parts.Any(p=>p.kind==ModuleKind.Radial);
                 var preset=w.LaunchPattern();
                 ui.CaptionAt(card,preset==VehicleWorkshop.Pattern.Custom?"Своя программа":"Стартовая схема",19,28,246,19,null,700);
-                ui.CaptionAt(card,"Заменяет порядок   ·   Ctrl + Z отменяет",19,55,397,16,Secondary);
+                ui.CaptionAt(card,"Схема заменит текущий порядок ступеней",19,55,397,16,Secondary);
                 void Apply(bool parallel,bool transfer)=>EventEdit(()=>w.LaunchOrder(parallel,transfer));
                 ui.Button(card,"Поочерёдно",15,78,196,45,()=>Apply(false,false),false,"Unplug",preset==VehicleWorkshop.Pattern.Sequential,"Сначала боковые двигатели, затем центр");
                 ui.Button(card,"Вместе",222,78,196,45,radial?()=>Apply(true,false):null,false,"Flame",preset==VehicleWorkshop.Pattern.Parallel,"Общий пуск, раздельные запасы");
                 ui.Button(card,"С перетоком",15,132,196,45,radial?()=>Apply(true,true):null,false,null,preset==VehicleWorkshop.Pattern.Transfer,"Вместе, сначала питаемся из ускорителей");
                 ui.Button(card,"По схеме",222,132,196,45,()=>EventEdit(w.ResetEvents),false,"Undo2",preset==VehicleWorkshop.Pattern.Structure);
                 ui.Rule(card,15,190,405);
-                bool manual=w.Drawing.parts.All(p=>!StageSequence.IsCut(p) || !p.automatic);
-                bool auto=w.Drawing.parts.All(p=>!StageSequence.IsCut(p) || p.automatic);
-                ui.Button(card,"Сброс вручную",15,202,196,44,()=>EventEdit(()=>w.SetAutomation(false)),false,null,manual);
-                ui.Button(card,"При выработке",222,202,196,44,()=>EventEdit(()=>w.SetAutomation(true)),false,null,auto);
+                bool canDrop=w.Drawing.parts.Any(StageSequence.IsCut);
+                bool manual=canDrop && w.Drawing.parts.All(p=>!StageSequence.IsCut(p) || !p.automatic);
+                bool auto=canDrop && w.Drawing.parts.All(p=>!StageSequence.IsCut(p) || p.automatic);
+                ui.Button(card,"Сброс вручную",15,202,196,44,canDrop?()=>EventEdit(()=>w.SetAutomation(false)):null,false,null,manual);
+                ui.Button(card,"При выработке",222,202,196,44,canDrop?()=>EventEdit(()=>w.SetAutomation(true)):null,false,null,auto);
             }
             var p=w.Active;
             float top=flight?324:387;
@@ -165,7 +167,7 @@ namespace OrbitalApes.Demo
                 {
                     ui.CaptionAt(details,"Перетащи значок на нужную строку",19,89,401,17,Secondary);
                     ui.CaptionAt(details,"Тяни номер, чтобы сменить порядок",19,119,401,17,Secondary);
-                    ui.CaptionAt(details,"Ctrl + ЛКМ   ·   несколько команд",19,149,401,17,Secondary);
+                    ui.CaptionAt(details,"Кнопка «Несколько» объединяет выбор",19,149,401,17,Secondary);
                 }
             }
 
@@ -182,7 +184,7 @@ namespace OrbitalApes.Demo
             {
                 ui.Button(report,seaLevel?"У моря":"Вакуум",14,85,124,39,()=>{seaLevel=!seaLevel;uiDirty=true;});
                 ui.CaptionAt(report,$"Δv    {budgets.Sum(b=>seaLevel?b.Sea:b.Vacuum):N0} м/с",151,105,259,20,Lavender,700,TextAnchor.MiddleRight);
-                ui.CaptionAt(report,"Блок      TWR          Время            Δv / м/с",22,149,391,16,Secondary);
+                ui.CaptionAt(report,"Блок     Тяга / вес       Время           Δv, м/с",22,149,391,16,Secondary);
                 var rows=ui.Scroll(report,9,171,416,H-top-207,budgets.Count*44);
                 int i=0;
                 foreach(var b in budgets)
@@ -195,14 +197,25 @@ namespace OrbitalApes.Demo
                 }
             }
             EventStack(W-418,H-136,error);
-            var foot=ui.Panel(page,W*.5f-307,H-87,614,62,TileArt);
-            if(rehearsal>=0)ui.CaptionAt(foot,"Пробел    Дальше      ·      Esc    Завершить",17,31,575,17,Secondary,600,TextAnchor.MiddleCenter);
-            else if(!flight && p!=null && w.Opposite(p.id)!=0)
+            if(rehearsal<0)
             {
-                ui.Button(foot,"Отделить пару раньше",11,8,325,46,()=>EventEdit(()=>w.SplitPair(p.id)),false,"Unplug");
-                ui.CaptionAt(foot,"Напротив   ·   № "+w.Opposite(p.id),356,31,232,17,Secondary);
+                var foot=ui.Panel(page,W*.5f-341,H-87,682,62,TileArt);
+                ui.Button(foot,"Несколько",11,8,183,46,()=>{
+                    multiCommands=!multiCommands;ClearActionMarks();uiDirty=true;
+                },false,"LayoutGrid",multiCommands,"Выбирать команды по очереди    Ctrl");
+                if(markedActions.Count>0)
+                {
+                    ui.CaptionAt(foot,"Выбрано команд   "+markedActions.Count,219,31,255,17,Lavender);
+                    ui.Button(foot,"Снять выбор",478,8,192,46,()=>{ClearActionMarks();uiDirty=true;},false,"X");
+                }
+                else if(multiCommands)ui.CaptionAt(foot,"Выбери значки, затем перетащи вместе",215,31,446,17,Secondary);
+                else if(!flight && p!=null && w.Opposite(p.id)!=0)
+                {
+                    ui.Button(foot,"Отделить пару раньше",204,8,277,46,()=>EventEdit(()=>w.SplitPair(p.id)),false,"Unplug");
+                    ui.CaptionAt(foot,"Напротив   ·   № "+w.Opposite(p.id),496,31,169,17,Secondary);
+                }
+                else ui.CaptionAt(foot,"Запуск снизу вверх   ·   Номер двигает всю ступень",208,31,457,16,Secondary,600,TextAnchor.MiddleCenter);
             }
-            else ui.CaptionAt(foot,"Пуск снизу     ·     Ctrl   Несколько     ·     Esc   Назад",17,31,575,17,Secondary,600,TextAnchor.MiddleCenter);
             if(!flight)ui.Button(page,"К сборке",W-407,27,178,51,()=>CloseStageDesk(false),false,"ArrowLeft");
             ui.Button(page,"По одной",W-218,27,181,51,()=>{ClearActionMarks();expandCommands=!expandCommands;uiDirty=true;},false,"ListTree",expandCommands,"Развернуть симметрию по деталям");
         }

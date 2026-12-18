@@ -15,8 +15,90 @@ namespace OrbitalApes.Demo
         void ToggleBay(BayFlyout next)
         {
             bayFlyout=bayFlyout==next?BayFlyout.None:next;
-            snapMenu=false;
+            snapMenu=false;HidePartCommands();
             uiDirty=true;
+        }
+
+        bool commandsAtCard,removeTogether;
+        int removeCount;
+        void HidePartCommands()
+        {
+            advancedTools=false;
+            removeCount=0;
+        }
+        void TogglePartCommands(bool fromCard)
+        {
+            if(advancedTools)HidePartCommands();
+            else if(Picked!=null)
+            {
+                CancelDrag();
+                detailStats=snapMenu=showTree=false;
+                bayFlyout=BayFlyout.None;
+                commandsAtCard=fromCard;
+                advancedTools=true;
+                removeCount=0;
+            }
+            uiDirty=true;
+        }
+
+        void PartCommands()
+        {
+            var part=Picked;
+            if(part==null)return;
+            bool linked=Workbench.Partners>1;
+            float x=commandsAtCard?W-728:catalogFolded?96:447;
+            float height=removeCount>0?218:linked?414:362;
+            float top=commandsAtCard?H-192-height:catalogFolded?337:262;
+            var panel=ui.Panel(page,x,top,340,height);
+            ui.CaptionAt(panel,part.Spec.Code+"   "+part.Spec.Name,20,34,258,18,null,700);
+            ui.Tool(panel,"X",307,34,()=>TogglePartCommands(false),"Закрыть");
+            void Run(System.Action action)
+            {
+                HidePartCommands();
+                action();
+                uiDirty=true;
+            }
+            if(removeCount>0)
+            {
+                ui.CaptionAt(panel,$"Снять с аппарата {removeCount} дет.?",20,87,300,18,Warning,700);
+                ui.CaptionAt(panel,"Закреплённые детали уйдут вместе.",20,118,302,16,Secondary);
+                ui.Button(panel,"Назад",15,151,143,49,()=>{removeCount=0;uiDirty=true;},false,"ArrowLeft");
+                ui.Button(panel,"Удалить",166,151,159,49,()=>Remove(removeTogether),false,"Minus");
+                return;
+            }
+            void Remove(bool together)
+            {
+                Run(()=>{
+                    CancelDrag();
+                    int before=Drawing.parts.Count;
+                    Workbench.Delete(together);
+                    RefreshDrawing($"Удалено деталей   {before-Drawing.parts.Count}   ·   Можно отменить",Drawing.parts.Count==0);
+                });
+            }
+            void Request(bool together)
+            {
+                // Use the ordinary edit on a throwaway workshop to count precisely
+                // the affected subtrees, including overlapping symmetry banks.
+                var test=new VehicleWorkshop(Drawing,part.id);
+                test.Delete(together);
+                int n=Drawing.parts.Count-test.Drawing.parts.Count;
+                if(n<=1){Remove(together);return;}
+                removeCount=n;removeTogether=together;uiDirty=true;
+            }
+            bool node=part.parent!=0;
+            void ActionRow(int row,string code,string title,string hint,System.Action command)
+            {
+                ui.Button(panel,title,14,66+row*52,312,46,command==null?null:()=>Run(command),false,code,false,hint).name=code;
+            }
+            ActionRow(0,"Copy","Копировать ветвь","Копия с дочерними деталями    Ctrl + D",()=>TakeBundle(Workbench.CaptureBranch()));
+            ActionRow(1,"Target","Сделать корневой","Назначить началом сборки",node?()=>EditBranch(Workbench.Root):null);
+            ActionRow(2,"Unplug","Отсоединить ветвь","Оставить рядом без соединения",node?()=>EditBranch(
+                ()=>Workbench.Edit(p=>{p.parent=0;p.bank=0;})):null);
+            ActionRow(3,"Minus","Извлечь из стыка","Сомкнуть секции сверху и снизу",
+                node && Drawing.parts.Exists(p=>p.parent==part.id)?ExtractModule:null);
+            ui.Rule(panel,18,283,304);
+            ui.Button(panel,"Удалить ветвь",14,296,312,46,()=>Request(false),false,"X",false,"Только выбранная ветвь");
+            if(linked)ui.Button(panel,"Удалить всю группу",14,348,312,46,()=>Request(true),false,"X",false,"Вместе с симметричными копиями");
         }
 
         void CameraControls()

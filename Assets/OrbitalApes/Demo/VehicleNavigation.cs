@@ -267,7 +267,7 @@ namespace OrbitalApes.Demo
         void EnterWorkshop(bool resume)
         {
             inspection=null;inspectSet=null;orbitHeld=panHeld=false;
-            snapMenu=false;bayFlyout=BayFlyout.None;
+            HidePartCommands();snapMenu=false;bayFlyout=BayFlyout.None;
             if(Workbench==null){Workbench=ExampleVehicle();StartDraft();}
             fairingEdit=null;Center.Workshop.OpenSkin(0);
             buildTool=BuildTool.Select;showFiles=showTree=confirmPad=false;
@@ -307,7 +307,7 @@ namespace OrbitalApes.Demo
                 fit=true;
                 message="Возврат к чертежу «"+draftName+"»";
             }
-            ClearActionMarks();
+            HidePartCommands();ClearActionMarks();
             problemRow=-1;
             try
             {
@@ -346,6 +346,7 @@ namespace OrbitalApes.Demo
         {
             // The drawing and plan have not changed. Keep scroll, focus,
             // catalog and socket objects alive on a plain selection.
+            if(advancedTools){HidePartCommands();uiDirty=true;}
             bool reuse=!detailStats && !showTree && !showFiles && !confirmPad &&
                        Picked!=null && Drawing.parts.Count<=128 && Drawing.Find(id)!=null;
             Workbench.Selected=id;notice=null;
@@ -458,7 +459,7 @@ namespace OrbitalApes.Demo
         void Files(bool open)
         {
             CancelDrag();
-            snapMenu=false;bayFlyout=BayFlyout.None;
+            HidePartCommands();snapMenu=false;bayFlyout=BayFlyout.None;
             showFiles=open;replaceSlot=-1;uiDirty=true;
         }
         public void StoreDrawing()
@@ -825,7 +826,7 @@ namespace OrbitalApes.Demo
 
         void SetBuildTool(BuildTool mode)
         {
-            CancelDrag();buildTool=mode;uiDirty=true;
+            CancelDrag();HidePartCommands();buildTool=mode;uiDirty=true;
         }
 
         void BayInput(Keyboard k)
@@ -857,6 +858,7 @@ namespace OrbitalApes.Demo
                 if(bayFlyout!=BayFlyout.None)ToggleBay(bayFlyout);
                 else if(dragged || dragId!=0)CancelDrag();
                 else if(snapMenu){snapMenu=false;uiDirty=true;}
+                else if(advancedTools)TogglePartCommands(false);
                 else if(showFiles || showTree){showTree=showFiles=false;uiDirty=true;}
                 else if(buildTool!=BuildTool.Select)SetBuildTool(BuildTool.Select);
                 else PortBack();

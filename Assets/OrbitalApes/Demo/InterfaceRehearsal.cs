@@ -103,7 +103,7 @@ namespace OrbitalApes.Demo
             {
                 ui.Button(panel,"Проверить по шагам",14,13,258,50,
                     plan==null?null:()=>Rehearse(plan.Sequence.First),false,"Play-Bold");
-                ui.CaptionAt(panel,"Без запуска ракеты   ·   Пробел",292,38,306,17,Secondary);
+                ui.CaptionAt(panel,"Репетиция без запуска ракеты",292,38,306,17,Secondary);
                 return;
             }
             var queue=plan.Sequence;
