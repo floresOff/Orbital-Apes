@@ -59,6 +59,12 @@ namespace OrbitalApes.Demo
         RectTransform displayedPhoto;
         void RecordPreview(Transform parent,ScienceReading r,bool risk)
         {
+            foreach(var key in film.Keys.Where(k=>k!=r.Image.digest).ToArray())
+            {
+                if(film[key])Destroy(film[key]);
+                film.Remove(key);
+            }
+            thumbs.Clear();
             float width=Mathf.Min(W-1130,(H-(risk?580:425))*16/9);
             float top=130+(risk?129:0);
             displayedPhoto=ui.Panel(parent,(W-131-width)/2,top,width,width*9/16+78,CardArt);

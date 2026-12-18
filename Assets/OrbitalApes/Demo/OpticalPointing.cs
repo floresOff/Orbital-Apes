@@ -53,6 +53,36 @@ namespace OrbitalApes.Demo
             return true;
         }
 
+        int NextLens()
+        {
+            if(Payload==null || Payload.Broken)return 0;
+            var parts=Payload.Bus.Parts;
+            int current=0;
+            while(current<parts.Count && parts[current].id!=opticId)current++;
+            if(current==parts.Count)return 0;
+            for(int offset=1;offset<parts.Count;offset++)
+            {
+                var part=parts[(current+offset)%parts.Count];
+                if(!OpticalTrain.Fits(part.kind))continue;
+                if(part.kind==K.Reflector && Payload.Bus.Bay(part.id) is not {Working:true,Moving:false})continue;
+                return part.id;
+            }
+            return 0;
+        }
+
+        void CycleLens()
+        {
+            if(shutter)return;
+            int next=NextLens();
+            var target=aimTarget;
+            var before=boresight;
+            if(next==0 || !OpenOptics(next))return;
+            preferredLens=next;
+            if(target>=0)AimAt(target);
+            else SetPointing(before.Bearing,before.Elevation,0);
+            uiDirty=true;
+        }
+
         public void SetPointing(double bearing,double elevation,int step,int target=-1)
         {
             if(!FinderActive || !double.IsFinite(bearing) || !double.IsFinite(elevation) ||
@@ -114,13 +144,17 @@ namespace OrbitalApes.Demo
             var s=ContactFlight;
             if(!FinderActive || SelectedLens is not {kind:K.Observatory} p ||
                 !s.Motor.Released || s.Motor.Phase!=LaunchPhase.Hand ||
-                s.Mode!=PhysicsMode.Active || s.Stack==null)return false;
+                s.Mode!=PhysicsMode.Active || s.Stack==null || s.Recovery.Phase!=ReturnPhase.None)return false;
             var pose=SightLine(p,out _,out var desired,out _);
             var turn=Quaternion.FromToRotation(Float(pose.Forward),Float(desired.Forward));
             double3 Axis(double3 v)=>(double3)(float3)(turn*Float(v));
             var orders=s.Orders;
-            orders.Hold=new double3x3(Axis(s.State.Attitude.c0),Axis(s.State.Attitude.c1),Axis(s.State.Attitude.c2));
-            orders.Assist=Sas.Hold;
+            var forward=math.normalize(Axis(s.State.Attitude.c2));
+            var right=math.normalize(math.cross(Axis(s.State.Attitude.c1),forward));
+            orders.Hold=new double3x3(right,math.cross(forward,right),forward);
+            orders.Assist=aimTarget>=0?Sas.Track:Sas.Hold;
+            orders.TargetBody=aimTarget;
+            orders.Bore=math.normalize(math.mul(math.transpose(s.State.Attitude),pose.Forward));
             orders.Stick=default;
             s.Command(Snapshot,orders);
             return true;

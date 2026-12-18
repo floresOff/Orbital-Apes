@@ -106,6 +106,72 @@ namespace OrbitalApes.Tests
             Assert.AreEqual(-1,sim.NextEvent);
         }
 
+        [Test] public void UnpoweredObservatoryAimsBothWaysInVacuum()
+        {
+            var sim=Launch(VehiclePlan.Prepare(Sat().Drawing));
+            Assert.True(sim.ExecuteEvent(Date(7)));
+            var prior=sim.State.Attitude;
+            var order=sim.Orders;
+            var host=system[system.Index("elyria")];
+            var node=new AirNode(new double3(1550000,0,0),
+                new double3(0,0,math.sqrt(host.Mu/1550000)),prior,double3.zero,sim.AirState.Heat);
+            Assert.AreEqual(0,sim.Engine.Flow);
+            AirNode Slew(double angle)
+            {
+                var goal=math.mul(prior,new double3x3(math.cos(angle),0,math.sin(angle),
+                    0,1,0,-math.sin(angle),0,math.cos(angle)));
+                order.Hold=goal;
+                order.Assist=Sas.Hold;
+                var burn=new Burn(sim.Engine,sim.Motor,order,goal.c2,0,.02);
+                var state=node;
+                for(int i=0;i<220;i++)
+                    state=state.Integrate(host,SimulationInstant.FromSeconds(7+i*.02m),.02,
+                        sim.Aircraft,sim.Motor.Mass.Mass,burn);
+                Assert.That(math.distance(goal.c2,state.Axes.c2),Is.LessThan(.001));
+                return state;
+            }
+            var positive=Slew(.15);
+            var negative=Slew(-.15);
+            Assert.That(math.distance(positive.Axes.c2,negative.Axes.c2),Is.GreaterThan(.28));
+            Assert.That(math.distance(positive.Velocity,negative.Velocity),Is.LessThan(1e-8));
+        }
+
+        [Test] public void TrackingRatesMatchIndependentBarycentricDifferences()
+        {
+            var position=new double3(1450000,280000,0);
+            var velocity=new double3(-240,1220,2730);
+            var ship=new Cartesian(position,velocity);
+            // All 225 cases, including nadir, satellites and parent-to-parent paths.
+            foreach(var t in new[]{-735.18m,0m,5178m})
+            {
+                var date=Date(t);
+                for(int i=0;i<system.Count;i++)
+                    for(int j=0;j<system.Count;j++)
+                    {
+                        var track=new BodyTracking(system,i,j,date.Instant,ship);
+                        double3 p=date[j].Position-date[i].Position-position;
+                        double3 v=date[j].Velocity-date[i].Velocity-velocity;
+                        Assert.That(math.distance(math.normalize(p),track.Direction),Is.LessThan(1e-10));
+                        var angular=math.cross(p,v)/math.lengthsq(p);
+                        Assert.That(math.distance(angular,track.AngularVelocity),Is.LessThan(2e-13));
+                    }
+            }
+        }
+
+        [Test] public void TrackingRejectsInvalidOpticsOrBodyBeforeChangingOrders()
+        {
+            var sim=Launch(VehiclePlan.Prepare(Sat().Drawing));
+            var previous=sim.Orders;
+            var order=previous;
+            order.Assist=Sas.Track;
+            order.TargetBody=system.Index("phobris");
+            Assert.Throws<ArgumentException>(()=>sim.Command(Date(7),order));
+            order.Bore=new double3(0,0,1);
+            order.TargetBody=system.Count;
+            Assert.Throws<ArgumentException>(()=>sim.Command(Date(7),order));
+            Assert.AreEqual(previous,sim.Orders);
+        }
+
         [Test] public void ReleasedComputerCanAimATelescopeWithNoEngine()
         {
             var sim=Launch(VehiclePlan.Prepare(Sat().Drawing));

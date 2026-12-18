@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using OrbitalApes.Celestial;
 using UnityEngine;
+using Unity.Mathematics;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
 using K=OrbitalApes.Celestial.ModuleKind;
@@ -32,7 +33,7 @@ namespace OrbitalApes.Demo
             photoId=selected?.id;
             cameraKind=null;
             subjectId=photoError=null;
-            aboardOnly=oldest=fullPhoto=false;
+            aboardOnly=oldest=fullPhoto=rulerVisible=false;
             subjectIndex=0;
             ChangeSciencePage(LabPage.Gallery);
         }
@@ -191,6 +192,13 @@ namespace OrbitalApes.Demo
                 return;
             }
             PlateView(root,selected.Reading.Image,40,144,1280);
+            ui.Button(head,"Линейка",1449,16,228,52,()=>{rulerVisible=!rulerVisible;uiDirty=true;},false,"Crosshair",rulerVisible);
+            if(rulerVisible && film[selected.Reading.Image.digest])
+            {
+                DrawRuler(root,selected.Reading);
+                PhotoDetails(root,selected);
+                return;
+            }
             ui.Hit(root,"Во весь экран",40,144,1280,720,()=>{fullPhoto=true;uiDirty=true;},null,"Во весь экран    Enter").targetGraphic.color=Color.clear;
             ui.Tool(root,"ChevronLeft",66,978,()=>Slide(-1),"Назад   ←");
             ui.Tool(root,"ChevronRight",1293,978,()=>Slide(1),"Вперёд   →");
@@ -205,14 +213,40 @@ namespace OrbitalApes.Demo
             }
             PhotoDetails(root,selected);
         }
-        static string OpticalFinding(ScienceReading r)
+        bool rulerVisible;
+        ImageSubject SelectedSubject(PhotoPlate photo)=>
+            photo.bodies.Length==0?null:photo.bodies[subjectIndex%photo.bodies.Length];
+
+        void DrawRuler(RectTransform root,ScienceReading r)
+        {
+            var pane=ui.Panel(root,40,878,1280,161,TileArt);
+            var caliper=OaControls.Node(root,"Угловая линейка",40,144,1280,720).gameObject.AddComponent<ImageCaliper>();
+            var lens=OpticalTrain.For(r.kind);
+            int stop=r.Image.stop;
+            var angular=ui.CaptionAt(pane,"Укажи две точки или протяни отрезок",32,50,895,24,null,700);
+            const string tips="Концы отрезка можно двигать. ПКМ сбрасывает измерение.";
+            var estimate=ui.CaptionAt(pane,tips,32,104,973,17,Secondary);
+            ui.Button(pane,"Сбросить",1041,53,206,53,caliper.ResetMarks,false,"Undo2");
+            caliper.Changed=(a,b,ready)=>
+            {
+                if(!ready){angular.text="Укажи две точки или протяни отрезок";estimate.text=tips;return;}
+                var size=new OpticalRuler(lens,stop,new double2(a.x,a.y),new double2(b.x,b.y));
+                angular.text=$"{size.Degrees:F5}°    /    {size.ArcSeconds:N2}″    /    {size.Pixels:N1} пикс.";
+                if(!size.Resolved)estimate.text="Меньше разрешения оптики. Увеличь отрезок.";
+                else if(SelectedSubject(r.Image) is {edge:false} subject && !(r.Image.footprint && r.Image.Main==subject))
+                    estimate.text=$"Если это края диска «{subject.name}», его диаметр около {size.LimbDiameter(subject.distance)*.001:N1} км.";
+                else estimate.text=tips;
+            };
+        }
+
+        static string OpticalFinding(ScienceReading r,ImageSubject visible=null)
         {
             var photo=r.Image;
-            var subject=photo.Main;
+            var subject=visible??photo.Main;
             if(subject==null)return "В поле зрения нет различимого диска или поверхности. Попробуй убрать край аппарата из кадра или увеличить фокусное расстояние.";
             if(photo.clipped>.995)return "Пересвет почти по всей матрице. Уменьши долю яркого диска в кадре.";
             if(photo.light<.008)return "Для изучения поверхности мало света. Сравни этот же вид на дневной стороне.";
-            if(photo.footprint)return $"Центр кадра на опорной сфере, сектор {photo.Area}. Координаты приближённые, высота местного рельефа в пересечении не учтена.";
+            if(photo.footprint && subject==photo.Main)return $"Центр кадра на опорной сфере, сектор {photo.Area}. Координаты приближённые, высота местного рельефа в пересечении не учтена.";
             if(subject.edge)return "Граница объекта выходит из кадра. Для замера полного диска уменьши зум.";
             double nominal=2*subject.distance*Math.Sin(subject.diameter*Math.PI/360)*.001;
             double pixels=2*Math.Tan(subject.diameter*Math.PI/360)/OpticalTrain.For(r.kind).Pitch(photo.stop);
@@ -227,7 +261,7 @@ namespace OrbitalApes.Demo
             var pane=ui.Panel(root,1344,144,536,895,CardArt);
             var train=OpticalTrain.For(r.kind);
             var spec=PartSpec.Get(r.kind);
-            var subject=photo.bodies.Length==0?null:photo.bodies[subjectIndex%photo.bodies.Length];
+            var subject=SelectedSubject(photo);
             ui.CaptionAt(pane,subject?.name??"Без объекта",32,54,337,30,null,700);
             if(photo.bodies.Length>1)
                 ui.Button(pane,$"{subjectIndex+1} / {photo.bodies.Length}    ›",374,31,130,48,
@@ -250,10 +284,10 @@ namespace OrbitalApes.Demo
                 Pair(437,"Доля кадра",$"{subject.Coverage(photo.width,photo.height)*100:N3} %");
                 if(photo.footprint && subject==photo.Main)
                     Pair(479,"Центр",$"{photo.latitude:+0.000;-0.000;0}°   /   {photo.longitude:+0.000;-0.000;0}°");
-                else Pair(479,"Угловой диаметр",$"{subject.diameter:F4}°");
+                else Pair(479,"Диск по модели",$"{subject.diameter:F4}°");
             }
             ui.Rule(pane,32,522,472);
-            Paragraph(pane,OpticalFinding(r),32,553,472,124,18);
+            Paragraph(pane,OpticalFinding(r,subject),32,553,472,124,18);
             var state=ui.CaptionAt(pane,"",32,703,472,17,Lavender);
             bool intact=film.TryGetValue(photo.digest,out var pic) && pic;
             if(entry.Receipt is { } receipt)

@@ -53,6 +53,8 @@ namespace OrbitalApes.Demo
             public long[] tankStart;
             public bool lit,clamp,released,spent,waiting,stageLock;
             public Sas assist;
+            public string targetBody;
+            public VectorBits bore;
             public LaunchPhase program;
             public RecoveryState recovery;
             public VectorBits stand,motor,shape,stick,engine;
@@ -109,6 +111,7 @@ namespace OrbitalApes.Demo
                     record.stand=sim.Stand;
                     record.lit=cmd.Ignition;record.clamp=cmd.Clamp;record.assist=cmd.Assist;
                     record.hold=cmd.Hold;record.stick=cmd.Stick;
+                    if(cmd.Assist==Sas.Track){record.targetBody=Catalogue[cmd.TargetBody].Id;record.bore=cmd.Bore;}
                     record.released=m.Released;record.spent=m.Spent;record.program=m.Phase;
                     record.motor=new double3(m.Fuel,m.Spool,cmd.Throttle);
                     var mass=sim.Motor.Mass;
@@ -195,6 +198,12 @@ namespace OrbitalApes.Demo
                 var motor=new MotorState{Fuel=m.x,Spool=m.y,Phase=r.program,Spent=r.spent,Released=r.released,Waiting=r.waiting};
                 if(r.rocketVersion>=3)motor.Feed=PropellantInterval.Restore(vehicle,r.stage,r.commandRow,r.tankStart);
                 var orders=new FlightOrders{Throttle=m.z,Ignition=r.lit,Clamp=r.clamp,Stick=r.stick,Hold=r.hold,Assist=r.assist};
+                if(r.assist==Sas.Track)
+                {
+                    if(string.IsNullOrEmpty(r.targetBody))return false;
+                    orders.TargetBody=Catalogue.Index(r.targetBody);
+                    orders.Bore=r.bore;
+                }
                 var hit=new GroundImpact(new SimulationInstant(r.strike,r.subsecond),r.point,r.normal,r.incoming,r.impulse);
                 sim.ResumePowered(date,new SimulationInstant(q.segment,q.segmentNanos),q.steps,q.revision,
                     q.mode,node,motor,orders,r.phase,hit,r.recovery,r.stage);

@@ -53,6 +53,19 @@ namespace OrbitalApes.PlayTests
             Assert.True(receipt.Studied);
             Assert.AreEqual(points+gain,view.Research.Points);
             yield return InterfaceReview("Gallery",2);
+            Tap("Линейка");yield return null;
+            var scale=Object.FindAnyObjectByType<OrbitalApes.Demo.ImageCaliper>();
+            Assert.NotNull(scale);
+            var screen=scale.rectTransform;
+            Vector2 PointAt(float x)=>RectTransformUtility.WorldToScreenPoint(null,screen.TransformPoint(
+                Rect.NormalizedToPoint(screen.rect,new Vector2(x,.5f))));
+            var click=new UnityEngine.EventSystems.PointerEventData(UnityEngine.EventSystems.EventSystem.current);
+            float span=(float)saved.Image.Main.Span/saved.Image.width;
+            click.position=PointAt(.5f-span/2);scale.OnPointerDown(click);
+            click.position=PointAt(.5f+span/2);scale.OnDrag(click);
+            yield return InterfaceReview("Caliper",1);
+            Assert.True(Object.FindObjectsByType<UnityEngine.UI.Text>().Any(t=>t.text.Contains("края диска")));
+            Tap("Линейка");yield return null;
             Tap("Во весь экран");yield return null;
             Assert.True(GameObject.Find("Фотография").GetComponent<UnityEngine.UI.RawImage>().texture.width==960);
             Tap("Вернуть описание");yield return null;
@@ -63,6 +76,85 @@ namespace OrbitalApes.PlayTests
             Assert.False(view.ScienceOpen);
             Assert.False(Object.FindObjectsByType<Camera>().Any(c=>c.name=="Фотоприёмник"));
             Assert.False(Resources.FindObjectsOfTypeAll<Texture2D>().Any(t=>t.name=="Кадр наблюдений"));
+        }
+
+        // Isolated fixture: start a saved, physically detached C0/O5 already
+        // in a circular orbit. No direct pose edits are available to gameplay.
+        [UnityTest] public IEnumerator AxialSightUsesReactionTorqueAndResolvesPhobris()
+        {
+            view.ReviewArchive(new ResearchArchive());
+            view.FocusInterface=true;
+            view.SelectFacility(0);view.EnterFacility();view.CompleteTransition();yield return null;
+            Tap("FolderOpen");yield return null;
+            Tap("Обсерватория");yield return null;
+            Tap("На стартовую А");yield return null;yield return null;
+            view.Clock.SetRate(0);
+            var ship=view.ContactFlight;
+            var date=view.Snapshot;
+            int home=view.Catalogue.Index("elyria");
+            int moon=view.Catalogue.Index("phobris");
+            var host=date[home];
+            var up=math.normalize(date[moon].Position-host.Position);
+            var along=math.normalize(math.cross(up,new double3(0,1,0)));
+            var centre=up*(host.Body.Radius+180000d);
+            var velocity=along*math.sqrt(host.Body.Mu/math.length(centre));
+            var forward=math.normalize(up+along*.12);
+            var y=math.normalize(math.cross(forward,along));
+            var axes=new double3x3(math.cross(y,forward),y,forward);
+            var node=new AirNode(centre,velocity,axes,double3.zero,ship.AirState.Heat);
+            var motor=ship.Motor;
+            motor.Released=true;
+            var orders=ship.Orders;
+            orders.Ignition=orders.Clamp=false;
+            orders.Assist=Sas.Hold;orders.Hold=axes;
+            ship.ResumePowered(date,date.Instant,0,1,PhysicsMode.Active,node,motor,orders,ContactPhase.Free,default);
+            Assert.True(ship.ExecuteEvent(date));
+            Assert.True(ship.ExecuteEvent(date));
+            yield return null;
+            Assert.True(ship.IsSatellite);
+            Assert.IsFalse(ship.Orders.Ignition);
+            var instrument=view.Payload.Bus.First(K.Observatory);
+            Assert.True(view.OpenOptics(instrument.id));
+            view.SetPointing(0,0,0,moon);
+            yield return null;yield return null;
+            Assert.Greater(math.distance(up,view.Sight.Forward),.1);
+            Assert.Less(math.distance(view.Sight.Forward,ship.State.Attitude.c2),.00001);
+            var paused=ship.State.Attitude;
+            Tap("Навести аппарат");yield return null;
+            Assert.AreEqual(paused,ship.State.Attitude);
+            Assert.AreEqual(Sas.Track,ship.Orders.Assist);
+            Assert.AreEqual(moon,ship.Orders.TargetBody);
+            var t=view.Snapshot.Instant.Total;
+            for(int i=1;i<=8;i++)
+            {
+                view.Clock.Seek(SimulationInstant.FromSeconds(t+i));
+                yield return null;
+            }
+            Assert.That(math.distance(math.normalize(view.Sight.To(moon)),view.Sight.Forward),Is.LessThan(.0001));
+            Assert.Zero(ship.Thrust);
+            Tap("Сделать снимок");yield return null;yield return null;
+            Assert.NotNull(view.LastFrame,view.OpticsStatus);
+            var observation=view.LastFrame.Image;
+            KeepPlate("Phobris");
+            Assert.AreEqual("phobris",observation.Main?.id,view.OpticsStatus);
+            Assert.Greater(observation.Main.pixels,4096);
+            Assert.IsFalse(observation.Main.edge);
+            Tap("Снимки");yield return InterfaceReview("Phobris",2);
+            var json=view.CaptureFlight();
+            Assert.True(view.RestoreFlight(json));
+            yield return null;
+            Assert.That(math.distance(view.ContactFlight.State.Attitude.c2,ship.State.Attitude.c2),Is.LessThan(.000001));
+            Assert.AreEqual(observation.digest,view.Payload.Records.Single().data.Image.digest);
+            var resumed=view.ContactFlight;
+            Assert.AreEqual(Sas.Track,resumed.Orders.Assist);
+            Assert.AreEqual(moon,resumed.Orders.TargetBody);
+            for(int i=9;i<=16;i++)
+            {
+                view.Clock.Seek(SimulationInstant.FromSeconds(t+i));
+                yield return null;
+            }
+            var direction=math.normalize(view.Snapshot[moon].Position-resumed.State.Barycentric.Position);
+            Assert.That(math.distance(direction,resumed.State.Attitude.c2),Is.LessThan(.0001));
         }
 
         void KeepPlate(string title)
@@ -101,6 +193,9 @@ namespace OrbitalApes.PlayTests
             Assert.AreEqual(768,first.Image.width);
             Assert.AreEqual(before-96,lab.Bus.Charge,1e-4);
             Assert.True(first.Image.Includes("elyria"),"A low sightline from the launch pad must see the ground");
+            var terrain=first.Image.bodies.Single(b=>b.id=="elyria");
+            Assert.AreEqual(0,terrain.y0,"Mask must start at the foot of the frame");
+            Assert.Less(terrain.y1,first.Image.height-1,"Sky on top");
             Assert.AreEqual(paused,view.Snapshot.Instant);
             Assert.AreEqual(first.Image.bearing,view.Sight.Bearing,1e-5);
             // The chosen target lies behind the planet. The sensor must not report it.
@@ -112,6 +207,11 @@ namespace OrbitalApes.PlayTests
             Assert.AreNotSame(first,view.LastFrame,view.OpticsStatus);
             Assert.False(view.LastFrame.Image.Includes(site.Frame[hidden].Body.Id));
             KeepPlate("Occluded");
+            Tap("Сменить");yield return null;yield return null;
+            Assert.AreNotEqual(camera.id,view.InstrumentId);
+            Assert.AreNotEqual(bay.id,view.InstrumentId);
+            Assert.AreEqual(hidden,view.TrackingBody);
+            Assert.IsNotNull(view.LiveImage);
             Tap("X");yield return null;yield return null;
             Assert.IsNull(view.LiveImage);
             Assert.True(lab.MoveBay(bay.id,BayStop.Working));

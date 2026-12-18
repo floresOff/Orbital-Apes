@@ -170,6 +170,22 @@ namespace OrbitalApes.Tests
             Assert.Zero(a.Records.Count);
         }
 
+        [Test] public void MeasuringAcrossACroppedFieldUsesRaysAndNotAFixedPixelMultiplier()
+        {
+            var left=new double2(0,.5);
+            var right=new double2(1,.5);
+            var across=new OpticalRuler(Train,0,left,right);
+            Assert.AreEqual(Train.Width,across.Pixels);
+            Assert.AreEqual(Train.WidthRad(0),across.Angle,1e-12);
+            Assert.AreEqual(2*math.sin(Train.WidthRad(0)*.5)*100,across.LimbDiameter(100),1e-11);
+            double centre=new OpticalRuler(Train,0,new double2(.4,.5),new double2(.6,.5)).Angle;
+            double offset=new OpticalRuler(Train,0,left,new double2(.2,.5)).Angle;
+            Assert.Less(offset,centre);
+            Assert.IsFalse(new OpticalRuler(Train,2,left,left).Resolved);
+            Assert.Throws<ArgumentOutOfRangeException>(()=>new OpticalRuler(Train,0,new double2(-1,0),left));
+            Assert.Throws<ArgumentOutOfRangeException>(()=>across.LimbDiameter(double.NaN));
+        }
+
         [Test] public void VisibleBodyIndexIncludesSecondaryAndDeduplicatesDeliveredFrames()
         {
             var a=Lab();

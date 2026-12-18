@@ -43,6 +43,7 @@ namespace OrbitalApes.Demo
         void FinderKeys(Keyboard k)
         {
             if(k.escapeKey.wasPressedThisFrame || k.nKey.wasPressedThisFrame){CloseScience();return;}
+            if(k.tabKey.wasPressedThisFrame){CycleLens();return;}
             if(k.ctrlKey.isPressed && k.spaceKey.wasPressedThisFrame){Clock.Toggle();return;}
             if(k.enterKey.wasPressedThisFrame || k.spaceKey.wasPressedThisFrame)TakePhoto();
             if(k.equalsKey.wasPressedThisFrame)ChangeStop(1);
@@ -64,7 +65,7 @@ namespace OrbitalApes.Demo
             var context=ui.CaptionAt(top,"",684,42,462,17,Secondary,600,Middle);
             var pause=ui.Icon(top,"Pause",1178,42,22);
             ui.Hit(top,"Пауза",1154,18,48,48,()=>Clock.Toggle(),null,"Пауза    Ctrl + Пробел");
-            ui.Button(top,"Другой прибор",1293,16,207,52,()=>ChangeSciencePage(LabPage.Sensors),false,"Scan");
+            if(NextLens()!=0)ui.Button(top,"Сменить",1293,16,207,52,CycleLens,false,CameraGlyph,false,"Другой прибор    Tab");
             ui.Button(top,"Снимки",1512,16,218,52,()=>ShowPictures(LastFrame),false,"FolderOpen");
             ui.Tool(top,"X",1793,42,CloseScience,"Закрыть    Esc");
 
@@ -123,7 +124,7 @@ namespace OrbitalApes.Demo
             bool fixedAxis=part.kind==K.Observatory;
             if(fixedAxis)ui.Button(side,"Навести аппарат",26,568,356,50,()=>
             {
-                opticNote=SlewTelescope()?"Задано направление SAS":"Нужен ручной полёт вне рельсов";
+                opticNote=SlewTelescope()?(aimTarget>=0?"Слежение SAS    /    "+Catalogue[aimTarget].Name:"Задано направление SAS"):"Нужен ручной полёт вне рельсов";
             },false,"Orbit");
             else ui.CaptionAt(side,part.kind==K.Reflector?"Выдвижная платформа    /    до 120°":"Поворотная оптика",27,594,354,16,Secondary);
             ui.Rule(side,28,649,352);

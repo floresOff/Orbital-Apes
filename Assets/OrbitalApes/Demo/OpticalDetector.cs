@@ -206,14 +206,14 @@ namespace OrbitalApes.Demo
                     if(bay.Part==p.id && bay.Root.gameObject.activeSelf)
                         bay.Pose(p,ContactFlight.Stack.AxisOrigin,Payload.Bus.Bay(p.id),rotation);
             if(!shutter && (!dirtyOptics && previewTime.Equals(Snapshot.Instant) ||
-                Time.unscaledTimeAsDouble<nextPreview))return;
+                Time.unscaledTimeAsDouble<nextPreview-(dirtyOptics?.25:0)))return;
             bool shot=shutter;
             dirtyOptics=shutter=false;
             Buffer(ref monitor,640,360,"Видоискатель");
             if(shot)ExposeSensor();else DrawLens(monitor,false);
             if(finderOutput)finderOutput.texture=monitor;
             previewTime=Snapshot.Instant;
-            nextPreview=Time.unscaledTimeAsDouble+(shot?.45:.38);
+            nextPreview=Time.unscaledTimeAsDouble+(shot?.46:.38);
         }
     }
 }
