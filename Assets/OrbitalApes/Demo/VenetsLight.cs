@@ -116,6 +116,7 @@ namespace OrbitalApes.Demo
             Shader.SetGlobalMatrix("_PortLocal",root.worldToLocalMatrix);
             Shader.SetGlobalTexture("_PortBed",bed);
             Shader.SetGlobalTexture("_PortLeaves",leaves);
+            Shader.SetGlobalVector("_PortCanopy",VenetsForest.CanopyLimits);
             Shader.SetGlobalTexture("_PortLamps",lamps);
             Shader.SetGlobalFloat("_PortActive",active?2:1);
             Shader.SetGlobalFloat("_PortFine",fine?Mathf.Clamp01((86-eye.y)/23):0);

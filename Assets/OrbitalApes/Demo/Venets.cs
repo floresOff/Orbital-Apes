@@ -64,6 +64,12 @@ namespace OrbitalApes.Demo
         public int Population(int index)=>forest.Counts[index];
         internal V AuditCrown=>forest.AuditCrown;
         public int Plants=>forest.Count;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        // Explicit submissions to the camera. GPU clipping may discard some instances.
+        public int SubmittedPlants=>forest.Sent;
+        public int ForestSubmissions=>forest.Submissions;
+        public int ShadowPlants=>forest.ShadowRoots;
+#endif
 #if DEVELOPMENT_BUILD && !UNITY_EDITOR
         internal string LayoutSignature()=>forest.LayoutSignature();
 #endif

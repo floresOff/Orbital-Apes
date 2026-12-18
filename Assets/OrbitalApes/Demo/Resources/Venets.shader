@@ -44,12 +44,20 @@ Shader "Orbital Apes/Venets"
             CBUFFER_END
             // Development probes change global state without touching shared material layouts.
             float _LegacyGroves,_GroveControl;
-            float3 PlantWorld(float3 p,float tag)
+            float3 PlantWorld(float3 p,float tag,out float3 litPosition)
             {
                 float3 q=TransformObjectToWorld(p);
-                if(_Grove<.5)return q;
+                if(_Grove<.5){litPosition=q;return q;}
                 if(abs(tag-8)<.2 || tag>10.5)
                     q.x+=min(.13,p.y*.012)*(.43+.57*_Anim.w)*sin(dot(q.xz,float2(.28,.11))+_Anim.x*2);
+                // One value for every vertex of a plant, fixed to its root
+                // in the local metre frame. The camera may rotate, pan or rebase.
+                float3 foot=TransformObjectToWorld(float3(0,0,0));
+                float3 delta=foot-mul(_PortLocal,float4(_WorldSpaceCameraPos,1)).xyz;
+                // The solar field is cached at full tree size. Sample the
+                // corresponding point, not the shaded interior of that canopy.
+                litPosition=mul(_PortModel,float4(q,1)).xyz;
+                q=lerp(foot,q,PortCrownAmount(dot(delta,delta)));
                 return mul(_PortModel,float4(q,1)).xyz;
             }
             struct Input { float3 pos:POSITION;float3 normal:NORMAL;float4 tint:COLOR;float2 uv:TEXCOORD0;UNITY_VERTEX_INPUT_INSTANCE_ID };
@@ -61,8 +69,8 @@ Shader "Orbital Apes/Venets"
                 float3 windPosition=i.pos;
                 if(i.tint.g>i.tint.r && i.tint.g>i.tint.b && i.tint.a==0 && windPosition.y>4)
                     windPosition.x+=.23*_Anim.w*sin(windPosition.x*.31+windPosition.z*.1+_Anim.x*2);
-                o.world=PlantWorld(windPosition,i.tint.a*255);
-                o.pos=TransformWorldToHClip(o.world);
+                float3 position=PlantWorld(windPosition,i.tint.a*255,o.world);
+                o.pos=TransformWorldToHClip(position);
                 o.n=TransformObjectToWorldNormal(i.normal);
                 if(_Grove>.5)o.n=mul((float3x3)_PortModel,o.n);
                 o.local=i.pos;o.tint=i.tint;o.uv=i.uv;
