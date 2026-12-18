@@ -55,8 +55,8 @@ float BayDaylight(float3 p)
 void HighBayLight(float3 p,float finish,float hemi,float3 key,
     inout float3 albedo,out float3 direct,out float3 indirect)
 {
-    float3 cold=float3(.52,.72,1);
-    float3 warm=float3(1,.57,.23);
+    float3 cold=float3(.51,.65,1);
+    float3 warm=float3(1,.59,.22);
     float x=abs(p.x), r=length(p.xz);
     float core=exp2(-r*.049);
     float deck=abs(frac((p.y+.51)/7.5+.5)-.5)*7.5;
@@ -67,9 +67,9 @@ void HighBayLight(float3 p,float finish,float hemi,float3 key,
     float wing=smoothstep(15,30,x);
     float fade=smoothstep(0,8,p.y);
     direct=float3(.47,.59,.78)*(.58+steel*.36+core*.52);
-    direct+=cold*right*(.56+.86*wing)+warm*pool;
+    direct+=cold*right*(.78+1.24*wing)+warm*pool*1.6;
     indirect=cold*(.102+.075*hemi+.11*core+.072*fade);
-    indirect+=warm*(.085*steel+1.01*pool+.06*core);
+    indirect+=warm*(.069*steel+1.79*pool+.04*core);
     indirect+=cold*(.16+.48*max(0,-key.x))*right;
     // Keep an unbroken deep-blue field behind the vehicle.
     if(abs(p.z)>40 || (x>27 && abs(p.z)<4.2))
@@ -85,6 +85,7 @@ void HighBayLight(float3 p,float finish,float hemi,float3 key,
         float base=length(max(float2(abs(x-11.60),abs(p.z-18.72))-float2(2.42,1.56),0));
         float nearCart=length(max(abs(float2(x-11.4,p.z-14.1))-float2(1.76,1.04),0));
         float farCart=length(max(abs(float2(x-18.6,p.z-(p.x>0?9.6:5.2)))-float2(1.78,1.02),0));
+        if(p.x<0)farCart=50;
         float contact=max(exp2(-base*1.62),exp2(-min(nearCart,farCart)*2.65));
         float turntable=(1-smoothstep(7.23,7.88,r))*step(p.y,.19);
         float2 footprint=p.xz-_BayFoot.xy;
@@ -99,41 +100,95 @@ void HighBayLight(float3 p,float finish,float hemi,float3 key,
     }
 }
 
+float BayTracery(float2 pos)
+{
+    // One filterable crossbar for each pair of panes. Avoid moire when the
+    // far-side wall occupies a few pixels or is seen at a grazing angle.
+    float2 pitch=float2(2.0875,2.33333);
+    float2 d=abs(frac(pos/pitch+.5)-.5)*pitch;
+    float2 px=clamp(fwidth(pos)*.58,.018,.48);
+    float2 gaps=smoothstep(.008,.066+px,d);
+    return lerp(.13,1,gaps.x*gaps.y);
+}
+
+// A perspective ray crossing a broad shaft from the large east window bank.
+// Coordinates are constant parallel to the incoming light. Integrate with
+// a midpoint on the aperture, softened over the thickness of a window.
+// No full-screen buffer or history. Switch off with the low lighting tier.
+float BayShaft(float3 eye,float3 delta,float aperture)
+{
+    float dz=delta.z+.34*delta.x;
+    float start=eye.z-.34*(29.52-eye.x);
+    float t=(aperture-start)*rcp(max(abs(dz),.01))*sign(dz);
+    float slice=abs(dz);
+    float3 q=eye+t*delta;
+    float edge=min(t,1-t)*slice;
+    float wall=29.52-q.x;
+    float h=q.y+.53*wall;
+    float slit=abs(frac((h-9)/15+.5)-.5)*15;
+    float fade=smoothstep(0,8,wall)*(1-smoothstep(15,35,wall));
+    float louvre=1-smoothstep(1.13,3.98,slit);
+    louvre*=.69+.31*smoothstep(.04,.55,abs(frac((h-9)/2.33)-.5));
+    return louvre*fade*smoothstep(-3,4,edge)*smoothstep(4,16,slice)*smoothstep(9,22,h);
+}
+
 float3 BayFinish(float3 lit,float3 p,float3 eye,float finish,float facing,float grain)
 {
     float x=abs(p.x);
-    if(finish==1)
-    {
-        float pane=floor(p.z*.49)+floor(p.y*.38)*7;
-        float light=.76+.24*frac(pane*.61803);
-        float3 glass=p.x>0?float3(.62,.79,1):float3(.29,.435,.62);
-        lit=glass*light*(.74+.39*smoothstep(3,28,p.y));
-    }
-    if(finish==3)lit=float3(1.72,1.12,.57)*(.58+.42*facing);
     float3 delta=eye-p;
     float distance=length(delta);
+    float2 axis=eye.xz-p.xz;
+    float across=abs(eye.x*axis.y-eye.z*axis.x)*rcp(max(1,length(axis)));
+    float screen=1-smoothstep(.15,.43,across*rcp(max(1,length(eye.xz))));
+    // Dark ballast under the galleries. Diffuse north light on the door.
+    float recess=1-smoothstep(15,44,length(p.xz));
+    float door=smoothstep(38,42,abs(p.z));
+    float level=abs(frac(p.y/7.5+.5)-.5);
+    float shadow=exp2(-level*19)*exp2(-abs(x-10.95)*.27-abs(p.z-16)*.26);
+    lit*=1-shadow*.5;
+    float backdrop=saturate(max(door,.94-recess));
+    lit*=lerp(float3(.84,.80,.85),float3(.60,.54,.67),backdrop);
+    if(finish==1)
+    {
+        float2 pos=float2(p.z,p.y-9);
+        float2 bank=pos-float2(9,15)*floor(pos/float2(9,15)+.5);
+        float lattice=BayTracery(bank+float2(0,1.16666));
+        float pane=floor(bank.x*.48)+floor((p.y+.86)*.43)*7;
+        float light=.76+.24*frac(pane*.61803);
+        float3 glass=p.x>0?float3(.37,.51,.73):float3(.115,.19,.34);
+        float day=.54+.68*smoothstep(4,44,p.y);
+        float horizon=smoothstep(-3.9,.65,bank.y);
+        float glint=smoothstep(3,14,abs(p.z));
+        lit=glass*day*light*lerp(.60,1,horizon)*lerp(.56,1,glint)*lattice;
+    }
+    if(finish==3)lit=float3(1.51,.865,.426)*(.54+.46*facing);
     if(p.y<.56 && facing>0 && finish!=3)
     {
-        // A broad reflected bank, evaluated analytically on the ground.
-        // No planar reflection camera, texture readback or additional pass.
         float2 dir=-delta.xz/max(distance,.001);
         float reach=clamp((sign(dir.x)*29.5-p.x)/max(.002,abs(dir.x))*sign(dir.x),0,100);
-        float glass=1-smoothstep(36,51,abs(p.z+dir.y*reach));
+        float azimuth=abs(p.z+dir.y*reach);
+        float glass=1-smoothstep(36,51,azimuth);
         glass*=smoothstep(.07,.38,abs(dir.x))*smoothstep(4,12,reach*max(.001,facing));
-        float3 sheen=glass*float3(.063,.093,.15);
+        float ribs=smoothstep(.015,.11,abs(frac(azimuth/9)-.5));
+        float3 sheen=glass*float3(.063,.093,.15)*(.56+.44*ribs);
         float path=max(0,(18.72-p.z)/max(.05,dir.y));
         float post=abs(abs(p.x+path*dir.x)-10.95);
-        sheen+=float3(.20,.117,.038)*exp2(-post*.58)*smoothstep(0,.29,dir.y);
+        sheen+=float3(.46,.238,.078)*exp2(-post*.97)*smoothstep(0,.29,dir.y);
         float lobe=1-saturate(facing);
-        lit+=sheen*lobe*lobe*lerp(.34,.99,grain);
+        lit+=sheen*lobe*lobe*lerp(.42,.89,grain);
     }
-    // Cool diffusion at the two banks of high windows. Keep the centre clear.
-    float depth=1-exp2(-max(0,distance-18)*.006);
-    float3 fog=float3(.022,.042,.077);
+    float d=1-exp2(-max(0,distance-18)*.006);
+    float3 fog=float3(.024,.037,.068);
     float altitude=smoothstep(3,22,p.y);
     float side=smoothstep(13,31,x)*(1-smoothstep(32,68,x));
-    float beam=side*(.04+altitude*.16)*(.31+.69*BayDaylight(p));
-    beam*=p.x>0?1:.37;
-    return lerp(lit,fog,depth)+float3(.52,.69,1)*beam;
+    float beam=side*(.018+altitude*.088)*(.25+.75*BayDaylight(p));
+    beam*=p.x>0?1:.27;
+    if(_PortOptions.y>=3)
+        beam+=.142*BayShaft(eye,-delta,9)+.056*BayShaft(eye,-delta,18);
+    float haze=saturate(max(0,distance-9)*.055);
+    // Keep detail away from the work axis. The low-key fill sits behind
+    // the stack and does not change the vehicle's material or selection.
+    float quiet=screen*smoothstep(14,32,length(p.xz));
+    return lerp(lit*(1-.46*quiet),fog,d)+float3(.52,.63,1)*beam*haze;
 }
 #endif

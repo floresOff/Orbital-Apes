@@ -45,18 +45,13 @@ namespace OrbitalApes.Demo
             {
                 Box(0,roof*.5f,span*s,240,roof,.6f,Navy);
                 Box(span*s,roof*.5f,0,.6f,roof,240,Navy);
+                // Outside the service cell only the ceiling and far liners
+                // enter a shot. Omit the banks hidden behind the service walls.
                 for(int i=-7;i<=7;i++)
                 {
                     float z=i*15;
-                    Box(z,73,119*s,.8f,146,.92f,Truss);
-                    Box(s*119,73,z,1.3f,146,.84f,Truss);
-                    for(int j=0;j<4;j++)
-                    {
-                        Box(118.8f*s,17+j*34,z,1.28f,11,11,Glass);
-                        Box(z,17+j*34,118*s,13,28,.54f,Truss);
-                    }
                     Box(z,145,0,.66f,2,236,Truss);
-                    Box(z,143,0,.48f,.17f,230,Lamp);
+                    Box(z,143,0,.34f,.17f,180,Lamp);
                 }
                 TransportLane(s);
                 ServiceTower(s,landing,trolley);
@@ -170,11 +165,12 @@ namespace OrbitalApes.Demo
                 Box(s*21.27f,y+.08f,Rear-2.57f,length,.096f,.17f,Tread);
                 Box(s*21.27f,y+1.24f,Rear-2.49f,length,.072f,.071f,Ochre);
                 for(int k=0;k<9;k++)Box(s*(13.43f+1.96f*k),y+.69f,Rear-2.49f,.062f,1.1f,.07f,Ochre);
-                Beam(new V(s*28,y-7.5f,Rear-2),new V(s*22,y-.19f,Rear-2),.24f,Truss);
+                Beam(new V(s*29.67f,y-7.5f,Rear-2),new V(s*22,y-.19f,Rear-2),.24f,Truss);
+                Box(s*29,y-7.37f,Rear-2,1.25f,.73f,.78f,Tread);
                 for(int k=0;k<3;k++)Box(s*(16.8f+4.8f*k),y-.28f,Rear-2.41f,.59f,.14f,.27f,Lamp);
             }
             trolley.Place(this,new V(s*11.4f,0,14.1f),s);
-            trolley.Place(this,new V(s*18.6f,0,s==1?9.6f:5.2f),s);
+            if(s==1)trolley.Place(this,new V(18.6f,0,9.6f),s);
             for(int k=0;k<3;k++)
             {
                 float dx=s*(13.25f+k*.146f);
@@ -200,21 +196,25 @@ namespace OrbitalApes.Demo
                         Beam(new V(s*(r-.5f),y-6,z-4),new V(s*(r-.5f),y+5,z+4),.15f,Rib);
                         continue;
                     }
-                    Box(s*(r-.47f),y,z,.091f,7,8.35f,Glass);
+                    // A fixed bank of four-by-three lights, behind 3D reveals.
+                    // Dense muntins are filtered by their pixel footprint.
+                    var c=new V(s*(r-.52f),y,z);
+                    var a=V.forward*4.175f;
+                    var b=V.up*3.5f;
+                    Quad(c-a-b,c+a-b,c+a+b,c-a+b,Glass,V.left*s);
                     Box(s*(r-.79f),y-3.59f,z,.69f,.18f,8.56f,Truss);
-                    for(int k=-1;k<=1;k++)
-                        Box(s*(r-.67f),y,z+k*2.08f,.23f,7.1f,.084f,Coal);
-                    Box(s*(r-.73f),y+.82f,z,.34f,.084f,8.43f,Coal);
                     if(row<3)
                     {
-                        Box(s*(r-.73f),y-1.84f,z,.34f,.084f,8.43f,Coal);
                         Box(s*(r-1),y+4.15f,z,1.2f,.51f,8.68f,Truss);
+                        Box(s*(r-1.6f),y+4.27f,z,.068f,.087f,8.84f,Tread);
                     }
                 }
             }
             Box(s*29.31f,2.55f,0,.86f,5.09f,81,Truss);
             Box(s*29.3f,121,0,3.86f,2.6f,83,Tread);
-            Box(s*59,78,0,2.64f,147,200,Navy);
+            // Depth behind the cutaway is also the side elevation seen at
+            // maximum zoom. Do not spend vertices on closed, invisible solids.
+            for(int j=0;j<4;j++)Box(s*58.93f,16+j*32,0,.42f,31.9f,180,Navy);
         }
 
         void HangarDoor(int s)
@@ -230,8 +230,13 @@ namespace OrbitalApes.Demo
                 {
                     float y=10*k;
                     Box(x,y+.12f,z-s*.47f,5.54f,.16f,.22f,Rib);
-                    Beam(new V(x-2.63f,y+.2f,z-s*.49f),new V(x+2.63f,y+9.92f,z-s*.49f),.13f,Rib);
-                    Beam(new V(x+2.63f,y+.2f,z-s*.49f),new V(x-2.63f,y+9.92f,z-s*.49f),.13f,Rib);
+                    for(int t=-1;t<=1;t+=2)
+                    {
+                        var a=new V(x-2.63f*t,y+.2f,z-s*.59f);
+                        var b=new V(x+2.63f*t,y+9.92f,z-s*.59f);
+                        var d=V.right*.088f;
+                        Quad(a-d,a+d,b+d,b-d,Rib,V.back*s);
+                    }
                 }
             }
             for(int side=-1;side<=1;side+=2)
@@ -254,11 +259,11 @@ namespace OrbitalApes.Demo
                 Box(0,y-.92f,at,130,.22f,1.18f,Coal);
                 Box(0,y+1.02f,at,130,.19f,1.14f,Gold);
                 Box(0,y+2,at,130,.08f,.1f,Gold);
-                for(int k=-20;k<=20;k++)
+                for(int k=-10;k<=10;k++)
                 {
-                    Box(k*3,y,at,.16f,1.92f,1.16f,Gold);
-                    Box(k*3,y+1.56f,at,.081f,1.06f,.08f,Gold);
-                    if(k%2==0)Box(k*3,y-1.11f,at,2.3f,.15f,.63f,Lamp);
+                    Box(k*6,y,at,.16f,1.92f,1.16f,Tread);
+                    Box(k*6,y+1.56f,at,.081f,1.06f,.08f,Tread);
+                    if(k%2==0)Box(k*6,y-1.11f,at,1.06f,.15f,.63f,Lamp);
                 }
                 for(int i=-1;i<=1;i+=2)
                     Box(x+i*.61f,y-travel*.5f,at-sign*1.52f,.047f,travel,.047f,Coal);
