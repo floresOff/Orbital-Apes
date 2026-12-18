@@ -36,131 +36,214 @@ namespace OrbitalApes.Demo
                 Box(i*1.52f,.551f,0,.024f,.008f,10,Coal);
                 Box(0,.552f,i*1.52f,10,.008f,.024f,Coal);
             }
+            // The authored templates share one interior mesh and one material.
+            // Read each once per entry, irrespective of how many levels repeat.
+            var landing=new ShopModule("LiftLanding");
+            var trolley=new ShopModule("LiftService");
+            new ShopModule("LiftTable").Place(this,V.zero,1);
             for(int s=-1;s<=1;s+=2)
             {
                 Box(0,roof*.5f,span*s,240,roof,.6f,Navy);
                 Box(span*s,roof*.5f,0,.6f,roof,240,Navy);
-                for(int i=-10;i<=10;i++)
+                for(int i=-7;i<=7;i++)
                 {
-                    float z=i*11;
-                    Box(z,73,119*s,.8f,146,.92f,Steel);
-                    Box(s*119,73,z,1.3f,146,.84f,Steel);
-                    for(int j=0;j<6;j++)
+                    float z=i*15;
+                    Box(z,73,119*s,.8f,146,.92f,Truss);
+                    Box(s*119,73,z,1.3f,146,.84f,Truss);
+                    for(int j=0;j<4;j++)
                     {
-                        Box(118.8f*s,14+j*24,z,1.28f,9,9,Glass);
-                        Box(118*s,9+j*24,z,.24f,.45f,8.5f,Lamp);
-                        Box(z,14+j*24,118*s,9,21,.54f,Truss);
-                        Beam(new V(z-5,3+j*24,117*s),new V(z+5,25+j*24,117*s),.27f,Zinc);
+                        Box(118.8f*s,17+j*34,z,1.28f,11,11,Glass);
+                        Box(z,17+j*34,118*s,13,28,.54f,Truss);
                     }
-                    Box(z,145,0,.66f,2,236,Steel);
+                    Box(z,145,0,.66f,2,236,Truss);
                     Box(z,143,0,.48f,.17f,230,Lamp);
                 }
-                // Golden transit lanes, guide lights, crane tracks.
-                for(int k=0;k<2;k++)
-                {
-                    Box(s*(7.94f+.29f*k),.025f,0,.114f,.02f,218,Gold);
-                    Box(s*(10+.34f*k),.03f,0,.154f,.038f,218,Coal);
-                }
-                for(int i=-26;i<=26;i++)
-                {
-                    Box(9.15f*s,.037f,i*4,.26f,.04f,1.8f,White);
-                    Box(10.73f*s,.034f,i*4,.21f,.046f,.55f,Lamp);
-                }
-                // Painted side berths, rail carts and wheel stops. Keep the
-                // centre lane and the sightlines to all assembly sockets clear.
-                for(int j=-2;j<=2;j++)
-                {
-                    float z=j*16;
-                    Box(32*s,.012f,z,32,.012f,12,Truss);
-                    Box(32*s,.024f,z,31.52f,.01f,11.52f,Road);
-                    Box(16.2f*s,.033f,z,.3f,.02f,12,Gold);
-                    for(int k=0;k<8;k++)
-                        Box(17.2f*s,.035f,z+k*1.5f-5.3f,1.3f,.02f,.65f,Gold);
-                    for(int k=0;k<2;k++)
-                    {
-                        Box(34*s,.038f,z-4+8*k,27,.02f,.11f,Zinc);
-                        Box(47*s,.22f,z-3+6*k,.46f,.43f,3,Ochre);
-                    }
-                    if(j==0 || j==-1 && s==1)continue;
-                    float cart=(30+4*j)*s;
-                    Box(cart,.53f,z,12,1,6,Coal);
-                    Box(cart,1.13f,z,12.4f,.24f,6.36f,Ochre);
-                    for(int k=0;k<3;k++)
-                    {
-                        float cargoX=cart+(k-1)*3.94f;
-                        Box(cargoX,2.4f,z,3.8f,2.28f,5.75f,k==0?Steel:Blue);
-                        Box(cargoX,3.56f,z,3.86f,.11f,5.84f,Zinc);
-                        Box(cargoX,2.88f,z-2.9f,2.9f,.22f,.07f,White);
-                    }
-                }
-                for(int i=-3;i<=3;i++)
-                {
-                    float z=33*i;
-                    Box(s*65,71,z,2.1f,142,3,Truss);
-                    Box(s*62.8f,70,z,1.5f,140,1.3f,Zinc);
-                    for(int j=0;j<10;j++)
-                    {
-                        float y=j*14;
-                        Beam(new V(65*s,y,z-15),new V(65*s,y+14,z+15),.62f,Steel);
-                        Beam(new V(65*s,y,z+15),new V(65*s,y+14,z-15),.62f,Steel);
-                    }
-                }
-                Box(s*64,137,0,4,3.8f,227,Ochre);
-                for(int j=1;j<=6;j++)
-                {
-                    Box(s*62,j*19,0,6,.45f,229,Truss);
-                    Box(s*59,j*19,0,.38f,.51f,229,Gold);
-                    for(int i=-9;i<=9;i++) Box(s*59,j*19-.35f,i*12,.3f,.21f,8,Lamp);
-                }
-                // Paired service towers with staggered elevator landings.
-                float x=s*13.8f;
-                Tower(x,14,24,3,Ochre);
-                Box(x+s*2.35f,60,14,1.24f,120,2.8f,Truss);
-                Box(x+s*2.32f,60,12.58f,.33f,120,.16f,Lamp);
-                for(int i=1;i<=15;i++)
-                {
-                    float y=i*7.5f;
-                    float length=i%3==0?17:7;
-                    Box(x+s*(length*.5f-3),y,13,length,.38f,6.8f,Truss);
-                    Box(x+s*(length*.5f-3),y,9.58f,length,.14f,.22f,Gold);
-                    Box(x+s*(length*.5f-3),y+1.12f,9.58f,length,.08f,.1f,Gold);
-                    for(int k=0;k<length;k+=2)Box(x+s*(k-2.95f),y+.58f,9.58f,.06f,1.1f,.07f,Gold);
-                    Box(x,y-.27f,9.65f,3.8f,.17f,.52f,Lamp);
-                    Beam(new V(x,y-2.6f,12),new V(x-2.9f*s,y-.18f,9.86f),.18f,Steel);
-                }
-                // Low support carts and cabinets give readable scale next to the rocket.
-                for(int i=0;i<5;i++)
-                {
-                    float z=6+i*2.1f;
-                    Box(12*s,.81f,z,1.18f,1.56f,1.9f,i%2==0?Zinc:Blue);
-                    Box(12*s,1.67f,z,1.22f,.13f,1.97f,Steel);
-                    Box(11.38f*s,1.2f,z,.09f,.28f,1.33f,Coal);
-                    Box(11.32f*s,1.2f,z+.31f,.04f,.103f,.21f,Lamp);
-                }
+                TransportLane(s);
+                ServiceTower(s,landing,trolley);
+                DaylightWall(s);
+                HangarDoor(s);
             }
-            // Roller doors with folded panels and triangular stiffeners.
-            for(int s=-1;s<=1;s+=2)
-            {
-                float z=43*s;
-                for(int j=-4;j<=4;j++)
-                {
-                    float x=8*j;
-                    Box(x,57,z,7.98f,114,.8f,Truss);
-                    Box(x-3.98f,57,z-s*.54f,.34f,114,.42f,Coal);
-                    for(int k=0;k<12;k++)
-                    {
-                        float y=9.5f*k;
-                        Box(x,y+.22f,z-s*.52f,8,.28f,.22f,Navy);
-                        Beam(new V(x-3.86f,y+.2f,z-s*.63f),new V(x+3.86f,y+9.36f,z-s*.63f),.16f,Navy);
-                        Beam(new V(x+3.86f,y+.2f,z-s*.63f),new V(x-3.86f,y+9.36f,z-s*.63f),.16f,Navy);
-                    }
-                    Box(x,7,z-s*.73f,7.98f,2,.19f,Glass);
-                    Box(x,8.06f,z-s*.9f,6,.16f,.48f,Lamp);
-                }
-            }
-            Crane(24,22,-7,11);
+            Crane(38,23,-19,10);
             Crane(78,-31,17,22);
             Crane(133,5,27,42);
+        }
+
+        // FBX vertices are in metres, with per-loop normals, material index in
+        // alpha and metric UVs. Mirrored decks must reverse triangle winding.
+        readonly struct ShopModule
+        {
+            readonly V[] vertices,directions;
+            readonly Vector2[] sheet;
+            readonly Color32[] paint;
+            readonly int[] indices;
+            public ShopModule(string name)
+            {
+                var m=Resources.Load<Mesh>(name);
+                if(!m || !m.isReadable)throw new System.InvalidOperationException("Missing workshop mesh "+name);
+                vertices=m.vertices;directions=m.normals;sheet=m.uv;paint=m.colors32;indices=m.triangles;
+                if(directions.Length!=vertices.Length || paint.Length!=vertices.Length || sheet.Length!=vertices.Length)
+                    throw new System.InvalidOperationException("Incomplete workshop mesh "+name);
+            }
+            public void Place(VenetsMesh hall,V origin,int side)
+            {
+                int first=hall.points.Count;
+                for(int i=0;i<vertices.Length;i++)
+                {
+                    V p=vertices[i],n=directions[i];p.x*=side;n.x*=side;
+                    hall.points.Add(origin+p);hall.normals.Add(n);
+                }
+                hall.colour.AddRange(paint);hall.uv.AddRange(sheet);
+                int second=side==1?1:2;
+                for(int i=0;i<indices.Length;i+=3)
+                {
+                    hall.tris.Add(first+indices[i]);
+                    hall.tris.Add(first+indices[i+second]);
+                    hall.tris.Add(first+indices[i+3-second]);
+                }
+            }
+        }
+
+        void TransportLane(int s)
+        {
+            for(int k=0;k<2;k++)
+            {
+                Box(s*(7.94f+.29f*k),.025f,0,.09f,.02f,218,Ochre);
+                Box(s*(10+.34f*k),.03f,0,.154f,.038f,218,Coal);
+            }
+            for(int i=-15;i<=15;i++)
+            {
+                Box(9.15f*s,.037f,i*4,.18f,.04f,1.8f,Zinc);
+                Box(10.73f*s,.034f,i*4,.17f,.046f,.39f,Lamp);
+            }
+            // Recesses for handling equipment. Leave the 12 m transfer lane clear.
+            for(int j=-2;j<=2;j++)
+            {
+                float z=j*16;
+                if(j==1)continue;
+                Box(22*s,.012f,z,12,.012f,11,Truss);
+                Box(22*s,.024f,z,11.86f,.01f,10.82f,Road);
+                for(int k=0;k<9;k++)
+                    Box(16.33f*s,.035f,z+k*1.25f-5,.54f,.02f,.53f,Ochre,26*s);
+                if(j==0 || j==-1 && s==1)continue;
+                Box(23*s,.45f,z,9,.88f,5,Coal);
+                Box(23*s,.96f,z,9.3f,.14f,5.08f,Tread);
+                for(int k=-1;k<=1;k++)
+                {
+                    float x=23*s+k*2.9f;
+                    Box(x,1.84f,z,2.77f,1.66f,4.7f,k==0?Truss:Navy);
+                    Box(x,2.75f,z,2.84f,.16f,4.8f,Steel);
+                    for(int corner=-1;corner<=1;corner+=2)
+                        Box(x+corner*1.22f,1.85f,z,.09f,1.8f,4.78f,Coal);
+                    Box(x-.61f,2.22f,z-2.37f,.66f,.29f,.07f,Zinc);
+                }
+            }
+        }
+
+        const uint Tread=0x9e6327, Painted=0x263346, Rib=0x1d2b3c;
+        const float Post=10.95f,Rear=18.72f;
+        void ServiceTower(int s,ShopModule level,ShopModule trolley)
+        {
+            float x=s*Post;
+            for(int i=0;i<5;i++)level.Place(this,new V(x,i*7.5f,Rear),s);
+            // Upper maintenance levels keep their silhouette with fewer struts.
+            for(int i=5;i<16;i++)
+            {
+                float y=i*7.5f;
+                Box(x+2.18f*s,y+3.75f,Rear,1.46f,7.5f,3.04f,Tread);
+                for(int k=-1;k<=1;k+=2)
+                {
+                    float px=x+k*1.13f;
+                    Box(px,y+3.75f,Rear,.19f,7.5f,2.24f,Ochre);
+                    Beam(new V(px,y,Rear-1.11f),new V(x-k*1.13f,y+7.5f,Rear-1.11f),.154f,Tread);
+                }
+                Box(x,y+7.2f,Rear-1.55f,5.14f,.22f,2.2f,Truss);
+                Box(x,y+8.29f,Rear-2.62f,5.14f,.087f,.08f,Ochre);
+                for(int k=-2;k<=2;k+=2)Box(x+k*1.22f,y+7.8f,Rear-2.62f,.074f,1,.072f,Tread);
+                Box(x,y+6.97f,Rear-2.58f,.78f,.21f,.31f,Lamp);
+            }
+            // Service runs and handrails route outwards around the opening.
+            const float length=15.82f;
+            for(int i=1;i<=7;i++)
+            {
+                float y=15*i-.34f;
+                Box(s*21.27f,y,Rear-1.48f,length,.38f,2,Truss);
+                Box(s*21.27f,y+.08f,Rear-2.57f,length,.096f,.17f,Tread);
+                Box(s*21.27f,y+1.24f,Rear-2.49f,length,.072f,.071f,Ochre);
+                for(int k=0;k<9;k++)Box(s*(13.43f+1.96f*k),y+.69f,Rear-2.49f,.062f,1.1f,.07f,Ochre);
+                Beam(new V(s*28,y-7.5f,Rear-2),new V(s*22,y-.19f,Rear-2),.24f,Truss);
+                for(int k=0;k<3;k++)Box(s*(16.8f+4.8f*k),y-.28f,Rear-2.41f,.59f,.14f,.27f,Lamp);
+            }
+            trolley.Place(this,new V(s*11.4f,0,14.1f),s);
+            trolley.Place(this,new V(s*18.6f,0,s==1?9.6f:5.2f),s);
+            for(int k=0;k<3;k++)
+            {
+                float dx=s*(13.25f+k*.146f);
+                Box(dx,18.79f,Rear-1.62f,.034f,37.58f,.034f,Coal);
+            }
+        }
+
+        void DaylightWall(int s)
+        {
+            // The middle pier behind the stack stays dark in side elevations.
+            const float r=30;
+            for(int col=-4;col<=4;col++)
+            {
+                float z=col*9;
+                Box(s*r,62,z,.81f,124,9.04f,Painted);
+                Box(s*(r-.7f),62,z+4.49f,.85f,124,.46f,Rib);
+                Box(s*(r-1.14f),62,z+4.49f,.074f,124,.64f,Tread);
+                for(int row=0;row<8;row++)
+                {
+                    float y=9+row*15;
+                    if(col==0)
+                    {
+                        Beam(new V(s*(r-.5f),y-6,z-4),new V(s*(r-.5f),y+5,z+4),.15f,Rib);
+                        continue;
+                    }
+                    Box(s*(r-.47f),y,z,.091f,7,8.35f,Glass);
+                    Box(s*(r-.79f),y-3.59f,z,.69f,.18f,8.56f,Truss);
+                    for(int k=-1;k<=1;k++)
+                        Box(s*(r-.67f),y,z+k*2.08f,.23f,7.1f,.084f,Coal);
+                    Box(s*(r-.73f),y+.82f,z,.34f,.084f,8.43f,Coal);
+                    if(row<3)
+                    {
+                        Box(s*(r-.73f),y-1.84f,z,.34f,.084f,8.43f,Coal);
+                        Box(s*(r-1),y+4.15f,z,1.2f,.51f,8.68f,Truss);
+                    }
+                }
+            }
+            Box(s*29.31f,2.55f,0,.86f,5.09f,81,Truss);
+            Box(s*29.3f,121,0,3.86f,2.6f,83,Tread);
+            Box(s*59,78,0,2.64f,147,200,Navy);
+        }
+
+        void HangarDoor(int s)
+        {
+            float z=43*s;
+            // Dust-blue folding doors. Only the side service runs are lit.
+            for(int j=-5;j<=5;j++)
+            {
+                float x=5.6f*j;
+                Box(x,60,z,5.63f,120,.72f,Painted);
+                Box(x-2.75f,60,z-s*.43f,.134f,120,.34f,Rib);
+                for(int k=0;k<12;k++)
+                {
+                    float y=10*k;
+                    Box(x,y+.12f,z-s*.47f,5.54f,.16f,.22f,Rib);
+                    Beam(new V(x-2.63f,y+.2f,z-s*.49f),new V(x+2.63f,y+9.92f,z-s*.49f),.13f,Rib);
+                    Beam(new V(x+2.63f,y+.2f,z-s*.49f),new V(x-2.63f,y+9.92f,z-s*.49f),.13f,Rib);
+                }
+            }
+            for(int side=-1;side<=1;side+=2)
+            {
+                Box(side*20,60,z-s*.82f,.7f,120,.8f,Truss);
+                Box(side*20,60,z-s*1.23f,.51f,120,.045f,Tread);
+                for(int i=1;i<=5;i++)
+                {
+                    Box(side*24.5f,15*i,z-s*.87f,8.51f,.35f,1.61f,Truss);
+                    Box(side*23,15*i-.28f,z-s*1.3f,.86f,.18f,.66f,Lamp);
+                }
+            }
         }
         void Crane(float y,float z,float x,float travel)
         {

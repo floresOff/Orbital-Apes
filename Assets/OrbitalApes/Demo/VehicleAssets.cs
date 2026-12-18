@@ -238,15 +238,53 @@ namespace OrbitalApes.Demo
                 }
                 FitShells(drawing);
                 var bounds=drawing.Bounds();
-                var foot=drawing.parts.Count==0?null:drawing.parts.Aggregate((a,b)=>a.Bottom.y<b.Bottom.y?a:b);
-                hall.SetVector("_BayFoot",foot==null?Vector4.zero:new Vector4(foot.position.x,foot.position.z,
-                    foot.Spec.Radius,Mathf.Min(10,bounds.size.y*.32f)));
+                FitLift(drawing,bounds);
 
             }
             foreach(var item in objects)Kit.Select(item.Value,item.Key==id?1:0);
             cached=drawing;selected=id;
             PlaceShells();
         }
+        // Lowest contact follows the *visible* local mesh. The blueprint's
+        // origin can move after Show() to maintain clearance under the engines.
+        static readonly int Lift=Shader.PropertyToID("_BayLift");
+        Vector4 shoe;
+        void FitLift(VehicleDrawing drawing,Bounds envelope)
+        {
+            float floor=envelope.min.y;
+            float radius=0;
+            var center=V.zero;
+            V lo=V.positiveInfinity,hi=V.negativeInfinity;
+            foreach(var part in drawing.parts)
+            {
+                if(part.Axis.y<.998f || Mathf.Abs(part.Bottom.y-floor)>.06f)continue;
+                var mesh=objects[part.id].localBounds;
+                var p=part.position+part.rotation*mesh.center;
+                float r=part.Spec.Radius;
+                lo=V.Min(lo,new V(p.x-r,p.y-mesh.extents.y,p.z-r));
+                hi=V.Max(hi,new V(p.x+r,p.y-mesh.extents.y,p.z+r));
+            }
+            if(lo.y<float.PositiveInfinity)
+            {
+                center=(lo+hi)*.5f;
+                center.y=Mathf.Min(lo.y,floor);
+                radius=Mathf.Max(1.48f,(hi-lo).magnitude*.5f+.42f);
+            }
+            // Oversized, inverted and loose structures stay in free-edit space.
+            bool fits=radius>0 && new Vector2(center.x,center.z).magnitude+radius*1.07f<7.12f;
+            shoe=fits?new Vector4(center.x,center.z,radius,center.y):Vector4.zero;
+            hall.SetVector("_BayFoot",new Vector4(center.x,center.z,fits?radius:0,Mathf.Min(10,envelope.size.y*.32f)));
+        }
+
+        public void ClearSight(float eyeHeight,bool moving)
+        {
+            float top=shoe.w+Root.localPosition.y-.004f;
+            bool visible=shoe.z>0 && !moving && Root.gameObject.activeSelf && !rehearsal &&
+                eyeHeight>top+.13f && top>=1.55f && top<=32;
+            var next=visible?new Vector4(shoe.x,shoe.y,shoe.z,top):Vector4.zero;
+            if(hall.GetVector(Lift)!=next)hall.SetVector(Lift,next);
+        }
+
         bool rehearsal;
         public void Demonstrate(HashSet<int> gone,HashSet<int> released,HashSet<int> engines)
         {

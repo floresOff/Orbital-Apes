@@ -369,6 +369,7 @@ namespace OrbitalApes.Demo
                 float zoom=c1?insideRange*.25f:insideRange;
                 eye=aim-Quaternion.Euler(insidePitch,insideYaw,0)*V.forward*zoom;
                 eye.y=Mathf.Clamp(eye.y,room.y+(Center.RoomId==0?.64f:1.3f),room.y+141);
+                if(Center.RoomId==0)Center.Workshop.ClearSight(eye.y-room.y,InHand || onHandle);
             }
             else{
                 aim=eyeAim;
