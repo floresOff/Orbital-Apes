@@ -18,7 +18,7 @@ namespace OrbitalApes.Demo
         internal Action Feedback;
         internal readonly RectTransform Frame;
         internal float Width,Height;
-        internal bool Motion=true,Tips=true;
+        internal bool Motion=true,Tips=true,Quiet;
         internal int TextBoost;
         internal readonly GameObject Events;
         RectTransform tooltip;
@@ -91,7 +91,9 @@ namespace OrbitalApes.Demo
             int fontSize=size+(size<=24?TextBoost:0);
             float h=fontSize*1.65f;
             var t=Node(p,"Label",x,y-h*.5f,w,h).gameObject.AddComponent<Label>();
-            t.font=Kit.Face(weight);
+            // Preserve the hierarchy of headings, selected rows, primary actions and warning text.
+            bool secondary=Quiet && weight==600 && (color==Secondary || color==Lavender);
+            t.font=Kit.Face(secondary?500:weight);
             t.fontSize=fontSize;
             t.color=color??OaTheme.Text;
             t.supportRichText=false;
@@ -166,16 +168,17 @@ namespace OrbitalApes.Demo
         {
             string key=primary?Primary:selected?Active:SecondaryButton;
             var b=Hit(p,title,x,y,w,h,action,key,tip);
+            bool low=Quiet && !selected && !primary;
             Color fg=action==null?Disabled:primary?Ink:OaTheme.Text;
-            if(icon!=null) Icon(b.transform,icon,25,h/2,20,primary?Ink:Lavender);
+            if(icon!=null) Icon(b.transform,icon,25,h/2,20,primary?Ink:low?Secondary:Lavender);
             float inset=icon==null?8:42;
-            CaptionAt(b.transform,title,inset,h/2,w-inset-8,primary?18:16,fg,700,TextAnchor.MiddleCenter);
+            CaptionAt(b.transform,title,inset,h/2,w-inset-8,primary?18:16,fg,low?600:700,TextAnchor.MiddleCenter);
             return b;
         }
 
         public void Tool(Transform p,string key,float x,float y,Action action,string tip)
         {
-            Icon(p,key,x,y,23,OaTheme.Text);
+            Icon(p,key,x,y,23,Quiet?Secondary:OaTheme.Text);
             Hit(p,key,x-24,y-23,48,46,action,null,tip);
         }
 

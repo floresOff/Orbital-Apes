@@ -53,6 +53,8 @@ namespace OrbitalApes.Demo
             public long[] tankStart;
             public bool lit,clamp,released,spent,waiting,stageLock;
             public Sas assist;
+            public string targetBody;
+            public VectorBits bore;
             public LaunchPhase program;
             public RecoveryState recovery;
             public VectorBits stand,motor,shape,stick,engine;
@@ -109,6 +111,7 @@ namespace OrbitalApes.Demo
                     record.stand=sim.Stand;
                     record.lit=cmd.Ignition;record.clamp=cmd.Clamp;record.assist=cmd.Assist;
                     record.hold=cmd.Hold;record.stick=cmd.Stick;
+                    if(cmd.Assist==Sas.Track){record.targetBody=Catalogue[cmd.TargetBody].Id;record.bore=cmd.Bore;}
                     record.released=m.Released;record.spent=m.Spent;record.program=m.Phase;
                     record.motor=new double3(m.Fuel,m.Spool,cmd.Throttle);
                     var mass=sim.Motor.Mass;
@@ -155,13 +158,18 @@ namespace OrbitalApes.Demo
 
         public void SaveFlight()
         {
+            if(Career!=null)
+            {
+                if(!CheckpointProgram())flightNote=programMessage;
+                return;
+            }
             PlayerPrefs.SetString(FlightSlot,CaptureFlight());
             PlayerPrefs.Save();
         }
 
         public bool LoadFlight()
         {
-            bool ok=PlayerPrefs.HasKey(FlightSlot) && RestoreFlight(PlayerPrefs.GetString(FlightSlot));
+            bool ok=HasFlightSave && RestoreFlight(Career==null?PlayerPrefs.GetString(FlightSlot):Career.Probe);
             if(!ok) flightNote="Нет совместимого сохранения";
             return ok;
         }
@@ -182,7 +190,7 @@ namespace OrbitalApes.Demo
             var ground=new TerrainColliders(elyria.Atlas);
             try
             {
-                var vehicle=modular?VehiclePlan.Compile(VehicleDrawing.Decode(r.blueprint)):null;
+                var vehicle=modular?VehiclePlan.Prepare(VehicleDrawing.Decode(r.blueprint)):null;
                 if(modular && !(r.recovery.Shield>=0 && r.recovery.Shield<=vehicle.Ablator))return false;
                 var sim=ProbeFlight.OnPad(origin,earth,ground,r.stand,vehicle:vehicle);
                 double3 h=q.temperatures,m=r.motor;
@@ -190,6 +198,12 @@ namespace OrbitalApes.Demo
                 var motor=new MotorState{Fuel=m.x,Spool=m.y,Phase=r.program,Spent=r.spent,Released=r.released,Waiting=r.waiting};
                 if(r.rocketVersion>=3)motor.Feed=PropellantInterval.Restore(vehicle,r.stage,r.commandRow,r.tankStart);
                 var orders=new FlightOrders{Throttle=m.z,Ignition=r.lit,Clamp=r.clamp,Stick=r.stick,Hold=r.hold,Assist=r.assist};
+                if(r.assist==Sas.Track)
+                {
+                    if(string.IsNullOrEmpty(r.targetBody))return false;
+                    orders.TargetBody=Catalogue.Index(r.targetBody);
+                    orders.Bore=r.bore;
+                }
                 var hit=new GroundImpact(new SimulationInstant(r.strike,r.subsecond),r.point,r.normal,r.incoming,r.impulse);
                 sim.ResumePowered(date,new SimulationInstant(q.segment,q.segmentNanos),q.steps,q.revision,
                     q.mode,node,motor,orders,r.phase,hit,r.recovery,r.stage);

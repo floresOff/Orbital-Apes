@@ -14,7 +14,7 @@ namespace OrbitalApes.Demo
             var book=Research.Projects;
             float h=H-154;
             var list=ui.Panel(page,32,126,477,h,CardArt);
-            ui.CaptionAt(list,"Исследования Элирии",25,40,325,22,null,700);
+            ui.CaptionAt(list,"Идеи для сравнения",25,40,325,22,null,700);
             ui.CaptionAt(list,$"{book.Count(i=>i.Complete)} / {book.Count}",338,40,111,20,Success,700,TextAnchor.MiddleRight);
             float step=(h-99)/book.Count;
             for(int i=0;i<book.Count;i++)
@@ -37,7 +37,7 @@ namespace OrbitalApes.Demo
             ui.Photo(panel,"elyria",37,33,110);
             ui.CaptionAt(panel,instrumentSpec.Code+"     /     "+instrumentSpec.Name,174,64,w-473,19,Lavender,700);
             ui.CaptionAt(panel,goal.Title,173,110,w-458,32,null,700);
-            ui.CaptionAt(panel,(goal.Complete?"Получено    +":"Награда    +")+goal.Reward, w-299,88,254,21,
+            ui.CaptionAt(panel,(goal.Complete?"Получено    +":"За анализ    +")+goal.Reward, w-299,88,254,21,
                 goal.Complete?Success:Lavender,700,TextAnchor.MiddleRight);
             ui.Rule(panel,36,173,w-72);
             Paragraph(panel,goal.Question,39,204,w-78,99,23);
@@ -59,10 +59,10 @@ namespace OrbitalApes.Demo
                     {
                         instrument=goal.Sensor;ChangeSciencePage(LabPage.Sensors);
                     },false,"Scan");
-                else ui.CaptionAt(tile,"Возьми в полёт "+instrumentSpec.Code,26,150,tiled-52,17,Secondary);
+                else ui.CaptionAt(tile,"Подходит прибор "+instrumentSpec.Code,26,150,tiled-52,17,Secondary);
             }
             Evidence(false,36);Evidence(true,64+tiled);
-            ui.CaptionAt(panel,goal.Complete?"Вывод по измерениям":"Как завершить исследование",
+            ui.CaptionAt(panel,goal.Complete?"Вывод по измерениям":"Один из способов проверки",
                 39,562,w-78,24,goal.Complete?Success:Lavender,700);
             Paragraph(panel,goal.Conclusion??"Передай или верни обе записи и проведи анализ каждой в архиве. Записи можно собирать в разных полётах. После второго анализа здесь появится вывод по твоим числам.",
                 39,604,w-78,h-715,21);

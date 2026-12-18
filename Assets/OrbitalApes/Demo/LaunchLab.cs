@@ -105,7 +105,7 @@ namespace OrbitalApes.Demo
             {
                 displayedStage=sim.StageIndex;
                 flightKit=new VehicleAssets(false);
-                hardware=flightKit.Combine(sim.Stack.Parts,sim.Stack.AxisOrigin);
+                hardware=flightKit.Combine(sim.Stack.Parts,sim.Stack.AxisOrigin,flight:true);
                 hull=new Material(flightKit.Paint);
             }
             satellite=Model(sim.Launch.Id,hardware,hull);
@@ -176,6 +176,7 @@ namespace OrbitalApes.Demo
         double returnPeri=20000;
         public void StartReturn()
         {
+            if(!ContactFlight.CanRecover){flightNote="Возвращаемая кабина отсутствует";return;}
             if(ContactFlight.BeginReturn(Snapshot,returnPeri)){recoveryMission=false;Clock.SetRate(1);}
             else flightNote="Нужна замкнутая орбита и запас топлива";
         }
@@ -205,8 +206,9 @@ namespace OrbitalApes.Demo
             }
             var offset=math.normalize(side+up*CameraPitch)*range;
             if(!baseline && !IsMap) FollowShot(s,axis,up,ref target,ref range,ref offset);
+            bool focused=PartPose(s,ref target,ref offset,ref range,out var partUp);
             offset+=up*math.max(0,1-Ground.SurfaceDistance(target+offset));
-            SurveyPose(target+offset,-offset,up,44,range);
+            SurveyPose(target+offset,-offset,focused?partUp:up,44,range);
         }
 
         void RocketTrack()
@@ -215,7 +217,7 @@ namespace OrbitalApes.Demo
             var s=p.Physics;
             bool visible=IsMap && Chart.Shows(ChartLayers.Orbits);
             if(p.Arc) p.Arc.gameObject.SetActive(visible);
-            bool preview=visible && s.CanDrift && s.Recovery.Phase==ReturnPhase.None;
+            bool preview=visible && s.CanRecover && s.CanDrift && s.Recovery.Phase==ReturnPhase.None;
             if(proposed) proposed.gameObject.SetActive(preview);
             if(!visible) return;
             if(p.Prediction==null || !p.Prediction.Matches(s) ||
@@ -277,7 +279,7 @@ namespace OrbitalApes.Demo
             var site=math.mul(world.Rotation.Axes,s.Stand);
             var nozzle=inv*Float(world.Position-Eye.Global+basePoint);
             var aligned=Quaternion.Euler(90,0,0);
-            float fire=NoJet?0:(float)(s.Thrust/s.Engine.Thrust(0,1));
+            float fire=NoJet || s.Thrust<=0?0:(float)(s.Thrust/s.Engine.Thrust(0,1));
             void Place(Transform item,double3 pos,Quaternion rotation,bool pad)
             {
                 item.localPosition=inv*Float(world.Position-Eye.Global+pos);

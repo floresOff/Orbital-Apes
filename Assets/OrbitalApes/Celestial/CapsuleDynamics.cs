@@ -132,9 +132,9 @@ namespace OrbitalApes.Celestial
                 bool cut=s.ImpactImpulse>0 || s.Hull.Failed;
                 bool wasMain=s.Main.Active,wasSmall=s.Drogue.Active;
                 bool main=s.Drogue.Active && s.Drogue.Age>3 || s.Drogue.Stage==Fabric.Lost;
-                s.Drogue.Step(false,deploy && Canopy.Safe(false,clearance,f,bay),
+                s.Drogue.Step(false,!s.PackMissing && deploy && Canopy.Safe(false,clearance,f,bay),
                     cut || s.Main.Fill>.08,f,dt,ref s.Cues);
-                s.Main.Step(true,!s.NoMain && main && (s.Manual?s.Request:down && clearance<1700) &&
+                s.Main.Step(true,!s.PackMissing && !s.NoMain && main && (s.Manual?s.Request:down && clearance<1700) &&
                     Canopy.Safe(true,clearance,f,bay),cut,f,dt,ref s.Cues);
                 if(s.Drogue.Active || s.Main.Active)s.Phase=ReturnPhase.Descent;
                 if(!wasMain && s.Main.Active || !wasSmall && s.Drogue.Active) s.Request=false;

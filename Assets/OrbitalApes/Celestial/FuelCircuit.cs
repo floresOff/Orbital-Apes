@@ -13,10 +13,13 @@ namespace OrbitalApes.Celestial
         internal readonly bool Transfer;
         internal readonly VehiclePart[] Engines;
 
-        FuelCircuit(int index,bool transfer,List<VehiclePart> parts,int row,Vector3 centre)
+        FuelCircuit(int index,bool transfer,List<VehiclePart> parts,int row,Vector3 centre,StageSequence testOrder)
         {
             Stage=index;Transfer=transfer;
-            Engines=parts.Where(p=>p.Spec.Motor).ToArray();
+            Engines=parts.Where(p=>p.Spec.Motor && (testOrder==null || testOrder.At(p.id)>=0)).ToArray();
+            // The interval opens a valve only with both an engine and real
+            // propellant. Empty equipment, unpaired boosters and ballast are OK.
+            if(testOrder!=null)return;
             if(Engines.Length==0)throw new StageConfigurationError(row,"Нет двигателя в блоке");
             double mass=0,thrust=0;
             Vector2 fuelOffset=default,forceOffset=default;
@@ -38,6 +41,7 @@ namespace OrbitalApes.Celestial
         internal static void Build(VehiclePlan plan,int index)
         {
             var stage=plan.Stages[index];
+            if(stage.Passive && stage.Tanks.Length==0)return;
             var remaining=stage.Parts.Where(p=>index+1==plan.Stages.Count ||
                 !plan.Stages[index+1].Parts.Contains(p)).ToList();
             var parts=new VehicleDrawing{parts=remaining};
@@ -46,10 +50,24 @@ namespace OrbitalApes.Celestial
             void Add(List<VehiclePart> hardware,bool transfer)
             {
                 int id=plan.Circuits.Count;
-                var circuit=new FuelCircuit(index,transfer,hardware,stage.ExitRow,stage.AxisOrigin);
+                var circuit=new FuelCircuit(index,transfer,hardware,stage.ExitRow,stage.AxisOrigin,stage.Flexible?plan.Sequence:null);
                 plan.Circuits.Add(circuit);
                 foreach(var p in hardware)
                     if(p.Spec.Capacity>0)plan.TankBank.Add(p.id,id);
+            }
+
+            // Under a free build even two superficially identical asymmetrical
+            // boosters can have different tanks or multiple engines per side.
+            if(stage.Flexible)
+            {
+                foreach(var branch in radial.OrderByDescending(g=>g.Count))
+                {
+                    if(!remaining.Contains(branch[0]))continue;
+                    Add(branch,!branch[0].isolated);
+                    foreach(var p in branch)remaining.Remove(p);
+                }
+                if(remaining.Count>0)Add(remaining,false);
+                return;
             }
 
             // Different engine settings, ignition times or inventories

@@ -112,15 +112,21 @@ namespace OrbitalApes.Celestial
                     .SequenceEqual(order[i].Select(p=>p.id).OrderBy(n=>n)))continue;
                 reason="Команда уже выполнена";row=i;return false;
             }
-            if(!VehiclePlan.TryCompile(original,out candidate,out reason,out row))return false;
+            if(Vehicle.Stages[0].Flexible)
+            {
+                candidate=VehiclePlan.Prepare(original);
+                for(int i=0;i<=LastEvent;i++)
+                    if(i>=candidate.Sequence.Count || !candidate.Sequence[i].Select(p=>p.id).OrderBy(n=>n)
+                        .SequenceEqual(Vehicle.Sequence[i].Select(p=>p.id).OrderBy(n=>n)))
+                    {
+                        reason="Команда уже выполнена";row=i;return false;
+                    }
+            }
+            else if(!VehiclePlan.TryCompile(original,out candidate,out reason,out row))return false;
             if(candidate.Stages.Count<=StageIndex ||
                !candidate.Stages[StageIndex].Parts.Select(p=>p.id).SequenceEqual(Stack.Parts.Select(p=>p.id)))
             {
                 candidate=null;reason="Нельзя изменить состав аппарата";return false;
-            }
-            if(LastEvent<0 && candidate.LaunchTwr<=1)
-            {
-                candidate=null;reason="Недостаточная тяга для отрыва";return false;
             }
             return true;
         }
@@ -129,7 +135,7 @@ namespace OrbitalApes.Celestial
         {
             if(!CheckProgram(edit,out var candidate,out reason,out _))return false;
             if(!date.Instant.Equals(State.Instant) || date.System!=System){reason="Обнови время";return false;}
-            int next=LastEvent<0?candidate.Sequence.First:LastEvent;
+            int next=LastEvent<0?candidate.InitialFeed.Row:LastEvent;
             var feed=PropellantInterval.Begin(candidate,StageIndex,next,Motor);
             var m=Motor;
             var before=m.Mass;

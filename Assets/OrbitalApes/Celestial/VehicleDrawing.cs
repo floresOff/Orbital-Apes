@@ -10,7 +10,8 @@ namespace OrbitalApes.Celestial
     public enum ModuleKind { Cabin, Chute, TankS, TankL, MotorS, MotorL, Decoupler, Shield, Radial, Nose, Adapter,
         Truss, Rack, Battery, PowerBank, SolarTile, SolarStrip, SolarWing,
         Whip, Dish, DeepDish, Recorder, Gravimeter, Barometer, Thermometer,
-        Densimeter, Anemometer, VacuumGauge, Radiometer, Radar, ImpactProbe, Sampler, Telescope, Pyrometer }
+        Densimeter, Anemometer, VacuumGauge, Radiometer, Radar, ImpactProbe, Sampler, Telescope, Pyrometer, Magnetometer,
+        PanCamera, SurveyCamera, Reflector, Observatory, FlightComputer }
     public enum Mount { Top, Bottom, Side, Free }
 
     public sealed class PartSpec
@@ -22,9 +23,11 @@ namespace OrbitalApes.Celestial
         public readonly int Seats;
         public readonly RocketEngine Engine;
         public bool Equipment=>Kind>=ModuleKind.Battery;
-        public bool SkinMount=>Equipment && Kind!=ModuleKind.PowerBank && Kind!=ModuleKind.Sampler;
-        public bool Instrument=>Kind>=ModuleKind.Gravimeter;
-        public bool RailHost=>Capacity>0 || Kind is ModuleKind.Truss or ModuleKind.Rack or ModuleKind.Sampler;
+        public bool Control=>Kind is ModuleKind.Cabin or ModuleKind.FlightComputer;
+        public bool SkinMount=>Equipment && Kind is not (ModuleKind.PowerBank or ModuleKind.Sampler or
+            ModuleKind.Reflector or ModuleKind.Observatory or ModuleKind.FlightComputer);
+        public bool Instrument=>Kind>=ModuleKind.Gravimeter && !Control;
+        public bool RailHost=>Capacity>0 || Kind is ModuleKind.Truss or ModuleKind.Rack or ModuleKind.Sampler or ModuleKind.FlightComputer;
         public bool Accepts(PartSpec device)=>RailHost && device.SkinMount &&
             (Kind!=ModuleKind.Sampler || device.Height<=Height && device.Radius<=.22f);
         public bool Returns=>Kind is ModuleKind.Cabin or ModuleKind.Chute or ModuleKind.Shield or ModuleKind.Sampler;
@@ -73,7 +76,13 @@ namespace OrbitalApes.Celestial
             new PartSpec(ModuleKind.ImpactProbe,"D3","Зонд напора",0.71f,0.12f,1.3),
             new PartSpec(ModuleKind.Sampler,"K1","Пробоотборник",.72f,.55f,24),
             new PartSpec(ModuleKind.Telescope,"O1","Астрокамера",.74f,.235f,7.3),
-            new PartSpec(ModuleKind.Pyrometer,"T1","Пирометр",.35f,.13f,.8)
+            new PartSpec(ModuleKind.Pyrometer,"T1","Пирометр",.35f,.13f,.8),
+            new PartSpec(ModuleKind.Magnetometer,"B0","Магнитометр · тест",.47f,.18f,2.4),
+            new PartSpec(ModuleKind.PanCamera,"O2","Обзорная камера",.34f,.155f,1.8),
+            new PartSpec(ModuleKind.SurveyCamera,"O3","Камера съёмки",.89f,.26f,8.2),
+            new PartSpec(ModuleKind.Reflector,"O4","Отсек «Дозор»",2.46f,.72f,154),
+            new PartSpec(ModuleKind.Observatory,"O5","Телескоп «Взор»",3.64f,.72f,318),
+            new PartSpec(ModuleKind.FlightComputer,"C0","Бортовой компьютер",.92f,.72f,104)
         });
         public static PartSpec Get(ModuleKind k)=>All[(int)k];
     }

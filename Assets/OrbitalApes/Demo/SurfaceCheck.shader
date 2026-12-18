@@ -331,5 +331,18 @@ Shader "Orbital Apes/Surface Check"
             float Height(PlantVertex i):SV_Target{return i.h;}
             ENDHLSL
         }
+        Pass
+        {
+            Name "OpticalSurface"
+            Tags { "LightMode"="OpticalSurface" }
+            Cull Back ZTest LEqual ZWrite Off Blend Off
+            HLSLPROGRAM
+            #pragma target 3.5
+            #pragma vertex PlanetVert
+            #pragma fragment SurfaceId
+            // Reserved byte 255 is the near terrain, regardless of catalogue order.
+            float4 SurfaceId(PlanetVaryings i):SV_Target{return float4(1,0,0,1);}
+            ENDHLSL
+        }
     }
 }
