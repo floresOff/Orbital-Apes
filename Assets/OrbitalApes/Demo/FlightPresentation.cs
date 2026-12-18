@@ -45,7 +45,8 @@ namespace OrbitalApes.Demo
             double blend=options.Reduced || frameDt<=0?1:1-math.exp(-frameDt/(.06+.29*options.Smoothness));
             double factor=shot switch{FlightShot.Close=>.59,FlightShot.Launch=>1.35,FlightShot.Orbit=>3.5,_=>1};
             shotRange+=blend*(factor-shotRange);
-            aim+=blend*((shot==FlightShot.Close && !s.Recovery.Detached?-6.5:0)-aim);
+            double skirt=s.Stack==null?6.5:s.Stack.Passive?0:s.Stack.Height*.29;
+            aim+=blend*((shot==FlightShot.Close && !s.Recovery.Detached?-skirt:0)-aim);
             raise+=blend*((shot==FlightShot.Launch?-.29:shot==FlightShot.Orbit?.37:0)-raise);
             range*=shotRange;
             // The close shot tracks the engine skirt, not the midpoint of the tank.

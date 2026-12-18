@@ -34,8 +34,40 @@ namespace OrbitalApes.Demo
         V bayTarget;
         float bayStep=0,bayAngle=15,sideAngle;
         const int DrawingSlots=5;
-        int copies=1,axisFilter=1,partGroup,slot,ownedSlot=-1,replaceSlot=-1;
-        string search="",draftName="Вектор-01",lastWritten,notice;
+        // The workshop already keeps immutable drawing versions for undo.
+        // Share one title and save target across edits within a document, never
+        // across "new", example or load. Evict along with the workshop history.
+        sealed class DraftHeader
+        {
+            public string Name="Вектор-01",Written,WrittenName;
+            public int Slot,Owner=-1;
+        }
+        readonly System.Runtime.CompilerServices.ConditionalWeakTable<VehicleDrawing,DraftHeader> draftHistory=new();
+        DraftHeader currentDraft=new();
+        string draftName { get=>currentDraft.Name; set=>currentDraft.Name=value; }
+        int slot { get=>currentDraft.Slot; set=>currentDraft.Slot=value; }
+
+        bool SyncDraft()
+        {
+            if(!draftHistory.TryGetValue(Drawing,out var saved))
+            {
+                draftHistory.Add(Drawing,currentDraft);
+                return false;
+            }
+            if(saved==currentDraft)return false;
+            currentDraft=saved;
+            replaceSlot=-1;
+            return true;
+        }
+
+        int copies=1,axisFilter=1,partGroup,replaceSlot=-1;
+        string search="",assemblyNotice;
+        float messageUntil;
+        string notice
+        {
+            get=>assemblyNotice;
+            set{assemblyNotice=value;messageUntil=Time.unscaledTime+5;}
+        }
         bool showMass,showThrust,showFiles,showTree,confirmPad;
         Mount nextMount=Mount.Bottom;
         const string BlueprintKey="OA.Workshop.Drawing.1.";
@@ -55,7 +87,7 @@ namespace OrbitalApes.Demo
 #if DEVELOPMENT_BUILD && !UNITY_EDITOR
             if(RecordKey!=null)return RecordKey+index;
 #endif
-            return BlueprintKey+index;
+            return Scoped(BlueprintKey)+index;
         }
         static T NextValue<T>(T[] values,T current,int step=1)=>values[(Array.IndexOf(values,current)+values.Length+step)%values.Length];
 
@@ -122,15 +154,39 @@ namespace OrbitalApes.Demo
             return new VehicleWorkshop(w.Drawing,cab);
         }
 
-        void LoadResearch()
+        // Small survey payload with a quiet forward mount. No sample container.
+        public static VehicleWorkshop CompassVehicle()
         {
-            var source=ResearchVehicle();
+            var w=ExampleVehicle();
+            int cab=w.Selected;
+            w.Selected=w.Drawing.parts.Find(p=>p.kind==ModuleKind.Shield).id;
+            int truss=w.Add(ModuleKind.Truss);
+            int tank=w.Drawing.parts.Find(p=>p.kind==ModuleKind.TankS).id;
+            void Fit(int id,ModuleKind kind,float bearing,float y)
+            {
+                w.Selected=id;
+                w.Add(kind,Mount.Side,1,bearing,height:y);
+            }
+            Fit(truss,ModuleKind.Magnetometer,0,.47f);
+            Fit(truss,ModuleKind.Gravimeter,180,.47f);
+            Fit(truss,ModuleKind.SolarTile,90,0);
+            Fit(truss,ModuleKind.SolarTile,270,0);
+            Fit(tank,ModuleKind.Battery,0,0);
+            Fit(tank,ModuleKind.Recorder,180,0);
+            Fit(tank,ModuleKind.Whip,90,0);
+            return new VehicleWorkshop(w.Drawing,cab);
+        }
+
+        void LoadResearch()=>LoadLab(false);
+        void LoadLab(bool compass)
+        {
+            var source=compass?CompassVehicle():ResearchVehicle();
             Workbench.Replace(source.Drawing,source.Selected);
             StartDraft();
-            draftName="Спектр-03";
+            draftName=compass?"Компас-01":"Спектр-03";
             showFiles=false;nextMount=Mount.Bottom;copies=1;
             listOffset=0;partGroup=7;search="";
-            RefreshDrawing("На орбите и в полёте   ·   N    Наука",true);
+            RefreshDrawing(compass?"Сканер готов к съёмке с орбиты":"Приборы можно проверить до запуска",true);
         }
 
         void LoadExample(bool heavy)
@@ -148,9 +204,11 @@ namespace OrbitalApes.Demo
         V savedTarget,savedAngles;
         void Inspect(PartSpec spec)
         {
+            inspectLeft=inspectRight=false;
             if(spec==null)
             {
                 if(inspection==null)return;
+                inspectSet=null;
                 Center.Workshop.Inspect(null);
                 bayTarget=savedTarget;
                 insideYaw=savedAngles.x;insidePitch=savedAngles.y;insideRange=savedAngles.z;
@@ -160,45 +218,59 @@ namespace OrbitalApes.Demo
                 if(inspection==null)
                 {
                     CancelDrag();
+                    var terms=WorkshopEntry.Terms(search);
+                    inspectSet=WorkshopEntry.All.Where(entry=>entry.Matches(terms,partGroup)).Select(entry=>entry.Part).ToArray();
                     savedTarget=bayTarget;
                     savedAngles=new V(insideYaw,insidePitch,insideRange);
                 }
+                inspectIndex=Array.IndexOf(inspectSet,spec);
+                if(inspectIndex<0){inspectSet=new[]{spec};inspectIndex=0;}
                 Center.Workshop.Inspect(spec);
                 bayTarget=VehicleDisplay.Showcase;
                 insidePitch=spec.Kind==ModuleKind.Shield?-34:spec.Motor?-12:16;
-                insideYaw=28;
+                // Start on the dark door, clear of the service masts.
+                insideYaw=9;
                 insideRange=Mathf.Max(spec.Height,spec.Radius*2)*1.84f;
             }
             inspection=spec;uiDirty=true;
         }
 
+        bool inspectLeft,inspectRight;
+        PartSpec[] inspectSet;
+        int inspectIndex;
+
         void InspectInput(Keyboard k)
         {
-            if(k.escapeKey.wasPressedThisFrame){Inspect(null);return;}
-            if(k.hKey.wasPressedThisFrame){hide=!hide;uiDirty=true;}
-            if(k.leftArrowKey.wasPressedThisFrame)StepInspect(-1);
-            if(k.rightArrowKey.wasPressedThisFrame)StepInspect(1);
-            var mouse=Mouse.current;
-            if(mouse==null || EventSystem.current && EventSystem.current.IsPointerOverGameObject())return;
-            if(mouse.rightButton.isPressed || mouse.leftButton.isPressed)
+            if(k!=null)
             {
-                var delta=mouse.delta.ReadValue();
-                insideYaw+=delta.x*.29f;
-                insidePitch=Mathf.Clamp(insidePitch-delta.y*.27f,-89,89);
+                if(k.escapeKey.wasPressedThisFrame){Inspect(null);return;}
+                if(k.hKey.wasPressedThisFrame){hide=!hide;uiDirty=true;}
+                if(k.leftArrowKey.wasPressedThisFrame)StepInspect(-1);
+                if(k.rightArrowKey.wasPressedThisFrame)StepInspect(1);
             }
-            float wheel=mouse.scroll.ReadValue().y;
-            if(Mathf.Abs(wheel)<10)wheel*=120;
-            insideRange=Mathf.Clamp(insideRange*Mathf.Exp(-wheel*.00115f),1.2f,40);
+            var m=Mouse.current;
+            if(m==null)return;
+            bool left=m.leftButton.wasPressedThisFrame,right=m.rightButton.wasPressedThisFrame;
+            double steps=WheelSteps(m);
+            bool clear=(left || right || steps!=0) && OverWorkbench(m.position.ReadValue());
+            if(left)inspectLeft=clear;
+            if(right)inspectRight=clear;
+            inspectLeft&=m.leftButton.isPressed;
+            inspectRight&=m.rightButton.isPressed;
+            if(inspectLeft && !left || inspectRight && !right)OrbitBay(m.delta.ReadValue());
+            if(clear && steps!=0)ZoomBay(steps);
         }
         void StepInspect(int sign)
         {
-            int n=PartSpec.All.Count;
-            Inspect(PartSpec.All[((int)inspection.Kind+n+sign)%n]);
+            int n=inspectSet.Length;
+            if(n>1)Inspect(inspectSet[(inspectIndex+n+sign)%n]);
         }
         void EnterWorkshop(bool resume)
         {
-            inspection=null;orbitHeld=panHeld=false;
+            inspection=null;inspectSet=null;orbitHeld=panHeld=false;
+            HidePartCommands();snapMenu=false;bayFlyout=BayFlyout.None;
             if(Workbench==null){Workbench=ExampleVehicle();StartDraft();}
+            fairingEdit=null;Center.Workshop.OpenSkin(0);
             buildTool=BuildTool.Select;showFiles=showTree=confirmPad=false;
             CancelDrag();
             RefreshDrawing(null,!resume);
@@ -211,6 +283,13 @@ namespace OrbitalApes.Demo
         }
         public void FrameVehicle(bool part=false)
         {
+            refreshMount=true;
+            if(Drawing.parts.Count==0)
+            {
+                insideRange=34;bayTarget=V.up*16;
+                AimBay(-8,6);
+                return;
+            }
             var b=Drawing.Bounds();
             bayTarget=BayCentre();
             float size=Mathf.Max(b.size.y+Mathf.Max(b.size.x,b.size.z)*.18f,b.size.x,b.size.z);
@@ -219,13 +298,28 @@ namespace OrbitalApes.Demo
                 bayTarget=Picked.position+Center.Workshop.Root.localPosition;
                 size=Mathf.Max(Picked.Spec.Height,Picked.Spec.Radius*2);
             }
-            insideRange=Mathf.Clamp(size<.01f?14:size*(part?1.95f:1.55f),2,108);
+            insideRange=Mathf.Clamp(size<.01f?14:size*(part?1.95f:1.55f),part?1.2f:2,108);
+            LimitBay();
         }
         internal void RefreshDrawing(string message=null,bool fit=false)
         {
-            ClearActionMarks();
-            VehiclePlan.TryCompile(Drawing,out var plan,out var problem,out problemRow);
-            BuildPlan=plan;BuildIssue=problem;notice=message;
+            if(SyncDraft())
+            {
+                fit=true;
+                message="Возврат к чертежу «"+draftName+"»";
+            }
+            HidePartCommands();ClearActionMarks();
+            problemRow=-1;
+            try
+            {
+                BuildPlan=VehiclePlan.Prepare(Drawing);
+                BuildIssue=BuildPlan.Advisory;
+            }
+            catch(FormatException error)
+            {
+                BuildPlan=null;BuildIssue=error.Message;
+            }
+            notice=message;
             Center.Workshop.Show(Drawing,Workbench.Selected);
             // The camera is anchored to the drawing, never to its changing
             // bounding box. Keep clearance for new engines below the stack.
@@ -253,6 +347,7 @@ namespace OrbitalApes.Demo
         {
             // The drawing and plan have not changed. Keep scroll, focus,
             // catalog and socket objects alive on a plain selection.
+            if(advancedTools){HidePartCommands();uiDirty=true;}
             bool reuse=!detailStats && !showTree && !showFiles && !confirmPad &&
                        Picked!=null && Drawing.parts.Count<=128 && Drawing.Find(id)!=null;
             Workbench.Selected=id;notice=null;
@@ -266,6 +361,26 @@ namespace OrbitalApes.Demo
             var mode=nextMount;
             if(Picked!=null && nextMount!=Mount.Free)
             {
+                if(kind==ModuleKind.Spectrograph)
+                {
+                    if(SpectralTrace.Supports(Picked.kind))
+                    {
+                        var below=Drawing.Find(Picked.parent);
+                        if(below!=null && (below.Top-Picked.Bottom).sqrMagnitude<.000025f)
+                        {
+                            Workbench.Selected=below.id;
+                            mode=Mount.Top;
+                        }
+                        else mode=Mount.Bottom;
+                    }
+                    else if(Picked.Spec.Control || Picked.kind is ModuleKind.Rack or ModuleKind.Truss or ModuleKind.PowerBank ||
+                        Drawing.parts.Exists(p=>p.parent==Picked.id && SpectralTrace.Supports(p.kind)))mode=Mount.Top;
+                }
+                if(kind is (ModuleKind.Reflector or ModuleKind.Observatory) &&
+                    (Picked.Spec.Control || Picked.kind is ModuleKind.Rack or ModuleKind.Truss or ModuleKind.Adapter or ModuleKind.PowerBank or ModuleKind.Spectrograph))
+                    mode=Mount.Top;
+                if(kind==ModuleKind.Fairing && Picked.kind is ModuleKind.Decoupler or ModuleKind.FlightComputer or ModuleKind.Rack or ModuleKind.PowerBank)
+                    mode=Mount.Bottom;
                 if(kind==ModuleKind.Chute && (Picked.kind==ModuleKind.Cabin || Picked.kind==ModuleKind.Sampler))mode=Mount.Top;
                 if(kind==ModuleKind.Sampler && Picked.kind==ModuleKind.Cabin)mode=Mount.Top;
                 if(PartSpec.Get(kind).SkinMount)mode=Mount.Side;
@@ -279,7 +394,7 @@ namespace OrbitalApes.Demo
             {
                 if(Picked==null || !Picked.Spec.Accepts(PartSpec.Get(kind)))
                 {
-                    RefreshDrawing(Picked?.kind==ModuleKind.Sampler?"На K1 помещаются только малые приборы":"Выбери бак, раму или приборную секцию");return;
+                    RefreshDrawing(Picked?.kind==ModuleKind.Sampler?"На K1 помещаются только малые приборы":"Выбери C0, бак, раму или секцию");return;
                 }
                 if(!Workbench.FindEquipmentSeat(PartSpec.Get(kind),copies,sideAngle,out bearing,out lift))
                 {
@@ -292,7 +407,7 @@ namespace OrbitalApes.Demo
                 RefreshDrawing("K1   ·   Один комплект над кабиной");return;
             }
             Workbench.Add(kind,mode,copies,bearing,Drawing.parts.Count==0?V.zero:Drawing.Bounds().max+V.right*1.2f,lift);
-            if(parent!=0 && (mode==Mount.Top && (kind==ModuleKind.Chute || kind==ModuleKind.Nose ||
+            if(parent!=0 && (mode==Mount.Top && (kind is ModuleKind.Chute or ModuleKind.Nose or ModuleKind.Observatory ||
                 kind==ModuleKind.Sampler && Drawing.parts.Exists(p=>p.kind==ModuleKind.Chute)) ||
                 mode==Mount.Side && PartSpec.Get(kind).SkinMount))Workbench.Selected=parent;
             AfterMount(mode);
@@ -301,9 +416,10 @@ namespace OrbitalApes.Demo
         {
             if(mode==Mount.Side && Workbench.Partners>1)nextMount=Mount.Bottom;
             string help=Workbench.Partners>1?"Связано   × "+Workbench.Partners+"   ·   Продолжи сборку снизу":null;
+            if(FairingProfile.IsBase(Picked))help="N2 подстроится под груз   ·   Выбери «Форма и раскрытие»";
             if(Picked?.kind==ModuleKind.Radial)
                 help=Drawing.parts.Exists(p=>p.parent==Picked.id)?
-                    "Блок установлен   ·   T    Настроить ступени":"Теперь выбери боковой бак";
+                    "Блок установлен   ·   Порядок запуска в «Ступенях»":"Теперь выбери боковой бак";
             RefreshDrawing(help);
         }
         void ExtractModule()
@@ -333,16 +449,18 @@ namespace OrbitalApes.Demo
 
         void StartDraft()
         {
-            ownedSlot=replaceSlot=-1;lastWritten=null;
-            slot=0;
+            currentDraft=new DraftHeader();
+            replaceSlot=-1;
             for(int i=0;i<DrawingSlots;i++)
                 if(!PlayerPrefs.HasKey(Slot(i))){slot=i;break;}
         }
 
-        bool OwnsSlot=>ownedSlot==slot && lastWritten==PlayerPrefs.GetString(Slot(slot));
+        bool OwnsSlot=>currentDraft.Owner==slot && currentDraft.Written==PlayerPrefs.GetString(Slot(slot)) &&
+                       currentDraft.WrittenName==PlayerPrefs.GetString(Slot(slot)+".title","Вектор");
         void Files(bool open)
         {
             CancelDrag();
+            HidePartCommands();snapMenu=false;bayFlyout=BayFlyout.None;
             showFiles=open;replaceSlot=-1;uiDirty=true;
         }
         public void StoreDrawing()
@@ -354,25 +472,32 @@ namespace OrbitalApes.Demo
                 return;
             }
             draftName=string.IsNullOrWhiteSpace(draftName)?"Проект-"+(slot+1).ToString("00"):draftName.Trim();
-            ownedSlot=slot;replaceSlot=-1;
-            lastWritten=Drawing.Encode();
-            PlayerPrefs.SetString(key,lastWritten);
+            currentDraft.Owner=slot;
+            replaceSlot=-1;
+            currentDraft.Written=Drawing.Encode();
+            currentDraft.WrittenName=draftName;
+            PlayerPrefs.SetString(key,currentDraft.Written);
             PlayerPrefs.SetString(key+".title",draftName);
             PlayerPrefs.Save();
             showFiles=false;RefreshDrawing("Сохранено   /   "+draftName);
         }
         public bool ReadDrawing(int index)
         {
+            if((uint)index>=DrawingSlots || Workbench==null)return false;
             string key=Slot(index);
             if(!PlayerPrefs.HasKey(key))return false;
             try
             {
                 var encoded=PlayerPrefs.GetString(key);
                 var drawing=VehicleDrawing.Decode(encoded);
+                // The public load path may be used without opening the drawer.
+                // Only cancel a held branch once the replacement was decoded.
+                CancelDrag();
                 var root=drawing.parts.Find(p=>p.parent==0);
                 Workbench.Replace(drawing,root?.id??0);
-                ownedSlot=slot=index;replaceSlot=-1;lastWritten=encoded;
-                draftName=PlayerPrefs.GetString(key+".title","Вектор");
+                string title=PlayerPrefs.GetString(key+".title","Вектор");
+                currentDraft=new DraftHeader { Slot=index,Owner=index,Written=encoded,WrittenName=title,Name=title };
+                replaceSlot=-1;
                 showFiles=false;RefreshDrawing("Чертёж открыт",true);
                 return true;
             }
@@ -385,7 +510,7 @@ namespace OrbitalApes.Demo
         public bool RollOut()
         {
             CancelDrag();
-            if(!InRoom || Center.RoomId!=0 || BuildPlan==null || BuildPlan.LaunchTwr<=1)return false;
+            if(!InRoom || Center.RoomId!=0 || BuildPlan==null)return false;
             if(LaunchLab && !confirmPad)
             {
                 confirmPad=true;notice="Замена активного полёта. Нажми ещё раз для подтверждения";
@@ -398,13 +523,29 @@ namespace OrbitalApes.Demo
             {
                 terrain.Dispose();RefreshDrawing("Не готово основание площадки");return false;
             }
+            if(!CanPayForRollout()){terrain.Dispose();return false;}
+            string before=Career==null?null:CaptureCentre(out _);
             if(LaunchLab)ReleaseProbes();
             Ground=terrain;
             PortState.selected=5;
             Center.Exit();
             PortState.mode=Place.Flight;uiDirty=true;transition=0;
             Clock.SetRate(0);Clock.Seek(Snapshot.Instant);
-            StartRocket(sim);
+            StartRocket(sim,name:draftName);
+            if(Career!=null)
+            {
+                string after=CaptureCentre(out string flight);
+                if(Career.Purchase(new LaunchQuote(Drawing),after,flight))return true;
+                ReleaseProbes();
+                if(!RestoreCentre(before))
+                {
+                    PortState.mode=Place.Exterior;
+                    OpenCenter();
+                }
+                notice=saveMessage=Career.Error??"Выкатка отменена. Деньги остались на счёте.";
+                saveUntil=Time.unscaledTime+4;uiDirty=true;
+                return false;
+            }
             return true;
         }
 
@@ -420,6 +561,7 @@ namespace OrbitalApes.Demo
         int pickupFrame;
         Quaternion handRotation=Quaternion.identity;
         Vector2 lastPreview;
+        Vector2? handTarget;
         bool previewValid,refreshMount;
         bool returnToSelect;
 
@@ -448,7 +590,8 @@ namespace OrbitalApes.Demo
             if(returnToSelect){uiDirty=true;returnToSelect=false;}
             onHandle=false;dragId=joinHost=sourceId=0;draggingPart=null;trial=null;dragged=false;
             previewValid=carrying=HintInvalid=false;inBundle=null;
-            handRotation=Quaternion.identity;hintReason=null;
+            handRotation=Quaternion.identity;hintReason=null;handTarget=null;
+            if(bayFlyout==BayFlyout.Part){bayFlyout=BayFlyout.None;uiDirty=true;}
             draggedIds.Clear();
             if(Workbench!=null && InRoom && Center?.Workshop!=null)
                 Center.Workshop.Show(Drawing,Workbench.Selected);
@@ -526,12 +669,25 @@ namespace OrbitalApes.Demo
         {
             if(!dragged || !InRoom || Center.Workshop==null)return;
             if(previewValid && lastPreview==screen)return;
-            previewValid=true;lastPreview=screen;
             var stage=Center.Workshop;
             if(!onHandle && !OverWorkbench(screen))
             {
-                trial=null;joinHost=0;stage.Show(Drawing,Workbench.Selected);return;
+                // Keep the last preview while adjusting a held part in the panel.
+                // Only an actual click in the room can commit that placement.
+                if(carrying && handTarget.HasValue)
+                {
+                    screen=handTarget.Value;
+                    if(previewValid && lastPreview==screen)return;
+                }
+                else
+                {
+                    previewValid=true;lastPreview=screen;
+                    trial=null;joinHost=0;hintReason=null;HintInvalid=false;
+                    stage.Show(Drawing,Workbench.Selected);return;
+                }
             }
+            else if(carrying)handTarget=screen;
+            previewValid=true;lastPreview=screen;
             var moving=draggingPart.HasValue?null:Drawing.Find(sourceId);
             if(moving==null && !draggingPart.HasValue)return;
             trial=new VehicleWorkshop(Drawing,sourceId);
@@ -634,42 +790,25 @@ namespace OrbitalApes.Demo
             var p=Drawing.Find(id);
             if(p!=null)bayTarget=p.position+Center.Workshop.Root.localPosition;
             else bayTarget=BayCentre();
-            refreshMount=true;
+            LimitBay();
         }
 
         void BayCamera(Mouse m,Vector2 screen,bool canvas)
         {
             var delta=m.delta.ReadValue();
-            if(canvas && m.rightButton.wasPressedThisFrame){orbitHeld=true;wasOrbit=false;orbitStart=screen;}
-            if(canvas && m.middleButton.wasPressedThisFrame){panHeld=true;wasPan=false;panStart=screen;}
-            if(canvas)
-            {
-                float wheel=m.scroll.ReadValue().y;
-                if(Mathf.Abs(wheel)<10)wheel*=120;
-                if(wheel!=0)
-                {
-                    float scale=Mathf.Exp(Mathf.Clamp(-wheel*.0011f,-.45f,.45f));
-                    float next=Mathf.Clamp(insideRange*scale,1.2f,108);
-                    // Preserve the point under the cursor in the focus plane.
-                    var origin=Center.Workshop.Root.localPosition;
-                    var point=LocalPoint(screen,bayTarget-origin)+origin;
-                    bayTarget+=(point-bayTarget)*(1-next/insideRange);
-                    insideRange=next;refreshMount=true;
-                }
-            }
+            bool right=m.rightButton.wasPressedThisFrame;
+            bool middle=m.middleButton.wasPressedThisFrame;
+            if(right){orbitHeld=canvas;wasOrbit=false;orbitStart=screen;}
+            if(middle){panHeld=canvas;wasPan=false;panStart=screen;}
+            if(canvas)ZoomBay(WheelSteps(m),screen);
             if(orbitHeld)
             {
                 wasOrbit|=(screen-orbitStart).sqrMagnitude>16;
-                if(m.rightButton.isPressed && wasOrbit)
-                {
-                    insideYaw+=delta.x*.27f;
-                    insidePitch=Mathf.Clamp(insidePitch-delta.y*.19f,-78,78);
-                    refreshMount=true;
-                }
+                if(m.rightButton.isPressed && !right && wasOrbit)OrbitBay(delta);
                 if(!m.rightButton.isPressed)
                 {
                     if(!wasOrbit && InHand)CancelDrag();
-                    else if(!wasOrbit && canvas)
+                    else if(!wasOrbit && canvas && !FairingDeskOpen)
                     {
                         var id=PickAt(screen);
                         if(id!=0)PickModule(id);
@@ -680,41 +819,51 @@ namespace OrbitalApes.Demo
             if(panHeld)
             {
                 wasPan|=(screen-panStart).sqrMagnitude>16;
-                if(m.middleButton.isPressed && wasPan)
-                {
-                    var shift=Quaternion.Euler(insidePitch,insideYaw,0)*new V(-delta.x,-delta.y,0);
-                    bayTarget+=shift*(insideRange*2*Mathf.Tan(lens.fieldOfView*Mathf.Deg2Rad*.5f)/Screen.height);
-                    refreshMount=true;
-                }
+                if(m.middleButton.isPressed && !middle && wasPan)
+                    PanBay(-delta.x/Screen.height,-delta.y/Screen.height);
                 if(!m.middleButton.isPressed)
                 {
-                    if(!wasPan && canvas)FocusSelection(PickAt(screen));
+                    if(!wasPan && canvas && !FairingDeskOpen)FocusSelection(PickAt(screen));
                     panHeld=false;
                 }
             }
-            bayTarget.x=Mathf.Clamp(bayTarget.x,-16,16);
-            bayTarget.z=Mathf.Clamp(bayTarget.z,-16,16);
-            bayTarget.y=Mathf.Clamp(bayTarget.y,.5f,136);
         }
 
         void SetBuildTool(BuildTool mode)
         {
-            CancelDrag();buildTool=mode;uiDirty=true;
+            CancelDrag();HidePartCommands();buildTool=mode;uiDirty=true;
         }
 
         void BayInput(Keyboard k)
         {
+            if(FairingDeskOpen){FairingInput(k);return;}
             if(inspection!=null){InspectInput(k);return;}
-            if(BayTyping())return;
+            if(BayTyping())
+            {
+                var mouse=Mouse.current;
+                if(mouse!=null)
+                {
+                    var point=mouse.position.ReadValue();
+                    BayCamera(mouse,point,OverWorkbench(point));
+                }
+                return;
+            }
             if(draggingEvent)
             {
-                if(k.escapeKey.wasPressedThisFrame)cancelEventDrag?.Invoke();
+                if(k?.escapeKey.wasPressedThisFrame==true)cancelEventDrag?.Invoke();
+                return;
+            }
+            if(k==null)
+            {
+                if(!onHandle && !showFiles && !showTree)BayPointer(null);
                 return;
             }
             if(k.escapeKey.wasPressedThisFrame)
             {
-                if(dragged || dragId!=0)CancelDrag();
+                if(bayFlyout!=BayFlyout.None)ToggleBay(bayFlyout);
+                else if(dragged || dragId!=0)CancelDrag();
                 else if(snapMenu){snapMenu=false;uiDirty=true;}
+                else if(advancedTools)TogglePartCommands(false);
                 else if(showFiles || showTree){showTree=showFiles=false;uiDirty=true;}
                 else if(buildTool!=BuildTool.Select)SetBuildTool(BuildTool.Select);
                 else PortBack();
@@ -750,20 +899,24 @@ namespace OrbitalApes.Demo
                 if(InHand)CancelDrag();
                 else EditBranch(()=>Workbench.Delete(!k.shiftKey.isPressed));
             }
+            BayPointer(k);
+        }
+
+        void BayPointer(Keyboard k)
+        {
             var m=Mouse.current;
             if(m==null)return;
             var screen=m.position.ReadValue();
             bool canvas=OverWorkbench(screen);
             BayCamera(m,screen,canvas);
-            if(dragged && buildTool==BuildTool.Select && !k.ctrlKey.isPressed)
+            if(k!=null && dragged && buildTool==BuildTool.Select && !k.ctrlKey.isPressed)
             {
                 float angle=k.shiftKey.isPressed?5:90;
                 if(k.spaceKey.wasPressedThisFrame){handRotation=Quaternion.identity;previewValid=false;}
                 void Turn(bool forward,bool back,V axis)
                 {
                     if(!forward && !back)return;
-                    handRotation*=Quaternion.AngleAxis(forward?angle:-angle,axis);
-                    previewValid=false;
+                    TurnInHand(axis,forward?angle:-angle);
                 }
                 Turn(k.eKey.wasPressedThisFrame,k.qKey.wasPressedThisFrame,V.up);
                 Turn(k.wKey.wasPressedThisFrame,k.sKey.wasPressedThisFrame,V.right);
@@ -798,12 +951,12 @@ namespace OrbitalApes.Demo
             if(id==0)return;
             bool same=id==Workbench.Selected;
             PickModule(id);
-            if(same && m.clickCount.ReadValue()>1 && !k.altKey.isPressed){FrameVehicle(true);return;}
+            if(same && m.clickCount.ReadValue()>1 && k?.altKey.isPressed!=true){FrameVehicle(true);return;}
             startPointer=screen;
             sourceId=dragId=id;
             localStart=LocalPoint(screen,Picked.position);
             if(buildTool!=BuildTool.Select)StartAdjustment(screen);
-            if(k.altKey.isPressed)
+            if(k?.altKey.isPressed==true)
             {
                 TakeBundle(Workbench.CaptureBranch());
             }

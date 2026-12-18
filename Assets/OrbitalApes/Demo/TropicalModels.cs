@@ -52,16 +52,25 @@ namespace OrbitalApes.Demo
             }
         }
         // Each spray is a pair of curved fans carrying separate sprays of textured twigs.
-        void Spray(V p,V dir,float radius,uint tone,int count)
+        // Shade each cluster as a continuous crown. A leaf card has two
+        // physical sides, but neither side represents a flat glossy wall.
+        void Spray(V p,V dir,float radius,uint tone,int count,float depth=1)
         {
             for(int i=0;i<count;i++)
             {
                 V radial=Quaternion.AngleAxis(i*137.5f,V.up)*dir;
                 V across=V.Cross(radial,V.up).normalized*radius;
-                V down=(radial*R(.55f,1.14f)-V.up*R(.24f,1.09f))*radius;
+                V down=(radial*R(.55f,1.14f)-V.up*(depth*R(.24f,1.09f)))*radius;
                 V middle=p+radial*.32f*radius;
+                int first=points.Count;
                 Quad(middle-across+down,middle+across+down,middle+across*.8f-down*.63f,middle-across*.8f-down*.63f,
                     tone,V.up+radial,true);
+                for(int j=first;j<first+4;j++)
+                {
+                    var offset=(points[j]-p)/radius;
+                    offset.y*=.63f;
+                    normals[j]=(V.up*.78f+radial*.16f+offset*.64f+dir*.09f).normalized;
+                }
             }
         }
         void PalmTree(bool coconut,int lod)
@@ -151,11 +160,22 @@ namespace OrbitalApes.Demo
             V fork=new V(girth,tall*(high?.61f:.4f),0);
             uint paint=flat?0x615044u:Wood;
             uint tint=high?0x476620u:flat?0x67812cu:species==Flora.Shrub?0x537a25u:0x326128u;
-            Stem(V.down*.55f,fork,girth*1.52f,girth*.79f,paint,lod==0?12:5);
-            if(lod==2){
-                Spray(V.up*(tall*.8f),V.forward,r*.92f,tint,5);
-                Spray(V.up*tall,V.left,r*.65f,0x547426,3);return;
+            if(lod==2)
+            {
+                // Three asymmetrical boughs share the same eight cards as
+                // the old distant model. Extend the trunk into the crown.
+                var heart=V.up*(tall*(flat?.88f:.81f));
+                Stem(V.down*.55f,heart,girth*1.52f,girth*.48f,paint,5);
+                float depth=flat?.62f:high?1.12f:.91f;
+                var side=Rad(high?.86f:flat?.3f:1.55f);
+                var back=V.Cross(side,V.up);
+                float span=flat?.57f:high?.43f:.37f;
+                Spray(heart+side*(span*r),side,r*.66f,tint,3,depth);
+                Spray(heart-(side*span+back*.19f)*r,-side,r*.72f,tint,3,depth);
+                Spray(V.up*tall+back*(r*.33f),back,r*(flat?.69f:.58f),high?0x62772bu:0x536d2fu,2,depth);
+                return;
             }
+            Stem(V.down*.55f,fork,girth*1.52f,girth*.79f,paint,lod==0?12:5);
             if(lod==0) for(int j=0;j<7;j++)
                 {
                 var a=Rad(j*.898f+R(-.26f,.26f));

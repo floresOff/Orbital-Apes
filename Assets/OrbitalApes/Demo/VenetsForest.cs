@@ -8,6 +8,32 @@ namespace OrbitalApes.Demo
 {
     internal sealed class VenetsForest
     {
+        // Dense clusters become a filtered ground canopy as their individual
+        // silhouettes recede. Keep a single interval for culling and shading.
+        internal const float FullDistance=1240,CanopyDistance=2220;
+        internal static Vector4 CanopyLimits=>new(FullDistance*FullDistance,
+            CanopyDistance*CanopyDistance,0,0);
+
+        // Pages share a draw, not a visibility threshold. A single terminal
+        // distance applies to each stem in its own frame in the vertex shader.
+        internal static bool MayDrawPage(Bounds roots,V eye)=>
+            roots.SqrDistance(eye)<CanopyDistance*CanopyDistance;
+
+        // Keep one draw per packet. Strip the two invisible ends, never
+        // discard an interior run just because a page straddles the horizon.
+        static bool Outside(in Matrix4x4 m,V eye)
+        {
+            float x=m.m03-eye.x,y=m.m13-eye.y,z=m.m23-eye.z;
+            return x*x+y*y+z*z>=CanopyDistance*CanopyDistance;
+        }
+        internal static (int start,int count) VisibleRun(Matrix4x4[] items,V eye)
+        {
+            int first=0,end=items.Length;
+            while(first<end && Outside(in items[first],eye))first++;
+            while(first<end && Outside(in items[end-1],eye))end--;
+            return (first,end-first);
+        }
+
         sealed class Batch
         {
             public Mesh mesh;
@@ -26,6 +52,11 @@ namespace OrbitalApes.Demo
         readonly Batch[] batches=new Batch[36];
         internal V AuditCrown;
         public int Count {get; private set;}
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        internal int Sent {get;private set;}
+        internal int Submissions {get;private set;}
+        internal int ShadowRoots {get;private set;}
+#endif
         readonly Camera lens;
         // The inscribed drum of the assembly hall is opaque from all headings.
         // Test a conservative sphere around the plant against its projected section.
@@ -147,6 +178,16 @@ namespace OrbitalApes.Demo
                 if(species==Flora.Stone) size*=Mathf.Clamp(slope*1.84f,.54f,3);
                 float radius=(kind<2?7:kind<5?11:kind==5?4:2)*size;
                 if(margin<radius+1 || gap<radius+2)continue;
+                // The second planting pass overlaps the sparse regional stands.
+                // Keep its roots, species and random stream. Break up the square
+                // outline with younger crowns outside the maintained campus.
+                if(extent==745 && kind<6 && x*x+z*z>380*380)
+                {
+                    float t=Mathf.Clamp01((Mathf.Sqrt(x*x+z*z)-380)/365);
+                    float grove=.72f*Mathf.PerlinNoise(15+x/135,7+z/135)+.28f*soil;
+                    t+=3.2f*(.5f-grove)*t*(1-t);
+                    size*=Mathf.SmoothStep(1,.14f+.14f*soil,t);
+                }
                 var p=new V(x,(float)local-.07f,z);
                 var key=new Vector2Int(Mathf.FloorToInt(x/48),Mathf.FloorToInt(z/48));
                 if(!cells.TryGetValue(key,out var cell))
@@ -183,22 +224,49 @@ namespace OrbitalApes.Demo
         }
         // Immutable aerial batches are packed once for elevated overview cameras.
         // Fine ground layers and high-detail meshes still use individual distance tests.
-        readonly List<(int kind,Matrix4x4[] matrices,V center,Support support)> aerial=new();
+        readonly List<(int kind,Matrix4x4[] matrices,Bounds roots,Support support,float span)> aerial=new();
         void PackAerial()
         {
             var groups=new Dictionary<(int kind,int x,int z,Support support),List<Matrix4x4>>();
-            foreach(var cell in cells.Values)
-            foreach(var plant in cell.members)
+            // A 720 m group spans 15 x 15 planting cells. Interleave the
+            // four bits of each local cell coordinate (Morton order) so a
+            // packet of 511 stems covers a compact part of a dense group.
+            // Sorting the small cell list once leaves planting order intact.
+            static int Spread(int n)
             {
-                if(plant.kind>=6 && plant.kind!=10)continue;
-                var key=(plant.kind,Mathf.FloorToInt(cell.center.x/720),Mathf.FloorToInt(cell.center.z/720),cell.support);
-                if(!groups.TryGetValue(key,out var list))groups[key]=list=new List<Matrix4x4>();
-                list.Add(plant.transform);
+                n=(n%15+15)%15;
+                n=(n|(n<<2))&0x33;
+                return (n|(n<<1))&0x55;
+            }
+            var ordered=new List<(int rank,Cluster cell)>(cells.Count);
+            foreach(var pair in cells)
+                ordered.Add((Spread(pair.Key.x)|(Spread(pair.Key.y)<<1),pair.Value));
+            ordered.Sort((a,b)=>a.rank.CompareTo(b.rank));
+            foreach(var (_,cell) in ordered)
+            {
+                int x=Mathf.FloorToInt(cell.center.x/720),z=Mathf.FloorToInt(cell.center.z/720);
+                foreach(var plant in cell.members)
+                {
+                    if(plant.kind>=6 && plant.kind!=10)continue;
+                    var key=(plant.kind,x,z,cell.support);
+                    if(!groups.TryGetValue(key,out var list))groups[key]=list=new List<Matrix4x4>();
+                    list.Add(plant.transform);
+                }
             }
             foreach(var kv in groups){
-                var pos=new V(kv.Key.x*720+360,0,kv.Key.z*720+360);
+                // Use actual root bounds, not the coarse cell used for grouping.
                 for(int start=0;start<kv.Value.Count;start+=511)
-                    aerial.Add((kv.Key.kind,kv.Value.GetRange(start,Mathf.Min(511,kv.Value.Count-start)).ToArray(),pos,kv.Key.support));
+                {
+                    var items=new Matrix4x4[Mathf.Min(511,kv.Value.Count-start)];
+                    kv.Value.CopyTo(start,items,0,items.Length);
+                    var roots=new Bounds(items[0].GetColumn(3),V.zero);
+                    for(int i=1;i<items.Length;i++)roots.Encapsulate((V)items[i].GetColumn(3));
+                    roots.Expand(.04f); // Float centre/extent roundoff at kilometre scale.
+                    // Include room for tall crowns. The sphere enclosing the
+                    // roots stays conservative when the local basis rotates.
+                    float span=2*(roots.extents.magnitude+48);
+                    aerial.Add((kv.Key.kind,items,roots,kv.Key.support,span));
+                }
             }
         }
 
@@ -265,6 +333,10 @@ namespace OrbitalApes.Demo
         public V Eye(Transform root)=>root.InverseTransformPoint(lens.transform.position);
         public void Draw(Transform root,Material mat,CommandBuffer shadows,CommandBuffer fine=null,CommandBuffer field=null,int quality=1)
         {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            Sent=Submissions=0;
+            if(shadows!=null)ShadowRoots=0;
+#endif
             if(quality!=packedQuality){used=0;packedQuality=quality;}
             var basis=root.localToWorldMatrix;
             Shader.SetGlobalMatrix("_PortModel",basis);
@@ -275,9 +347,15 @@ namespace OrbitalApes.Demo
             {
                 foreach(var group in aerial){
                     if(group.support!=null && !group.support.ready)continue;
-                    if((eye-group.center).sqrMagnitude>2450*2450 ||
-                       !GeometryUtility.TestPlanesAABB(planes,new Bounds(basis.MultiplyPoint3x4(group.center),V.one*1130)))continue;
-                    Graphics.RenderMeshInstanced(rp,batches[24+group.kind].mesh,0,group.matrices,group.matrices.Length);
+                    if(!MayDrawPage(group.roots,eye) ||
+                       !GeometryUtility.TestPlanesAABB(planes,new Bounds(basis.MultiplyPoint3x4(group.roots.center),V.one*group.span)))continue;
+                    var (first,count)=VisibleRun(group.matrices,eye);
+                    if(count==0)continue;
+                    Graphics.RenderMeshInstanced(rp,batches[24+group.kind].mesh,0,group.matrices,count,first);
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                    Sent+=count;
+                    Submissions++;
+#endif
                 }
                 return;
             }
@@ -288,15 +366,22 @@ namespace OrbitalApes.Demo
                 for(int i=0;i<used;i++){
                     var page=pages[i];
                     Graphics.RenderMeshInstanced(rp,page.mesh,0,page.items,page.count);
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                    Sent+=page.count;
+                    Submissions++;
+#endif
                 }
                 return;
             }
             used=0;priorEye=eye;priorForward=forward;priorFov=lens.fieldOfView;priorAspect=lens.aspect;
             void Submit(Batch b)
             {
-                if(b.count==0) return;
-                Graphics.RenderMeshInstanced(rp,b.mesh,0,b.transforms,b.count);
-                if(staticView){
+                if(b.count>0)Graphics.RenderMeshInstanced(rp,b.mesh,0,b.transforms,b.count);
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                if(b.count>0){Sent+=b.count;Submissions++;}
+                ShadowRoots+=b.shadowCount;
+#endif
+                if(b.count>0 && staticView){
                     if(used==pages.Count) pages.Add(new Page());
                     var page=pages[used++];
                     page.mesh=b.mesh;page.count=b.count;
@@ -313,21 +398,24 @@ namespace OrbitalApes.Demo
             {
                 if(cell.support!=null && !cell.support.ready)continue;
                 float d=V.Distance(cell.center,eye);
-                if(d>2120)continue;
+                // The solar field can outlive a close-up and a zoom-out. Populate it
+                // independently from view culling, even on a cold start above the trees.
                 bool cast=shadows!=null && cell.center.sqrMagnitude<640*640;
-                if(!cast && !GeometryUtility.TestPlanesAABB(planes,new Bounds(basis.MultiplyPoint3x4(cell.center),V.one*164)))continue;
+                bool visible=d<=CanopyDistance+164 &&
+                    GeometryUtility.TestPlanesAABB(planes,new Bounds(basis.MultiplyPoint3x4(cell.center),V.one*164));
+                if(!visible && !cast)continue;
                 foreach(var entry in cell.members)
                 {
                     int k=entry.kind;
-                    if(d>280 && k>=6 && k!=10 || d>128 && (k==11 || k==9 || k==7) || d>720 && k==5)continue;
+                    if(d>280 && k>=6 && k!=10 || d>128 && (k==11 || k==9 || k==7))continue;
                     if(!cast && d>760 && Hidden(eye,entry.transform.GetColumn(3),entry.transform.m11*1.36f))continue;
                     float dist=d>310?d:(V.Distance(eye,entry.transform.GetColumn(3)));
                     float detail=quality==2?1.48f:quality==0?.74f:1;
                     int lod=dist<(k>=6?24:60)*detail?0:dist<210*detail?1:2;
                     var batch=batches[k+12*lod];
-                    batch.transforms[batch.count++]=entry.transform;
+                    if(visible)batch.transforms[batch.count++]=entry.transform;
                     if(cast)batch.shadow[batch.shadowCount++]=entry.transform;
-                    if(batch.count==511) Submit(batch);
+                    if(batch.count==batch.transforms.Length || batch.shadowCount==batch.shadow.Length) Submit(batch);
                 }
             }
             foreach(var b in batches) Submit(b);

@@ -9,7 +9,7 @@ using V=UnityEngine.Vector3;
 
 namespace OrbitalApes.Demo
 {
-    internal sealed class VehicleAssets : IDisposable
+    internal sealed partial class VehicleAssets : IDisposable
     {
         readonly Dictionary<ModuleKind,Mesh> meshes=new(),adapters=new();
         readonly Dictionary<ModuleKind,RenderTexture> icons=new();
@@ -60,16 +60,12 @@ namespace OrbitalApes.Demo
 
         Mesh Fitted(VehiclePart p,IEnumerable<VehiclePart> assembly)
         {
-            if(p.kind==ModuleKind.Decoupler)
-                foreach(var q in assembly)
-                {
-                    if(!q.Spec.Motor || q.parent!=p.id && p.parent!=q.id ||
-                       (q.Bottom-p.Top).sqrMagnitude>.000025f || V.Dot(q.Axis,p.Axis)<.99999f)continue;
-                    if(!adapters.TryGetValue(q.kind,out var fitted))
-                        adapters.Add(q.kind,fitted=VehicleTooling.Create(p.Spec,q.Spec));
-                    return fitted;
-                }
-            return MeshFor(p.kind);
+            if(p.Leaf!=null)return Skin(p.Leaf);
+            var motor=p.ShroudedMotor(assembly);
+            if(motor==null)return MeshFor(p.kind);
+            if(!adapters.TryGetValue(motor.kind,out var fitted))
+                adapters.Add(motor.kind,fitted=VehicleTooling.Create(p.Spec,motor.Spec));
+            return fitted;
         }
 
         public Mesh ForDrawing(VehiclePart p,VehicleDrawing drawing)=>Fitted(p,drawing.parts);
@@ -83,7 +79,9 @@ namespace OrbitalApes.Demo
             output.Create();
             var mesh=MeshFor(spec.Kind);
             var angle=Quaternion.Euler(spec.Kind==ModuleKind.Shield?-38:18,33,-24);
-            float scale=Mathf.Max(spec.Radius*1.35f,spec.Height*.56f+spec.Radius*.34f);
+            bool cover=spec.Kind==ModuleKind.Fairing;
+            float scale=cover?2.36f:Mathf.Max(spec.Radius*1.35f,spec.Height*.56f+spec.Radius*.34f);
+            if(cover)angle=Quaternion.Euler(12,9,-18);
             var projection=GL.GetGPUProjectionMatrix(Matrix4x4.Ortho(-scale,scale,-scale,scale,.1f,38),true);
             using var cmd=new CommandBuffer{name="Образец • "+spec.Code};
             cmd.SetRenderTarget(output);
@@ -92,22 +90,78 @@ namespace OrbitalApes.Demo
             block.SetVector(Key,new Vector4(-.44f,.56f,-.7f,1));
             block.SetFloat("_Preview",1);
             block.SetMatrix("_IconProjection",projection);
-            cmd.DrawMesh(mesh,Matrix4x4.TRS(V.zero,angle,V.one),Paint,0,0,block);
+            if(cover)
+            {
+                // A bare ring reads as a separator at catalogue scale. Show
+                // the default N2 body with both spring-loaded panels ajar.
+                var deck=new VehiclePart{id=1,kind=spec.Kind,rotation=Quaternion.identity};
+                var shell=new FairingProfile(deck,new[]{deck});
+                V shift=V.down*(shell.Height*.5f);
+                cmd.DrawMesh(mesh,Matrix4x4.TRS(angle*shift,angle,V.one),Paint,0,0,block);
+                foreach(var leaf in shell.Leaves)
+                {
+                    var q=leaf.rotation*Quaternion.AngleAxis(-13,V.forward);
+                    var t=shift+leaf.position+leaf.rotation*V.right*.36f;
+                    cmd.DrawMesh(Skin(leaf.Leaf),Matrix4x4.TRS(angle*t,angle*q,V.one),Paint,0,0,block);
+                }
+            }
+            else cmd.DrawMesh(mesh,Matrix4x4.TRS(V.zero,angle,V.one),Paint,0,0,block);
             cmd.GenerateMips(output);
             Graphics.ExecuteCommandBuffer(cmd);
             return output;
         }
 
-        public Mesh Combine(IEnumerable<VehiclePart> parts,V origin,IEnumerable<VehiclePart> original=null)
+        public Mesh InFlight(VehiclePart p,IEnumerable<VehiclePart> assembly)=>
+            p.kind==ModuleKind.Reflector?TelescopeHardware.Source():
+            p.kind==ModuleKind.SolarWing?SolarHardware.Source():Fitted(p,assembly);
+
+        public Mesh Combine(IEnumerable<VehiclePart> parts,V origin,IEnumerable<VehiclePart> original=null,bool flight=false)
         {
-            var set=parts.Select(p=>new CombineInstance{mesh=Fitted(p,original??parts),
+            var set=parts.Select(p=>new CombineInstance{mesh=flight?InFlight(p,original??parts):Fitted(p,original??parts),
                 transform=Matrix4x4.TRS(p.position-origin,p.rotation,V.one)}).ToArray();
             var mesh=new Mesh{name="Венец • сборка",indexFormat=IndexFormat.UInt32};
             mesh.CombineMeshes(set);
             return mesh;
         }
+        // Collapse the last accepted pose once when a stage is dropped. It
+        // has no actuators or separate renderers on a powerless fragment.
+        public Mesh Detached(LooseSection part,IEnumerable<VehiclePart> original,SciencePayload lab)
+        {
+            var set=new List<CombineInstance>(part.Parts.Count);
+            void Add(Mesh source,Matrix4x4 at)=>set.Add(new CombineInstance{mesh=source,transform=at});
+            foreach(var p in part.Parts)
+            {
+                var place=Matrix4x4.TRS(p.position-part.Origin,p.rotation,V.one);
+                if(p.kind==ModuleKind.SolarWing && lab?.DetachedWing(p.id) is { } w)
+                {
+                    Add(SolarHardware.Source(),place);
+                    var root=place*Matrix4x4.Rotate(Quaternion.AngleAxis((float)w.Roll*Mathf.Rad2Deg,V.right));
+                    for(int i=0;i<SolarHardware.Pieces;i++)
+                    {
+                        SolarHardware.Offset(i,w.Pitch,w.HalfAngle,w.Slider,out var pos,out var q);
+                        Add(SolarHardware.Component(i),root*Matrix4x4.TRS(pos,q,V.one));
+                    }
+                }
+                else if(p.kind==ModuleKind.Reflector && lab?.DetachedBay(p.id) is { } b)
+                {
+                    Add(TelescopeHardware.Source(),place);
+                    var aim=TelescopeHardware.Park(b);
+                    for(int i=0;i<TelescopeHardware.Names.Length;i++)
+                    {
+                        TelescopeHardware.Offset(i,b,aim,out var pos,out var q);
+                        Add(TelescopeHardware.Source(TelescopeHardware.Names[i]),place*Matrix4x4.TRS(pos,q,V.one));
+                    }
+                }
+                else Add(Fitted(p,original),place);
+            }
+            var mesh=new Mesh{indexFormat=IndexFormat.UInt32};
+            mesh.CombineMeshes(set.ToArray());
+            return mesh;
+        }
+
         public void Dispose()
         {
+            RetainSkins(null);
             foreach(var mesh in adapters.Values)Object.Destroy(mesh);
             foreach(var mesh in meshes.Values)Object.Destroy(mesh);
             foreach(var img in icons.Values){img.Release();Object.Destroy(img);}
@@ -123,7 +177,7 @@ namespace OrbitalApes.Demo
     }
 
     // The bay owns only the meshes, materials and instances needed inside it.
-    internal sealed class VehicleDisplay : IDisposable
+    internal sealed partial class VehicleDisplay : IDisposable
     {
         public readonly VehicleAssets Kit=new(true);
         public readonly Transform Root;
@@ -142,6 +196,7 @@ namespace OrbitalApes.Demo
         public void Inspect(PartSpec spec)
         {
             Root.gameObject.SetActive(spec==null);
+            UpdateFootprint();
             if(spec==null)
             {
                 if(preview)preview.gameObject.SetActive(false);
@@ -182,19 +237,67 @@ namespace OrbitalApes.Demo
                     r.GetComponent<MeshFilter>().sharedMesh=Kit.ForDrawing(part,drawing);
                     r.transform.SetLocalPositionAndRotation(part.position,part.rotation);
                 }
+                FitShells(drawing);
                 var bounds=drawing.Bounds();
-                var foot=drawing.parts.Count==0?null:drawing.parts.Aggregate((a,b)=>a.Bottom.y<b.Bottom.y?a:b);
-                hall.SetVector("_BayFoot",foot==null?Vector4.zero:new Vector4(foot.position.x,foot.position.z,
-                    foot.Spec.Radius,Mathf.Min(10,bounds.size.y*.32f)));
+                FitLift(drawing,bounds);
 
             }
             foreach(var item in objects)Kit.Select(item.Value,item.Key==id?1:0);
             cached=drawing;selected=id;
+            PlaceShells();
         }
+        // Lowest contact follows the *visible* local mesh. The blueprint's
+        // origin can move after Show() to maintain clearance under the engines.
+        static readonly int Lift=Shader.PropertyToID("_BayLift");
+        static readonly int Foot=Shader.PropertyToID("_BayFoot");
+        Vector4 shoe,footprint;
+        void UpdateFootprint()
+        {
+            // A negative shadow length selects the inspection backdrop.
+            hall.SetVector(Foot,Root.gameObject.activeSelf?footprint:new Vector4(0,0,0,-1));
+        }
+        void FitLift(VehicleDrawing drawing,Bounds envelope)
+        {
+            float floor=envelope.min.y;
+            float radius=0;
+            var center=V.zero;
+            V lo=V.positiveInfinity,hi=V.negativeInfinity;
+            foreach(var part in drawing.parts)
+            {
+                if(part.Axis.y<.998f || Mathf.Abs(part.Bottom.y-floor)>.06f)continue;
+                var mesh=objects[part.id].localBounds;
+                var p=part.position+part.rotation*mesh.center;
+                float r=part.Spec.Radius;
+                lo=V.Min(lo,new V(p.x-r,p.y-mesh.extents.y,p.z-r));
+                hi=V.Max(hi,new V(p.x+r,p.y-mesh.extents.y,p.z+r));
+            }
+            if(lo.y<float.PositiveInfinity)
+            {
+                center=(lo+hi)*.5f;
+                center.y=Mathf.Min(lo.y,floor);
+                radius=Mathf.Max(1.48f,(hi-lo).magnitude*.5f+.42f);
+            }
+            // Oversized, inverted and loose structures stay in free-edit space.
+            bool fits=radius>0 && new Vector2(center.x,center.z).magnitude+radius*1.07f<7.12f;
+            shoe=fits?new Vector4(center.x,center.z,radius,center.y):Vector4.zero;
+            footprint=new Vector4(center.x,center.z,fits?radius:0,Mathf.Min(10,envelope.size.y*.32f));
+            UpdateFootprint();
+        }
+
+        public void ClearSight(float eyeHeight,bool moving)
+        {
+            float top=shoe.w+Root.localPosition.y-.004f;
+            bool visible=shoe.z>0 && !moving && Root.gameObject.activeSelf && !rehearsal &&
+                eyeHeight>top+.13f && top>=1.55f && top<=32;
+            var next=visible?new Vector4(shoe.x,shoe.y,shoe.z,top):Vector4.zero;
+            if(hall.GetVector(Lift)!=next)hall.SetVector(Lift,next);
+        }
+
         bool rehearsal;
         public void Demonstrate(HashSet<int> gone,HashSet<int> released,HashSet<int> engines)
         {
             rehearsal=gone!=null;
+            PlaceShells(gone,released);
             foreach(var pair in objects)
             {
                 pair.Value.enabled=gone==null || !gone.Contains(pair.Key);
