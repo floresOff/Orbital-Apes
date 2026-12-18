@@ -20,7 +20,7 @@ namespace OrbitalApes.Demo
         // so a pause, a reload and returning from the map give the same plume.
         static Mesh ImpactCloud()
         {
-            const int count=76;
+            const int count=77;
             var corners=new Vector3[4*count];
             var seeds=new Vector4[4*count];
             var indices=new int[6*count];
@@ -32,7 +32,7 @@ namespace OrbitalApes.Demo
                 corners[k+2]=new Vector3(1,1,0);corners[k+3]=new Vector3(-1,1,0);
                 var dir=random.NextFloat2Direction();
                 // Draw dust behind the hot gas and the fastest streaks.
-                var seed=new Vector4(dir.x,dir.y,random.NextFloat(),i<25?0:i<42?1:2);
+                var seed=new Vector4(dir.x,dir.y,random.NextFloat(),i==0?3:i<25?0:i<42?1:2);
                 for(int j=0;j<4;j++)seeds[k+j]=seed;
                 indices[t]=k;indices[t+1]=k+1;indices[t+2]=k+2;
                 indices[t+3]=k;indices[t+4]=k+2;indices[t+5]=k+3;

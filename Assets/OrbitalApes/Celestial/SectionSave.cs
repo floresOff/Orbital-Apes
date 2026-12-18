@@ -12,7 +12,7 @@ namespace OrbitalApes.Celestial
     // JSON round trips. Validate everything before changing the current fleet.
     public sealed partial class ProbeFlight
     {
-        const int SectionFormat=0x4F410701;
+        const int SectionFormat=0x4F410702;
         static FormatException BadSection()=>new("Повреждён журнал отделённых ступеней");
         static void Put(BinaryWriter writer,double3 a)
         {writer.Write(a.x);writer.Write(a.y);writer.Write(a.z);}
@@ -86,6 +86,7 @@ namespace OrbitalApes.Celestial
                 Put(writer,part.Released);Put(writer,part.Instant);Put(writer,part.State);
                 Put(writer,part.Strike);Put(writer,part.Breakup);
                 if(part.Phase!=SectionState.Free){Put(writer,part.Rest);Put(writer,part.RestAxes);}
+                if(part.Phase==SectionState.Afloat)Put(writer,part.WaterRunout);
                 writer.Write(part.CoastArc.HasValue);
                 if(part.CoastArc.HasValue){Put(writer,part.CoastArc.Value.Epoch);Put(writer,part.VacuumOrigin);}
             }
@@ -141,7 +142,7 @@ namespace OrbitalApes.Celestial
                     var born=When(reader);var date=When(reader);
                     if(born.Total<Launch.Instant.Total || born.Total>date.Total || date.Total>State.Instant.Total)
                         throw BadSection();
-                    var unit=new LooseSection(stage,born,parts,fuel,fragment)
+                    var unit=new LooseSection(stage,born,parts,fuel,Vehicle.Stages[stage].Parts,fragment)
                     {
                         Instant=date,State=Flying(reader),Phase=phase,Cleared=clear,
                         Strike=ReadStrike(reader),Breakup=ReadStrike(reader)
@@ -151,8 +152,19 @@ namespace OrbitalApes.Celestial
                         unit.Rest=Vector(reader);
                         unit.RestAxes=Basis(reader);
                         if(math.abs(math.length(unit.Rest)-primary.Radius)>30000+unit.Extent ||
-                           math.distance(unit.State.Position,math.mul(BodyRotation.At(primary,date).Axes,unit.Rest))>.01)
-                            throw BadSection();
+                           unit.Strike.Time.Total>date.Total || unit.Strike.Time.Total<born.Total)throw BadSection();
+                        if(phase==SectionState.Afloat)
+                        {
+                            unit.WaterRunout=Vector(reader);
+                            if(unit.Strike.Target!=ContactTarget.Sea || math.length(unit.WaterRunout)>12.00001 ||
+                               math.abs(math.dot(math.normalize(unit.Rest),unit.WaterRunout))>1e-5)throw BadSection();
+                        }
+                        else if(unit.Strike.Target!=ContactTarget.Rock)throw BadSection();
+                        var expectedState=unit.State;
+                        unit.RestAt(primary,date);
+                        if(math.distance(unit.State.Position,expectedState.Position)>.001 ||
+                           math.distance(unit.State.Velocity,expectedState.Velocity)>1e-5 ||
+                           math.distance(unit.State.Axes.c2,expectedState.Axes.c2)>1e-6)throw BadSection();
                     }
                     if(reader.ReadBoolean())
                     {

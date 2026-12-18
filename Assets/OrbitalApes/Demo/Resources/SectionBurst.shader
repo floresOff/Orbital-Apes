@@ -34,6 +34,14 @@ Shader "Orbital Apes/Impact"
                 float tail=step(1.5,seed.w);
                 float flame=step(.5,seed.w)*(1-tail)*_Source.x;
                 float wet=_Source.y;
+                if(seed.w>2.5)
+                {
+                    float2 xy=corner.xy*wet*(.22+3.45*(1-exp(-1.35*_Burst.x)));
+                    o.clip=TransformObjectToHClip(float3(xy.x,.026,xy.y));
+                    o.corner=corner.xy;
+                    o.cfg=float4(_Burst.y,u,2,0);
+                    return o;
+                }
                 float age=max(0,_Burst.x-.077*r);
                 float rate=1+u*.36;
                 float t=saturate(lerp(_Burst.y*rate,age*(.94+.49*u),saturate(tail+flame)));
@@ -42,14 +50,18 @@ Shader "Orbital Apes/Impact"
                 float h=.14+(.16+u)*(age*.54+progress*.44);
                 if(flame>.5)
                 {
-                    outward*=.87;
-                    h=.17+(u*.7+.38)*progress;
+                    outward*=1.08;
+                    h=.11+(u*.97+.22)*progress;
                 }
                 if(tail>.5 || wet>.5)
                 {
                     outward=age*(.57+3.1*r);
                     h=max(-.3,age*(1.9+3.3*u)-3.4*age*age);
-                    if(wet>.5)h=max(.045,h);
+                    if(wet>.5)
+                    {
+                        h=max(.045,age*(1.9+3.3*u)-4.5*age*age);
+                        outward*=.74;
+                    }
                 }
                 float3 dir=float3(seed.x,0,seed.y);
                 float3 fly=dir*outward+float3(0,h,0);
@@ -57,8 +69,8 @@ Shader "Orbital Apes/Impact"
                 float3 p=TransformObjectToWorld(fly);
                 float3 eye=TransformWorldToView(p);
                 float size=lerp(.13,.4+.53*r,progress)*(.76+.46*u);
-                if(flame>.5)size=(.53+.53*r)*(1-.45*t);
-                if(wet>.5)size=(.15+r*.19)*(.52+progress);
+                if(flame>.5)size=(.39+.42*r)*(1-.52*t);
+                if(wet>.5)size=(.08+r*.15)*(.52+progress);
                 float2 xy=corner.xy*size;
                 if(tail>.5)
                 {
@@ -96,6 +108,14 @@ Shader "Orbital Apes/Impact"
                 float rim=1-dot(i.corner,i.corner);
                 clip(rim);
                 float fade=1-smoothstep(.22,1,t);
+                if(i.cfg.z>1.5)
+                {
+                    float foam=Noise(14*i.corner);
+                    float dist=length(i.corner)+.063*foam;
+                    float wake=1-smoothstep(.02,.117,abs(dist-.84));
+                    float second=1-smoothstep(.01,.06,abs(dist-.63));
+                    return half4(.67,.89,1,(wake+.45*second)*(.19+.58*foam)*fade);
+                }
                 if(i.cfg.z>.5)
                 {
                     float3 spark=lerp(float3(3.21,1.41,.4),float3(1,.17,.025),t);
@@ -112,10 +132,10 @@ Shader "Orbital Apes/Impact"
                 cloud=lerp(cloud,float3(.58,.81,1)*(.78+.46*fog),_Source.y);
                 if(i.cfg.w>.5)
                 {
-                    float burn=saturate(v*(1-t)*(.66+fog));
-                    float3 glow=lerp(float3(.74,.055,.006),float3(4,1.21,.06),burn);
-                    glow=lerp(glow,float3(6,4.7,1.3),smoothstep(.59,.89,burn));
-                    return half4(lerp(glow,soot,smoothstep(.34,.91,t)),v*fade*.91);
+                    float burn=saturate((rim*.8+fog*1.35-.56)*(1-.87*t));
+                    float3 glow=lerp(soot,float3(1.42,.088,.004),smoothstep(.17,.61,burn));
+                    glow=lerp(glow,float3(3.2,1.4,.15),smoothstep(.51,.89,burn));
+                    return half4(lerp(glow,soot,smoothstep(.38,.93,t)),v*fade*.91);
                 }
                 return half4(cloud,fade*v*(.25+.21*rim));
             }

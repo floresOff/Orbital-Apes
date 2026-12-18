@@ -34,7 +34,7 @@ namespace OrbitalApes.Celestial
         internal UniversalArc? CoastArc;
 
         internal LooseSection(int stage,SimulationInstant released,List<VehiclePart> parts,
-            double[] fuel,bool fragment=false)
+            double[] fuel,IEnumerable<VehiclePart> assembly,bool fragment=false)
         {
             if(parts.Count==0 || parts.Count!=fuel.Length)throw new ArgumentException("Неверный состав блока");
             SourceStage=stage;Fragment=fragment;
@@ -71,8 +71,8 @@ namespace OrbitalApes.Celestial
             for(int i=0;i<parts.Count;i++)
             {
                 var p=parts[i];var spec=p.Spec;
-                hull[i]=new ModuleSpan(p,Origin);
-                Extent=math.max(Extent,hull[i].Extent);
+                hull[i]=new ModuleSpan(p,Origin,assembly);
+                Extent=math.max(Extent,hull[i].SupportExtent);
                 Inertia+=(spec.Dry+fuel[i])*((3*spec.Radius*spec.Radius+spec.Height*spec.Height)/12+
                     (p.position-Origin).sqrMagnitude);
             }
@@ -91,12 +91,35 @@ namespace OrbitalApes.Celestial
             return fuel;
         }
 
-        internal void RestAt(BodyDefinition primary,SimulationInstant date)
+        // Physics publishes full 20 ms knots. Sample the fractional part for
+        // rendering against a carrier which is already at the clock instant.
+        // Never feed this sample back into a contact, save or coast epoch.
+        public AirNode ForView(BodyDefinition primary,SimulationInstant date)
+        {
+            var elapsed=date.Total-Instant.Total;
+            if(elapsed<=0 || elapsed>.02m)return State;
+            if(Phase!=SectionState.Free)return RestPose(primary,date);
+            if(CoastArc.HasValue && CoastArc.Value.TryAt(date,out var x))
+            {
+                double since=(double)(date.Total-CoastArc.Value.Epoch.Total);
+                return new AirNode(x.Position,x.Velocity,DriftAxes(vacuumStart.Axes,vacuumStart.Spin,since),
+                    vacuumStart.Spin,vacuumStart.Heat);
+            }
+            return Fall(primary,SimulationInstant.FromSeconds(Instant.Total+elapsed/2),(double)elapsed);
+        }
+
+        AirNode RestPose(BodyDefinition primary,SimulationInstant date)
         {
             var ground=BodyRotation.At(primary,date);
+            if(Phase==SectionState.Afloat)return WaterPose(primary,ground,date);
             var position=math.mul(ground.Axes,Rest);
-            State=new AirNode(position,math.cross(ground.Spin,position),math.mul(ground.Axes,RestAxes),
+            return new AirNode(position,math.cross(ground.Spin,position),math.mul(ground.Axes,RestAxes),
                 ground.Spin,State.Heat);
+        }
+
+        internal void RestAt(BodyDefinition primary,SimulationInstant date)
+        {
+            State=RestPose(primary,date);
             Instant=date;
         }
 
@@ -140,7 +163,6 @@ namespace OrbitalApes.Celestial
         // term even for a very light, broad panel. Never reverse velocity by drag.
         internal AirNode Fall(BodyDefinition primary,SimulationInstant time,double h)
         {
-            CoastArc=null;
             var x=State;
             var g=GravityField.Relative(primary,x.Position);
             var mid=x.Position+(x.Velocity+g*(.25*h))*(.5*h);

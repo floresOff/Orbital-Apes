@@ -9,6 +9,7 @@ Shader "Orbital Apes/Vehicle"
         _Motor("Power, deck, range, time",Vector)=(0,0,0,0)
         _Heat("Entry heat",Float)=0
         _Damage("Ruptured casing",Float)=0
+        _SectionWater("Local water plane",Vector)=(0,0,0,0)
     }
     SubShader
     {
@@ -24,7 +25,7 @@ Shader "Orbital Apes/Vehicle"
             TEXTURE2D(_ToolFinish);
             SAMPLER(sampler_ToolFinish);
             CBUFFER_START(UnityPerMaterial)
-                float4 _LightDir,_Motor;
+                float4 _LightDir,_Motor,_SectionWater;
                 float _Studio,_Selected,_Heat,_Preview,_Damage;
                 float4x4 _IconProjection;
             CBUFFER_END
@@ -111,6 +112,12 @@ Shader "Orbital Apes/Vehicle"
                 float3 accent=_Selected>2.5?float3(1,.21,.05):
                     _Selected>1.5?float3(.19,1,.48):float3(.24,.56,1);
                 c+=saturate(_Selected)*accent*((_Selected>1.5?.24:.065)+edge*.78);
+                if(dot(_SectionWater.xyz,_SectionWater.xyz)>.5)
+                {
+                    float water=dot(i.local,_SectionWater.xyz)+_SectionWater.w;
+                    clip(water+.018);
+                    c*=lerp(float3(.17,.31,.36),1,smoothstep(-.01,.22,water));
+                }
                 return half4(c,1);
             }
             ENDHLSL

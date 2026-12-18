@@ -19,8 +19,8 @@ namespace OrbitalApes.Celestial
             liveRadius=0;
             for(int i=0;i<items.Length;i++)
             {
-                liveShape[i]=new ModuleSpan(items[i],stage.AxisOrigin);
-                liveRadius=math.max(liveRadius,liveShape[i].Extent);
+                liveShape[i]=new ModuleSpan(items[i],stage.AxisOrigin,stage.Parts);
+                liveRadius=math.max(liveRadius,liveShape[i].SupportExtent);
             }
         }
 
@@ -107,7 +107,7 @@ namespace OrbitalApes.Celestial
         {
             var stage=Stack;
             var parts=stage.Parts.Where(p=>!trialRecovery.Detached || stage.IsReturned(p)).ToList();
-            var loss=new LooseSection(StageIndex,at,parts,LooseSection.Contents(parts,trialMotor));
+            var loss=new LooseSection(StageIndex,at,parts,LooseSection.Contents(parts,trialMotor),stage.Parts);
             loss.State=ship;
             var strike=VehicleStrike;
             loss.Strike=loss.Breakup=new SectionContact(strike.Target,strike.Time,strike.Position,

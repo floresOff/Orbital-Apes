@@ -26,9 +26,10 @@ namespace OrbitalApes.Demo
                 if(!WatchingSection)return;
                 var bit=ContactFlight.Debris[sectionIndex];
                 var frame=Snapshot[earth].Rotation;
-                var p=bit.State.Position;
+                var sample=bit.ForView(Snapshot[earth].Body,Snapshot.Instant);
+                var p=sample.Position;
                 var height=Ground.SurfaceDistance(math.mul(math.transpose(frame.Axes),p));
-                var speed=math.dot(bit.State.Velocity,math.normalize(p));
+                var speed=math.dot(sample.Velocity,math.normalize(p));
                 var hit=bit.Breakup.Target==ContactTarget.None?bit.Strike:bit.Breakup;
                 string status=bit.Phase switch
                 {

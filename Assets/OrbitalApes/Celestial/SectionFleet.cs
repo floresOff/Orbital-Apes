@@ -51,7 +51,7 @@ namespace OrbitalApes.Celestial
             var axes=retained.Axes;
             foreach(var group in Groups(parts))
             {
-                var chunk=new LooseSection(stage,time,group,LooseSection.Contents(group,source));
+                var chunk=new LooseSection(stage,time,group,LooseSection.Contents(group,source),old.Parts);
                 var r=math.mul(axes,ModuleSpan.VehicleAxes(chunk.Origin-origin));
                 var spring=double3.zero;
                 foreach(var ring in group)
@@ -112,14 +112,17 @@ namespace OrbitalApes.Celestial
             bool surface=impact.Target is ContactTarget.Rock or ContactTarget.Sea;
             var drift=surface?math.cross(BodyRotation.At(primary,impact.Time).Spin,impact.Position):start.Velocity;
             double burst=math.min(24,.07*impact.Speed+(impact.Ignited?8:1));
-            if(impact.Target==ContactTarget.Sea)burst*=.3;
+            if(impact.Target==ContactTarget.Sea)burst*=.68;
             var groups=source.Parts;
             int seed=groups[0].id;
+            int main=0;
+            for(int i=1;i<groups.Count;i++)
+                if(groups[i].Spec.Dry>groups[main].Spec.Dry)main=i;
             for(int i=0;i<groups.Count;i++)
             {
                 var p=groups[i];
                 var single=new LooseSection(source.SourceStage,impact.Time,new List<VehiclePart>{p},
-                    new[]{0d},true);
+                    new[]{0d},Vehicle.Stages[source.SourceStage].Parts,true);
                 var arm=math.mul(start.Axes,ModuleSpan.VehicleAxes(single.Origin-source.Origin));
                 double angle=(seed+p.id*2.39996323);
                 var scatter=math.mul(start.Axes,new double3(math.cos(angle),math.sin(angle),.45*math.sin(3*angle)));
@@ -129,9 +132,9 @@ namespace OrbitalApes.Celestial
                 var spin=start.Spin+math.cross(scatter,start.Axes.c2)*math.min(5,burst*.4);
                 single.State=new AirNode(start.Position+arm,velocity,start.Axes,spin,start.Heat);
                 // One effect per rupture, regardless of the number of parts.
-                if(i==0)single.Breakup=impact;
+                if(i==main)single.Breakup=impact;
                 single.Fly(primary,Terrain,end);
-                if(i==0)debris[index]=single;else debris.Add(single);
+                if(i==main)debris[index]=single;else debris.Add(single);
             }
             DebrisRevision++;
         }

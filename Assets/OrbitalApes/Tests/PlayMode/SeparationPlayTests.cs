@@ -3,6 +3,7 @@ using System.Collections;
 using System.Linq;
 using NUnit.Framework;
 using OrbitalApes.Celestial;
+using OrbitalApes.Planets;
 using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -11,7 +12,7 @@ namespace OrbitalApes.PlayTests
 {
     public sealed partial class VenetsTests
     {
-        IEnumerator SectionFlight(bool orbital)
+        IEnumerator SectionFlight(bool orbital,bool ocean=false)
         {
             view.ReviewArchive(new ResearchArchive());
             view.FocusInterface=true;
@@ -24,8 +25,16 @@ namespace OrbitalApes.PlayTests
             var date=view.Snapshot;
             var home=date[view.Catalogue.Index("elyria")];
             var up=math.normalize(ship.Working.Position);
+            if(ocean)
+            {
+                var off=math.normalize(VenetsRelief.Up+VenetsRelief.Basis.c2*(1910/home.Body.Radius));
+                Assert.True(view.Ground.Ocean(off));
+                Assert.Less(view.Ground.BedHeight(off),-20);
+                Debug.Log("Offshore release depth, m = "+(-view.Ground.BedHeight(off)).ToString("R"));
+                up=math.mul(home.Rotation.Axes,off);
+            }
             var along=math.normalize(math.cross(up,home.Rotation.Axes.c1));
-            var radius=orbital?home.Body.Radius+180000:math.length(ship.Working.Position)+146;
+            var radius=orbital?home.Body.Radius+180000:ocean?home.Body.Radius+155:math.length(ship.Working.Position)+146;
             var centre=up*radius;
             var velocity=orbital?along*math.sqrt(home.Body.Mu/radius):
                 math.cross(home.Rotation.Spin,centre)-up*28+along*6;
@@ -99,6 +108,44 @@ namespace OrbitalApes.PlayTests
             Assert.AreEqual(before,DebrisMeshes());
         }
 
+        [UnityTest] public IEnumerator BreakupInDeepWaterDoesNotIgniteTheTank()
+        {
+            yield return SectionFlight(false,true);
+            var sim=view.ContactFlight;
+            Assert.True(view.FollowDebris(0));
+            for(int i=0;i<24 && sim.Debris[0].Breakup.Target==ContactTarget.None;i++)
+            {
+                view.Clock.Jump(.24);
+                yield return null;
+            }
+            var part=sim.Debris[0];
+            Assert.AreEqual(ContactTarget.Sea,part.Breakup.Target);
+            Assert.Greater(part.Breakup.Fuel,10000);
+            Assert.False(part.Breakup.Ignited);
+            view.Clock.Jump(.25);
+            yield return InterfaceReview("SeaSplash",2);
+            Assert.Greater(view.VisibleImpacts,0);
+            for(int i=0;i<2;i++){view.Clock.Jump(.26);yield return null;}
+            var packet=sim.SaveSections();
+            Assert.True(view.RestoreFlight(view.CaptureFlight()));
+            yield return null;yield return null;
+            sim=view.ContactFlight;
+            Assert.AreEqual(packet,sim.SaveSections());
+            part=sim.Debris[0];
+            Assert.True(view.FollowDebris(0));
+            for(int i=0;i<23;i++)
+            {
+                view.Clock.Jump(.25);
+                yield return null;
+            }
+            Assert.AreEqual(SectionState.Afloat,part.Phase);
+            Assert.Less(math.abs(math.dot(math.normalize(part.State.Position),part.State.Axes.c2)),.0001);
+            Assert.Zero(view.VisibleImpacts);
+            yield return InterfaceReview("Afloat",3);
+            view.EndTrial();yield return null;yield return null;
+            Assert.Zero(view.SectionModelCount);
+        }
+
         [UnityTest] public IEnumerator FollowFallingTankThroughIgnitionAndRest()
         {
             int before=DebrisMeshes();
@@ -142,6 +189,28 @@ namespace OrbitalApes.PlayTests
             Assert.AreSame(part,sim.Debris[view.SectionIndex]);
             Assert.True(part.Charred);
             Assert.AreEqual(sim.Debris.Count,view.SectionModelCount);
+            Assert.AreEqual(ModuleKind.MotorL,part.Parts.Single().kind);
+            var collar=sim.Debris.Single(b=>b.Parts.Count==1 && b.Parts[0].kind==ModuleKind.Decoupler);
+            Assert.True(view.FollowDebris(sim.Debris.ToList().IndexOf(collar)));
+            yield return InterfaceReview("CollarImpact",1);
+            // Independent support check against every real vertex, including
+            // the fitted D1 truss rather than only its metadata cylinder.
+            var ring=Object.FindObjectsByType<MeshFilter>().Single(x=>x.sharedMesh &&
+                x.sharedMesh.name=="Отделение • "+collar.Name);
+            var home=view.Snapshot[view.Catalogue.Index("elyria")];
+            var inverse=math.transpose(home.Rotation.Axes);
+            double clearance=double.PositiveInfinity;
+            foreach(var v in ring.sharedMesh.vertices)
+            {
+                var p=collar.State.Position+math.mul(collar.State.Axes,new double3(v.x,-v.z,v.y));
+                var fixedPoint=math.mul(inverse,p);
+                var dir=math.normalize(fixedPoint);
+                double gap=math.length(p)-home.Body.Radius-view.Ground.SupportHeight(dir,view.Ground.SurfaceHeight(dir));
+                clearance=math.min(clearance,gap);
+            }
+            Debug.Log("D1 minimum terrain clearance, m = "+clearance.ToString("R"));
+            Assert.Greater(clearance,-.04);
+            Assert.Less(clearance,.13);
             string state=sim.SaveSections();
             Assert.True(view.RestoreFlight(view.CaptureFlight()));
             yield return null;yield return null;

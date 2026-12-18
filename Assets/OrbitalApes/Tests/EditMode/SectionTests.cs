@@ -143,6 +143,25 @@ namespace OrbitalApes.Tests
             sim.Rewind();Assert.Zero(sim.Debris.Count);
         }
 
+        [Test] public void ViewFollowsTheCarrierClockBetweenPhysicsKnotsWithoutAdvancingTheArc()
+        {
+            var sim=Orbit();
+            Assert.True(sim.Stage(Date(0)));
+            var block=sim.Debris.Single();
+            var orbit=new UniversalArc(block.State.Motion,system[home].Mu,block.Released);
+            foreach(decimal t in new[]{.013m,.025m,.039m,.041m,1.719m})
+            {
+                var date=Date(t);
+                Assert.True(sim.Advance(date));
+                var before=sim.SaveSections();
+                Assert.True(orbit.TryAt(date.Instant,out var expected));
+                var view=block.ForView(system[home],date.Instant);
+                Assert.Less(math.distance(expected.Position,view.Position),.002);
+                Assert.Less(math.distance(expected.Velocity,view.Velocity),.0001);
+                Assert.AreEqual(before,sim.SaveSections());
+            }
+        }
+
         [Test] public void DiscardFollowsItsOwnArcThroughHighWarp()
         {
             var sim=Orbit();
@@ -161,6 +180,8 @@ namespace OrbitalApes.Tests
                 Assert.Less(math.distance(expected.Velocity,block.State.Velocity),1e-9);
                 Assert.AreEqual(Date(t).Instant,block.Instant);
             }
+            Assert.False(sim.Advance(Date(5300)));
+            Assert.AreEqual(sim.State.Instant,block.Instant);
         }
 
         [Test] public void SaveKeepsSeparateOrbitalEpochsAndRefusesCorruptionBeforeReplacingLiveData()

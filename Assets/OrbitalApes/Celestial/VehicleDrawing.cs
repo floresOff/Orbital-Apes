@@ -105,6 +105,16 @@ namespace OrbitalApes.Celestial
         public Vector3 Axis=>rotation*Vector3.up;
         public Vector3 Top=>position+Axis*(Spec.Height*.5f);
         public Vector3 Bottom=>position-Axis*(Spec.Height*.5f);
+        // The D1 may carry an open truss around the upper engine. Keep its
+        // fit test identical in the renderer and surface contact envelope.
+        public VehiclePart ShroudedMotor(IEnumerable<VehiclePart> assembly)
+        {
+            if(kind!=ModuleKind.Decoupler || assembly==null)return null;
+            foreach(var q in assembly)
+                if(q.Spec.Motor && (q.parent==id || parent==q.id) &&
+                    (q.Bottom-Top).sqrMagnitude<=.000025f && Vector3.Dot(q.Axis,Axis)>=.99999f)return q;
+            return null;
+        }
         public double Fuel=>Spec.Capacity*fill;
         public VehiclePart Copy()=>(VehiclePart)MemberwiseClone();
     }

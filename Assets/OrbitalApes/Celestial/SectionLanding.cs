@@ -3,6 +3,11 @@ using Unity.Mathematics;
 
 namespace OrbitalApes.Celestial
 {
+    public interface ISectionFloor
+    {
+        double SupportHeight(double3 direction,double surface);
+    }
+
     public sealed partial class LooseSection
     {
         public SectionContact Breakup {get;internal set;}
@@ -16,7 +21,9 @@ namespace OrbitalApes.Celestial
             double length=math.length(p);
             var n=p/length;
             water=ground is ISeaLevel sea && sea.Ocean(n);
-            return length-radius-(water?0:ground.SurfaceHeight(n));
+            double surface=water?0:ground.SurfaceHeight(n);
+            if(!water && ground is ISectionFloor floor)surface=floor.SupportHeight(n,surface);
+            return length-radius-surface;
         }
 
         static double Clearance(IContactSurface ground,double radius,double3 p,double3x3 axes,
@@ -34,13 +41,20 @@ namespace OrbitalApes.Celestial
                 foot=hub-math.normalize(hub)*r;
                 ocean=wet;
             }
+            // Test the lowest rim in the tangent plane as well as the
+            // swept core. This covers thin, wide adapters and open D1 trusses
+            // without treating the socket surrounding the nozzle as solid.
+            var down=math.mul(math.transpose(axes),-math.normalize(p));
             for(int i=0;i<beams.Count;i++)
             {
                 var beam=beams[i];
                 Point(beam.A,beam.Radius);
-                if(math.distancesq(beam.A,beam.B)<1e-10)continue;
-                Point(beam.B,beam.Radius);
+                if(math.distancesq(beam.A,beam.B)>1e-10)Point(beam.B,beam.Radius);
                 if(math.distancesq(beam.A,beam.B)>4)Point((beam.A+beam.B)*.5,beam.Radius);
+                var axis=math.normalizesafe(beam.Rim-beam.Foot);
+                var edge=math.normalizesafe(down-axis*math.dot(axis,down));
+                Point(beam.Foot+edge*beam.FootRadius,0);
+                Point(beam.Rim+edge*beam.RimRadius,0);
             }
             contact=foot;water=ocean;
             return gap;
@@ -121,6 +135,7 @@ namespace OrbitalApes.Celestial
                 double maxStep=altitude>50000?2:altitude>18000?.4:altitude>3000?.18:.08;
                 double dt=math.min(left,maxStep);
                 var until=dt>=left?end:SimulationInstant.FromSeconds(Instant.Total+(decimal)dt);
+                CoastArc=null;
                 var next=Fall(primary,SimulationInstant.FromSeconds(Instant.Total+(decimal)dt/2),dt);
                 if(Touch(primary,ground,Instant,until,State,next,Hull,Extent,0,out var impact,Mass,Fuel,out var p))
                 {
@@ -138,6 +153,7 @@ namespace OrbitalApes.Celestial
                     double penetration=Clearance(ground,primary.Radius,Rest,RestAxes,Hull,out _,out _);
                     double immersion=Phase==SectionState.Afloat?math.min(Extent*.35,Hull[0].Radius*.65):0;
                     Rest+=math.normalize(Rest)*(.003-penetration-immersion);
+                    if(Phase==SectionState.Afloat)BeginFloat(groundPose,ground);
                     RestAt(primary,end);
                     return;
                 }

@@ -11,14 +11,18 @@ namespace OrbitalApes.Celestial
     {
         public readonly double3 A,B;
         public readonly double Radius;
+
+        // A thin sleeve around the upper motor cannot be treated as a solid
+        // capsule in ship/ship sweeps. Ground contact uses the actual end rings.
+        internal readonly double3 Foot,Rim;
+        internal readonly double FootRadius,RimRadius;
         public ModuleSpan(double3 a,double3 b,double radius)
-        {
-            A=a;B=b;Radius=radius;
-        }
+        {A=a;B=b;Radius=radius;Foot=a;Rim=b;FootRadius=RimRadius=0;}
         public double Extent=>Radius+math.sqrt(math.max(math.lengthsq(A),math.lengthsq(B)));
+        internal double SupportExtent=>math.max(Extent,math.max(math.length(Foot)+FootRadius,math.length(Rim)+RimRadius));
 
         internal static double3 VehicleAxes(V v)=>new(v.x,-v.z,v.y);
-        internal ModuleSpan(VehiclePart p,V origin)
+        internal ModuleSpan(VehiclePart p,V origin,System.Collections.Generic.IEnumerable<VehiclePart> assembly)
         {
             var spec=p.Spec;
             var middle=VehicleAxes(p.position-origin);
@@ -29,6 +33,11 @@ namespace OrbitalApes.Celestial
             var half=axis*math.max(0,spec.Height*.5-Radius);
             A=middle-half;
             B=middle+half;
+            var motor=p.ShroudedMotor(assembly);
+            Foot=VehicleAxes(p.Bottom-origin);
+            Rim=VehicleAxes(p.Top-origin)+axis*(motor==null?0:.935*motor.Spec.Height);
+            FootRadius=spec.Radius+(p.kind==ModuleKind.Decoupler?.03:0);
+            RimRadius=motor==null?FootRadius:motor.Spec.Radius+.065;
         }
         internal ModuleSpan World(in AirNode pose,double centre=0)
         {
