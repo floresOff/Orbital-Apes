@@ -7,7 +7,9 @@ namespace OrbitalApes.Celestial
     {
         RocketEngine defaultEngine;
         public RocketEngine Engine=>Motor.Feed?.Engine??defaultEngine;
-        public bool Powered=>Engine.Flow>0;
+        // Keep the mass, surface integrator and save route of a modular
+        // vehicle even when there is no motor on the current stage.
+        public bool Powered=>Motor.Feed!=null || Engine.Flow>0;
         public MotorState Motor {get;private set;}
         public MotorState MotorKnot=>motorKnot;
         public FlightOrders Orders;
@@ -18,7 +20,7 @@ namespace OrbitalApes.Celestial
         public UniversalArc CurrentOrbit=>new(Working,primary.Mu,State.Instant);
         public double Thrust=>Engine.Thrust(Loads.Air.Pressure,Motor.Spool);
         public double Weight=>Motor.Mass.Mass*primary.Mu/math.lengthsq(Working.Position);
-        public bool CanDrift=>Powered && Motor.Released && Motor.Spool==0 && !Orders.Ignition &&
+        public bool CanDrift=>Powered && !Wrecked && Motor.Released && Motor.Spool==0 && !Orders.Ignition &&
             (Motor.Phase==LaunchPhase.Orbit || Motor.Phase==LaunchPhase.Hand) &&
             Loads.Air.Vacuum && CurrentOrbit.Alpha>0 &&
             (Recovery.Phase==ReturnPhase.None && CurrentOrbit.Periapsis>primary.Radius+AtmosphereProfile.For(primary.Id).Top ||
@@ -59,10 +61,11 @@ namespace OrbitalApes.Celestial
         void ResetMotor()
         {
             ConfigureStack(0);
+            ClearSections();
             DiscardedKg=0;
             Recovery=recoveryKnot=default;
             Aircraft=launcher;
-            Orders=new FlightOrders{Assist=Sas.Vertical,Hold=Launch.Attitude,Throttle=1};
+            Orders=new FlightOrders{Assist=Sas.Vertical,Hold=Launch.Attitude,Throttle=Stack?.Passive==true?0:1};
             motorKnot=new MotorState{Fuel=loaded,Stage=Stack};
             if(Vehicle!=null)motorKnot.Connect(Vehicle.InitialFeed);
             Motor=motorKnot;
@@ -72,9 +75,16 @@ namespace OrbitalApes.Celestial
         public void Command(CelestialSnapshot date,FlightOrders orders,LaunchPhase phase=LaunchPhase.Hand)
         {
             if(Recovery.Phase!=ReturnPhase.None || !Powered || !date.Instant.Equals(State.Instant) || date.System!=System ||
-                (uint)orders.Assist>6 || (uint)phase>5 || !(orders.Throttle>=0 && orders.Throttle<=1) ||
+                !orders.ValidFor(System) || (uint)phase>5 || !(orders.Throttle>=0 && orders.Throttle<=1) ||
                 !math.all(math.abs(orders.Stick)<=1) || orders.Clamp && Motor.Released)
                 throw new ArgumentException();
+            if(Wrecked)return;
+            if(debris.Count!=0)TravelSections(date.Instant);
+            if(Stack?.Passive==true)
+            {
+                orders.Ignition=false;orders.Throttle=0;
+                phase=LaunchPhase.Hand;
+            }
             if(Mode==PhysicsMode.Rails && !Switch(PhysicsMode.Active,date)) throw new InvalidOperationException();
             if(phase==LaunchPhase.Climb && (Motor.Fuel<=0 || Motor.Released || orders.Clamp ||
                 math.dot(AirState.Axes.c2,math.normalize(Working.Position))<.995 ||
@@ -105,16 +115,19 @@ namespace OrbitalApes.Celestial
                 !recovery.Manual || recovery.Request || stageIndex!=Vehicle.Stages.Count-1))
                 throw new ArgumentException("Неверная команда парашюта");
             ConfigureStack(stageIndex);
+            if(recovery.Phase!=ReturnPhase.None && (!CanRecover || recovery.PackMissing!=(Vehicle?.HasCanopy==false)) ||
+                Stack?.Passive==true && (orders.Ignition || motor.Spool>0 || motor.Phase!=LaunchPhase.Hand))
+                throw new ArgumentException("Состав аппарата не соответствует сохранённым командам");
             motor.Stage=Stack;
             if(Stack!=null)
             {
                 motor.Feed??=PropellantInterval.Begin(Vehicle,stageIndex,motor.Waiting?Stack.EnterRow:Stack.BurnRow);
                 if(motor.Feed.Hardware!=Stack || motor.Feed.Waiting!=motor.Waiting && !recovery.Detached ||
-                    !motor.Released && (stageIndex!=0 || motor.Feed.Row!=Vehicle.Sequence.First))throw new ArgumentException();
+                    !motor.Released && (stageIndex!=0 || motor.Feed.Row!=Vehicle.InitialFeed.Row))throw new ArgumentException();
                 loaded=motor.Feed.Capacity;
             }
             if(motor.Waiting && (Stack==null || !Stack.WaitForIgnition || motor.Spool>0 || !motor.Released))throw new ArgumentException();
-            if(!Powered || (uint)mode>1 || (uint)motor.Phase>5 || (uint)orders.Assist>6 ||
+            if(!Powered || (uint)mode>1 || (uint)motor.Phase>5 || !orders.ValidFor(System) ||
                 steps<0 || revision<0 || segment.Total<Launch.Instant.Total || date.System!=System ||
                 !(motor.Fuel>=0 && motor.Fuel<=loaded && motor.Spool>=0 && motor.Spool<=1 &&
                 orders.Throttle>=0 && orders.Throttle<=1 && math.all(math.abs(orders.Stick)<=1)) ||
@@ -163,6 +176,7 @@ namespace OrbitalApes.Celestial
             double horizontal=math.length(tangent);
             var along=math.normalizesafe(tangent,east);
             target=along;
+            if(Wrecked){target=x.Axes.c2;return 0;}
             if(trialRecovery.Phase!=ReturnPhase.None)
             {
                 target=-velocity;
@@ -226,12 +240,20 @@ namespace OrbitalApes.Celestial
             trialRecovery=recoveryKnot;
             if(trialRecovery.Phase!=ReturnPhase.None) trialRecovery.Timer+=h;
             double demand=Demand(x,time,ref trialMotor,out var target);
+            double3 rate=default;
+            if(Orders.Assist==Sas.Track && trialMotor.Phase==LaunchPhase.Hand && !trialMotor.Waiting &&
+               trialRecovery.Phase==ReturnPhase.None)
+            {
+                var lockOn=new BodyTracking(System,Launch.Primary,Orders.TargetBody,time,x.Motion);
+                target=lockOn.Direction;
+                rate=lockOn.AngularVelocity;
+            }
             double elapsed=0;
             // Each extra iteration must drain at least one circuit.
             int limit=4+(Vehicle?.Circuits.Count??0);
             for(int i=0;i<limit && elapsed<h;i++)
             {
-                var burn=new Burn(trialMotor.Feed?.Engine??defaultEngine,trialMotor,Orders,target,demand,h-elapsed);
+                var burn=new Burn(trialMotor.Feed?.Engine??defaultEngine,trialMotor,Orders,target,demand,h-elapsed,rate);
                 var t=SimulationInstant.FromSeconds(time.Total+(decimal)elapsed);
                 x=x.Integrate(primary,t,burn.Duration,Aircraft,trialMotor.Mass.Mass,burn);
                 trialMotor=burn.At(burn.Duration,true);

@@ -35,7 +35,13 @@ namespace OrbitalApes.Demo
         float bayStep=0,bayAngle=15,sideAngle;
         const int DrawingSlots=5;
         int copies=1,axisFilter=1,partGroup,slot,ownedSlot=-1,replaceSlot=-1;
-        string search="",draftName="Вектор-01",lastWritten,notice;
+        string search="",draftName="Вектор-01",lastWritten,assemblyNotice;
+        float messageUntil;
+        string notice
+        {
+            get=>assemblyNotice;
+            set{assemblyNotice=value;messageUntil=Time.unscaledTime+5;}
+        }
         bool showMass,showThrust,showFiles,showTree,confirmPad;
         Mount nextMount=Mount.Bottom;
         const string BlueprintKey="OA.Workshop.Drawing.1.";
@@ -55,7 +61,7 @@ namespace OrbitalApes.Demo
 #if DEVELOPMENT_BUILD && !UNITY_EDITOR
             if(RecordKey!=null)return RecordKey+index;
 #endif
-            return BlueprintKey+index;
+            return Scoped(BlueprintKey)+index;
         }
         static T NextValue<T>(T[] values,T current,int step=1)=>values[(Array.IndexOf(values,current)+values.Length+step)%values.Length];
 
@@ -122,12 +128,36 @@ namespace OrbitalApes.Demo
             return new VehicleWorkshop(w.Drawing,cab);
         }
 
-        void LoadResearch()
+        // Small survey payload with a quiet forward mount. No sample container.
+        public static VehicleWorkshop CompassVehicle()
         {
-            var source=ResearchVehicle();
+            var w=ExampleVehicle();
+            int cab=w.Selected;
+            w.Selected=w.Drawing.parts.Find(p=>p.kind==ModuleKind.Shield).id;
+            int truss=w.Add(ModuleKind.Truss);
+            int tank=w.Drawing.parts.Find(p=>p.kind==ModuleKind.TankS).id;
+            void Fit(int id,ModuleKind kind,float bearing,float y)
+            {
+                w.Selected=id;
+                w.Add(kind,Mount.Side,1,bearing,height:y);
+            }
+            Fit(truss,ModuleKind.Magnetometer,0,.47f);
+            Fit(truss,ModuleKind.Gravimeter,180,.47f);
+            Fit(truss,ModuleKind.SolarTile,90,0);
+            Fit(truss,ModuleKind.SolarTile,270,0);
+            Fit(tank,ModuleKind.Battery,0,0);
+            Fit(tank,ModuleKind.Recorder,180,0);
+            Fit(tank,ModuleKind.Whip,90,0);
+            return new VehicleWorkshop(w.Drawing,cab);
+        }
+
+        void LoadResearch()=>LoadLab(false);
+        void LoadLab(bool compass)
+        {
+            var source=compass?CompassVehicle():ResearchVehicle();
             Workbench.Replace(source.Drawing,source.Selected);
             StartDraft();
-            draftName="Спектр-03";
+            draftName=compass?"Компас-01":"Спектр-03";
             showFiles=false;nextMount=Mount.Bottom;copies=1;
             listOffset=0;partGroup=7;search="";
             RefreshDrawing("На орбите и в полёте   ·   N    Наука",true);
@@ -199,6 +229,7 @@ namespace OrbitalApes.Demo
         {
             inspection=null;orbitHeld=panHeld=false;
             if(Workbench==null){Workbench=ExampleVehicle();StartDraft();}
+            fairingEdit=null;Center.Workshop.OpenSkin(0);
             buildTool=BuildTool.Select;showFiles=showTree=confirmPad=false;
             CancelDrag();
             RefreshDrawing(null,!resume);
@@ -224,8 +255,17 @@ namespace OrbitalApes.Demo
         internal void RefreshDrawing(string message=null,bool fit=false)
         {
             ClearActionMarks();
-            VehiclePlan.TryCompile(Drawing,out var plan,out var problem,out problemRow);
-            BuildPlan=plan;BuildIssue=problem;notice=message;
+            problemRow=-1;
+            try
+            {
+                BuildPlan=VehiclePlan.Prepare(Drawing);
+                BuildIssue=BuildPlan.Advisory;
+            }
+            catch(FormatException error)
+            {
+                BuildPlan=null;BuildIssue=error.Message;
+            }
+            notice=message;
             Center.Workshop.Show(Drawing,Workbench.Selected);
             // The camera is anchored to the drawing, never to its changing
             // bounding box. Keep clearance for new engines below the stack.
@@ -266,6 +306,26 @@ namespace OrbitalApes.Demo
             var mode=nextMount;
             if(Picked!=null && nextMount!=Mount.Free)
             {
+                if(kind==ModuleKind.Spectrograph)
+                {
+                    if(SpectralTrace.Supports(Picked.kind))
+                    {
+                        var below=Drawing.Find(Picked.parent);
+                        if(below!=null && (below.Top-Picked.Bottom).sqrMagnitude<.000025f)
+                        {
+                            Workbench.Selected=below.id;
+                            mode=Mount.Top;
+                        }
+                        else mode=Mount.Bottom;
+                    }
+                    else if(Picked.Spec.Control || Picked.kind is ModuleKind.Rack or ModuleKind.Truss or ModuleKind.PowerBank ||
+                        Drawing.parts.Exists(p=>p.parent==Picked.id && SpectralTrace.Supports(p.kind)))mode=Mount.Top;
+                }
+                if(kind is (ModuleKind.Reflector or ModuleKind.Observatory) &&
+                    (Picked.Spec.Control || Picked.kind is ModuleKind.Rack or ModuleKind.Truss or ModuleKind.Adapter or ModuleKind.PowerBank or ModuleKind.Spectrograph))
+                    mode=Mount.Top;
+                if(kind==ModuleKind.Fairing && Picked.kind is ModuleKind.Decoupler or ModuleKind.FlightComputer or ModuleKind.Rack or ModuleKind.PowerBank)
+                    mode=Mount.Bottom;
                 if(kind==ModuleKind.Chute && (Picked.kind==ModuleKind.Cabin || Picked.kind==ModuleKind.Sampler))mode=Mount.Top;
                 if(kind==ModuleKind.Sampler && Picked.kind==ModuleKind.Cabin)mode=Mount.Top;
                 if(PartSpec.Get(kind).SkinMount)mode=Mount.Side;
@@ -279,7 +339,7 @@ namespace OrbitalApes.Demo
             {
                 if(Picked==null || !Picked.Spec.Accepts(PartSpec.Get(kind)))
                 {
-                    RefreshDrawing(Picked?.kind==ModuleKind.Sampler?"На K1 помещаются только малые приборы":"Выбери бак, раму или приборную секцию");return;
+                    RefreshDrawing(Picked?.kind==ModuleKind.Sampler?"На K1 помещаются только малые приборы":"Выбери C0, бак, раму или секцию");return;
                 }
                 if(!Workbench.FindEquipmentSeat(PartSpec.Get(kind),copies,sideAngle,out bearing,out lift))
                 {
@@ -292,7 +352,7 @@ namespace OrbitalApes.Demo
                 RefreshDrawing("K1   ·   Один комплект над кабиной");return;
             }
             Workbench.Add(kind,mode,copies,bearing,Drawing.parts.Count==0?V.zero:Drawing.Bounds().max+V.right*1.2f,lift);
-            if(parent!=0 && (mode==Mount.Top && (kind==ModuleKind.Chute || kind==ModuleKind.Nose ||
+            if(parent!=0 && (mode==Mount.Top && (kind is ModuleKind.Chute or ModuleKind.Nose or ModuleKind.Observatory ||
                 kind==ModuleKind.Sampler && Drawing.parts.Exists(p=>p.kind==ModuleKind.Chute)) ||
                 mode==Mount.Side && PartSpec.Get(kind).SkinMount))Workbench.Selected=parent;
             AfterMount(mode);
@@ -301,6 +361,7 @@ namespace OrbitalApes.Demo
         {
             if(mode==Mount.Side && Workbench.Partners>1)nextMount=Mount.Bottom;
             string help=Workbench.Partners>1?"Связано   × "+Workbench.Partners+"   ·   Продолжи сборку снизу":null;
+            if(FairingProfile.IsBase(Picked))help="N2 подстроится под груз   ·   Выбери «Форма и раскрытие»";
             if(Picked?.kind==ModuleKind.Radial)
                 help=Drawing.parts.Exists(p=>p.parent==Picked.id)?
                     "Блок установлен   ·   T    Настроить ступени":"Теперь выбери боковой бак";
@@ -385,7 +446,7 @@ namespace OrbitalApes.Demo
         public bool RollOut()
         {
             CancelDrag();
-            if(!InRoom || Center.RoomId!=0 || BuildPlan==null || BuildPlan.LaunchTwr<=1)return false;
+            if(!InRoom || Center.RoomId!=0 || BuildPlan==null)return false;
             if(LaunchLab && !confirmPad)
             {
                 confirmPad=true;notice="Замена активного полёта. Нажми ещё раз для подтверждения";
@@ -398,13 +459,29 @@ namespace OrbitalApes.Demo
             {
                 terrain.Dispose();RefreshDrawing("Не готово основание площадки");return false;
             }
+            if(!CanPayForRollout()){terrain.Dispose();return false;}
+            string before=Career==null?null:CaptureCentre(out _);
             if(LaunchLab)ReleaseProbes();
             Ground=terrain;
             PortState.selected=5;
             Center.Exit();
             PortState.mode=Place.Flight;uiDirty=true;transition=0;
             Clock.SetRate(0);Clock.Seek(Snapshot.Instant);
-            StartRocket(sim);
+            StartRocket(sim,name:draftName);
+            if(Career!=null)
+            {
+                string after=CaptureCentre(out string flight);
+                if(Career.Purchase(new LaunchQuote(Drawing),after,flight))return true;
+                ReleaseProbes();
+                if(!RestoreCentre(before))
+                {
+                    PortState.mode=Place.Exterior;
+                    OpenCenter();
+                }
+                notice=saveMessage=Career.Error??"Выкатка отменена. Деньги остались на счёте.";
+                saveUntil=Time.unscaledTime+4;uiDirty=true;
+                return false;
+            }
             return true;
         }
 
@@ -669,7 +746,7 @@ namespace OrbitalApes.Demo
                 if(!m.rightButton.isPressed)
                 {
                     if(!wasOrbit && InHand)CancelDrag();
-                    else if(!wasOrbit && canvas)
+                    else if(!wasOrbit && canvas && !FairingDeskOpen)
                     {
                         var id=PickAt(screen);
                         if(id!=0)PickModule(id);
@@ -688,7 +765,7 @@ namespace OrbitalApes.Demo
                 }
                 if(!m.middleButton.isPressed)
                 {
-                    if(!wasPan && canvas)FocusSelection(PickAt(screen));
+                    if(!wasPan && canvas && !FairingDeskOpen)FocusSelection(PickAt(screen));
                     panHeld=false;
                 }
             }
@@ -704,6 +781,7 @@ namespace OrbitalApes.Demo
 
         void BayInput(Keyboard k)
         {
+            if(FairingDeskOpen){FairingInput(k);return;}
             if(inspection!=null){InspectInput(k);return;}
             if(BayTyping())return;
             if(draggingEvent)

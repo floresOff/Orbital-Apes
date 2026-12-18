@@ -21,7 +21,7 @@ namespace OrbitalApes.Demo
             bed=new Texture2D(768,768,TextureFormat.RFloat,false,true){wrapMode=TextureWrapMode.Clamp};
             var shelf=new float[768*768];
             System.Threading.Tasks.Parallel.For(0,768,
-                new System.Threading.Tasks.ParallelOptions {MaxDegreeOfParallelism=4},y=>{
+                new System.Threading.Tasks.ParallelOptions {MaxDegreeOfParallelism=2},y=>{
                     for(int x=0;x<768;x++)
                         shelf[y*768+x]=(float)VenetsRelief.Bed((x-383.5)*7.5,(y-383.5)*7.5);
                 });
@@ -188,6 +188,12 @@ namespace OrbitalApes.Demo
             var shape=new Color32[n*n];
             var random=new System.Random(771);
             var height=new float[n*n];
+            // Reuse the same crack path across rows and the same leaf vein
+            // profile along each diagonal. Keep the 771 random stream unchanged.
+            var cliff=new float[n];
+            var vein=new float[n+n/2];
+            for(int i=0;i<cliff.Length;i++)cliff[i]=44*Mathf.PerlinNoise(i*.05f,1);
+            for(int i=0;i<vein.Length;i++)vein[i]=.08f*Mathf.Sin(.56f*i);
             for(int kind=0;kind<12;kind++)
             {
                 bool stone=kind==6 || kind==7;
@@ -196,7 +202,7 @@ namespace OrbitalApes.Demo
                     float x=i%n,y=i/n;
                     float grit=(float)random.NextDouble()-.5f;
                     float stain=Mathf.PerlinNoise(x*.036f+kind,y*.036f);
-                    float cut=stone && Mathf.Abs(y-86-44*Mathf.PerlinNoise(x*.05f,1)-.23f*x)<.64f?1:0;
+                    float cut=stone && Mathf.Abs(y-86-cliff[i%n]-.23f*x)<.64f?1:0;
                     float joint=(kind==0 || kind==7) && (x<2 || y<2)?1:0;
                     float pit=stone?cut*.6f:joint*.22f;
                     float noise=(grit*.31f+.46f*(stain-.5f))*(stone?1:.27f);
@@ -209,19 +215,21 @@ namespace OrbitalApes.Demo
                     if(kind==6 || kind==7)
                         noise-=.14f*Mathf.Clamp01(1-Mathf.Abs(Mathf.Abs(x-128)-53+stain*10)/14);
                     if(kind==11 || kind==8)
-                        noise+=.08f*Mathf.Sin(.56f*(y+Mathf.Abs(x-128)));
+                        noise+=vein[i/n+Mathf.Abs(i%n-128)];
                     height[i]=noise-pit;
                     float value=.87f+noise-pit*.65f;
                     color[i]=new Color(value,value*.99f,value-.045f*stain,1-pit*.7f);
                 }
+                float r=kind switch{1=>.12f,2=>.31f,6=>.88f,7=>.76f,9=>.86f,10=>.69f,8 or 11=>.47f,_=>.54f};
+                float metal=kind==2?.82f:.025f;
                 for(int i=0;i<height.Length;i++)
                 {
-                    float dx=height[i]-height[i%256==255?i-255:i+1];
-                    float dy=height[i]-height[(i+256)%height.Length];
-                    float r=kind switch{1=>.12f,2=>.31f,6=>.88f,7=>.76f,9=>.86f,10=>.69f,8 or 11=>.47f,_=>.54f};
-                    shape[i]=new Color(.5f+dx*.44f,.5f+dy*.44f,r+height[i]*.32f,kind==2?.82f:.025f);
+                    float dx=height[i]-height[i%n==n-1?i-n+1:i+1];
+                    float dy=height[i]-height[(i+n)%height.Length];
+                    shape[i]=new Color(.5f+dx*.44f,.5f+dy*.44f,r+height[i]*.32f,metal);
                 }
-                result.SetPixels32(color,2*kind);result.SetPixels32(shape,2*kind+1);
+                result.SetPixelData(color,0,2*kind);
+                result.SetPixelData(shape,0,2*kind+1);
             }
             result.Apply(true,true);return result;
         }

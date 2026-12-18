@@ -16,7 +16,12 @@ namespace OrbitalApes.Planets
         static double Bell(double x,double z)=>Sq(saturate(1-x*x-z*z));
         static double Bench(double h,double x,double z,double w,double d,double y)
         {
-            double q=length(max(double2(abs(x)-w,abs(z)-d),0));
+            // Outside the 39 m verge the weight is exactly one. Keep the
+            // original lerp at its endpoint, including its rounding in double.
+            double dx=abs(x)-w,dz=abs(z)-d;
+            if(dx>=39 || dz>=39)return lerp(y,h,1);
+            if(dx<=0 && dz<=0)return y;
+            double q=length(max(double2(dx,dz),0));
             return lerp(y,h,smoothstep(0,39,q));
         }
         // Bed is signed for the shore material. The engine intersects liquid at zero.
@@ -29,16 +34,23 @@ namespace OrbitalApes.Planets
             h=max(h,-20+46*bay+4*ripple);
             if(x< -250 || z>400)
             {
-                double ridge=sin(x*.016+z*.007)+.53*cos(z*.023-x*.012)+.23*ripple;
-                double folds=1-.31*abs(ridge)+.09*ripple;
                 double rim=Bell((x+974-.123*z)/830,(z-985)/1260)*smoothstep(295,560,-x);
-                h+=rim*(232*folds+29*sin(x*.033-z*.013));
                 double isles=max(Bell((x+89)/155,(z-652)/102),Bell((x-227)/228,(z-1081)/148));
                 isles=max(isles,max(Bell((x-645)/252,(z-1740)/229),Bell((x+296)/120,(z-505)/94)));
+                double ridge=0;
+                if(rim>0 || isles>0)ridge=sin(x*.016+z*.007)+.53*cos(z*.023-x*.012)+.23*ripple;
+                if(rim>0)
+                {
+                    double folds=1-.31*abs(ridge)+.09*ripple;
+                    h+=rim*(232*folds+29*sin(x*.033-z*.013));
+                }
                 h=max(h,-36+isles*(71+13*ridge)+ripple*6);
             }
-            double city=smoothstep(0,1,saturate(min((400-abs(x))/105,(214-z)/88)));
-            h=lerp(h,25+.006*z-.009*x+.85*sin(.022*x+.019*z),city*(1-smoothstep(310,425,-z)));
+            if(abs(x)<400 && z<214 && z> -425)
+            {
+                double city=smoothstep(0,1,saturate(min((400-abs(x))/105,(214-z)/88)));
+                h=lerp(h,25+.006*z-.009*x+.85*sin(.022*x+.019*z),city*(1-smoothstep(310,425,-z)));
+            }
             if(abs(x)<540 && z<560 && z> -400)
             {
                 h=Bench(h,x,z,57,38,27);

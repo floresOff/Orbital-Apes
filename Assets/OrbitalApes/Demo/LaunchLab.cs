@@ -84,8 +84,12 @@ namespace OrbitalApes.Demo
             StartRocket(sim);
         }
 
-        void StartRocket(ProbeFlight sim,SciencePayload restored=null)
+        void StartRocket(ProbeFlight sim,SciencePayload restored=null,string name=null)
         {
+            flightName=string.IsNullOrWhiteSpace(name)?null:name.Trim().Replace('\n',' ').Replace('\r',' ');
+            if(flightName?.Length>24)flightName=flightName.Substring(0,24);
+            flightPanel=FlightPanel.None;steeringByMouse=false;
+            flightToast=null;cameraLearned=false;cameraHintUntil=Time.unscaledTimeAsDouble+9;
             Experiment=Trial.Landing;
             stagingLocked=false;
             Payload=restored??CreatePayload(sim,Snapshot,Ground);
@@ -105,7 +109,7 @@ namespace OrbitalApes.Demo
             {
                 displayedStage=sim.StageIndex;
                 flightKit=new VehicleAssets(false);
-                hardware=flightKit.Combine(sim.Stack.Parts,sim.Stack.AxisOrigin);
+                hardware=flightKit.Combine(sim.Stack.Installed,sim.Stack.AxisOrigin,flight:true);
                 hull=new Material(flightKit.Paint);
             }
             satellite=Model(sim.Launch.Id,hardware,hull);
@@ -114,25 +118,30 @@ namespace OrbitalApes.Demo
             forecastTime=-1;
             heading=0;tilt=72;routeRange=4300000;
             WatchProbe();
-            ArcTilt=.89f;
-            CameraPitch=.13f;
+            FrameFlight();
             probeSelected=true;
         }
 
         public void AutoLaunch()
         {
             var s=ContactFlight;
+            if(!LaunchLab || s==null || s.Wrecked || s.Recovery.Phase!=ReturnPhase.None || s.Motor.Released)return;
+            if(!AllowStageInput())return;
             var o=s.Orders;
             o.Ignition=o.Clamp=false;
             o.Throttle=1;
-            if(s.Motor.Released || s.Motor.Fuel<=0 || s.Engine.Thrust(s.Loads.Air.Pressure,1)<=s.Weight)
+            if(s.Motor.Fuel<=0 || s.Engine.Thrust(s.Loads.Air.Pressure,1)<=s.Weight ||
+                math.dot(s.AirState.Axes.c2,math.normalize(s.Working.Position))<.995)
             {flightNote="Проверь опору, запас топлива и тягу";return;}
+            flightNote=null;
             s.Command(Snapshot,o,LaunchPhase.Climb);
             Clock.SetRate(1);
         }
 
         bool RocketInput(Keyboard k)
         {
+            if(CloseProbe && SectionInput(k))return true;
+            if(ContactFlight.Wrecked || CloseProbe && WatchingSection)return false;
             if(Payload!=null && k.nKey.wasPressedThisFrame){OpenScience(false);return true;}
             if(CloseProbe && k.cKey.wasPressedThisFrame){CycleShot();return true;}
             if(ContactFlight.Vehicle!=null)
@@ -154,21 +163,38 @@ namespace OrbitalApes.Demo
             var s=ContactFlight;
             var o=s.Orders;
             if(k.xKey.wasPressedThisFrame) o.Ignition=false;
-            else if(k.zKey.wasPressedThisFrame) o.Ignition=true;
+            else if(k.zKey.wasPressedThisFrame)
+            {
+                if(!s.Motor.Released && !AllowStageInput())return true;
+                o.Ignition=true;
+                if(!s.Motor.Released)Clock.SetRate(1);
+            }
             else if(k.tabKey.wasPressedThisFrame)
             {
+                o.Stick=default;
                 o.Assist=(Sas)(((int)o.Assist+1)%7);
                 o.Hold=s.State.Attitude;
             }
             else if(k.upArrowKey.isPressed || k.downArrowKey.isPressed)
                 o.Throttle=math.saturate(o.Throttle+(k.upArrowKey.isPressed?1:-1)*.52*Time.unscaledDeltaTime);
-            else
-            {
-                double Axis(Key a,Key b)=>(k[a].isPressed?1:0)-(k[b].isPressed?1:0);
-                var stick=CloseProbe?new double3(Axis(Key.W,Key.S),Axis(Key.D,Key.A),Axis(Key.E,Key.Q)):default;
-                if(stick.Equals(o.Stick)) return false;
-                o.Stick=stick;o.Assist=Sas.Manual;
-            }
+            else return PilotAxes(k);
+            s.Command(Snapshot,o);
+            return true;
+        }
+
+        bool PilotAxes(Keyboard k)
+        {
+            var s=ContactFlight;
+            if(s.Wrecked || s.Recovery.Phase!=ReturnPhase.None)return false;
+            var o=s.Orders;
+            double Axis(Key a,Key b)=>(k[a].isPressed?1:0)-(k[b].isPressed?1:0);
+            var stick=CloseProbe && k!=null?new double3(Axis(Key.W,Key.S),Axis(Key.D,Key.A),Axis(Key.E,Key.Q)):default;
+            steeringByMouse=CloseProbe && flightStick && flightStick.isActiveAndEnabled &&
+                flightStick.Enabled() && flightStick.Demand!=Vector3.zero && !hide;
+            if(steeringByMouse)stick=(double3)(float3)flightStick.Demand;
+            if(stick.Equals(o.Stick))return false;
+            o.Stick=stick;
+            if(!stick.Equals(default(double3)))o.Assist=Sas.Manual;
             s.Command(Snapshot,o);
             return true;
         }
@@ -176,6 +202,7 @@ namespace OrbitalApes.Demo
         double returnPeri=20000;
         public void StartReturn()
         {
+            if(!ContactFlight.CanRecover){flightNote="Возвращаемая кабина отсутствует";return;}
             if(ContactFlight.BeginReturn(Snapshot,returnPeri)){recoveryMission=false;Clock.SetRate(1);}
             else flightNote="Нужна замкнутая орбита и запас топлива";
         }
@@ -183,12 +210,14 @@ namespace OrbitalApes.Demo
         void RocketPose()
         {
             var s=ContactFlight;
+            if(SectionPose(s))return;
             var up=math.normalize(s.Local.Position);
             var east=math.normalizesafe(math.cross(new double3(0,1,0),up),forward);
             var side=east*math.cos(ArcTilt)+math.cross(up,east)*math.sin(ArcTilt);
             var axis=math.mul(math.transpose(Snapshot[earth].Rotation.Axes),s.State.Attitude.c2);
             var target=s.Local.Position+axis*((s.Stack?.Height*.5??8.4)-s.Motor.Mass.Centre);
             double range=(s.Stack!=null?math.max(10,s.Stack.Height*1.94):36)*Dolly;
+            if(Payload?.Bus.ArraySpan>0)range=math.max(range,(10+12*Payload.Bus.ArraySpan)*Dolly);
             var state=s.Recovery;
             if(state.Detached)
             {
@@ -205,8 +234,10 @@ namespace OrbitalApes.Demo
             }
             var offset=math.normalize(side+up*CameraPitch)*range;
             if(!baseline && !IsMap) FollowShot(s,axis,up,ref target,ref range,ref offset);
+            bool focused=PartPose(s,ref target,ref offset,ref range,out var partUp);
+            if(!focused && !baseline)FrameAboveGround(up,side,ref target,ref offset);
             offset+=up*math.max(0,1-Ground.SurfaceDistance(target+offset));
-            SurveyPose(target+offset,-offset,up,44,range);
+            SurveyPose(target+offset,-offset,focused?partUp:up,44,range);
         }
 
         void RocketTrack()
@@ -215,7 +246,7 @@ namespace OrbitalApes.Demo
             var s=p.Physics;
             bool visible=IsMap && Chart.Shows(ChartLayers.Orbits);
             if(p.Arc) p.Arc.gameObject.SetActive(visible);
-            bool preview=visible && s.CanDrift && s.Recovery.Phase==ReturnPhase.None;
+            bool preview=visible && s.CanRecover && s.CanDrift && s.Recovery.Phase==ReturnPhase.None;
             if(proposed) proposed.gameObject.SetActive(preview);
             if(!visible) return;
             if(p.Prediction==null || !p.Prediction.Matches(s) ||
@@ -262,13 +293,17 @@ namespace OrbitalApes.Demo
         {
             RocketTrack();
             var s=ContactFlight;
-            if(flightKit!=null){PresentStages(s);RenderPanels(s.Stack);}
-            satellite.gameObject.SetActive(CloseProbe && !s.Recovery.Detached);
-            foreach(var item in rig) if(item && (!CloseProbe || !s.Recovery.Detached)) item.gameObject.SetActive(false);
+            if(flightKit!=null)
+            {
+                PresentStages(s);
+                if(!s.Wrecked)RenderPanels(s.Stack);
+            }
+            satellite.gameObject.SetActive(CloseProbe && !s.Wrecked && !s.Recovery.Detached);
+            foreach(var item in rig) if(item && (!CloseProbe || s.Wrecked || !s.Recovery.Detached)) item.gameObject.SetActive(false);
             deck.gameObject.SetActive(false);
             jet.gameObject.SetActive(false);
             if(wash) wash.gameObject.SetActive(false);
-            if(!CloseProbe) return;
+            if(!CloseProbe || s.Wrecked) return;
             if(s.Recovery.Detached){RenderC1(s);return;}
             var world=Snapshot[earth];
             var inv=Quaternion.Inverse(transform.rotation);
@@ -277,7 +312,7 @@ namespace OrbitalApes.Demo
             var site=math.mul(world.Rotation.Axes,s.Stand);
             var nozzle=inv*Float(world.Position-Eye.Global+basePoint);
             var aligned=Quaternion.Euler(90,0,0);
-            float fire=NoJet?0:(float)(s.Thrust/s.Engine.Thrust(0,1));
+            float fire=NoJet || s.Thrust<=0?0:(float)(s.Thrust/s.Engine.Thrust(0,1));
             void Place(Transform item,double3 pos,Quaternion rotation,bool pad)
             {
                 item.localPosition=inv*Float(world.Position-Eye.Global+pos);

@@ -1,0 +1,1110 @@
+[
+  {
+    "run": "Open03",
+    "utc": "2026-12-18 09:03:49Z",
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "result": "Passed",
+    "seconds": 11.5177324,
+    "cases": [
+      {
+        "test": "OrbitalApes.PlayTests.VenetsTests.DeployCarrierFairingInFlight",
+        "result": "Passed",
+        "seconds": 11.085036
+      }
+    ]
+  },
+  {
+    "run": "CarrierOrbit02",
+    "utc": "2026-12-18 09:04:41Z",
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "result": "Passed",
+    "seconds": 24.3117572,
+    "cases": [
+      {
+        "test": "OrbitalApes.PlayTests.VenetsTests.CarrierPadToOrbitUnderGuidance",
+        "result": "Passed",
+        "seconds": 23.875852
+      }
+    ]
+  },
+  {
+    "run": "Shape04",
+    "utc": "2026-12-18 09:05:43Z",
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "result": "Passed",
+    "seconds": 12.5683333,
+    "cases": [
+      {
+        "test": "OrbitalApes.PlayTests.VenetsTests.ShapeTheLaunchFairingAndUndoTheWholeEdit",
+        "result": "Passed",
+        "seconds": 12.13064
+      }
+    ]
+  },
+  {
+    "run": "Petals06",
+    "utc": "2026-12-18 09:06:17Z",
+    "passed": 20,
+    "failed": 0,
+    "skipped": 0,
+    "result": "Passed",
+    "seconds": 0.5739646,
+    "cases": [
+      {
+        "test": "OrbitalApes.Tests.SectionTests.AutomaticReleaseIsIndependentOfRenderedFrames",
+        "result": "Passed",
+        "seconds": 0.109327
+      },
+      {
+        "test": "OrbitalApes.Tests.SectionTests.CarrierPreservesInternalScienceAndBlocksLineOfSightUntilJettison",
+        "result": "Passed",
+        "seconds": 0.026597
+      },
+      {
+        "test": "OrbitalApes.Tests.SectionTests.DiscardFollowsItsOwnArcThroughHighWarp",
+        "result": "Passed",
+        "seconds": 0.006154
+      },
+      {
+        "test": "OrbitalApes.Tests.SectionTests.FairingAutoFitFollowsTheCargoPastARerootAndIgnoresParkedParts",
+        "result": "Passed",
+        "seconds": 0.001379
+      },
+      {
+        "test": "OrbitalApes.Tests.SectionTests.FairingLeavesAnOperatingBoosterWithoutInterruptingFuelOrThrust",
+        "result": "Passed",
+        "seconds": 0.040448
+      },
+      {
+        "test": "OrbitalApes.Tests.SectionTests.FairingManualSectionsRoundTripUndoAndSignalAClashWithoutBlockingThePad",
+        "result": "Passed",
+        "seconds": 0.003404
+      },
+      {
+        "test": "OrbitalApes.Tests.SectionTests.FairingMenuDoesNotFireThePayloadSeparatorOnTheSameRow",
+        "result": "Passed",
+        "seconds": 0.012719
+      },
+      {
+        "test": "OrbitalApes.Tests.SectionTests.FallingHardwareHitsTheRotatingBodyAndDoesNotVanish(True)",
+        "result": "Passed",
+        "seconds": 0.075773
+      },
+      {
+        "test": "OrbitalApes.Tests.SectionTests.FallingHardwareHitsTheRotatingBodyAndDoesNotVanish(False)",
+        "result": "Passed",
+        "seconds": 0.037229
+      },
+      {
+        "test": "OrbitalApes.Tests.SectionTests.OutOfOrderShroudCanBeOpenedBeforeThePayloadLeaves",
+        "result": "Passed",
+        "seconds": 0.002408
+      },
+      {
+        "test": "OrbitalApes.Tests.SectionTests.ReturnStrikeIsPhysicalAndDependsOnRelativeEnergy(3,False)",
+        "result": "Passed",
+        "seconds": 0.004954
+      },
+      {
+        "test": "OrbitalApes.Tests.SectionTests.ReturnStrikeIsPhysicalAndDependsOnRelativeEnergy(65,True)",
+        "result": "Passed",
+        "seconds": 0.003748
+      },
+      {
+        "test": "OrbitalApes.Tests.SectionTests.SaveKeepsSeparateOrbitalEpochsAndRefusesCorruptionBeforeReplacingLiveData",
+        "result": "Passed",
+        "seconds": 0.008744
+      },
+      {
+        "test": "OrbitalApes.Tests.SectionTests.ShellReleaseConservesMassAndMomentumWithoutSeparatingPayloadOrFiringEngine(2)",
+        "result": "Passed",
+        "seconds": 0.04401
+      },
+      {
+        "test": "OrbitalApes.Tests.SectionTests.ShellReleaseConservesMassAndMomentumWithoutSeparatingPayloadOrFiringEngine(3)",
+        "result": "Passed",
+        "seconds": 0.047469
+      },
+      {
+        "test": "OrbitalApes.Tests.SectionTests.ShellReleaseConservesMassAndMomentumWithoutSeparatingPayloadOrFiringEngine(4)",
+        "result": "Passed",
+        "seconds": 0.057617
+      },
+      {
+        "test": "OrbitalApes.Tests.SectionTests.SimultaneousFairingAndPayloadReleaseKeepsSeparatePanels",
+        "result": "Passed",
+        "seconds": 0.001894
+      },
+      {
+        "test": "OrbitalApes.Tests.SectionTests.SweepCatchesTwoFastOpposingCrossingsAndRejectsAMiss",
+        "result": "Passed",
+        "seconds": 0.000893
+      },
+      {
+        "test": "OrbitalApes.Tests.SectionTests.TwoSimultaneousCutsPreserveEachBoosterAndCurrentTankMass",
+        "result": "Passed",
+        "seconds": 0.045443
+      },
+      {
+        "test": "OrbitalApes.Tests.SectionTests.ViewFollowsTheCarrierClockBetweenPhysicsKnotsWithoutAdvancingTheArc",
+        "result": "Passed",
+        "seconds": 0.005092
+      }
+    ]
+  },
+  {
+    "run": "FairCoreReg101",
+    "utc": "2026-12-18 09:06:36Z",
+    "passed": 44,
+    "failed": 0,
+    "skipped": 0,
+    "result": "Passed",
+    "seconds": 2.5042913,
+    "cases": [
+      {
+        "test": "OrbitalApes.Tests.WorkshopTests.AbortToParachuteAndTouchDown",
+        "result": "Passed",
+        "seconds": 0.291386
+      },
+      {
+        "test": "OrbitalApes.Tests.WorkshopTests.AtomicEditsAndIndependentAssemblies",
+        "result": "Passed",
+        "seconds": 0.004267
+      },
+      {
+        "test": "OrbitalApes.Tests.WorkshopTests.AutomaticCutIndependentOfFrames",
+        "result": "Passed",
+        "seconds": 0.043483
+      },
+      {
+        "test": "OrbitalApes.Tests.WorkshopTests.BoosterBankCutsBeforeCoreWithoutDrainingIt",
+        "result": "Passed",
+        "seconds": 0.034654
+      },
+      {
+        "test": "OrbitalApes.Tests.WorkshopTests.CutConservesMassAndMomentum",
+        "result": "Passed",
+        "seconds": 0.017972
+      },
+      {
+        "test": "OrbitalApes.Tests.WorkshopTests.DelayedIgnitionCoastsThenBurns",
+        "result": "Passed",
+        "seconds": 0.021985
+      },
+      {
+        "test": "OrbitalApes.Tests.WorkshopTests.DryBoostersLeaveTheCoreRunning(True)",
+        "result": "Passed",
+        "seconds": 0.026501
+      },
+      {
+        "test": "OrbitalApes.Tests.WorkshopTests.DryBoostersLeaveTheCoreRunning(False)",
+        "result": "Passed",
+        "seconds": 0.022431
+      },
+      {
+        "test": "OrbitalApes.Tests.WorkshopTests.EightPartsAndPlan",
+        "result": "Passed",
+        "seconds": 0.00479
+      },
+      {
+        "test": "OrbitalApes.Tests.WorkshopTests.FourWayStagingReleasesOppositePairsWithoutChangingGeometry(0.0f)",
+        "result": "Passed",
+        "seconds": 0.022864
+      },
+      {
+        "test": "OrbitalApes.Tests.WorkshopTests.FourWayStagingReleasesOppositePairsWithoutChangingGeometry(0.32f)",
+        "result": "Passed",
+        "seconds": 0.020478
+      },
+      {
+        "test": "OrbitalApes.Tests.WorkshopTests.FourWayStagingReleasesOppositePairsWithoutChangingGeometry(-2.01f)",
+        "result": "Passed",
+        "seconds": 0.022527
+      },
+      {
+        "test": "OrbitalApes.Tests.WorkshopTests.IdentifyPresetFromSavedCommandsInsteadOfLastButton",
+        "result": "Passed",
+        "seconds": 0.00122
+      },
+      {
+        "test": "OrbitalApes.Tests.WorkshopTests.IgniteCoreInFlightWithoutDroppingHardware",
+        "result": "Passed",
+        "seconds": 0.019679
+      },
+      {
+        "test": "OrbitalApes.Tests.WorkshopTests.InsertAndRemoveH1OnAnExistingStack",
+        "result": "Passed",
+        "seconds": 0.002606
+      },
+      {
+        "test": "OrbitalApes.Tests.WorkshopTests.InvalidCommandsNeverArm",
+        "result": "Passed",
+        "seconds": 0.002064
+      },
+      {
+        "test": "OrbitalApes.Tests.WorkshopTests.LinkedBoostersAndIndividualOverride",
+        "result": "Passed",
+        "seconds": 0.001928
+      },
+      {
+        "test": "OrbitalApes.Tests.WorkshopTests.MixedBoostersOnOneCommandCanBurnOutAtDifferentTimes",
+        "result": "Passed",
+        "seconds": 0.027654
+      },
+      {
+        "test": "OrbitalApes.Tests.WorkshopTests.ModularCapsuleFloatsAfterDriftingSplash(0,12)",
+        "result": "Passed",
+        "seconds": 0.056023
+      },
+      {
+        "test": "OrbitalApes.Tests.WorkshopTests.ModularCapsuleFloatsAfterDriftingSplash(3,12)",
+        "result": "Passed",
+        "seconds": 0.039806
+      },
+      {
+        "test": "OrbitalApes.Tests.WorkshopTests.ModularCapsuleFloatsAfterDriftingSplash(-4,12)",
+        "result": "Passed",
+        "seconds": 0.050766
+      },
+      {
+        "test": "OrbitalApes.Tests.WorkshopTests.ModularCapsuleFloatsAfterDriftingSplash(-2,115)",
+        "result": "Passed",
+        "seconds": 0.057067
+      },
+      {
+        "test": "OrbitalApes.Tests.WorkshopTests.ModularCapsuleFloatsAfterDriftingSplash(1,173)",
+        "result": "Passed",
+        "seconds": 0.05646
+      },
+      {
+        "test": "OrbitalApes.Tests.WorkshopTests.NewBoostersPreserveExistingCoastAndCanopyOrder",
+        "result": "Passed",
+        "seconds": 0.006456
+      },
+      {
+        "test": "OrbitalApes.Tests.WorkshopTests.NewCoreBelowCustomStackOpensOnlyOneIgnitionRow",
+        "result": "Passed",
+        "seconds": 0.000953
+      },
+      {
+        "test": "OrbitalApes.Tests.WorkshopTests.ParallelCoreFeedsFromBoostersThenTransfersToMain",
+        "result": "Passed",
+        "seconds": 0.015212
+      },
+      {
+        "test": "OrbitalApes.Tests.WorkshopTests.RejectCycleBadFuelAndOpenMount",
+        "result": "Passed",
+        "seconds": 0.001185
+      },
+      {
+        "test": "OrbitalApes.Tests.WorkshopTests.RemainingBudgetUsesCurrentTanksWithoutSpendingThem",
+        "result": "Passed",
+        "seconds": 0.015526
+      },
+      {
+        "test": "OrbitalApes.Tests.WorkshopTests.ReprogramAfterLaunchKeepsConsumedFuelAndLocksPrefix",
+        "result": "Passed",
+        "seconds": 0.015612
+      },
+      {
+        "test": "OrbitalApes.Tests.WorkshopTests.SeparateManifoldsDropOnlyActualRemainingMass",
+        "result": "Passed",
+        "seconds": 0.015304
+      },
+      {
+        "test": "OrbitalApes.Tests.WorkshopTests.ShieldIsOptionalButNeedsTheCapsuleSocket",
+        "result": "Passed",
+        "seconds": 0.01427
+      },
+      {
+        "test": "OrbitalApes.Tests.WorkshopTests.SideAttachments(2)",
+        "result": "Passed",
+        "seconds": 0.001888
+      },
+      {
+        "test": "OrbitalApes.Tests.WorkshopTests.SideAttachments(4)",
+        "result": "Passed",
+        "seconds": 0.000627
+      },
+      {
+        "test": "OrbitalApes.Tests.WorkshopTests.SideAttachments(6)",
+        "result": "Passed",
+        "seconds": 0.000626
+      },
+      {
+        "test": "OrbitalApes.Tests.WorkshopTests.SideAttachments(-1)",
+        "result": "Passed",
+        "seconds": 0.000478
+      },
+      {
+        "test": "OrbitalApes.Tests.WorkshopTests.SimultaneousAxialAndRadialCutExecutesOnlyOnce",
+        "result": "Passed",
+        "seconds": 0.016035
+      },
+      {
+        "test": "OrbitalApes.Tests.WorkshopTests.StagingRowsDefaultAndRoundTrip",
+        "result": "Passed",
+        "seconds": 0.003977
+      },
+      {
+        "test": "OrbitalApes.Tests.WorkshopTests.TurningLinkedRailsChangesBearingWithoutBreakingTangency",
+        "result": "Passed",
+        "seconds": 0.002779
+      },
+      {
+        "test": "OrbitalApes.Tests.WorkshopTests.TwoIndependentPairsMaySwapReleaseOrder",
+        "result": "Passed",
+        "seconds": 0.002348
+      },
+      {
+        "test": "OrbitalApes.Tests.WorkshopTests.UpperPropellantHasConsistentMomentsAcrossSeparation",
+        "result": "Passed",
+        "seconds": 0.002745
+      },
+      {
+        "test": "OrbitalApes.Tests.WorkshopTests.VenetsRecoveryProfile(9)",
+        "result": "Passed",
+        "seconds": 0.251548
+      },
+      {
+        "test": "OrbitalApes.Tests.WorkshopTests.VenetsRecoveryProfile(12)",
+        "result": "Passed",
+        "seconds": 0.32151
+      },
+      {
+        "test": "OrbitalApes.Tests.WorkshopTests.VenetsRecoveryProfile(15)",
+        "result": "Passed",
+        "seconds": 0.425299
+      },
+      {
+        "test": "OrbitalApes.Tests.WorkshopTests.VenetsRecoveryProfile(18)",
+        "result": "Passed",
+        "seconds": 0.503837
+      }
+    ]
+  },
+  {
+    "run": "FairCoreReg102",
+    "utc": "2026-12-18 09:06:53Z",
+    "passed": 23,
+    "failed": 0,
+    "skipped": 0,
+    "result": "Passed",
+    "seconds": 0.1218791,
+    "cases": [
+      {
+        "test": "OrbitalApes.Tests.ScienceTests.AntennaUsesLineOfSightDistancePowerAndSimulatedTime",
+        "result": "Passed",
+        "seconds": 0.01223
+      },
+      {
+        "test": "OrbitalApes.Tests.ScienceTests.BatteryEmptyStopsAcquisitionAndTransmission",
+        "result": "Passed",
+        "seconds": 0.00193
+      },
+      {
+        "test": "OrbitalApes.Tests.ScienceTests.CompleteFlightKitIsPartOfReturningMass",
+        "result": "Passed",
+        "seconds": 0.000402
+      },
+      {
+        "test": "OrbitalApes.Tests.ScienceTests.DayNightAndWingTracking",
+        "result": "Passed",
+        "seconds": 0.002265
+      },
+      {
+        "test": "OrbitalApes.Tests.ScienceTests.EquipmentSearchFindsAnotherBandWithoutEditingTheSelection",
+        "result": "Passed",
+        "seconds": 0.002682
+      },
+      {
+        "test": "OrbitalApes.Tests.ScienceTests.EvacuationUsesOnlyFreeReturningSlotsAndPreservesRadioOffset",
+        "result": "Passed",
+        "seconds": 0.001602
+      },
+      {
+        "test": "OrbitalApes.Tests.ScienceTests.IndependentSchedulesSurviveSavesAndDetachSeparately",
+        "result": "Passed",
+        "seconds": 0.005561
+      },
+      {
+        "test": "OrbitalApes.Tests.ScienceTests.IntactCarrierRequired",
+        "result": "Passed",
+        "seconds": 0.000952
+      },
+      {
+        "test": "OrbitalApes.Tests.ScienceTests.InterruptedTransferNeverDeliversAfterDestruction",
+        "result": "Passed",
+        "seconds": 0.000932
+      },
+      {
+        "test": "OrbitalApes.Tests.ScienceTests.NeverRecycleUndeliveredOrPhysicalPackets",
+        "result": "Passed",
+        "seconds": 0.00094
+      },
+      {
+        "test": "OrbitalApes.Tests.ScienceTests.NewSiteSameHeightKeepsDensityAndMeasuresRealWind",
+        "result": "Passed",
+        "seconds": 0.000891
+      },
+      {
+        "test": "OrbitalApes.Tests.ScienceTests.PairedInvestigationNeedsStudyAndKeepsEvidence",
+        "result": "Passed",
+        "seconds": 0.004545
+      },
+      {
+        "test": "OrbitalApes.Tests.ScienceTests.PhysicalChannelsComeFromSameState",
+        "result": "Passed",
+        "seconds": 0.000704
+      },
+      {
+        "test": "OrbitalApes.Tests.ScienceTests.PhysicalSampleRequiresReturnForFullScience",
+        "result": "Passed",
+        "seconds": 0.001069
+      },
+      {
+        "test": "OrbitalApes.Tests.ScienceTests.PlannerRespectsPhysicalStagingAndActualRadioCurve",
+        "result": "Passed",
+        "seconds": 0.00443
+      },
+      {
+        "test": "OrbitalApes.Tests.ScienceTests.ProgramsOnlyScheduleInstalledInstrumentsAndCanStopWithoutErasingData",
+        "result": "Passed",
+        "seconds": 0.0021
+      },
+      {
+        "test": "OrbitalApes.Tests.ScienceTests.SaveResumeOneTransmissionNoDoubleCredit",
+        "result": "Passed",
+        "seconds": 0.036603
+      },
+      {
+        "test": "OrbitalApes.Tests.ScienceTests.SeriesPausesAndTracksChangesInHeight",
+        "result": "Passed",
+        "seconds": 0.003286
+      },
+      {
+        "test": "OrbitalApes.Tests.ScienceTests.SkyMatchesEphemerisForEveryTargetAndRejectsOcclusion",
+        "result": "Passed",
+        "seconds": 0.003418
+      },
+      {
+        "test": "OrbitalApes.Tests.ScienceTests.StudySetOnlyProcessesReceivedPacketsFromSameFlightAndInstrument",
+        "result": "Passed",
+        "seconds": 0.015974
+      },
+      {
+        "test": "OrbitalApes.Tests.ScienceTests.SurvivingWaterLandingReturnsDataAndNewWaterSample",
+        "result": "Passed",
+        "seconds": 0.000658
+      },
+      {
+        "test": "OrbitalApes.Tests.ScienceTests.ThermalGaugeRejectsStaleHeatAndSeparatesGasAndHull",
+        "result": "Passed",
+        "seconds": 0.00057
+      },
+      {
+        "test": "OrbitalApes.Tests.ScienceTests.VacuumIsNotZeroKelvin",
+        "result": "Passed",
+        "seconds": 0.000989
+      }
+    ]
+  },
+  {
+    "run": "FairCoreReg103",
+    "utc": "2026-12-18 09:07:09Z",
+    "passed": 7,
+    "failed": 0,
+    "skipped": 0,
+    "result": "Passed",
+    "seconds": 1.0330542,
+    "cases": [
+      {
+        "test": "OrbitalApes.Tests.RecoveryTests.BalanceAndBurnThrough",
+        "result": "Passed",
+        "seconds": 0.001655
+      },
+      {
+        "test": "OrbitalApes.Tests.RecoveryTests.FabricAndLimits",
+        "result": "Passed",
+        "seconds": 0.002066
+      },
+      {
+        "test": "OrbitalApes.Tests.RecoveryTests.FiniteBurnToAtmosphere(False)",
+        "result": "Passed",
+        "seconds": 0.528414
+      },
+      {
+        "test": "OrbitalApes.Tests.RecoveryTests.FiniteBurnToAtmosphere(True)",
+        "result": "Passed",
+        "seconds": 0.46878
+      },
+      {
+        "test": "OrbitalApes.Tests.RecoveryTests.FreeFallAndWaterFlooding",
+        "result": "Passed",
+        "seconds": 0.014535
+      },
+      {
+        "test": "OrbitalApes.Tests.RecoveryTests.OffAxisAndUnshieldedAttitude",
+        "result": "Passed",
+        "seconds": 0.004162
+      },
+      {
+        "test": "OrbitalApes.Tests.RecoveryTests.ReactionTorqueSlidingAndImpact",
+        "result": "Passed",
+        "seconds": 0.000851
+      }
+    ]
+  },
+  {
+    "run": "FairCoreReg104",
+    "utc": "2026-12-18 09:07:27Z",
+    "passed": 16,
+    "failed": 0,
+    "skipped": 0,
+    "result": "Passed",
+    "seconds": 0.1403911,
+    "cases": [
+      {
+        "test": "OrbitalApes.Tests.SandboxLaunchTests.AxialGeometryAndControls",
+        "result": "Passed",
+        "seconds": 0.003095
+      },
+      {
+        "test": "OrbitalApes.Tests.SandboxLaunchTests.DetachSatelliteAndKeepOnlyTheRealHardware",
+        "result": "Passed",
+        "seconds": 0.019056
+      },
+      {
+        "test": "OrbitalApes.Tests.SandboxLaunchTests.MissingChuteAndShieldStayMissingAfterAbort",
+        "result": "Passed",
+        "seconds": 0.012924
+      },
+      {
+        "test": "OrbitalApes.Tests.SandboxLaunchTests.NoAutomaticPairOrFuelInventionForRadialMotor",
+        "result": "Passed",
+        "seconds": 0.002024
+      },
+      {
+        "test": "OrbitalApes.Tests.SandboxLaunchTests.ReleasedComputerCanAimATelescopeWithNoEngine",
+        "result": "Passed",
+        "seconds": 0.015748
+      },
+      {
+        "test": "OrbitalApes.Tests.SandboxLaunchTests.SinglePartIsAValidTestStand(Cabin)",
+        "result": "Passed",
+        "seconds": 0.00198
+      },
+      {
+        "test": "OrbitalApes.Tests.SandboxLaunchTests.SinglePartIsAValidTestStand(FlightComputer)",
+        "result": "Passed",
+        "seconds": 0.001297
+      },
+      {
+        "test": "OrbitalApes.Tests.SandboxLaunchTests.SinglePartIsAValidTestStand(TankS)",
+        "result": "Passed",
+        "seconds": 0.001441
+      },
+      {
+        "test": "OrbitalApes.Tests.SandboxLaunchTests.SinglePartIsAValidTestStand(MotorS)",
+        "result": "Passed",
+        "seconds": 0.001539
+      },
+      {
+        "test": "OrbitalApes.Tests.SandboxLaunchTests.SinglePartIsAValidTestStand(PanCamera)",
+        "result": "Passed",
+        "seconds": 0.001244
+      },
+      {
+        "test": "OrbitalApes.Tests.SandboxLaunchTests.SinglePartIsAValidTestStand(Chute)",
+        "result": "Passed",
+        "seconds": 0.001344
+      },
+      {
+        "test": "OrbitalApes.Tests.SandboxLaunchTests.TrackingRatesMatchIndependentBarycentricDifferences",
+        "result": "Passed",
+        "seconds": 0.007941
+      },
+      {
+        "test": "OrbitalApes.Tests.SandboxLaunchTests.TrackingRejectsInvalidOpticsOrBodyBeforeChangingOrders",
+        "result": "Passed",
+        "seconds": 0.014062
+      },
+      {
+        "test": "OrbitalApes.Tests.SandboxLaunchTests.UnpoweredObservatoryAimsBothWaysInVacuum",
+        "result": "Passed",
+        "seconds": 0.019731
+      },
+      {
+        "test": "OrbitalApes.Tests.SandboxLaunchTests.WarningsDoNotEditTheDrawingOrDisableIntegrityChecks",
+        "result": "Passed",
+        "seconds": 0.001413
+      },
+      {
+        "test": "OrbitalApes.Tests.SandboxLaunchTests.WeakMotorFiresWithoutMagicLift",
+        "result": "Passed",
+        "seconds": 0.011683
+      }
+    ]
+  },
+  {
+    "run": "FairCoreReg105",
+    "utc": "2026-12-18 09:07:42Z",
+    "passed": 5,
+    "failed": 0,
+    "skipped": 0,
+    "result": "Passed",
+    "seconds": 0.5620989,
+    "cases": [
+      {
+        "test": "OrbitalApes.Tests.LaunchTests.FractionalFuelAndFrameIndependence",
+        "result": "Passed",
+        "seconds": 0.019152
+      },
+      {
+        "test": "OrbitalApes.Tests.LaunchTests.MassAndLimits",
+        "result": "Passed",
+        "seconds": 0.004365
+      },
+      {
+        "test": "OrbitalApes.Tests.LaunchTests.PadAndThrustVector",
+        "result": "Passed",
+        "seconds": 0.008013
+      },
+      {
+        "test": "OrbitalApes.Tests.LaunchTests.PayloadAndPoweredAtmosphereExit",
+        "result": "Passed",
+        "seconds": 0.147674
+      },
+      {
+        "test": "OrbitalApes.Tests.LaunchTests.StableOrbitAndRails",
+        "result": "Passed",
+        "seconds": 0.371543
+      }
+    ]
+  },
+  {
+    "run": "FairCoreReg106",
+    "utc": "2026-12-18 09:08:01Z",
+    "passed": 15,
+    "failed": 0,
+    "skipped": 0,
+    "result": "Passed",
+    "seconds": 0.6614082,
+    "cases": [
+      {
+        "test": "OrbitalApes.Tests.ContactTests.AngleOfRepose(5,True)",
+        "result": "Passed",
+        "seconds": 0.000599
+      },
+      {
+        "test": "OrbitalApes.Tests.ContactTests.AngleOfRepose(15,True)",
+        "result": "Passed",
+        "seconds": 6E-05
+      },
+      {
+        "test": "OrbitalApes.Tests.ContactTests.AngleOfRepose(30,False)",
+        "result": "Passed",
+        "seconds": 7.2E-05
+      },
+      {
+        "test": "OrbitalApes.Tests.ContactTests.AngleOfRepose(45,False)",
+        "result": "Passed",
+        "seconds": 3.8E-05
+      },
+      {
+        "test": "OrbitalApes.Tests.ContactTests.AngleOfRepose(72,False)",
+        "result": "Passed",
+        "seconds": 3.6E-05
+      },
+      {
+        "test": "OrbitalApes.Tests.ContactTests.DisplayFramesDoNotAccumulate",
+        "result": "Passed",
+        "seconds": 0.007314
+      },
+      {
+        "test": "OrbitalApes.Tests.ContactTests.DropAtActualElevation(10)",
+        "result": "Passed",
+        "seconds": 0.060964
+      },
+      {
+        "test": "OrbitalApes.Tests.ContactTests.DropAtActualElevation(100)",
+        "result": "Passed",
+        "seconds": 0.0552
+      },
+      {
+        "test": "OrbitalApes.Tests.ContactTests.DropAtActualElevation(1000)",
+        "result": "Passed",
+        "seconds": 0.054109
+      },
+      {
+        "test": "OrbitalApes.Tests.ContactTests.DropAtActualElevation(10000)",
+        "result": "Passed",
+        "seconds": 0.058274
+      },
+      {
+        "test": "OrbitalApes.Tests.ContactTests.DropAtActualElevation(200000)",
+        "result": "Passed",
+        "seconds": 0.043711
+      },
+      {
+        "test": "OrbitalApes.Tests.ContactTests.FailClosedAndBounceAtTwoKilometresPerSecond",
+        "result": "Passed",
+        "seconds": 0.002341
+      },
+      {
+        "test": "OrbitalApes.Tests.ContactTests.RotatingRest(0,5,0.25d)",
+        "result": "Passed",
+        "seconds": 0.123324
+      },
+      {
+        "test": "OrbitalApes.Tests.ContactTests.RotatingRest(45,1800,1.3d)",
+        "result": "Passed",
+        "seconds": 0.123737
+      },
+      {
+        "test": "OrbitalApes.Tests.ContactTests.RotatingRest(89.98d,45000,2)",
+        "result": "Passed",
+        "seconds": 0.113881
+      }
+    ]
+  },
+  {
+    "run": "FairCoreReg107",
+    "utc": "2026-12-18 09:08:20Z",
+    "passed": 12,
+    "failed": 0,
+    "skipped": 0,
+    "result": "Passed",
+    "seconds": 0.0495784,
+    "cases": [
+      {
+        "test": "OrbitalApes.Tests.RailTests.Conics(1)",
+        "result": "Passed",
+        "seconds": 0.001674
+      },
+      {
+        "test": "OrbitalApes.Tests.RailTests.Conics(1.15d)",
+        "result": "Passed",
+        "seconds": 0.000303
+      },
+      {
+        "test": "OrbitalApes.Tests.RailTests.Conics(1.4142135623731d)",
+        "result": "Passed",
+        "seconds": 0.000964
+      },
+      {
+        "test": "OrbitalApes.Tests.RailTests.Conics(1.52d)",
+        "result": "Passed",
+        "seconds": 0.001154
+      },
+      {
+        "test": "OrbitalApes.Tests.RailTests.FleetAndReverse",
+        "result": "Passed",
+        "seconds": 0.009792
+      },
+      {
+        "test": "OrbitalApes.Tests.RailTests.MillionRevolutions",
+        "result": "Passed",
+        "seconds": 0.001089
+      },
+      {
+        "test": "OrbitalApes.Tests.RailTests.SweepOtherMovingBody",
+        "result": "Passed",
+        "seconds": 0.007235
+      },
+      {
+        "test": "OrbitalApes.Tests.RailTests.Transitions(1,False)",
+        "result": "Passed",
+        "seconds": 0.004618
+      },
+      {
+        "test": "OrbitalApes.Tests.RailTests.Transitions(1.15d,False)",
+        "result": "Passed",
+        "seconds": 0.002714
+      },
+      {
+        "test": "OrbitalApes.Tests.RailTests.Transitions(1.52d,False)",
+        "result": "Passed",
+        "seconds": 0.002648
+      },
+      {
+        "test": "OrbitalApes.Tests.RailTests.Transitions(1,True)",
+        "result": "Passed",
+        "seconds": 0.002624
+      },
+      {
+        "test": "OrbitalApes.Tests.RailTests.WarpEvents",
+        "result": "Passed",
+        "seconds": 0.000853
+      }
+    ]
+  },
+  {
+    "run": "FairCoreReg108",
+    "utc": "2026-12-18 09:08:33Z",
+    "passed": 10,
+    "failed": 0,
+    "skipped": 0,
+    "result": "Passed",
+    "seconds": 0.0447257,
+    "cases": [
+      {
+        "test": "OrbitalApes.Tests.AirTests.ColumnAndVacuum",
+        "result": "Passed",
+        "seconds": 0.007416
+      },
+      {
+        "test": "OrbitalApes.Tests.AirTests.CoRotation(0)",
+        "result": "Passed",
+        "seconds": 0.001306
+      },
+      {
+        "test": "OrbitalApes.Tests.AirTests.CoRotation(90)",
+        "result": "Passed",
+        "seconds": 8.9E-05
+      },
+      {
+        "test": "OrbitalApes.Tests.AirTests.CoRotation(-90)",
+        "result": "Passed",
+        "seconds": 4.9E-05
+      },
+      {
+        "test": "OrbitalApes.Tests.AirTests.DragScalingAndMach",
+        "result": "Passed",
+        "seconds": 0.002277
+      },
+      {
+        "test": "OrbitalApes.Tests.AirTests.EnergyAndCooling",
+        "result": "Passed",
+        "seconds": 0.000405
+      },
+      {
+        "test": "OrbitalApes.Tests.AirTests.GustsAreBodyFixed",
+        "result": "Passed",
+        "seconds": 0.000615
+      },
+      {
+        "test": "OrbitalApes.Tests.AirTests.IncomingCoastStopsAtAtmosphere",
+        "result": "Passed",
+        "seconds": 0.00087
+      },
+      {
+        "test": "OrbitalApes.Tests.AirTests.KnotsAndStageConvergence",
+        "result": "Passed",
+        "seconds": 0.017291
+      },
+      {
+        "test": "OrbitalApes.Tests.AirTests.LiftStallAndTorque",
+        "result": "Passed",
+        "seconds": 0.00108
+      }
+    ]
+  },
+  {
+    "run": "FairCoreReg109",
+    "utc": "2026-12-18 09:08:49Z",
+    "passed": 11,
+    "failed": 0,
+    "skipped": 0,
+    "result": "Passed",
+    "seconds": 2.3015978,
+    "cases": [
+      {
+        "test": "OrbitalApes.Tests.GravityTests.AllCentresAndSuperposition",
+        "result": "Passed",
+        "seconds": 0.001918
+      },
+      {
+        "test": "OrbitalApes.Tests.GravityTests.CadenceAndSeek(False)",
+        "result": "Passed",
+        "seconds": 0.022414
+      },
+      {
+        "test": "OrbitalApes.Tests.GravityTests.CadenceAndSeek(True)",
+        "result": "Passed",
+        "seconds": 0.050509
+      },
+      {
+        "test": "OrbitalApes.Tests.GravityTests.CompareSolvers",
+        "result": "Passed",
+        "seconds": 1.193856
+      },
+      {
+        "test": "OrbitalApes.Tests.GravityTests.ContactAndBudget",
+        "result": "Passed",
+        "seconds": 0.001222
+      },
+      {
+        "test": "OrbitalApes.Tests.GravityTests.EscapeAndConics",
+        "result": "Passed",
+        "seconds": 0.007073
+      },
+      {
+        "test": "OrbitalApes.Tests.GravityTests.InverseSquare(0,9.4d)",
+        "result": "Passed",
+        "seconds": 0.000679
+      },
+      {
+        "test": "OrbitalApes.Tests.GravityTests.InverseSquare(200000,6.90612244897959d)",
+        "result": "Passed",
+        "seconds": 5.1E-05
+      },
+      {
+        "test": "OrbitalApes.Tests.GravityTests.InverseSquare(1000000,2.79669421487603d)",
+        "result": "Passed",
+        "seconds": 3.6E-05
+      },
+      {
+        "test": "OrbitalApes.Tests.GravityTests.LunarPerturbationsAndStepSize",
+        "result": "Passed",
+        "seconds": 1.007156
+      },
+      {
+        "test": "OrbitalApes.Tests.GravityTests.ParentVelocityAndFrameChanges",
+        "result": "Passed",
+        "seconds": 0.002979
+      }
+    ]
+  },
+  {
+    "run": "FairCoreReg110",
+    "utc": "2026-12-18 09:09:12Z",
+    "passed": 12,
+    "failed": 0,
+    "skipped": 0,
+    "result": "Passed",
+    "seconds": 0.2848641,
+    "cases": [
+      {
+        "test": "OrbitalApes.Tests.CareerTests.EarlierWriterCannotReplaceNewerProgress",
+        "result": "Passed",
+        "seconds": 0.030198
+      },
+      {
+        "test": "OrbitalApes.Tests.CareerTests.FuelAndEveryPhysicalCopyAreCharged",
+        "result": "Passed",
+        "seconds": 0.01161
+      },
+      {
+        "test": "OrbitalApes.Tests.CareerTests.InvalidNameDoesNotCreateSlot(\"\")",
+        "result": "Passed",
+        "seconds": 0.00072
+      },
+      {
+        "test": "OrbitalApes.Tests.CareerTests.InvalidNameDoesNotCreateSlot(\"   \")",
+        "result": "Passed",
+        "seconds": 0.000173
+      },
+      {
+        "test": "OrbitalApes.Tests.CareerTests.InvalidNameDoesNotCreateSlot(\"<b>test\")",
+        "result": "Passed",
+        "seconds": 0.000125
+      },
+      {
+        "test": "OrbitalApes.Tests.CareerTests.InvalidNameDoesNotCreateSlot(\"a\\nb\")",
+        "result": "Passed",
+        "seconds": 0.000115
+      },
+      {
+        "test": "OrbitalApes.Tests.CareerTests.InvalidNameDoesNotCreateSlot(\"1234567890123456789012345\")",
+        "result": "Passed",
+        "seconds": 0.000124
+      },
+      {
+        "test": "OrbitalApes.Tests.CareerTests.LockedSlotFailsBeforeDebitAndInterruptedTempCanBeReplaced",
+        "result": "Passed",
+        "seconds": 0.020202
+      },
+      {
+        "test": "OrbitalApes.Tests.CareerTests.MissingFundedJournalBlocksFurtherSpending",
+        "result": "Passed",
+        "seconds": 0.01569
+      },
+      {
+        "test": "OrbitalApes.Tests.CareerTests.OnlyDeliveredResultsPayAndSameAreaPaysOnce",
+        "result": "Passed",
+        "seconds": 0.020532
+      },
+      {
+        "test": "OrbitalApes.Tests.CareerTests.SlotScopeAndBackupAreIndependent",
+        "result": "Passed",
+        "seconds": 0.04157
+      },
+      {
+        "test": "OrbitalApes.Tests.CareerTests.SupportCoversOneSmallRestartButCannotAccumulate",
+        "result": "Passed",
+        "seconds": 0.130627
+      }
+    ]
+  },
+  {
+    "run": "FairCoreScene100",
+    "utc": "2026-12-18 09:09:51Z",
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "result": "Passed",
+    "seconds": 8.7036247,
+    "cases": [
+      {
+        "test": "OrbitalApes.PlayTests.VenetsTests.OpticalBaySatelliteToFreeFlight",
+        "result": "Passed",
+        "seconds": 8.262787
+      }
+    ]
+  },
+  {
+    "run": "FairCoreScene101",
+    "utc": "2026-12-18 09:10:56Z",
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "result": "Passed",
+    "seconds": 8.0033353,
+    "cases": [
+      {
+        "test": "OrbitalApes.PlayTests.VenetsTests.AxialSightUsesReactionTorqueAndResolvesPhobris",
+        "result": "Passed",
+        "seconds": 7.576413
+      }
+    ]
+  },
+  {
+    "run": "FairCoreScene102",
+    "utc": "2026-12-18 09:11:42Z",
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "result": "Passed",
+    "seconds": 10.703195,
+    "cases": [
+      {
+        "test": "OrbitalApes.PlayTests.VenetsTests.FlightContextBayAndWings",
+        "result": "Passed",
+        "seconds": 10.263349
+      }
+    ]
+  },
+  {
+    "run": "FairCore104b",
+    "utc": "2026-12-18 09:16:50Z",
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "result": "Passed",
+    "seconds": 7.9214225,
+    "cases": [
+      {
+        "test": "OrbitalApes.PlayTests.VenetsTests.PersistentBoostersStayAfterTwoCutsAndRestore",
+        "result": "Passed",
+        "seconds": 7.481155
+      }
+    ]
+  }
+]

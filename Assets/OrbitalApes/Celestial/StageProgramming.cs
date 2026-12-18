@@ -112,16 +112,58 @@ namespace OrbitalApes.Celestial
                     .SequenceEqual(order[i].Select(p=>p.id).OrderBy(n=>n)))continue;
                 reason="Команда уже выполнена";row=i;return false;
             }
-            if(!VehiclePlan.TryCompile(original,out candidate,out reason,out row))return false;
+            if(Vehicle.Stages[0].Flexible)
+            {
+                candidate=VehiclePlan.Prepare(original);
+                for(int i=0;i<=LastEvent;i++)
+                    if(i>=candidate.Sequence.Count || !candidate.Sequence[i].Select(p=>p.id).OrderBy(n=>n)
+                        .SequenceEqual(Vehicle.Sequence[i].Select(p=>p.id).OrderBy(n=>n)))
+                    {
+                        reason="Команда уже выполнена";row=i;return false;
+                    }
+            }
+            else if(!VehiclePlan.TryCompile(original,out candidate,out reason,out row))return false;
             if(candidate.Stages.Count<=StageIndex ||
                !candidate.Stages[StageIndex].Parts.Select(p=>p.id).SequenceEqual(Stack.Parts.Select(p=>p.id)))
             {
                 candidate=null;reason="Нельзя изменить состав аппарата";return false;
             }
-            if(LastEvent<0 && candidate.LaunchTwr<=1)
+            return true;
+        }
+
+        // A part-menu command fires this one set of locks. If it shared a row
+        // with an engine or separation, keep every other action in its old order.
+        public bool EjectFairing(CelestialSnapshot date,int deck,out string reason)
+        {
+            reason="Створки уже сброшены";
+            if(Vehicle==null || Stack.Shroud(deck)==null || Wrecked || Recovery.Phase!=ReturnPhase.None)return false;
+            if(Mode!=PhysicsMode.Active){reason="Вернись в активный полёт";return false;}
+            if(!Motor.Released || Phase>=ContactPhase.Contact || Clearance<5)
+            {reason="Сброс после отрыва на 5 м";return false;}
+            if(!date.Instant.Equals(State.Instant) || date.System!=System){reason="Обнови время";return false;}
+            int row=Vehicle.Sequence.At(deck);
+            reason="Проверь очередь ступеней";
+            if(row>=0 && row<=LastEvent)return false;
+            if(row<0 || row!=NextEvent || Vehicle.Sequence[row].Count>1)
             {
-                candidate=null;reason="Недостаточная тяга для отрыва";return false;
+                // A later D1 can eclipse the N2 action in the effective
+                // sequence. The hardware is still fitted and can be released
+                // early. Resolve its authored row before moving a single ID.
+                var w=new VehicleWorkshop(VehicleDrawing.Decode(Vehicle.Blueprint),deck);
+                var layout=new StageSequence(w.Drawing);
+                int original=layout.At(deck);
+                if(original<0)return false;
+                bool moved=layout[original].Count==1 && original>LastEvent+1?
+                    w.MoveEvent(original,LastEvent+1):w.MoveActions(new[]{deck},LastEvent+1,true);
+                if(!moved || !CheckProgram(w.Drawing,out var draft,out reason,out _))return false;
+                var first=draft.Stages[StageIndex];
+                if(!first.ShellOnly || !first.Opens(deck) || first.ExitRow!=LastEvent+1)
+                {reason="Проверь очередь ступеней";return false;}
+                if(!Reprogram(date,w.Drawing,out reason))return false;
             }
+            if(!Stack.ShellOnly || !Stack.Opens(deck) || !ExecuteEvent(date))
+            {reason="Створки остались на месте";return false;}
+            reason=null;
             return true;
         }
 
@@ -129,7 +171,7 @@ namespace OrbitalApes.Celestial
         {
             if(!CheckProgram(edit,out var candidate,out reason,out _))return false;
             if(!date.Instant.Equals(State.Instant) || date.System!=System){reason="Обнови время";return false;}
-            int next=LastEvent<0?candidate.Sequence.First:LastEvent;
+            int next=LastEvent<0?candidate.InitialFeed.Row:LastEvent;
             var feed=PropellantInterval.Begin(candidate,StageIndex,next,Motor);
             var m=Motor;
             var before=m.Mass;
