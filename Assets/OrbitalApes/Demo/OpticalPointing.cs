@@ -26,7 +26,7 @@ namespace OrbitalApes.Demo
         public bool OpenOptics(int part)
         {
             if(!LaunchLab || Payload==null || Payload.Broken || overlay || stageDesk ||
-                Payload.Bus.Find(part) is not { } p || !OpticalTrain.Fits(p.kind))return false;
+                Payload.Bus.Find(part) is not { } p || Payload.Bus.Enclosed(part) || !OpticalTrain.Fits(p.kind))return false;
             if(p.kind==K.Reflector && Payload.Bus.Bay(part) is not {Working:true,Moving:false})return false;
             if(!CloseProbe || IsMap)WatchProbe();
             ClosePartCard();
@@ -63,7 +63,7 @@ namespace OrbitalApes.Demo
             for(int offset=1;offset<parts.Count;offset++)
             {
                 var part=parts[(current+offset)%parts.Count];
-                if(!OpticalTrain.Fits(part.kind))continue;
+                if(!OpticalTrain.Fits(part.kind) || Payload.Bus.Enclosed(part.id))continue;
                 if(part.kind==K.Reflector && Payload.Bus.Bay(part.id) is not {Working:true,Moving:false})continue;
                 return part.id;
             }

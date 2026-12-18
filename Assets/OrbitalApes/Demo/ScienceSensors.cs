@@ -106,7 +106,9 @@ namespace OrbitalApes.Demo
             var place=ui.CaptionAt(p,"",28,81,instrument==K.Telescope?254:510,17,Secondary);
             if(instrument==K.Telescope)
             {
-                ui.Button(p,"Видоискатель",300,56,208,46,()=>OpenOptics(lab.Bus.First(K.Telescope).id),false,CameraGlyph);
+                var open=lab.Bus.Parts.FirstOrDefault(b=>b.kind==K.Telescope && !lab.Bus.Enclosed(b.id));
+                ui.Button(p,open==null?"Закрыт N2":"Видоискатель",300,56,208,46,
+                    open==null?null:()=>OpenOptics(open.id),false,CameraGlyph);
                 void Turn(int step,bool visible=false){lab.Aim(step,visible);uiDirty=true;}
                 ui.Button(p,"‹",28,112,54,56,()=>Turn(-1));
                 ui.Button(p,lab.Site.Frame[lab.Target].Body.Name,89,112,383,56,

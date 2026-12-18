@@ -177,6 +177,25 @@ namespace OrbitalApes.Tests
             Assert.AreEqual(4,sim.Debris.Count);
         }
 
+        [Test] public void OutOfOrderShroudCanBeOpenedBeforeThePayloadLeaves()
+        {
+            var w=Carrier();
+            int deck=w.Selected;
+            var order=new StageSequence(w.Drawing);
+            int separator=w.Drawing.parts.Single(p=>p.kind==K.Decoupler).id;
+            Assert.True(w.MoveEvent(order.At(deck),order.At(separator)));
+            var sim=FlyingCarrier(w);
+            Assert.AreEqual(-1,sim.Vehicle.Sequence.At(deck));
+            Assert.True(sim.Stack.Enclosed(1));
+            Assert.True(sim.EjectFairing(Date(0),deck,out var issue),issue);
+            Assert.AreEqual(2,sim.Debris.Count);
+            Assert.False(sim.Stack.Enclosed(1));
+            Assert.AreEqual(separator,sim.Vehicle.Sequence[sim.NextEvent].Single().id);
+            Assert.IsFalse(sim.Orders.Ignition);
+            Assert.True(sim.ExecuteEvent(Date(0)));
+            Assert.True(sim.IsSatellite);
+        }
+
         [Test] public void FairingMenuDoesNotFireThePayloadSeparatorOnTheSameRow()
         {
             var w=Carrier(3);

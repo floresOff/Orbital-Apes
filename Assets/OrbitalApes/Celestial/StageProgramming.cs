@@ -143,13 +143,18 @@ namespace OrbitalApes.Celestial
             if(!date.Instant.Equals(State.Instant) || date.System!=System){reason="Обнови время";return false;}
             int row=Vehicle.Sequence.At(deck);
             reason="Проверь очередь ступеней";
-            if(row<=LastEvent || NextEvent<0)return false;
-            if(row!=NextEvent || Vehicle.Sequence[row].Count>1)
+            if(row>=0 && row<=LastEvent)return false;
+            if(row<0 || row!=NextEvent || Vehicle.Sequence[row].Count>1)
             {
+                // A later D1 can eclipse the N2 action in the effective
+                // sequence. The hardware is still fitted and can be released
+                // early. Resolve its authored row before moving a single ID.
                 var w=new VehicleWorkshop(VehicleDrawing.Decode(Vehicle.Blueprint),deck);
                 var layout=new StageSequence(w.Drawing);
-                bool moved=layout[row].Count==1?w.MoveEvent(row,LastEvent+1):
-                    w.MoveActions(new[]{deck},LastEvent+1,true);
+                int original=layout.At(deck);
+                if(original<0)return false;
+                bool moved=layout[original].Count==1 && original>LastEvent+1?
+                    w.MoveEvent(original,LastEvent+1):w.MoveActions(new[]{deck},LastEvent+1,true);
                 if(!moved || !CheckProgram(w.Drawing,out var draft,out reason,out _))return false;
                 var first=draft.Stages[StageIndex];
                 if(!first.ShellOnly || !first.Opens(deck) || first.ExitRow!=LastEvent+1)

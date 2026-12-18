@@ -32,17 +32,19 @@ namespace OrbitalApes.Demo
                 ()=>{preferredLens=all[(at+1)%all.Length].id;uiDirty=true;},false,CameraGlyph,false,"Сменить экземпляр");
             float bottom=H-154;
             var message=ui.CaptionAt(p,"",28,bottom-242,512,17,Lavender);
+            bool covered=lab.Bus.Enclosed(part.id);
             bool ready=bay==null || bay.Working && !bay.Moving;
             bool extending=bay?.Target==BayStop.Working;
             onTelemetry+=()=>
             {
                 if(Payload!=lab || lab.Bus.Find(part.id)==null){uiDirty=true;return;}
                 place.text=lab.Site.Body.Name+"    /    "+FieldNotes.Height(lab.Site.Air.Altitude);
-                if(ready!=(bay==null || bay.Working && !bay.Moving))uiDirty=true;
+                if(covered!=lab.Bus.Enclosed(part.id) || ready!=(bay==null || bay.Working && !bay.Moving))uiDirty=true;
                 message.text=bay!=null && bay.Moving?$"Механизм    /    {bay.Progress:P0}    /    {lab.Bus.Charge/1000:N1} кДж":
                     lab.ExposureBlock(part.id)??$"Заряд   {lab.Bus.Charge/1000:N1} кДж";
             };
-            if(ready)ui.Button(p,"Видоискатель",28,bottom-202,514,57,()=>OpenOptics(part.id),true,CameraGlyph);
+            if(covered)ui.Button(p,"Обзор закрыт обтекателем",28,bottom-202,514,57,null,false,CameraGlyph);
+            else if(ready)ui.Button(p,"Видоискатель",28,bottom-202,514,57,()=>OpenOptics(part.id),true,CameraGlyph);
             else ui.Button(p,extending?"Вернуть в отсек":"Развернуть телескоп",28,bottom-202,514,57,()=>
             {
                 lab.MoveBay(part.id,extending?BayStop.Stowed:BayStop.Working);

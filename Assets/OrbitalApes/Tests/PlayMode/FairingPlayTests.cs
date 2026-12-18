@@ -44,6 +44,67 @@ namespace OrbitalApes.PlayTests
             finally{InputSystem.RemoveDevice(mouse);}
         }
 
+        [UnityTest,Timeout(120000)] public IEnumerator CarrierPadToOrbitUnderGuidance()
+        {
+            yield return CarrierDraft();
+            Tap("На стартовую А");yield return null;yield return null;
+            var ship=view.ContactFlight;
+            double radius=view.Snapshot[view.Catalogue.Index("elyria")].Body.Radius;
+            int deck=ship.Stack.Parts.Single(FairingProfile.IsBase).id;
+            int glass=view.Payload.Bus.First(K.Observatory).id;
+            Assert.True(view.Payload.Bus.Enclosed(glass));
+            Tap("Автостарт");view.Clock.SetRate(0);
+            bool rising=false,shed=false;
+            double peak=0;
+            var start=view.Snapshot.Instant.Total;
+            for(int i=0;i<600;i++)
+            {
+                decimal time=view.Snapshot.Instant.Total;
+                decimal step=System.Math.Min(4m,.29m*ship.LaunchLimit);
+                view.Clock.Seek(SimulationInstant.FromSeconds(time+step));
+                yield return null;
+                peak=math.max(peak,ship.Loads.Dynamic);
+                Assert.False(ship.SurfaceBlocked);
+                Assert.Greater(view.Snapshot.Instant.Total,time);
+                Assert.False(ship.Wrecked);
+                if(!rising && ship.Motor.Released && ship.Clearance>12)
+                {
+                    Assert.True(ship.Stack.Enclosed(glass));
+                    yield return InterfaceReview("CarrierLiftoff",2);
+                    rising=true;
+                }
+                if(!shed && ship.StageIndex==1 && ship.Loads.Air.Altitude>=75000 && ship.Loads.Dynamic<200)
+                {
+                    Assert.True(ship.Stack.ShellOnly);
+                    Assert.True(ship.EjectFairing(view.Snapshot,deck,out var issue),issue);
+                    shed=true;
+                    yield return null;
+                    Assert.IsFalse(view.Payload.Bus.Enclosed(glass));
+                }
+                if(ship.Motor.Phase==LaunchPhase.Abort || ship.CanDrift)break;
+            }
+            Debug.Log(System.FormattableString.Invariant($"N2 climb t={view.Snapshot.Instant.Total-start} s, phase={ship.Motor.Phase} stage={ship.StageIndex} h={ship.Loads.Air.Altitude:F1} m, peakQ={peak:F1} Pa, pe={ship.CurrentOrbit.Periapsis-radius:F1} ap={ship.CurrentOrbit.Apoapsis-radius:F1} m, fuel={ship.Motor.Fuel:F1} kg"));
+            Assert.True(rising);
+            Assert.True(shed);
+            Assert.True(ship.CanDrift);
+            Assert.AreEqual(LaunchPhase.Orbit,ship.Motor.Phase);
+            Assert.Greater(ship.CurrentOrbit.Periapsis,radius+150000);
+            Assert.Less(ship.CurrentOrbit.Apoapsis,radius+250000);
+            Assert.AreEqual(3,ship.Debris.Count);
+            view.TriggerStage();
+            yield return null;
+            Assert.True(ship.IsSatellite);
+            Assert.Zero(ship.Thrust);
+            Assert.IsNull(view.Payload.ExposureBlock(glass));
+            Assert.True(view.Payload.Extend(true));
+            yield return RunDrive(4.5m);
+            Assert.False(ship.Wrecked);
+            Assert.Greater(ship.CurrentOrbit.Periapsis,radius+140000);
+            yield return InterfaceReview("CarrierArrival",3);
+            Assert.True(view.OpenOptics(glass));
+            yield return InterfaceReview("CarrierViewfinder",4);
+        }
+
         [UnityTest] public IEnumerator DeployCarrierFairingInFlight()
         {
             yield return CarrierDraft();
@@ -73,6 +134,7 @@ namespace OrbitalApes.PlayTests
             Assert.True(lab.Bus.Enclosed(panel));
             Assert.False(lab.Extend(panel,true));
             Assert.NotNull(lab.ExposureBlock(lab.Bus.First(K.Observatory).id));
+            Assert.False(view.OpenOptics(lab.Bus.First(K.Observatory).id));
 
             // Probe the visible fairing in screen space, including its mesh above the base ring.
             Vector2 point=default;
