@@ -292,7 +292,11 @@ namespace OrbitalApes.Celestial
                 }
                 if(dt==stepSeconds)
                 {
-                    if(Vehicle!=null && phase<ContactPhase.Contact) AutomaticCut(ref node,TimeAt(t+dt));
+                    if(Vehicle!=null)
+                    {
+                        StepSections(TimeAt(t),TimeAt(t+dt),ref node);
+                        if(!Wrecked && phase<ContactPhase.Contact)AutomaticCut(ref node,TimeAt(t+dt));
+                    }
                     if(Aircraft!=null) airKnot=trialNode.WithMotion(node);
                     if(Powered)
                     {
@@ -304,6 +308,7 @@ namespace OrbitalApes.Celestial
                         {
                             // Enter rails on the exact separation knot, regardless of render cadence.
                             var split=Sample(TimeAt(t+dt));
+                            ShedBus(split.Instant,ref airKnot,motorKnot,recoveryKnot);
                             Working=cursor=node;
                             Recovery=recoveryKnot;
                             Motor=motorKnot;

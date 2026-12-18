@@ -11,6 +11,17 @@ Shader "Orbital Apes/Venets"
     SubShader
     {
         Tags { "RenderPipeline"="UniversalPipeline" "Queue"="Geometry" }
+
+        HLSLINCLUDE
+        // At this distance a spray also covers twigs and dry litter. Keep
+        // their lower chroma in both the direct and indirect passes.
+        float3 CrownPigment(float3 leaf)
+        {
+            float y=dot(leaf,float3(.2126,.7152,.0722));
+            return lerp(leaf,y*float3(.88,1.055,.79),.23);
+        }
+        ENDHLSL
+
         Pass
         {
             Cull Off
@@ -33,12 +44,20 @@ Shader "Orbital Apes/Venets"
             CBUFFER_END
             // Development probes change global state without touching shared material layouts.
             float _LegacyGroves,_GroveControl;
-            float3 PlantWorld(float3 p,float tag)
+            float3 PlantWorld(float3 p,float tag,out float3 litPosition)
             {
                 float3 q=TransformObjectToWorld(p);
-                if(_Grove<.5)return q;
+                if(_Grove<.5){litPosition=q;return q;}
                 if(abs(tag-8)<.2 || tag>10.5)
                     q.x+=min(.13,p.y*.012)*(.43+.57*_Anim.w)*sin(dot(q.xz,float2(.28,.11))+_Anim.x*2);
+                // One value for every vertex of a plant, fixed to its root
+                // in the local metre frame. The camera may rotate, pan or rebase.
+                float3 foot=TransformObjectToWorld(float3(0,0,0));
+                float3 delta=foot-mul(_PortLocal,float4(_WorldSpaceCameraPos,1)).xyz;
+                // The solar field is cached at full tree size. Sample the
+                // corresponding point, not the shaded interior of that canopy.
+                litPosition=mul(_PortModel,float4(q,1)).xyz;
+                q=lerp(foot,q,PortCrownAmount(dot(delta,delta)));
                 return mul(_PortModel,float4(q,1)).xyz;
             }
             struct Input { float3 pos:POSITION;float3 normal:NORMAL;float4 tint:COLOR;float2 uv:TEXCOORD0;UNITY_VERTEX_INPUT_INSTANCE_ID };
@@ -50,8 +69,8 @@ Shader "Orbital Apes/Venets"
                 float3 windPosition=i.pos;
                 if(i.tint.g>i.tint.r && i.tint.g>i.tint.b && i.tint.a==0 && windPosition.y>4)
                     windPosition.x+=.23*_Anim.w*sin(windPosition.x*.31+windPosition.z*.1+_Anim.x*2);
-                o.world=PlantWorld(windPosition,i.tint.a*255);
-                o.pos=TransformWorldToHClip(o.world);
+                float3 position=PlantWorld(windPosition,i.tint.a*255,o.world);
+                o.pos=TransformWorldToHClip(position);
                 o.n=TransformObjectToWorldNormal(i.normal);
                 if(_Grove>.5)o.n=mul((float3x3)_PortModel,o.n);
                 o.local=i.pos;o.tint=i.tint;o.uv=i.uv;
@@ -76,7 +95,7 @@ Shader "Orbital Apes/Venets"
                 }
                 float kind=round(i.tint.a*255);
                 float3 colour=SRGBToLinear(i.tint.rgb);
-                if(_Grove>.5 && (kind==8 || kind==11))colour=FoliageColour(colour,0,1);
+                if(_Grove>.5 && (kind==8 || kind==11))colour=CrownPigment(FoliageColour(colour,0,.68));
                 if(kind==11 && i.uv.x<-.5){
                     colour*=Frond(i.uv);
                     i.uv.x=-i.uv.x-1;
@@ -89,7 +108,7 @@ Shader "Orbital Apes/Venets"
                     clip(leaves.a-.29);
                     map=SAMPLE_TEXTURE2D_ARRAY(_Grain,sampler_Grain,uv,17);
                     tile.a=.66+.34*leaves.g;
-                    tile.rgb=leaves.rgb*1.23;
+                    tile.rgb=leaves.rgb*1.075;
                 }
                 else if(_PortMaps>.5)
                 {
@@ -109,6 +128,8 @@ Shader "Orbital Apes/Venets"
                 float wet=(kind==6 || kind==7)?_PortConditions.z*smoothstep(.22,.91,stain):0;
                 float rough=clamp(map.b-.04*_Anim.w-.55*wet,.095,1);
                 if(kind==0)rough=lerp(.5,.32,colour.b);
+                if(kind==8)rough=max(rough,.75);
+                if(kind==11)rough=max(rough,.56);
                 float3 n=normalize(i.n);
                 float3 axis=abs(n.y)<.9?float3(0,1,0):float3(1,0,0);
                 float3 T=normalize(cross(n,axis));
@@ -124,9 +145,13 @@ Shader "Orbital Apes/Venets"
                 }
                 float sun=lerp(smoothstep(-.05,.32,_Day.w),1,_Anim.z);
                 bool thin=kind==8 || kind==11;
-                if(thin && dot(n,v)<0)n=-n;
+                // The interpolated crown normal belongs to the whole spray.
+                // Flipping a complete cluster toward the camera makes it flash
+                // between sun and shadow when walking around a tree.
+                if(kind==11 && dot(n,v)<0)n=-n;
                 float3 h=normalize(l+v);
-                float ndv=max(.01,saturate(dot(n,v))),ndl=saturate(dot(l,n));
+                float ndv=max(.01,kind==8?abs(dot(n,v)):saturate(dot(n,v)));
+                float ndl=kind==8?saturate((dot(l,n)+.14)/1.14):saturate(dot(l,n));
                 float a2=rough*rough*rough*rough;
                 float nh=saturate(dot(n,h));
                 float den=nh*nh*(a2-1)+1;
@@ -222,7 +247,8 @@ Shader "Orbital Apes/Venets"
                     }
                 }
                 float3 pools=room?0:PortNight(p);
-                float3 lit=(albedo*(1-f)+min(f*d*g,1.52))*ndl*direct*visibility;
+                float specLimit=kind==8?.012:kind==11?.055:1.52;
+                float3 lit=(albedo*(1-f)+min(f*d*g,specLimit))*ndl*direct*visibility;
                 lit+=albedo*(indirect+pools*1.52);
                 float3 reflected=reflect(-v,n);
                 float3 ray=mul((float3x3)_PortLocal,reflected);
@@ -250,9 +276,16 @@ Shader "Orbital Apes/Venets"
                     float3 transmit=exp(-thickness*(1.28-colour)*1.62);
                     lit+=albedo*float3(1.09,1.06,.72)*transmit*through*visibility*direct;
                 }
-                if(!room && _PortOptions.y>=6 && (_Grove<.5 || _LegacyGroves>.5)){
-                    float haze=1-exp(-length(_WorldSpaceCameraPos-i.world)*.000205);
-                    lit=lerp(lit,float3(.24,.418,.63)*sun,haze);
+                if(!room && _PortOptions.y>=6){
+                    float distanceM=length(_WorldSpaceCameraPos-i.world);
+                    if(_Grove>.5 && _LegacyGroves<.5){
+                        // Soft air over the far crowns shares its colour with the
+                        // filtered ground. Leave the nearby park unaltered.
+                        lit+=solar*PortAerialTint(distanceM)*smoothstep(670,1880,distanceM);
+                    }else{
+                        float haze=1-exp(-distanceM*.000205);
+                        lit=lerp(lit,float3(.24,.418,.63)*sun,haze);
+                    }
                 }
                 if(room && _PortConditions.w==0)
                 {
@@ -358,7 +391,7 @@ Shader "Orbital Apes/Venets"
                 if(indoors)clip(7-(i.local.y-_PortExtent.y));
                 float3 base=SRGBToLinear(i.tint.rgb);
                 if(kind==11 && i.uv.x<-.5)base*=Frond(i.uv);
-                if(_Grove>.5 && (kind==8 || kind==11))base=FoliageColour(base,0,1);
+                if(_Grove>.5 && (kind==8 || kind==11))base=CrownPigment(FoliageColour(base,0,.68));
                 float3 direct=PortDay()*saturate(dot(i.n,_PortSun))*PortVisibility(i.local);
                 float3 radiance=base*(indoors?float3(.58,.69,.8):direct+PortNight(i.local));
                 if(kind==3)radiance+=float3(1,.69,.41);

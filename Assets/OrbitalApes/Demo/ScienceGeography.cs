@@ -45,8 +45,7 @@ namespace OrbitalApes.Demo
         {
             var r=selectedReading??Research.Items.LastOrDefault()?.Data;
             if(r==null){ChangeSciencePage(LabPage.Archive);return;}
-            var readings=Research.Items.Where(item=>item.Data.body==r.body && item.Data.kind==r.kind &&
-                item.Data.target==r.target && (!currentTrip || item.Data.flight==r.flight))
+            var readings=Research.Items.Where(item=>r.SameChannel(item.Data) && (!currentTrip || item.Data.flight==r.flight))
                 .OrderBy(item=>item.Data.Instant.Total).ToList();
             int index=readings.FindIndex(f=>f.Data.id==r.id);
             if(index<0){ChangeSciencePage(LabPage.Archive);return;}
@@ -78,7 +77,7 @@ namespace OrbitalApes.Demo
             map.Entries=readings;
             map.Focus=r;
             picture.uvRect=map.SetArea(researchZoom);
-            if(r.body=="elyria")
+            if(r.body==PlanetScienceProfile.Home)
             {
                 if(!researchRelief)researchRelief=ScienceMap.Relief(elyria.Atlas);
                 picture.texture=researchRelief;

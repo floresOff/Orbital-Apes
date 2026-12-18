@@ -5,6 +5,7 @@ using System.Reflection;
 using NUnit.Framework;
 using OrbitalApes.Demo;
 using UnityEditor.SceneManagement;
+using Session=UnityEditor.SessionState;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
@@ -13,6 +14,29 @@ namespace OrbitalApes.PlayTests
 {
     public sealed class LivingTests
     {
+        // Application.quitting runs before the last scene objects restore
+        // their device settings. Restore again in Edit mode, including when
+        // entering or leaving play reloads the domain.
+        const string Review="OrbitalApes.QuietReview.";
+        [UnityEditor.InitializeOnLoadMethod]
+        static void ObserveReviewEnd()
+        {
+            UnityEditor.EditorApplication.playModeStateChanged-=RestoreReview;
+            UnityEditor.EditorApplication.playModeStateChanged+=RestoreReview;
+        }
+
+        static void RestoreReview(UnityEditor.PlayModeStateChange state)
+        {
+            if(state!=UnityEditor.PlayModeStateChange.EnteredEditMode || !Session.GetBool(Review+"Active",false))return;
+            Application.targetFrameRate=Session.GetInt(Review+"Rate",-1);
+            QualitySettings.vSyncCount=Session.GetInt(Review+"Sync",0);
+            AudioListener.pause=Session.GetBool(Review+"Paused",false);
+            Session.EraseBool(Review+"Active");
+            Session.EraseBool(Review+"Paused");
+            Session.EraseInt(Review+"Sync");
+            Session.EraseInt(Review+"Rate");
+        }
+
         // Optional one-shot pacing for local editor reviews on laptops.
         // Set the session key just before starting the PlayMode suite.
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
@@ -22,11 +46,21 @@ namespace OrbitalApes.PlayTests
             int fps=UnityEditor.SessionState.GetInt(key,0);
             if(fps<=0)return;
             UnityEditor.SessionState.EraseInt(key);
+            const string silent="OrbitalApes.NextReviewSilent";
+            bool quiet=UnityEditor.SessionState.GetBool(silent,false);
+            UnityEditor.SessionState.EraseBool(silent);
+            bool wasPaused=AudioListener.pause;
+            if(quiet)AudioListener.pause=true;
             int sync=QualitySettings.vSyncCount,rate=Application.targetFrameRate;
+            Session.SetInt(Review+"Sync",sync);
+            Session.SetInt(Review+"Rate",rate);
+            Session.SetBool(Review+"Paused",wasPaused);
+            Session.SetBool(Review+"Active",true);
             QualitySettings.vSyncCount=0;
             Application.targetFrameRate=Mathf.Clamp(fps,10,60);
             Debug.Log($"Editor review cap {Application.targetFrameRate} FPS");
             Application.quitting+=()=>{
+                if(quiet)AudioListener.pause=wasPaused;
                 QualitySettings.vSyncCount=sync;
                 Application.targetFrameRate=rate;
             };

@@ -18,7 +18,7 @@ namespace OrbitalApes.Demo
         internal Action Feedback;
         internal readonly RectTransform Frame;
         internal float Width,Height;
-        internal bool Motion=true,Tips=true;
+        internal bool Motion=true,Tips=true,Quiet;
         internal int TextBoost;
         internal readonly GameObject Events;
         RectTransform tooltip;
@@ -91,7 +91,9 @@ namespace OrbitalApes.Demo
             int fontSize=size+(size<=24?TextBoost:0);
             float h=fontSize*1.65f;
             var t=Node(p,"Label",x,y-h*.5f,w,h).gameObject.AddComponent<Label>();
-            t.font=Kit.Face(weight);
+            // Preserve the hierarchy of headings, selected rows, primary actions and warning text.
+            bool secondary=Quiet && weight==600 && (color==Secondary || color==Lavender);
+            t.font=Kit.Face(secondary?500:weight);
             t.fontSize=fontSize;
             t.color=color??OaTheme.Text;
             t.supportRichText=false;
@@ -155,7 +157,12 @@ namespace OrbitalApes.Demo
             if(help!=null)
             {
                 var hover=skin.gameObject.AddComponent<OaHint>();
-                hover.show=()=>ShowTip(skin.rectTransform,help);
+                hover.show=()=>{
+                    if(!Tips)return;
+                    tipSource=skin.rectTransform;
+                    tipText=help;
+                    tipAt=Time.unscaledTimeAsDouble+.42;
+                };
                 hover.hide=HideTip;
             }
             return b;
@@ -166,24 +173,30 @@ namespace OrbitalApes.Demo
         {
             string key=primary?Primary:selected?Active:SecondaryButton;
             var b=Hit(p,title,x,y,w,h,action,key,tip);
+            bool low=Quiet && !selected && !primary;
             Color fg=action==null?Disabled:primary?Ink:OaTheme.Text;
-            if(icon!=null) Icon(b.transform,icon,25,h/2,20,primary?Ink:Lavender);
+            if(icon!=null) Icon(b.transform,icon,25,h/2,20,primary?Ink:low?Secondary:Lavender);
             float inset=icon==null?8:42;
-            CaptionAt(b.transform,title,inset,h/2,w-inset-8,primary?18:16,fg,700,TextAnchor.MiddleCenter);
+            CaptionAt(b.transform,title,inset,h/2,w-inset-8,primary?18:16,fg,low?600:700,TextAnchor.MiddleCenter);
             return b;
         }
 
         public void Tool(Transform p,string key,float x,float y,Action action,string tip)
         {
-            Icon(p,key,x,y,23,OaTheme.Text);
+            Icon(p,key,x,y,23,Quiet?Secondary:OaTheme.Text);
             Hit(p,key,x-24,y-23,48,46,action,null,tip);
         }
 
-        public Action<double> Meter(Transform parent,float x,float y,float width,float height,Color tint)
+        public Action<double> Meter(Transform parent,float x,float y,float width,float height,Color tint,
+            Func<double,Color> color=null)
         {
             Image(parent,null,x,y,width,height,Line);
-            var fill=Image(parent,null,x,y,width,height,tint).rectTransform;
-            return fraction=>fill.sizeDelta=new Vector2(width*Mathf.Clamp01((float)fraction),height);
+            var bar=Image(parent,null,x,y,width,height,tint);
+            var fill=bar.rectTransform;
+            return fraction=>{
+                fill.sizeDelta=new Vector2(width*Mathf.Clamp01((float)fraction),height);
+                if(color!=null)bar.color=color(fraction);
+            };
         }
 
         public void Check(Transform parent,string title,float x,float y,bool value,Action toggle)
@@ -204,9 +217,17 @@ namespace OrbitalApes.Demo
         public void Slider(Transform p,string title,float y,float min,float max,float current,Action<float> apply)
         {
             CaptionAt(p,title,26,y,235);
-            var track=Node(p,title,286,y-17,290,34);
-            var back=Image(track,null,0,0,290,34,Color.clear);
-            Image(track,null,0,14,290,6,Line);
+            var slider=Range(p,title,286,y,290,min,max,current);
+            var value=CaptionAt(p,current.ToString("0.00"),594,y,68,16,Lavender,700,TextAnchor.MiddleRight);
+            slider.onValueChanged.AddListener(v=>{value.text=v.ToString("0.00");apply(v);});
+        }
+
+        public UnityEngine.UI.Slider Range(Transform p,string title,float x,float y,float width,
+            float min,float max,float current)
+        {
+            var track=Node(p,title,x,y-17,width,34);
+            var back=Image(track,null,0,0,width,34,Color.clear);
+            Image(track,null,0,14,width,6,Line);
             back.raycastTarget=true;
             var handle=Image(track,"Controls/Active-50x28-r14",0,3,23,28);
             handle.rectTransform.pivot=new Vector2(.5f,.5f);
@@ -219,8 +240,7 @@ namespace OrbitalApes.Demo
             handle.rectTransform.sizeDelta=new Vector2(23,-8);
             slider.targetGraphic=handle;
             slider.SetValueWithoutNotify(current);
-            var value=CaptionAt(p,current.ToString("0.00"),594,y,68,16,Lavender,700,TextAnchor.MiddleRight);
-            slider.onValueChanged.AddListener(v=>{value.text=v.ToString("0.00");apply(v);});
+            return slider;
         }
 
         public InputField Field(Transform p,string value,float x,float y,float w,bool numeric)
@@ -248,7 +268,25 @@ namespace OrbitalApes.Demo
             return scroll.content;
         }
 
-        public void HideTip(){if(tooltip) tooltip.gameObject.SetActive(false);}
+        // One timer for the entire interface. Crossing a bank of instruments
+        // should not flash a succession of hints across the player's view.
+        RectTransform tipSource;
+        string tipText;
+        double tipAt;
+        public void HideTip()
+        {
+            tipSource=null;
+            tipText=null;
+            if(tooltip)tooltip.gameObject.SetActive(false);
+        }
+
+        internal void RefreshTip()
+        {
+            if(tipText==null)return;
+            if(!Tips || !tipSource || !tipSource.gameObject.activeInHierarchy){HideTip();return;}
+            if(Time.unscaledTimeAsDouble<tipAt || tooltip && tooltip.gameObject.activeSelf)return;
+            ShowTip(tipSource,tipText);
+        }
         void ShowTip(RectTransform button,string value)
         {
             if(!Tips) return;
@@ -258,8 +296,15 @@ namespace OrbitalApes.Demo
                 tooltip.GetComponent<Picture>().raycastTarget=false;
                 hint=CaptionAt(tooltip,"",10,24,290,16,null,600,TextAnchor.MiddleCenter);
             }
-            var pt=button.position/Root.scaleFactor;
-            tooltip.anchoredPosition=new Vector2(Mathf.Clamp(pt.x-92,8,Width-318),pt.y-Height+(pt.y>116?-54:56));
+            float w=Mathf.Clamp(value.Length*9+36,260,512);
+            float h=value.Length>53?72:48;
+            tooltip.sizeDelta=new Vector2(w,h);
+            hint.rectTransform.sizeDelta=new Vector2(w-20,h-6);
+            hint.rectTransform.anchoredPosition=new Vector2(10,-h/2);
+            var pt=button.TransformPoint(button.rect.center)/Root.scaleFactor;
+            float margin=button.rect.height*.5f+8;
+            float y=pt.y>h+margin+8?pt.y-margin:pt.y+margin+h;
+            tooltip.anchoredPosition=new Vector2(Mathf.Clamp(pt.x-w/2,8,Width-w-8),Mathf.Clamp(y,h+8,Height-8)-Height);
             tooltip.SetAsLastSibling();
             tooltip.gameObject.SetActive(true);
             hint.text=value;

@@ -135,6 +135,13 @@ namespace OrbitalApes.Demo
                 Mathf.Clamp(SeaRoughness+(1-(int)Quality)*.032f,.09f,.48f));
         }
 
+        internal void InstrumentView(bool open)
+        {
+            // Lens-space flares are specific to the player's eye.
+            halo.GetComponent<Renderer>().forceRenderingOff=open;
+            ghosts.GetComponent<Renderer>().forceRenderingOff=open;
+        }
+
         public void Dispose()
         {
             if (volume) volume.sharedProfile=null;

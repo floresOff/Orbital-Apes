@@ -37,7 +37,7 @@ namespace OrbitalApes.Demo
                 }
                 catch(ArgumentException){return new Book();}
             }
-            public void Write()=>PlayerPrefs.SetString(MarkKey,JsonUtility.ToJson(this));
+            public void Write(string key=MarkKey)=>PlayerPrefs.SetString(key,JsonUtility.ToJson(this));
         }
         Book book;
         // AE0 field survey plus the established AtlasGuide stops.
@@ -74,9 +74,10 @@ namespace OrbitalApes.Demo
                 Navigator=new SurveyRig(surveyAtlas,elyria.RadiusMetres){
                     Gain=PlayerPrefs.GetFloat("OA.UI.speed",1),
                     Sensitivity=PlayerPrefs.GetFloat("OA.UI.look",.16f)};
-                book=Book.Parse(PlayerPrefs.GetString(MarkKey,""));
+                book=Book.Parse(PlayerPrefs.GetString(Scoped(MarkKey),""));
             }
             Mode=ObservatoryMode.Exploration;
+            folded=FocusInterface;
             Selected=earth;Mounted=false;
             editing=inputSurvey=false;
             ReadPoint();
@@ -108,7 +109,9 @@ namespace OrbitalApes.Demo
             if(m!=null)
             {
                 var cursor=m.position.ReadValue();
-                bool over=!hide && cursor.x<382*UiScale && Screen.height-cursor.y<(folded?149:758)*UiScale;
+                bool over=!hide && (QuietObservation?
+                    UnityEngine.EventSystems.EventSystem.current && UnityEngine.EventSystems.EventSystem.current.IsPointerOverGameObject():
+                    cursor.x<382*UiScale && Screen.height-cursor.y<(folded?149:758)*UiScale);
                 if(!over)
                 {
                     double2 delta=(float2)m.delta.ReadValue();
@@ -190,7 +193,7 @@ namespace OrbitalApes.Demo
             {
                 var p=r.Point(bookmarkTitle.Trim());
                 book.items.Add(p);selectedMark=book.items.Count-1;
-                location=p.name;book.Write();PlayerPrefs.Save();
+                location=p.name;book.Write(Scoped(MarkKey));PlayerPrefs.Save();
             }
             if(book.items.Count>0)
             {
@@ -203,7 +206,7 @@ namespace OrbitalApes.Demo
                 if(Button(143,658,105,"Лететь")) Visit(mark,true);
                 if(Button(254,658,105,"Удалить"))
                 {
-                    book.items.RemoveAt(selectedMark);selectedMark=0;book.Write();PlayerPrefs.Save();location="";
+                    book.items.RemoveAt(selectedMark);selectedMark=0;book.Write(Scoped(MarkKey));PlayerPrefs.Save();location="";
                 }
             }
             if(Button(32,702,160,"Луны Элирии")) Map(ObservatoryMode.Satellites);

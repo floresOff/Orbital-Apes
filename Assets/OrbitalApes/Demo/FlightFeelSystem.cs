@@ -39,7 +39,7 @@ namespace OrbitalApes.Demo
             var force=s.State.Attitude.c2*thrust+air.Drag+air.Lift-
                 math.normalizesafe(air.Relative)*(r.Main.Force+r.Drogue.Force);
             return new FlightSignals{
-                Throttle=s.Orders.Ignition?s.Orders.Throttle:0,Power=thrust/s.Engine.Thrust(0,1),
+                Throttle=s.Orders.Ignition?s.Orders.Throttle:0,Power=thrust>0?thrust/s.Engine.Thrust(0,1):0,
                 Spool=r.Detached?0:s.Motor.Spool,Q=air.Dynamic,Mach=air.Mach,Rho=air.Air.Density,
                 Wind=air.Air.Wind,Angle=air.Angle,Flux=air.Flux,
                 G=r.ImpactImpulse>0?0:math.max(r.G,math.length(force)/(mass*9.4)),
