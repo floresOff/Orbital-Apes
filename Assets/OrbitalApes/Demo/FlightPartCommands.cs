@@ -131,7 +131,7 @@ namespace OrbitalApes.Demo
 
         void CameraCommand(VehiclePart p)
         {
-            DeviceButton("Оптика   ·   "+p.Spec.Code,()=>{OpenScience(false);instrument=p.kind;},true,"Scan");
+            DeviceButton("Видоискатель",()=>OpenOptics(p.id),true,"Scan");
         }
 
         void InstrumentButtons(VehiclePart p)

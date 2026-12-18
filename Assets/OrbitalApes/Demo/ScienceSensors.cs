@@ -13,6 +13,12 @@ namespace OrbitalApes.Demo
         void Acquire()
         {
             if(Payload==null || Payload.Bus.First(instrument)==null)return;
+            if(OpticalTrain.Dedicated(instrument))
+            {
+                var p=Payload.Bus.Find(preferredLens);
+                OpenOptics(p!=null && p.kind==instrument?p.id:Payload.Bus.First(instrument).id);
+                return;
+            }
             Payload.Capture(instrument);
             uiDirty=true;
         }
@@ -84,14 +90,23 @@ namespace OrbitalApes.Demo
             else ui.CaptionAt(left,lab.Automatic?"Серия активна    /    "+sensors.Count(k=>lab.Interval(k)>0):"Датчики расходуют заряд при замере",23,height-34,396,16,Secondary);
             if(sensors.Length==0)return;
             var part=PartSpec.Get(instrument);
+            if(OpticalTrain.Dedicated(instrument))
+            {
+                var card=ui.Panel(page,W-602,126,570,H-154,CardArt);
+                ui.CaptionAt(card,part.Code+"    /    "+part.Name,28,41,476,25,null,700);
+                ui.Icon(card,CameraGlyph,525,41,26);
+                CameraShelf(card,instrument);
+                return;
+            }
             var rule=ScienceRule.For(instrument);
             float h=H-154;
             var p=ui.Panel(page,W-602,126,570,h,CardArt);
             ui.CaptionAt(p,part.Code+"    /    "+part.Name,28,41,476,25,null,700);
             ui.Icon(p,"Scan",525,41,26);
-            var place=ui.CaptionAt(p,"",28,81,510,17,Secondary);
+            var place=ui.CaptionAt(p,"",28,81,instrument==K.Telescope?254:510,17,Secondary);
             if(instrument==K.Telescope)
             {
+                ui.Button(p,"Видоискатель",300,56,208,46,()=>OpenOptics(lab.Bus.First(K.Telescope).id),false,CameraGlyph);
                 void Turn(int step,bool visible=false){lab.Aim(step,visible);uiDirty=true;}
                 ui.Button(p,"‹",28,112,54,56,()=>Turn(-1));
                 ui.Button(p,lab.Site.Frame[lab.Target].Body.Name,89,112,383,56,
@@ -156,7 +171,7 @@ namespace OrbitalApes.Demo
                 if(version==lab.Revision)return;
                 version=lab.Revision;
                 chart.Points.Clear();
-                foreach(var packet in lab.Records)if(packet.data.kind==instrument &&
+                foreach(var packet in lab.Records)if(!packet.data.HasImage && packet.data.kind==instrument &&
                     (instrument!=K.Telescope || packet.data.target==lab.Site.Frame[lab.Target].Body.Id))chart.Points.Add(packet.data);
                 var r=chart.Points.LastOrDefault();
                 chart.Focus=r;

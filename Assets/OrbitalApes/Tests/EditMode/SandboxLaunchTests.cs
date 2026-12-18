@@ -106,6 +106,25 @@ namespace OrbitalApes.Tests
             Assert.AreEqual(-1,sim.NextEvent);
         }
 
+        [Test] public void ReleasedComputerCanAimATelescopeWithNoEngine()
+        {
+            var sim=Launch(VehiclePlan.Prepare(Sat().Drawing));
+            Assert.True(sim.ExecuteEvent(Date(7)));
+            var prior=sim.State.Attitude;
+            var order=sim.Orders;
+            var desired=math.mul(prior,new double3x3(math.cos(.15),0,math.sin(.15),
+                0,1,0,-math.sin(.15),0,math.cos(.15)));
+            order.Hold=desired;
+            order.Assist=Sas.Hold;
+            sim.Command(Date(7),order);
+            Assert.AreEqual(prior.c2,sim.State.Attitude.c2,"No snap");
+            Assert.True(sim.Advance(Date(7.5m),40));
+            Assert.True(sim.IsSatellite);
+            Assert.AreEqual(0,sim.Thrust);
+            Assert.That(math.dot(sim.State.Attitude.c2,desired.c2),
+                Is.GreaterThan(math.dot(prior.c2,desired.c2)+.0001),"Closed-loop steering");
+        }
+
         [Test] public void WeakMotorFiresWithoutMagicLift()
         {
             var w=new VehicleWorkshop();

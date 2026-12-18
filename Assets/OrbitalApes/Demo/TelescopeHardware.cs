@@ -77,6 +77,8 @@ namespace OrbitalApes.Demo
                         bayModels.Add(bay);
                     }
                     var parked=Quaternion.AngleAxis((float)(b.Tilt*OpticalBay.ParkTilt),Vector3.back);
+                    if(FinderActive && opticId==p.id && b.Working && !b.Moving)
+                        SightLine(p,out parked,out _,out _);
                     bayModels[active++].Pose(p,stage.AxisOrigin,b,parked);
                 }
             for(int i=active;i<bayModels.Count;i++)bayModels[i].Root.gameObject.SetActive(false);

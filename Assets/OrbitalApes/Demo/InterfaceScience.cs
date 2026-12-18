@@ -9,7 +9,7 @@ namespace OrbitalApes.Demo
 {
     public sealed partial class AurelisView
     {
-        enum LabPage { Sensors, Cargo, Archive, Projects, Locations, Programs, Knowledge, Studio, Notebook, Radar, Globe }
+        enum LabPage { Sensors, Cargo, Archive, Projects, Locations, Programs, Knowledge, Studio, Notebook, Radar, Globe, Finder, Gallery }
         LabPage labPage;
         bool atLaboratory,plotTime=true,confirmErase;
         K instrument=K.Densimeter;
@@ -75,6 +75,8 @@ namespace OrbitalApes.Demo
 
         void ScienceInput(Keyboard k)
         {
+            if(labPage==LabPage.Finder){FinderKeys(k);return;}
+            if(labPage==LabPage.Gallery){GalleryKeys(k);return;}
             if(labPage==LabPage.Globe){GlobeKeys(k);return;}
             if(labPage==LabPage.Radar){RadarKeys(k);return;}
             if(labPage==LabPage.Notebook){NotebookKeys(k);return;}
@@ -104,6 +106,8 @@ namespace OrbitalApes.Demo
             recordLayer=locationLayer=null;
             if(labPage==LabPage.Radar){FieldDesk();return;}
             if(!atLaboratory && Payload==null){CloseScience();return;}
+            if(labPage==LabPage.Finder){FinderDesk();return;}
+            if(labPage==LabPage.Gallery){PictureDesk();return;}
             if(labPage==LabPage.Globe){PlanetDesk();return;}
             if(labPage==LabPage.Notebook){NotebookScreen();return;}
             if(atLaboratory && labPage==LabPage.Studio){DrawStudio();return;}
@@ -124,7 +128,8 @@ namespace OrbitalApes.Demo
                 Tab(LabPage.Projects,"Идеи","Target",765);
                 Tab(LabPage.Knowledge,"Открытия","FlaskConical",910);
                 ui.Tool(top,"Pencil",1082,41,()=>OpenNotebook(),"Мои экспедиции");
-                var warp=ui.CaptionAt(top,"",W-631,41,181,17,Lavender,700,TextAnchor.MiddleRight);
+                ui.Tool(top,CameraGlyph,1133,41,()=>ShowPictures(),"Снимки");
+                var warp=ui.CaptionAt(top,"",W-579,41,129,16,Lavender,700,TextAnchor.MiddleRight);
                 ui.Tool(top,"Minus",W-422,41,()=>Clock.Step(-1),"Замедлить");
                 var clock=ui.Icon(top,"Pause",W-373,41);
                 ui.Hit(top,"Пауза",W-395,17,45,48,()=>Clock.Toggle(),null,"Пауза    Ctrl + Пробел");
@@ -132,10 +137,10 @@ namespace OrbitalApes.Demo
                 onTelemetry+=()=>
                 {
                     if(Payload==null)return;
-                    warp.text=$"T+ {ContactFlight.Elapsed:F1} с     /     {(Clock.Paused?"Пауза":Clock.Rate+"×")}";
+                    warp.text=Clock.Paused?"Пауза":Clock.Rate+"×";
                     clock.sprite=ui.Kit.Art("Icons/Common/"+(Clock.Paused?"Play-Bold":"Pause"));
                     var site=Payload.Site;
-                    context.text=site.Body.Name+"    /    "+FieldNotes.Height(site.Air.Altitude);
+                    context.text=site.Body.Name+"    /    "+FieldNotes.Height(site.Air.Altitude)+$"    /    T+{ContactFlight.Elapsed:F0}";
                 };
             }
             else

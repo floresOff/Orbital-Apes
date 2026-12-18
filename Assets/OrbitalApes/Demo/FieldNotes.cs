@@ -21,7 +21,7 @@ namespace OrbitalApes.Demo
             if(a>0 && a<.0001 || a>=1e7)return n.ToString("0.000E+0");
             return n.ToString(a>=100?"N1":a>=1?"N3":a>=.01?"0.0000":"0.0000###");
         }
-        public static string Value(ScienceReading r)=>r.Physical?
+        public static string Value(ScienceReading r)=>r.HasImage?$"{r.Image.width} × {r.Image.height}    /    {Number(r.value)}″":r.Physical?
             (r.mode==SiteMode.Water?"Проба воды":"Проба грунта"):
             r.kind==K.VacuumGauge && r.value<1e-6?"< 0,000001 Па":Number(r.value)+" "+Experiment.For(r.kind).Unit;
 
@@ -69,6 +69,7 @@ namespace OrbitalApes.Demo
 
         public static string Insight(ScienceReading r,bool material)
         {
+            if(r.HasImage)return $"Фокус {OpticalTrain.For(r.kind).Focal(r.Image.stop):N0} мм. Поле по горизонтали {r.aux:F3}°. Объектов {r.Image.bodies.Length}.";
             switch(r.kind)
             {
                 case K.Gravimeter:

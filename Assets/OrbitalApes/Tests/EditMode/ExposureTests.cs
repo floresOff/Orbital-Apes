@@ -170,6 +170,28 @@ namespace OrbitalApes.Tests
             Assert.Zero(a.Records.Count);
         }
 
+        [Test] public void VisibleBodyIndexIncludesSecondaryAndDeduplicatesDeliveredFrames()
+        {
+            var a=Lab();
+            Assert.True(a.Expose(eye,0,Point(a),Plate(32,moon,host),jpg));
+            var first=a.Records.Single().data;
+            Assert.True(a.Archive.Receive(first,false));
+            a.Advance(At(1),Deck,false,false,false);
+            Assert.True(a.Expose(eye,1,Point(a),Plate(0,-1),jpg));
+            var empty=a.Records.Last().data;
+            var index=new ExposureIndex(a.Archive,a);
+            Assert.AreEqual(2,index.All.Count);
+            Assert.AreEqual(empty.id,index.All[0].Reading.id);
+            Assert.AreEqual(first.id,index.Select(null,null,false,true)[0].Reading.id);
+            Assert.AreEqual(first.id,index.Select("selena",K.PanCamera,false,false).Single().Reading.id);
+            Assert.AreEqual(first.id,index.Select("elyria",null,false,false).Single().Reading.id);
+            Assert.AreEqual(empty.id,index.Select("",null,false,false).Single().Reading.id);
+            Assert.AreEqual(empty.id,index.Select(null,null,true,false).Single().Reading.id);
+            Assert.IsEmpty(index.Select(null,K.Telescope,false,false));
+            Assert.AreEqual(1,new ExposureIndex(a.Archive,null).All.Count);
+            Assert.IsFalse(first.SameChannel(new ScienceReading{kind=first.kind,body=first.body,target=first.target}));
+        }
+
         [Test] public void FileChecksumsAndIndependentProgrammes()
         {
             var file=Path.Combine(Application.temporaryCachePath,Guid.NewGuid().ToString("N")+".test");

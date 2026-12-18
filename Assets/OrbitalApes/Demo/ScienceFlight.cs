@@ -95,6 +95,9 @@ namespace OrbitalApes.Demo
         void ReleasePayload()
         {
             if(Payload!=null)uiDirty=true;
+            EndReadout();
+            opticId=0;
+            LastFrame=null;
             Payload=null;
             radar=null;
             globeTrial=null;

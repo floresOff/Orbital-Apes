@@ -157,7 +157,7 @@ namespace OrbitalApes.Demo
             ui.Icon(home,"FlaskConical",91,32,23);
             ui.CaptionAt(home,"Венец",116,32,96,21,null,700);
             ui.CaptionAt(home,d!=null?IndexBook.Code(d):"OA • SC",219,32,89,16,Secondary,700);
-            var bar=ui.Panel(root,448,28,1042,64,TileArt);
+            var bar=ui.Panel(root,376,28,1203,64,TileArt);
             float x=8;
             void Tab(string label,string icon,int width,Action run,bool active=false)
             {
@@ -169,6 +169,7 @@ namespace OrbitalApes.Demo
             Tab("Лаборатория","FlaskConical",196,()=>Studio(StudioTab.Lab),studioTab==StudioTab.Lab);
             Tab("Доска","LayoutGrid",127,()=>Studio(StudioTab.Board),studioTab==StudioTab.Board);
             Tab("Глобус","Globe",125,OpenPlanetSurvey);
+            Tab("Снимки",CameraGlyph,142,()=>ShowPictures());
             Tab("Архив","Cylinder",135,()=>ChangeSciencePage(LabPage.Archive,d?.Source.First??Research.Items.LastOrDefault()?.Data));
             Tab("План","Rocket",122,()=>Studio(StudioTab.Plan),studioTab==StudioTab.Plan);
             Tab("Журнал","FolderOpen",157,()=>Studio(StudioTab.Journal),studioTab==StudioTab.Journal);

@@ -101,7 +101,7 @@ namespace OrbitalApes.Demo
                 var ink=selectedReading==r?OaTheme.Text:Secondary;
                 ui.CaptionAt(cell.transform,spec.Name,15,22,182,17,null,700);
                 ui.CaptionAt(cell.transform,Note.Value(r),201,22,193,17,null,700,TextAnchor.MiddleRight);
-                ui.CaptionAt(cell.transform,$"{(r.kind==K.Telescope?r.targetName:r.name)}   /   {Note.Height(r.altitude)}",15,48,223,15,ink);
+                ui.CaptionAt(cell.transform,$"{(r.HasImage?Subject(r.Image):r.kind==K.Telescope?r.targetName:r.name)}   /   {Note.Height(r.altitude)}",15,48,223,15,ink);
                 var status=ui.CaptionAt(cell.transform,"",222,48,172,15,ink,600,TextAnchor.MiddleRight);
                 if(ground)
                 {
@@ -153,7 +153,9 @@ namespace OrbitalApes.Demo
                 EmptyResearch(ground);
                 return;
             }
-            if(ground)StudyDesk(data);
+            if(selectedReading.HasImage)RecordPreview(ground?recordLayer:page,selectedReading,!ground && Payload.Exposed>0);
+            if(ground && selectedReading.HasImage)PhotoReceipt(selectedReading);
+            else if(ground)StudyDesk(data);
             else CargoDesk(Payload.Records.First(p=>p.data==selectedReading));
         }
 
@@ -173,14 +175,14 @@ namespace OrbitalApes.Demo
 
         void ReadingHeader(RectTransform p,ScienceReading r,float width,bool hasNotes=false)
         {
-            var rule=ScienceRule.For(r.kind);
+            var rule=ScienceRule.For(r.HasImage?K.PanCamera:r.kind);
             var spec=PartSpec.Get(r.kind);
-            ui.Photo(p,r.kind==K.Telescope?r.target:r.body,26,23,76);
+            ui.Photo(p,r.HasImage?r.Image.Main?.id??r.body:r.kind==K.Telescope?r.target:r.body,26,23,76);
             ui.CaptionAt(p,spec.Code+"    /    "+spec.Name+(r.kind!=K.Telescope?"":"   ·   "+r.targetName),122,45,width-(hasNotes?331:145),24,null,700);
             ui.CaptionAt(p,r.name+"     /     "+Note.Layer(r),122,79,width-145,17,Secondary);
             ui.Rule(p,27,118,width-54);
             bool radarButton=hasNotes && RadarSurvey.Accepts(r);
-            ui.CaptionAt(p,Note.Value(r),26,164,width-(radarButton?242:52),36,OaTheme.Focus,700);
+            ui.CaptionAt(p,Note.Value(r),26,164,width-(radarButton?242:52),r.HasImage?24:36,OaTheme.Focus,700);
             if(radarButton)ui.Button(p,"Сравнить",width-191,144,165,48,()=>OpenRadar(r),false,"LocateFixed",false,
                 "Сравнить участки по измерениям H2");
             ui.CaptionAt(p,r.Physical?$"{rule.Channel}    {Note.Number(r.value)} {rule.Unit}":rule.Channel,

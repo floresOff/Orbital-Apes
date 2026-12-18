@@ -74,7 +74,7 @@ namespace OrbitalApes.Celestial
 
         // Local azimuth is east of north. Heading remains defined at zenith
         // and nadir, and changes the roll of a down-looking frame.
-        public LensPose(in ScienceSite site,double3 offset,double bearing,double elevation,int target=-1)
+        public LensPose(in ScienceSite site,double3 offset,double bearing,double elevation,int target=-1,double3? direction=null)
         {
             if(!math.all(math.isfinite(offset)) || !double.IsFinite(bearing) || !double.IsFinite(elevation) ||
                 target < -1 || target>=site.Frame.System.Count)
@@ -86,9 +86,11 @@ namespace OrbitalApes.Celestial
             double3 up=math.mul(state.Rotation.Axes,site.FixedUp);
             double3 east=math.mul(state.Rotation.Axes,surface.East);
             double3 north=math.cross(up,east);
-            if(target>=0)
+            if(target>=0 || direction.HasValue)
             {
-                double3 aim=math.normalizesafe(Frame[target].Position-state.Position-Position,-up);
+                if(direction.HasValue && (!math.all(math.isfinite(direction.Value)) ||
+                    math.lengthsq(direction.Value)<1e-14 || target>=0))throw new ArgumentOutOfRangeException();
+                double3 aim=math.normalizesafe(direction??(Frame[target].Position-state.Position-Position),-up);
                 double e=math.dot(aim,east),n=math.dot(aim,north);
                 if(e*e+n*n>1e-20)bearing=math.degrees(math.atan2(e,n));
                 elevation=math.degrees(math.atan2(math.dot(aim,up),math.sqrt(e*e+n*n)));

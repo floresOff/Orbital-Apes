@@ -154,6 +154,7 @@ namespace OrbitalApes.Demo
             SyncPlacement();
             RefreshInterface();
             RefreshPartCard();
+            RefreshFilm();
         }
 
         // Suspend at most one flight HUD while its onboard lab is open.
