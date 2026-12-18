@@ -197,6 +197,18 @@ namespace OrbitalApes.Demo
             cardDirty=true;
         }
 
+        // One deliberate reframe. Keep the vehicle vertical and release the
+        // camera immediately, even when tracking crosses +/-pi during warp.
+        void ShowCells()
+        {
+            if(!inspectClose || inspectedPart==null || Payload?.Bus.Wing(inspectedPart.id) is not { } drive)return;
+            double normal=.36;
+            double r=math.sqrt(1-normal*normal);
+            nearAzimuth=(float)math.atan2(-math.cos(drive.Roll)*r,normal);
+            nearAltitude=(float)math.asin(-math.sin(drive.Roll)*r);
+            nearDolly=1;
+        }
+
         void ProbeCameraInput(Mouse mouse)
         {
             if(OnCard(mouse.position.ReadValue()))return;
@@ -241,13 +253,6 @@ namespace OrbitalApes.Demo
             var normal=Body(p.rotation*V.right);
             var side=Body(p.rotation*V.forward);
             var drive=p.kind==K.SolarWing?Payload?.Bus.Wing(p.id):null;
-            if(drive!=null)
-            {
-                // In the module view keep the sunlit face visible as the yoke turns.
-                var rot=p.rotation*Quaternion.AngleAxis((float)math.degrees(drive.Roll),V.right);
-                side=Body(rot*V.forward);
-                top=Body(rot*V.up);
-            }
             var dir=normal*math.cos(nearAzimuth)-side*math.sin(nearAzimuth);
             point=s.Local.Position+Body(p.position-origin);
             if(p.kind==K.Reflector && Payload?.Bus.Bay(p.id) is { } b)point+=normal*(.42*b.Rail);

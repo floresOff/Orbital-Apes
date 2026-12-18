@@ -93,7 +93,7 @@ namespace OrbitalApes.Demo
                 {
                     if(model!=null)Unproject(model);
                     var original=sim.Vehicle.Stages[part.SourceStage].Parts;
-                    var mesh=flightKit.Combine(part.Parts,part.Origin,original);
+                    var mesh=flightKit.Detached(part,original,Payload);
                     mesh.name="Отделение • "+part.Name;
                     var body=Model(mesh.name,mesh,flightKit.Paint);
                     model=new LooseModel{Body=body,Surface=body.GetComponent<MeshRenderer>(),Source=part};

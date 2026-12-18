@@ -55,6 +55,10 @@ namespace OrbitalApes.Celestial
         public List<WingDrive> hinges=new();
         public List<int> offline=new();
         public List<OpticalBay> bays=new();
+        // These drives no longer draw power or accept commands. Fragments
+        // keep the last accepted mechanical pose, including after reload.
+        public List<WingDrive> unpoweredWings=new();
+        public List<OpticalBay> unpoweredBays=new();
 
         internal WingDrive Wing(int id)
         {
@@ -64,7 +68,12 @@ namespace OrbitalApes.Celestial
 
         internal void Attach(ScienceBus bus,bool existing,bool migrate=false)
         {
-            if(migrate)hinges=new List<WingDrive>();
+            if(migrate)
+            {
+                hinges=new List<WingDrive>();
+                unpoweredWings=new List<WingDrive>();
+                unpoweredBays=new List<OpticalBay>();
+            }
             if(existing)
             {
                 if(wings==null || offline==null || bays==null || wings.Count>bus.Parts.Count ||
@@ -76,6 +85,13 @@ namespace OrbitalApes.Celestial
                     if(drive==null || !drive.Valid || !ids.Add(drive.Part) || bus.Find(drive.Part)?.kind!=K.SolarWing ||
                        drive.Opening!=wings.Contains(drive.Part) || bus.Enclosed(drive.Part) && !drive.Stowed)
                         throw new InvalidDataException("Wing position");
+                if(unpoweredWings==null || unpoweredBays==null)throw new InvalidDataException("Disconnected devices");
+                foreach(var d in unpoweredWings)
+                    if(d==null || d.Stowed || !d.Valid || !ids.Add(d.Part) || bus.Find(d.Part)!=null)
+                        throw new InvalidDataException("Disconnected wing");
+                foreach(var b in unpoweredBays)
+                    if(b==null || b.Part<=0 || b.Stowed || !b.Valid || !ids.Add(b.Part) || bus.Find(b.Part)!=null)
+                        throw new InvalidDataException("Disconnected bay");
                 ids.Clear();
                 foreach(int id in wings)
                     if(!ids.Add(id) || bus.Find(id)?.kind!=K.SolarWing || bus.Enclosed(id))throw new InvalidDataException("Wing ID");
@@ -90,6 +106,10 @@ namespace OrbitalApes.Celestial
             else
             {
                 wings.RemoveAll(id=>bus.Find(id)==null);
+                foreach(var d in hinges)
+                    if(!d.Stowed && bus.Find(d.Part)==null)unpoweredWings.Add(d);
+                foreach(var b in bays)
+                    if(!b.Stowed && bus.Find(b.Part)==null)unpoweredBays.Add(b);
                 hinges.RemoveAll(d=>bus.Find(d.Part)==null);
                 offline.RemoveAll(id=>bus.Find(id)==null);
                 bays.RemoveAll(b=>bus.Find(b.Part)==null);
@@ -118,6 +138,21 @@ namespace OrbitalApes.Celestial
     public sealed partial class SciencePayload
     {
         public double DriveLoad {get;private set;}
+
+        public WingDrive DetachedWing(int id)=>log.devices.unpoweredWings.Find(d=>d.Part==id);
+        public OpticalBay DetachedBay(int id)=>log.devices.unpoweredBays.Find(d=>d.Part==id);
+
+        public bool KnownHardware(VehicleStage original)
+        {
+            bool Fits(int id,K kind)
+            {
+                foreach(var part in original.Parts)if(part.id==id)return part.kind==kind;
+                return false;
+            }
+            foreach(var d in log.devices.unpoweredWings)if(!Fits(d.Part,K.SolarWing))return false;
+            foreach(var b in log.devices.unpoweredBays)if(!Fits(b.Part,K.Reflector))return false;
+            return true;
+        }
         public bool Extend(int part,bool value)
         {
             if(Bus.Find(part)?.kind!=K.SolarWing)return false;

@@ -220,6 +220,7 @@ namespace OrbitalApes.Demo
                    (r.rocketVersion==4)!=!string.IsNullOrEmpty(r.science))return false;
                 sim.RestoreSections(r.looseSections);
                 var payload=CreatePayload(sim,date,ground,r.science);
+                if(payload!=null && !payload.KnownHardware(vehicle.Stages[0]))return false;
                 ReleaseProbes();
                 Ground=ground;
                 ground=null;

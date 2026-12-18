@@ -123,6 +123,42 @@ namespace OrbitalApes.Demo
             mesh.CombineMeshes(set);
             return mesh;
         }
+        // Collapse the last accepted pose once when a stage is dropped. It
+        // has no actuators or separate renderers on a powerless fragment.
+        public Mesh Detached(LooseSection part,IEnumerable<VehiclePart> original,SciencePayload lab)
+        {
+            var set=new List<CombineInstance>(part.Parts.Count);
+            void Add(Mesh source,Matrix4x4 at)=>set.Add(new CombineInstance{mesh=source,transform=at});
+            foreach(var p in part.Parts)
+            {
+                var place=Matrix4x4.TRS(p.position-part.Origin,p.rotation,V.one);
+                if(p.kind==ModuleKind.SolarWing && lab?.DetachedWing(p.id) is { } w)
+                {
+                    Add(SolarHardware.Source(),place);
+                    var root=place*Matrix4x4.Rotate(Quaternion.AngleAxis((float)w.Roll*Mathf.Rad2Deg,V.right));
+                    for(int i=0;i<SolarHardware.Pieces;i++)
+                    {
+                        SolarHardware.Offset(i,w.Pitch,w.HalfAngle,w.Slider,out var pos,out var q);
+                        Add(SolarHardware.Component(i),root*Matrix4x4.TRS(pos,q,V.one));
+                    }
+                }
+                else if(p.kind==ModuleKind.Reflector && lab?.DetachedBay(p.id) is { } b)
+                {
+                    Add(TelescopeHardware.Source(),place);
+                    var aim=TelescopeHardware.Park(b);
+                    for(int i=0;i<TelescopeHardware.Names.Length;i++)
+                    {
+                        TelescopeHardware.Offset(i,b,aim,out var pos,out var q);
+                        Add(TelescopeHardware.Source(TelescopeHardware.Names[i]),place*Matrix4x4.TRS(pos,q,V.one));
+                    }
+                }
+                else Add(Fitted(p,original),place);
+            }
+            var mesh=new Mesh{indexFormat=IndexFormat.UInt32};
+            mesh.CombineMeshes(set.ToArray());
+            return mesh;
+        }
+
         public void Dispose()
         {
             RetainSkins(null);

@@ -275,7 +275,7 @@ namespace OrbitalApes.Demo
             }
             Pair(185,"Снято с",r.name+"    /    "+FieldNotes.Height(r.altitude));
             Pair(227,"Прибор",spec.Code+"    "+spec.Name);
-            Pair(269,"Размер",$"{photo.width} × {photo.height}    /    {(photo.bytes+1023)/1024:N0} КиБ");
+            Pair(269,"Файл",$"{photo.width} × {photo.height}    /    {(photo.bytes+1023)/1024:N0} КиБ");
             Pair(311,"Фокус и поле",$"{train.Focal(photo.stop):N0} мм    /    {r.aux:F3}°");
             Pair(353,"Шаг пикселя",$"{FieldNotes.Number(r.value)}″");
             Pair(395,"Азимут и высота",$"{photo.bearing:F2}°    /    {photo.elevation:F2}°");
@@ -315,7 +315,7 @@ namespace OrbitalApes.Demo
                     double part=packet.uploaded/packet.Size;
                     set(part);
                     state.text=packet.pending?$"{part:P0}    /    "+(Payload.RadioLoad>0?"Идёт передача":"Ожидание связи"):
-                        $"На борту    /    {packet.Size:N0} КиБ    /    {Payload.Bus.Find(packet.carrier)?.Spec.Code}";
+                        $"Пакет    /    {packet.Size:N0} КиБ    /    на борту {Payload.Bus.Find(packet.carrier)?.Spec.Code}";
                 };
             }
         }

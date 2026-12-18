@@ -122,6 +122,7 @@ namespace OrbitalApes.PlayTests
                 yield return RunDrive(1.6m);
                 Assert.That(drive.Spread,Is.InRange(.45,.55));
                 yield return InterfaceReview("WingHalf",2);
+                var framing=lens.transform.rotation;
                 var leaf=GameObject.Find("S8 • Секция 5").transform;
                 Assert.AreEqual(wing.id,view.PartUnderPointer(lens.WorldToScreenPoint(leaf.position)));
                 var between=view.CaptureFlight();
@@ -132,6 +133,10 @@ namespace OrbitalApes.PlayTests
                 yield return RunDrive(4.1m);
                 Assert.True(drive.Ready);
                 Assert.False(leaf.gameObject.activeInHierarchy,"Joined mesh resumes tracking");
+                Assert.Less(Quaternion.Angle(framing,lens.transform.rotation),.1f,"A tracking array does not roll the observer");
+                yield return InterfaceReview("WingSteady",2);
+                ModuleButton("Ячейки");yield return null;
+                Assert.Greater(Quaternion.Angle(framing,lens.transform.rotation),.1f);
                 yield return InterfaceReview("WideWing",2);
                 Assert.AreEqual(1,Object.FindObjectsByType<UnityEngine.EventSystems.EventSystem>().Length);
                 var card=GameObject.Find("Управление модулем").GetComponentsInChildren<RectTransform>().First(t=>t.name.StartsWith("Модуль "));

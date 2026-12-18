@@ -134,7 +134,7 @@ namespace OrbitalApes.PlayTests
             Assert.Greater(image.Main.pixels,4096);
             Assert.False(image.Main.edge);
             KeepPlate("FirstLight");
-            Debug.Log(System.FormattableString.Invariant($"S8 orbit t={view.Snapshot.Instant.Total-start} s, target={image.Main.id}, pixels={image.Main.pixels}, angle error={math.distance(math.normalize(view.Sight.To(target)),view.Sight.Forward):G6}, solar={lab.Bus.Generation:F2} W, charge={lab.Bus.Charge:F2} J"));
+            Debug.Log(System.FormattableString.Invariant($"S8 orbit t={view.Snapshot.Instant.Total-start} s, target={image.Main.id}, pixels={image.Main.pixels}, angleRad={2*math.asin(.5*math.distance(math.normalize(view.Sight.To(target)),view.Sight.Forward)):G6}, solar={lab.Bus.Generation:F2} W, charge={lab.Bus.Charge:F2} J"));
             Tap("Снимки");yield return InterfaceReview("FirstLightGallery",2);
             Assert.True(view.RestoreFlight(view.CaptureFlight()));
             yield return null;

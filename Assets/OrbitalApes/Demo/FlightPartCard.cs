@@ -123,7 +123,10 @@ namespace OrbitalApes.Demo
                 ui.CaptionAt(partCard,cardNotice,18,cardY,300,15,Warning,600);
                 cardY+=27;
             }
-            ui.Button(partCard,inspectClose?"Весь аппарат":"Приблизить",14,cardY,308,37,InspectDistance,
+            bool wing=inspectClose && p.kind==K.SolarWing;
+            if(wing)ui.Button(partCard,"Ячейки",206,cardY,116,37,ShowCells,
+                false,null,false,"Один раз повернуть камеру к рабочей стороне панели");
+            ui.Button(partCard,inspectClose?"Весь аппарат":"Приблизить",14,cardY,wing?184:308,37,InspectDistance,
                 false,"LocateFixed",inspectClose,"Фокус на выбранном модуле. Колесо и ПКМ меняют ракурс");
             cardY+=51;
             partCard.sizeDelta=new Vector2(CardWidth,cardY);

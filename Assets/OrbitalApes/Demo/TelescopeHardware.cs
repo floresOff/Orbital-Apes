@@ -5,13 +5,36 @@ using K=OrbitalApes.Celestial.ModuleKind;
 
 namespace OrbitalApes.Demo
 {
-    // One closed mesh for catalogue, editor, ghosts and detached hardware.
+    // One closed mesh for catalogue, editor and ghosts.
     // The flight representation keeps exactly six moving meshes per bay,
     // reusing the imported data and the craft's existing material.
     static class TelescopeHardware
     {
         public static readonly string[] Names={"Lid","LidB","Slide","Shoe","Fork","Tube"};
         public static Mesh Source(string suffix="")=>Resources.Load<Mesh>("OpticO4"+suffix);
+
+        // Shared by active hardware and a disconnected, unpowered bay.
+        public static void Offset(int index,OpticalBay mechanism,Quaternion aim,out Vector3 position,out Quaternion q)
+        {
+            position=Vector3.zero;
+            q=Quaternion.identity;
+            if(index<2)
+            {
+                float slide=(float)(mechanism.Shutter*OpticalBay.ShutterDegrees);
+                q=Quaternion.AngleAxis(index==0?-slide:slide,Vector3.up);
+                return;
+            }
+            position=Vector3.right*(float)mechanism.Rail*(index==2?.654f:(float)OpticalBay.Stroke);
+            if(index==4)
+            {
+                var direction=aim*Vector3.up;
+                float yaw=Mathf.Atan2(-direction.z,direction.x)*Mathf.Rad2Deg;
+                q=Quaternion.AngleAxis(yaw,Vector3.up);
+            }
+            if(index==5)q=aim;
+        }
+
+        public static Quaternion Park(OpticalBay b)=>Quaternion.AngleAxis((float)(b.Tilt*OpticalBay.ParkTilt),Vector3.back);
 
         public static Mesh Stowed()
         {
@@ -38,17 +61,11 @@ namespace OrbitalApes.Demo
                 Part=p.id;
                 Root.SetLocalPositionAndRotation(p.position-origin,p.rotation);
                 Root.gameObject.SetActive(true);
-                float slide=(float)(mechanism.Shutter*OpticalBay.ShutterDegrees);
-                Pieces[0].localRotation=Quaternion.AngleAxis(-slide,Vector3.up);
-                Pieces[1].localRotation=Quaternion.AngleAxis(slide,Vector3.up);
-                var axis=Vector3.right*(float)mechanism.Rail;
-                var pivot=axis*(float)OpticalBay.Stroke;
-                Pieces[2].localPosition=axis*.654f;
-                Pieces[3].localPosition=pivot;
-                var direction=aim*Vector3.up;
-                float yaw=Mathf.Atan2(-direction.z,direction.x)*Mathf.Rad2Deg;
-                Pieces[4].SetLocalPositionAndRotation(pivot,Quaternion.AngleAxis(yaw,Vector3.up));
-                Tube.SetLocalPositionAndRotation(pivot,aim);
+                for(int j=0;j<Pieces.Length;j++)
+                {
+                    TelescopeHardware.Offset(j,mechanism,aim,out var position,out var q);
+                    Pieces[j].SetLocalPositionAndRotation(position,q);
+                }
             }
         }
 
@@ -75,7 +92,7 @@ namespace OrbitalApes.Demo
                         }
                         bayModels.Add(bay);
                     }
-                    var parked=Quaternion.AngleAxis((float)(b.Tilt*OpticalBay.ParkTilt),Vector3.back);
+                    var parked=TelescopeHardware.Park(b);
                     if(FinderActive && opticId==p.id && b.Working && !b.Moving)
                         SightLine(p,out parked,out _,out _);
                     bayModels[active++].Pose(p,stage.AxisOrigin,b,parked);

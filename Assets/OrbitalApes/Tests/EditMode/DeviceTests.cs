@@ -180,6 +180,25 @@ namespace OrbitalApes.Tests
             Assert.True(P.MoveBay(port,BayStop.Open));
         }
 
+        [Test] public void ReleasedBayLosesPowerButRetainsItsStroke()
+        {
+            var a=Lab();
+            Assert.True(a.MoveBay(second,BayStop.Working));
+            At(a,3);
+            var position=a.Bus.Bay(second).Rail;
+            Assert.That(position,Is.InRange(.1,.9));
+            a.Advance(At(3),plan.Stages[1],false,false,false);
+            Assert.Null(a.Bus.Bay(second));
+            Assert.False(a.MoveBay(second,BayStop.Stowed));
+            Assert.AreEqual(position,a.DetachedBay(second).Rail,1e-8);
+            var b=new SciencePayload(new ResearchArchive(),Station,null,At(3),plan.Stages[1],saved:a.Save());
+            b.Advance(At(300),plan.Stages[1],false,false,false);
+            Assert.AreEqual(position,b.DetachedBay(second).Rail,1e-8);
+            Assert.True(b.KnownHardware(Deck));
+            Assert.False(b.KnownHardware(plan.Stages[1]));
+            Assert.AreEqual(a.Bus.Charge,b.Bus.Charge,1e-6);
+        }
+
         static string Edit(string save,string from,string to)
         {
             string body=save.Substring(65);
