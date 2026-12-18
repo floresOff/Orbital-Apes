@@ -143,8 +143,13 @@ namespace OrbitalApes.Demo
             ui.Tool(p,"X",574,43,LeaveContact,"Закрыть    Esc");
             ui.Rule(p,24,80,568);
             var lead=ui.CaptionAt(p,"",28,117,391,26,null,700);
-            if(valid)ui.CaptionAt(p,(pass.Truncated?"Окно от ":"Окно ")+AirTime(pass.Duration),
-                418,117,170,17,Secondary,600,TextAnchor.MiddleRight);
+            if(valid)
+            {
+                double high=0;
+                for(int i=0;i<ContactWindow.Strips;i++)high=Math.Max(high,pass.LinkAt(i).Elevation);
+                ui.CaptionAt(p,before?(pass.Truncated?"Окно от ":"Окно ")+AirTime(pass.Duration):$"Пик   {high:0.#}°",
+                    418,117,170,17,Secondary,600,TextAnchor.MiddleRight);
+            }
             var mode=ui.CaptionAt(p,"",28,154,551,16,Secondary,500);
             ContactTrace trace=null;
             if(valid)
@@ -260,9 +265,7 @@ namespace OrbitalApes.Demo
         {
             var lab=Payload;
             var data=packet.data;
-            string name=data.Physical?"Паспорт пробы":data.HasImage?
-                (!string.IsNullOrEmpty(data.Image.spectrum)?"Спектр":"Фото")+" · "+Subject(data.Image):
-                PartSpec.Get(data.kind).Name;
+            string name=data.Physical?"Паспорт пробы":PartSpec.Get(data.kind).Name;
             // The same subject can occur repeatedly, even at the same clock tick.
             int number=1;
             foreach(var record in lab.Records)
@@ -273,14 +276,17 @@ namespace OrbitalApes.Demo
             if(data.HasImage)
             {
                 var f=OpticalTrain.For(data.kind).Focal(data.Image.stop);
-                name+=f>=1000?$"   {f/1000:0.##} м":$"   {f:0} мм";
+                string kind=!string.IsNullOrEmpty(data.Image.spectrum)?"Спектр":"Фото";
+                name=kind+" "+number+"  ·  "+Subject(data.Image);
+                name+=f>=1000?$"  f {f/1000:0.##} м":$"  f {f:0} мм";
             }
+            else name+="  №"+number;
             ui.Hit(parent,"Прочитать "+data.id,55,y,347,44,()=>
             {
                 if(Payload==lab && lab.Bus.Find(packet.carrier)!=null)ChangeSciencePage(LabPage.Cargo,data);
             },null,"Запись №"+number+"   ·   "+PartSpec.Get(data.kind).Name+"   ·   Открыть в памяти аппарата");
             ui.CaptionAt(parent,(index+1).ToString(),24,y+22,32,15,index==0?OaTheme.Focus:Secondary,600,Middle);
-            ui.CaptionAt(parent,"№"+number+"   "+name,61,y+16,236,16,null,600);
+            ui.CaptionAt(parent,name,61,y+16,236,16,null,600);
             var label=ui.CaptionAt(parent,"",298,y+16,103,15,Secondary,500,TextAnchor.MiddleRight);
             var progress=ui.Meter(parent,61,y+36,340,3,Accent);
             if(index==0)ui.CaptionAt(parent,"Сначала",414,y+21,103,15,OaTheme.Focus,600,Middle);

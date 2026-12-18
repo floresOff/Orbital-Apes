@@ -20,18 +20,13 @@ namespace OrbitalApes.Celestial
         public readonly string Obstacle;
         public Downlink(in ScienceSite site,double3 stationUp,IReadOnlyList<VehiclePart> parts,
             EngineeringCapability capabilities=0,List<int> offline=null,VehicleStage cover=null)
-            :this(site.Frame,site.Primary,site.Local.Position,stationUp,parts,capabilities,offline,cover){}
-        internal Downlink(CelestialSnapshot frame,int primary,double3 local,double3 stationUp,IReadOnlyList<VehiclePart> parts,
+            :this(new RadioRay(site.Frame,site.Primary,site.Local.Position,stationUp),parts,capabilities,offline,cover){}
+        internal Downlink(in RadioRay ray,IReadOnlyList<VehiclePart> parts,
             EngineeringCapability capabilities,List<int> offline,VehicleStage cover)
         {
             this=default;
-            int home=frame.System.Index("elyria");
-            var planet=frame[home];
-            var station=math.mul(planet.Rotation.Axes,stationUp)*(planet.Body.Radius+54);
-            var fromHome=primary==home?local:frame[primary].Position-planet.Position+local;
-            var ray=fromHome-station;
-            Distance=math.length(ray);
-            sinElevation=math.dot(station,ray)/((planet.Body.Radius+54)*math.max(1e-9,Distance));
+            Distance=ray.Distance;
+            sinElevation=ray.SinElevation;
             for(int i=0;i<parts.Count;i++)
             {
                 var radio=ScienceSpec.For(parts[i].kind);
@@ -48,15 +43,8 @@ namespace OrbitalApes.Celestial
                 Transmitter=parts[i].id;
             }
             if(State!=LinkState.Ready)return;
-            for(int i=0;i<frame.System.Count;i++)
-            {
-                var centre=i==home?-station:frame[i].Position-planet.Position-station;
-                double t=math.saturate(math.dot(centre,ray)/math.max(1e-10,math.lengthsq(ray)));
-                double radius=frame[i].Body.Radius;
-                if(math.lengthsq(centre-t*ray)>=radius*radius)continue;
-                State=LinkState.Occulted;Obstacle=frame[i].Body.Name;Rate=Watts=0;
-                break;
-            }
+            Obstacle=ray.Obstacle();
+            if(Obstacle!=null){State=LinkState.Occulted;Rate=Watts=0;}
         }
     }
 
@@ -185,8 +173,8 @@ namespace OrbitalApes.Celestial
             return spec.Area*spec.Efficiency*site.Light.DirectFlux*cosine;
         }
 
-        internal Downlink Channel(CelestialSnapshot frame,int primary,double3 local,double3 station,EngineeringCapability capabilities)=>
-            new(frame,primary,local,station,attached,capabilities,devices.offline,cover);
+        internal Downlink Channel(in RadioRay ray,EngineeringCapability capabilities)=>
+            new(ray,attached,capabilities,devices.offline,cover);
 
         internal void Sample(in ScienceSite site,double3 station,EngineeringCapability capabilities=0)
         {

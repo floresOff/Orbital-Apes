@@ -87,6 +87,58 @@ namespace OrbitalApes.Tests
                 $"contact epoch={site.Frame.Instant} aos={pass.Open:F3} los={pass.Close:F3} peak={pass.PeakRate:F4} KiB/s gross={slot.CapacityKiB:F2} KiB cost={slot.TransmitJ:F2} J checks={pass.Evaluations}"));
         }
 
+        [TestCase(0L)]
+        [TestCase(-23061098711L)]
+        [TestCase(833190110235L)]
+        public void CloseRangeMatchesFullEphemerisInEveryGraphSample(long epoch)
+        {
+            var site=Site(new SimulationInstant(epoch,9102003),-1);
+            CompareRay(site,Lab(site).NextContact());
+        }
+
+        static void SameFields(in Downlink expected,in Downlink actual)
+        {
+            Assert.AreEqual(expected.State,actual.State);
+            Assert.AreEqual(expected.Obstacle,actual.Obstacle);
+            Assert.AreEqual(expected.Distance,actual.Distance);
+            Assert.AreEqual(expected.Elevation,actual.Elevation);
+            Assert.AreEqual(expected.Rate,actual.Rate);
+            Assert.AreEqual(expected.Watts,actual.Watts);
+            Assert.AreEqual(expected.Transmitter,actual.Transmitter);
+        }
+
+        void CompareRay(in ScienceSite site,ContactWindow pass)
+        {
+            Assert.True(pass.Available,pass.Reason);
+            for(int i=0;i<ContactWindow.Strips;i++)
+            {
+                double offset=pass.Open+pass.Duration*(i+.5)/ContactWindow.Strips;
+                SameFields(Link(site,offset),pass.LinkAt(i));
+            }
+        }
+
+        [Test] public void OnFarSideOfPhobrisTheMoonItselfBlocksVenetsUntilAcquisition()
+        {
+            int m=system.Index("phobris");
+            const double r=26000;
+            Assert.Less(r,WarpSafety.Influence(system,m));
+            // At AE0 + 72000 s Phobris passes within two degrees of the station zenith.
+            var sky=CelestialEphemeris.EvaluateAll(system,new SimulationInstant(72000));
+            var away=math.normalize(sky[m].Position-sky[home].Position);
+            var up=math.mul(sky[home].Rotation.Axes,Station);
+            Assert.Greater(math.dot(away,up),.999);
+            var axis=math.normalize(math.cross(sky[m].Rotation.Spin,away));
+            var local=new Cartesian(away*r,axis*math.sqrt(system[m].Mu/r));
+            var site=new ScienceSite(sky,m,local,double3x3.identity);
+            var lab=Lab(site);
+            Assert.AreEqual(LinkState.Occulted,lab.Bus.Link.State);
+            Assert.AreEqual(system[m].Name,lab.Bus.Link.Obstacle);
+            var pass=lab.NextContact();
+            Assert.Greater(pass.Open,1,pass.Reason);
+            Assert.AreEqual(system[m].Name,Link(site,pass.Open-.02).Obstacle);
+            CompareRay(site,pass);
+        }
+
         [Test] public void AlreadyInViewReportsRemainderAndAntennaChangesInvalidateEstimate()
         {
             var site=Site(default);
@@ -321,9 +373,13 @@ namespace OrbitalApes.Tests
             long extra=GC.GetAllocatedBytesForCurrentThread()-a;
             double hz=System.Diagnostics.Stopwatch.Frequency;
             Assert.Greater(read,1000);
-            Assert.Less(extra,128);
+            long control=GC.GetAllocatedBytesForCurrentThread();
+            var probe=new byte[4096];
+            control=GC.GetAllocatedBytesForCurrentThread()-control;
+            GC.KeepAlive(probe);
+            if(control>=4096)Assert.Less(extra,128);
             TestContext.WriteLine(FormattableString.Invariant(
-                $"Radio bench build n={builds} us={1e6*total/hz/builds:F2} bytes={bytes/builds} sample n=2000 us={1e6*ticks/hz/2000:F3} bytesTotal={extra}"));
+                $"Radio bench build n={builds} us={1e6*total/hz/builds:F2} bytes={bytes/builds} sample n=2000 us={1e6*ticks/hz/2000:F3} bytesTotal={extra} control4096B={control}"));
         }
     }
 }

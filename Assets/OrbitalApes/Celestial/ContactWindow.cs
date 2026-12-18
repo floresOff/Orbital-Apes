@@ -58,8 +58,9 @@ namespace OrbitalApes.Celestial
                 return;
             }
 
-            // Same snapshot, station rotation, sphere occlusion, range,
-            // hardware and coding as a real transfer. Never advance the bus.
+            // Same station rotation, sphere occlusion, range, hardware and
+            // coding as a real transfer. Never advance the bus.
+            var path=new RadioPath(system,primary,station);
             int checks=0;
             Downlink At(double offset)
             {
@@ -67,8 +68,7 @@ namespace OrbitalApes.Celestial
                 var date=SimulationInstant.FromSeconds(Epoch.Total+(decimal)offset);
                 if(!arc.TryAt(date,out var state))return default;
                 checks++;
-                var sky=CelestialEphemeris.EvaluateAll(system,date);
-                return hardware.Channel(sky,primary,state.Position,station,fitted);
+                return hardware.Channel(path.At(date,state.Position),fitted);
             }
             bool Ready(double t)=>At(t).State==LinkState.Ready;
             double Edge(double lo,double hi,bool opens)

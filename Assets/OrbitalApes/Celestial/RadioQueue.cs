@@ -16,14 +16,14 @@ namespace OrbitalApes.Celestial
             if(!arc.TryAt(previous.Frame.Instant,out var start) ||
                math.distance(start.Position,previous.Local.Position)>.25)return 0;
             decimal t=previous.Frame.Instant.Total;
+            var path=new RadioPath(site.Frame.System,site.Primary,station);
             double lo=0,hi=seconds;
             for(int i=0;i<24 && hi-lo>.0001;i++)
             {
                 double offset=(lo+hi)*.5;
                 var date=SimulationInstant.FromSeconds(t+(decimal)offset);
                 if(!arc.TryAt(date,out var state))return 0;
-                var frame=CelestialEphemeris.EvaluateAll(site.Frame.System,date);
-                var channel=Bus.Channel(frame,site.Primary,state.Position,station,Archive.Graph.Capabilities);
+                var channel=Bus.Channel(path.At(date,state.Position),Archive.Graph.Capabilities);
                 if(before==(channel.State==LinkState.Ready))lo=offset;
                 else hi=offset;
             }
