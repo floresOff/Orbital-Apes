@@ -410,7 +410,17 @@ namespace OrbitalApes.Demo
         void InputControls()
         {
             var k=Keyboard.current;
-            if (k==null) return;
+            if(k==null)
+            {
+                if(!overlay && !AtCenter && !stageDesk && !scienceOpen && !planningScience &&
+                    CloseProbe && !ProbeFilm && Mouse.current!=null)
+                {
+                    PartInput(null,Mouse.current);
+                    ProbeCameraInput(Mouse.current);
+                    if(LaunchLab && !WatchingSection)PilotAxes(null);
+                }
+                return;
+            }
             if(planningScience && !overlay)
             {
                 if(k.escapeKey.wasPressedThisFrame)SciencePlan(false);
@@ -423,6 +433,11 @@ namespace OrbitalApes.Demo
             if(AtCenter){PortInput(k);return;}
             if(LaunchLab && CloseProbe && !IsMap && flightPanel!=FlightPanel.None && k.escapeKey.wasPressedThisFrame)
             {ShowFlightPanel(FlightPanel.None);return;}
+            if(LaunchLab && k.escapeKey.wasPressedThisFrame)
+            {
+                if(IsMap)WatchProbe();else FlightMenu();
+                return;
+            }
             if(Center!=null && k.escapeKey.wasPressedThisFrame){ReturnToPort();return;}
             if (k.escapeKey.wasPressedThisFrame) { StopRoute(); Chart.Interrupt(); GUIFocusReset=true; ClosePopups(); }
             if(k.escapeKey.wasPressedThisFrame) { Navigator?.Stop(); inputSurvey=false; }

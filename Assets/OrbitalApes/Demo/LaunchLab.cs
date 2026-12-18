@@ -171,21 +171,30 @@ namespace OrbitalApes.Demo
             }
             else if(k.tabKey.wasPressedThisFrame)
             {
+                o.Stick=default;
                 o.Assist=(Sas)(((int)o.Assist+1)%7);
                 o.Hold=s.State.Attitude;
             }
             else if(k.upArrowKey.isPressed || k.downArrowKey.isPressed)
                 o.Throttle=math.saturate(o.Throttle+(k.upArrowKey.isPressed?1:-1)*.52*Time.unscaledDeltaTime);
-            else
-            {
-                double Axis(Key a,Key b)=>(k[a].isPressed?1:0)-(k[b].isPressed?1:0);
-                var stick=CloseProbe?new double3(Axis(Key.W,Key.S),Axis(Key.D,Key.A),Axis(Key.E,Key.Q)):default;
-                steeringByMouse=CloseProbe && flightStick && flightStick.isActiveAndEnabled &&
-                    flightStick.Enabled() && flightStick.Demand!=Vector3.zero && !hide;
-                if(steeringByMouse)stick=(double3)(float3)flightStick.Demand;
-                if(stick.Equals(o.Stick)) return false;
-                o.Stick=stick;o.Assist=Sas.Manual;
-            }
+            else return PilotAxes(k);
+            s.Command(Snapshot,o);
+            return true;
+        }
+
+        bool PilotAxes(Keyboard k)
+        {
+            var s=ContactFlight;
+            if(s.Wrecked || s.Recovery.Phase!=ReturnPhase.None)return false;
+            var o=s.Orders;
+            double Axis(Key a,Key b)=>(k[a].isPressed?1:0)-(k[b].isPressed?1:0);
+            var stick=CloseProbe && k!=null?new double3(Axis(Key.W,Key.S),Axis(Key.D,Key.A),Axis(Key.E,Key.Q)):default;
+            steeringByMouse=CloseProbe && flightStick && flightStick.isActiveAndEnabled &&
+                flightStick.Enabled() && flightStick.Demand!=Vector3.zero && !hide;
+            if(steeringByMouse)stick=(double3)(float3)flightStick.Demand;
+            if(stick.Equals(o.Stick))return false;
+            o.Stick=stick;
+            if(!stick.Equals(default(double3)))o.Assist=Sas.Manual;
             s.Command(Snapshot,o);
             return true;
         }

@@ -87,7 +87,7 @@ namespace OrbitalApes.Demo
                 OrbitReadouts();
                 ui.Button(page,"Следить за "+vessel+"    F",32,322,332,51,()=>ChooseProbe(choice,true),true,"LocateFixed");
                 ui.Button(page,capsule?"К капсуле    M":"К ракете    M",32,382,332,51,WatchProbe);
-                ui.Button(page,"Выйти из опыта",32,442,332,51,EndTrial);
+                ui.Button(page,"Меню полёта",32,442,332,51,FlightMenu,false,"Menu");
                 if(!returning && s.CanRecover && s.CanDrift)
                     ui.CaptionAt(page,"Золотая дуга   /   до входа",36,526,318,17,null,700);
                 return;
@@ -125,6 +125,7 @@ namespace OrbitalApes.Demo
             else if(!passive)EngineDeck(s,brief);
             FlightClock();
             FlightDirector(s,returning,passive,capsule);
+            FlightLocator(s);
             if(flightPanel==FlightPanel.Assist && !returning)AssistPanel();
             FlightBanner(s);
             onTelemetry+=()=>{

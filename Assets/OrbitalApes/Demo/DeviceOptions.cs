@@ -76,7 +76,7 @@ namespace OrbitalApes.Demo
         void ApplyPacing()
         {
             if(!deviceSession)return;
-            var pacing=deviceProfile.Pace(appFocused,window is Window.Menu or Window.Settings or Window.Programs or Window.Careers or Window.Load or Window.Budget or Window.Exit or Window.Notices,originalFps);
+            var pacing=deviceProfile.Pace(appFocused,window is Window.Menu or Window.Settings or Window.Programs or Window.Careers or Window.Load or Window.Budget or Window.Exit or Window.Notices or Window.FlightMenu or Window.Retry,originalFps);
             if(QualitySettings.vSyncCount!=pacing.vsync)QualitySettings.vSyncCount=pacing.vsync;
             if(Application.targetFrameRate!=pacing.fps)Application.targetFrameRate=pacing.fps;
             AudioListener.volume=deviceProfile.Silent(appFocused)?0:originalVolume;

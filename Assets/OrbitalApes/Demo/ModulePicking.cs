@@ -138,11 +138,20 @@ namespace OrbitalApes.Demo
         }
 
         readonly List<RaycastResult> pointerHits=new();
+        PointerEventData pointerQuery;
+        EventSystem pointerEvents;
         bool HitsControls(Vector2 pos)
         {
             var events=EventSystem.current;
             if(!events)return false;
-            events.RaycastAll(new PointerEventData(events){position=pos},pointerHits);
+            if(events!=pointerEvents)
+            {
+                pointerQuery=new PointerEventData(events);
+                pointerEvents=events;
+            }
+            pointerQuery.Reset();
+            pointerQuery.position=pos;
+            events.RaycastAll(pointerQuery,pointerHits);
             return pointerHits.Count!=0;
         }
 
@@ -156,7 +165,7 @@ namespace OrbitalApes.Demo
                 partOrbit=modulePress=false;
                 return false;
             }
-            if(inspectedPart!=null && keys.escapeKey.wasPressedThisFrame)
+            if(inspectedPart!=null && keys!=null && keys.escapeKey.wasPressedThisFrame)
             {
                 ClosePartCard();
                 return true;
@@ -253,14 +262,18 @@ namespace OrbitalApes.Demo
                 sectionAzimuth+=yaw;
                 sectionElevation=math.clamp(sectionElevation+pitch,-1.42,1.42);
             }
-            else if(LaunchLab)
+            else if(GroundTrial)
             {
-                // RocketPose stores the slope in the local vertical plane.
+                // All surface-based views store the slope in a vertical plane.
                 // Integrating the angle keeps travel uniform near the poles.
                 ArcTilt=Mathf.Repeat(ArcTilt+yaw+Mathf.PI,2*Mathf.PI)-Mathf.PI;
                 CameraPitch=Mathf.Tan(Mathf.Clamp(Mathf.Atan(CameraPitch)+pitch,-1.48f,1.48f));
             }
-            else ArcTilt=math.clamp(ArcTilt+yaw,-1.6f,1.6f);
+            else
+            {
+                orbitAzimuth=Mathf.Repeat(orbitAzimuth+yaw+Mathf.PI,2*Mathf.PI)-Mathf.PI;
+                orbitElevation=Mathf.Clamp(orbitElevation+pitch,-1.48f,1.48f);
+            }
         }
 
         void ProbeCameraInput(Mouse mouse)

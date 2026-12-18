@@ -187,11 +187,16 @@ namespace OrbitalApes.Demo
             Hit(p,key,x-24,y-23,48,46,action,null,tip);
         }
 
-        public Action<double> Meter(Transform parent,float x,float y,float width,float height,Color tint)
+        public Action<double> Meter(Transform parent,float x,float y,float width,float height,Color tint,
+            Func<double,Color> color=null)
         {
             Image(parent,null,x,y,width,height,Line);
-            var fill=Image(parent,null,x,y,width,height,tint).rectTransform;
-            return fraction=>fill.sizeDelta=new Vector2(width*Mathf.Clamp01((float)fraction),height);
+            var bar=Image(parent,null,x,y,width,height,tint);
+            var fill=bar.rectTransform;
+            return fraction=>{
+                fill.sizeDelta=new Vector2(width*Mathf.Clamp01((float)fraction),height);
+                if(color!=null)bar.color=color(fraction);
+            };
         }
 
         public void Check(Transform parent,string title,float x,float y,bool value,Action toggle)

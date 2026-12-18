@@ -61,8 +61,9 @@ namespace OrbitalApes.Demo
 
         void ReleaseHiddenStick()
         {
-            if(!steeringByMouse || flightStick && flightStick.isActiveAndEnabled && !overlay && CloseProbe &&
-                !hide && !scienceOpen && !stageDesk && !WatchingSection && !AtCenter)return;
+            if(!overlay && CloseProbe && !scienceOpen && !planningScience && !stageDesk &&
+                !WatchingSection && !AtCenter && (!steeringByMouse ||
+                flightStick && flightStick.isActiveAndEnabled && !hide))return;
             steeringByMouse=false;
             if(!LaunchLab || ContactFlight is not { } s || s.Motor.Phase!=LaunchPhase.Hand ||
                 s.Recovery.Phase!=ReturnPhase.None || s.Wrecked || s.Orders.Assist!=Sas.Manual)return;
@@ -149,9 +150,55 @@ namespace OrbitalApes.Demo
             FlightShot.Orbit=>"Дальний план",_=>"Нижний ракурс"
         };
 
+        // Keep the actual vehicle at true size. When the hull becomes too
+        // small to pick, put an offset reset button beside its projected COM.
+        void FlightLocator(ProbeFlight s)
+        {
+            var group=OaControls.Node(page,"Ориентир аппарата",0,0,0,0);
+            ui.Icon(group,"Crosshair",0,0,38,Ink);
+            ui.Icon(group,"Crosshair",0,0,32,OaTheme.Focus);
+            var button=ui.Button(group,"К аппарату",28,-22,162,44,()=>{
+                FrameFlight();
+                flightPanel=FlightPanel.None;
+                uiDirty=true;
+            },false,"LocateFixed",false,"Вернуться к аппарату");
+            var distance=button.GetComponentInChildren<UnityEngine.UI.Text>();
+            var box=(RectTransform)button.transform;
+            double metres=0;
+            group.gameObject.SetActive(false);
+            onInstrument+=()=>{
+                var relative=Snapshot[earth].Position-Eye.Global+s.Working.Position;
+                metres=Unity.Mathematics.math.length(relative);
+                double size=s.Recovery.Detached?3:System.Math.Max(2,s.Stack?.Height??17);
+                bool show=!s.Wrecked && !inspectClose && metres>size*(group.gameObject.activeSelf?18:22);
+                if(show)
+                {
+                    var screen=lens.WorldToScreenPoint(transform.position+Float(relative));
+                    show=screen.z>0 && lens.pixelRect.Contains(screen);
+                    if(show)
+                    {
+                        float x=screen.x/ui.Root.scaleFactor;
+                        group.anchoredPosition=new Vector2(x,(screen.y-Screen.height)/ui.Root.scaleFactor);
+                        box.anchoredPosition=new Vector2(x>W*.56f?-190:28,22);
+                    }
+                }
+                if(show!=group.gameObject.activeSelf)group.gameObject.SetActive(show);
+            };
+            onTelemetry+=()=>{
+                if(group.gameObject.activeSelf)distance.text=CameraDistance(metres);
+            };
+        }
+
+        static string CameraDistance(double metres)=>metres switch
+        {
+            <1000=>$"{metres:N0} м",
+            <100000=>$"{metres*.001:N1} км",
+            _=>$"{metres*.001:N0} км"
+        };
+
         void FlightCameraPanel(float top)
         {
-            var p=ui.Panel(page,32,top,332,334,CardArt);
+            var p=ui.Panel(page,32,top,332,386,CardArt);
             ui.CaptionAt(p,"Камера",20,32,210,20,null,700);
             ui.Tool(p,"X",300,32,()=>ShowFlightPanel(FlightPanel.None),"Закрыть");
             for(int i=0;i<4;i++)
@@ -164,7 +211,12 @@ namespace OrbitalApes.Demo
             ui.Button(p,"Дальше",12,174,150,44,()=>ZoomFlight(-1.5),false,"Minus");
             ui.Button(p,"Ближе",170,174,150,44,()=>ZoomFlight(1.5),false,"Plus");
             ui.Button(p,"В центр",12,226,308,46,()=>{FrameFlight();uiDirty=true;},false,"LocateFixed");
-            ui.CaptionAt(p,"Колесо меняет масштаб, зажим сдвигает вид.",16,301,300,15,Secondary,500,Middle);
+            ui.CaptionAt(p,"Тяни мышью, чтобы повернуть вид.",18,298,298,15,Secondary);
+            ui.CaptionAt(p,"Зажми колесо для сдвига.",18,323,298,15,Secondary);
+            ui.CaptionAt(p,"До аппарата",18,357,164,16);
+            var distance=ui.CaptionAt(p,"",181,357,131,17,Lavender,700,TextAnchor.MiddleRight);
+            onTelemetry+=()=>distance.text=CameraDistance(Unity.Mathematics.math.length(
+                Snapshot[earth].Position-Eye.Global+ContactFlight.Working.Position));
         }
 
         static string AssistName(Sas mode)=>mode switch

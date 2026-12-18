@@ -54,6 +54,7 @@ namespace OrbitalApes.Demo
         public bool ProbeFilm {get;set;}
         public float Dolly=1;
         public float ArcTilt;
+        float orbitAzimuth,orbitElevation;
         public bool MultiCheck {get;private set;}
         string flightNote;
         Transform satellite;
@@ -240,7 +241,7 @@ namespace OrbitalApes.Demo
             FollowingProbe=false;
             Focus(Catalogue[ActiveProbe.Primary].Id);
             CloseProbe=true;
-            if(!LaunchLab){Dolly=1;ArcTilt=0;}
+            if(!LaunchLab){Dolly=1;ArcTilt=orbitAzimuth=orbitElevation=0;}
         }
         public void DisplayRelativeTo(string id){autoReference=false;reference=Catalogue.Index(id);}
 
@@ -347,9 +348,13 @@ namespace OrbitalApes.Demo
             var p=probes[choice];
             var radial=math.normalize(p.Relative.Position);
             var tangent=math.normalize(math.cross(flightAxes.c2,radial));
-            var cameraAxis=math.normalize(radial+tangent*1.14+flightAxes.c2*ArcTilt);
+            var eyeAtRest=math.normalize(radial+tangent*1.14+flightAxes.c2*ArcTilt);
+            var tiltAxis=math.normalizesafe(math.cross(eyeAtRest,tangent),flightAxes.c2);
+            var around=eyeAtRest*math.cos(orbitAzimuth)+tiltAxis*math.sin(orbitAzimuth);
+            var sky=math.cross(tiltAxis,eyeAtRest);
+            var cameraAxis=around*math.cos(orbitElevation)+sky*math.sin(orbitElevation);
             Eye.Global=p.Position+cameraAxis*Dolly*14;
-            transform.rotation=Quaternion.LookRotation(Float(-cameraAxis),Float(tangent))*Quaternion.Euler(0,0,-12);
+            transform.rotation=Quaternion.LookRotation(Float(-cameraAxis),Float(sky))*Quaternion.Euler(0,0,-12);
             lens.nearClipPlane=4;
         }
 

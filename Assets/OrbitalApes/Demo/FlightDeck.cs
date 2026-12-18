@@ -171,9 +171,14 @@ namespace OrbitalApes.Demo
                 hull.text=$"{1-r.Hull.Damage:P1}";
                 contact.text=r.ImpactImpulse>0?"Контакт":climb<-.1?$"≈ {s.Clearance/-climb:F0} с":"—";
             };
-            if(s.Recovery.PackMissing || s.Recovery.Success || s.Recovery.Phase==ReturnPhase.Failed)
+            if(s.Recovery.Success || s.Recovery.Phase==ReturnPhase.Failed)
             {
                 ui.Button(page,Center!=null?"Вернуться в космодром":"Меню полёта",x,H-86,332,54,Center!=null?ReturnToPort:FlightMenu,false,"House");
+                return;
+            }
+            if(s.Recovery.PackMissing)
+            {
+                ui.CaptionAt(page,"Парашют не установлен",x,H-60,332,18,Warning,600,Middle);
                 return;
             }
             if(s.NextEvent>=0)

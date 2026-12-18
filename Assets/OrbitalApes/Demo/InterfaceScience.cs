@@ -26,7 +26,7 @@ namespace OrbitalApes.Demo
             var p=ui.Panel(page,W-446,28,414,68,CardArt);
             var battery=ui.Icon(p,"Icons/Flight/Battery",32,30,26,Secondary);
             var charge=ui.CaptionAt(p,"",55,27,83,19,null,700);
-            var level=ui.Meter(p,20,50,106,5,Accent);
+            var level=ui.Meter(p,20,50,106,5,Success,f=>f<.1?Warning:Success);
             var powerHit=ui.Hit(p,"Батарея",6,4,132,60,lab==null?null:()=>ShowFlightPanel(FlightPanel.Power),
                 null,lab==null?"На этом аппарате нет научной батареи":"Заряд, выработка и расход энергии");
             ui.Image(p,null,140,14,1,40,Line);
@@ -63,6 +63,7 @@ namespace OrbitalApes.Demo
                 refreshAt=0;
             },false,"ArrowUpFromDot",false,"Отправить все новые записи. Образцы останутся на борту.");
             var packet=transmit.GetComponentInChildren<Label>();
+            var uplink=transmit.transform.GetChild(0).GetComponent<UnityEngine.UI.Image>();
 
             Label wing=null;
             if(panels)
@@ -80,7 +81,7 @@ namespace OrbitalApes.Demo
                 bool hasCell=!lab.Broken && bus.Capacity>0;
                 double amount=hasCell?bus.Charge/bus.Capacity:0;
                 level(amount);
-                charge.text=hasCell?$"{amount:P0}":"Нет батареи";
+                charge.text=hasCell?$"{amount:P0}":"Нет АКБ";
                 charge.color=battery.color=hasCell?amount<.1?Warning:amount>.99?Success:OaTheme.Text:Secondary;
                 bool connected=bus.Link.State==LinkState.Ready && !lab.Broken;
                 aerial.color=connected?Success:Secondary;
@@ -96,6 +97,7 @@ namespace OrbitalApes.Demo
                 packet.text=available || tx==null?"Передать":!connected?"В очереди":Clock.Paused?"На паузе":
                     !hasCell || amount<=0 && bus.Generation<=0?"Нет заряда":$"{tx.uploaded/tx.Size:P0}";
                 packet.color=available?OaTheme.Text:tx!=null?Lavender:Secondary;
+                if(uplink)uplink.color=available || tx!=null?Lavender:Disabled;
                 if(wing)wing.text=bus.Deployed?"Сложить":"Панели";
             };
             if(flightPanel==FlightPanel.Power && !lab.Broken)PowerDetails(lab);

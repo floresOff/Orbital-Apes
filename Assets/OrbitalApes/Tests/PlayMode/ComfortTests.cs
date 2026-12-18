@@ -308,6 +308,66 @@ namespace OrbitalApes.PlayTests
             }
             finally{InputSystem.RemoveDevice(mouse);}
         }
+
+        [UnityTest] public IEnumerator FlightFindCraftAfterPanAndZoomAndPause()
+        {
+            yield return BoardSpectrum();
+            var mouse=InputSystem.AddDevice<Mouse>();
+            var keys=InputSystem.AddDevice<Keyboard>();
+            try
+            {
+                var sim=view.ContactFlight;
+                bool raw=InputSystem.settings.scrollDeltaBehavior==
+                    InputSettings.ScrollDeltaBehavior.KeepPlatformSpecificInputRange &&
+                    Application.platform is RuntimePlatform.WindowsEditor or RuntimePlatform.WindowsPlayer;
+                void Send(Vector2 at,ushort buttons=0,Vector2 d=default,float wheel=0)=>
+                    InputSystem.QueueStateEvent(mouse,new MouseState{position=at,buttons=buttons,delta=d,
+                        scroll=Vector2.up*(raw?120*wheel:wheel)});
+                void KeyPress(params UnityEngine.InputSystem.Key[] codes)=>InputSystem.QueueStateEvent(keys,new KeyboardState(codes));
+                Vector2 a=new(Screen.width*.37f,Screen.height*.6f);
+                Send(a);KeyPress();yield return null;
+                int layouts=view.PageBuilds;
+                Assert.IsNull(GameObject.Find("К аппарату"));
+                Send(a,4);yield return null;
+                var delta=new Vector2(-Screen.width*.14f,-Screen.height*.12f);
+                Send(a+delta,4,delta);yield return null;
+                Send(a+delta);yield return null;
+                for(int i=0;i<5;i++){Send(a,wheel:-4);yield return null;}
+                yield return null;yield return null;
+                Assert.Greater(view.Dolly,22);
+                Assert.AreEqual(layouts,view.PageBuilds);
+                Assert.True(GameObject.Find("К аппарату"));
+                var loc=GameObject.Find("Ориентир аппарата").GetComponent<RectTransform>();
+                float x=loc.transform.position.x/Screen.width;
+                Assert.That(x,Is.InRange(.25f,.42f));
+                yield return InterfaceReview("CalmLocator",6);
+                var rect=GameObject.Find("К аппарату").GetComponent<RectTransform>();
+                Vector2 tap=rect.TransformPoint(rect.rect.center);
+                Send(tap);yield return null;
+                Send(tap,1);yield return null;
+                Send(tap);yield return null;yield return null;
+                Assert.AreEqual(1,view.Dolly);
+                Assert.IsNull(GameObject.Find("К аппарату"));
+                Assert.IsTrue(view.Clock.Paused);
+                Tap("Map");yield return null;
+                Assert.IsTrue(view.IsMap);
+                KeyPress(UnityEngine.InputSystem.Key.Escape);yield return null;
+                KeyPress();yield return null;
+                Assert.IsTrue(view.CloseProbe);
+                Assert.AreSame(sim,view.ContactFlight);
+                KeyPress(UnityEngine.InputSystem.Key.Escape);yield return null;
+                KeyPress();yield return null;
+                Assert.IsTrue(FlightLabel("Полёт на паузе"));
+                Tap("Продолжить полёт");yield return null;
+                Assert.AreSame(sim,view.ContactFlight);
+                Assert.IsTrue(view.Clock.Paused);
+                Assert.AreEqual(1,view.Dolly);
+            }
+            finally
+            {
+                InputSystem.RemoveDevice(keys);InputSystem.RemoveDevice(mouse);
+            }
+        }
     }
 }
 #endif
