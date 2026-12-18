@@ -9,9 +9,7 @@ namespace OrbitalApes.Demo
     public sealed partial class AurelisView
     {
         VehicleAssets flightKit;
-        readonly System.Collections.Generic.List<(Transform body,Vector3 velocity)> dropped=new();
         int displayedStage;
-        UniversalArc discardArc;
 
         bool stagingLocked;
         void ToggleStagingLock(){stagingLocked=!stagingLocked;uiDirty=true;}
@@ -104,71 +102,17 @@ namespace OrbitalApes.Demo
             }
         }
 
-        void ClearDiscard()
-        {
-            foreach(var (body,_) in dropped)
-            {
-                body.gameObject.SetActive(false);
-                Destroy(body.GetComponent<MeshFilter>().sharedMesh);
-                Destroy(body.gameObject);
-            }
-            dropped.Clear();
-        }
-
-        void DropHardware(VehicleStage prior,VehicleStage kept,float centre)
-        {
-            var origin=prior.AxisOrigin+Vector3.up*centre;
-            var released=prior.Parts.Where(p=>!kept.Parts.Contains(p)).ToList();
-            void Drop(System.Collections.Generic.List<VehiclePart> parts,Vector3 kick)
-            {
-                var shell=flightKit.Combine(parts,origin,prior.Parts);
-                var body=Model("Отделённая ступень",shell,flightKit.Paint);
-                var properties=new MaterialPropertyBlock();
-                properties.SetVector("_Motor",Vector4.zero);
-                body.GetComponent<MeshRenderer>().SetPropertyBlock(properties);
-                dropped.Add((body,kick));
-            }
-            var cluster=new VehicleDrawing{parts=released};
-            foreach(var p in released.Where(q=>q.kind==ModuleKind.Radial).ToArray())
-            {
-                var branch=cluster.Branch(p.id);
-                Drop(branch,p.rotation*Vector3.right*1.6f);
-                foreach(var q in branch)released.Remove(q);
-            }
-            if(released.Count>0)Drop(released,Vector3.zero);
-        }
-
         void PresentStages(ProbeFlight sim)
         {
             if(displayedStage!=sim.StageIndex)
             {
-                ClearDiscard();
-                if(sim.StageIndex>0 && sim.DiscardedKg>0)
-                {
-                    DropHardware(sim.Vehicle.Stages[sim.StageIndex-1],sim.Stack,(float)sim.DiscardBase);
-                    discardArc=new UniversalArc(sim.Discard,Catalogue[earth].Mu,sim.CutInstant);
-                }
                 displayedStage=sim.StageIndex;
                 Destroy(hardware);
-                hardware=flightKit.Combine(sim.Stack.Parts,sim.Stack.AxisOrigin);
+                hardware=flightKit.Combine(sim.Stack.Parts,sim.Stack.AxisOrigin,flight:true);
                 satellite.GetComponent<MeshFilter>().sharedMesh=hardware;
                 uiDirty=true;
             }
-            if(dropped.Count==0)return;
-            // Group COM follows its two-body arc. Short-lived visual offsets
-            // represent the opposed D2 springs, without persistent debris.
-            double age=(double)(Snapshot.Instant.Total-sim.CutInstant.Total);
-            if(age>12 || sim.Recovery.Detached){ClearDiscard();return;}
-            bool show=CloseProbe && age>=0;
-            if(!discardArc.TryAt(Snapshot.Instant,out var state))show=false;
-            var inv=Quaternion.Inverse(transform.rotation);
-            var position=inv*Float(Snapshot[earth].Position-Eye.Global+state.Position);
-            var axes=inv*Orient(sim.CutAxes)*Quaternion.Euler(90,0,0);
-            foreach(var (body,velocity) in dropped)
-            {
-                body.gameObject.SetActive(show);
-                if(show)body.SetLocalPositionAndRotation(position+axes*(velocity*(float)age),axes);
-            }
+            ProjectSections(sim);
         }
 
         Mesh PodMesh(VehicleStage stage)=>flightKit.Combine(

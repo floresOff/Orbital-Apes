@@ -8,6 +8,8 @@ Shader "Orbital Apes/Vehicle"
         _Selected("Highlight",Float)=0
         _Motor("Power, deck, range, time",Vector)=(0,0,0,0)
         _Heat("Entry heat",Float)=0
+        _Damage("Ruptured casing",Float)=0
+        _SectionWater("Local water plane",Vector)=(0,0,0,0)
     }
     SubShader
     {
@@ -23,8 +25,8 @@ Shader "Orbital Apes/Vehicle"
             TEXTURE2D(_ToolFinish);
             SAMPLER(sampler_ToolFinish);
             CBUFFER_START(UnityPerMaterial)
-                float4 _LightDir,_Motor;
-                float _Studio,_Selected,_Heat,_Preview;
+                float4 _LightDir,_Motor,_SectionWater;
+                float _Studio,_Selected,_Heat,_Preview,_Damage;
                 float4x4 _IconProjection;
             CBUFFER_END
             struct Varyings
@@ -61,6 +63,14 @@ Shader "Orbital Apes/Vehicle"
                 float3 base=SRGBToLinear(i.paint.rgb)*(.93+.14*detail.b);
                 float metal=i.paint.a;
                 float rough=clamp(lerp(.42,.245,metal)+.11*(detail.b-.5),.18,.54);
+                if(_Damage>0)
+                {
+                    float seam=sin(dot(i.local,float3(6.7,3.8,1.3))+detail.b*2.7);
+                    float scorch=saturate(_Damage*(.7+seam*.25+detail.r*.18));
+                    base=lerp(base,base*.18+float3(.036,.024,.016),scorch);
+                    metal*=1-.62*scorch;
+                    rough=lerp(rough,.73,scorch);
+                }
                 float3 v=normalize(i.v);
                 float3 n=normalize(i.n);
                 float3 t=i.tangent.xyz;
@@ -102,6 +112,12 @@ Shader "Orbital Apes/Vehicle"
                 float3 accent=_Selected>2.5?float3(1,.21,.05):
                     _Selected>1.5?float3(.19,1,.48):float3(.24,.56,1);
                 c+=saturate(_Selected)*accent*((_Selected>1.5?.24:.065)+edge*.78);
+                if(dot(_SectionWater.xyz,_SectionWater.xyz)>.5)
+                {
+                    float water=dot(i.local,_SectionWater.xyz)+_SectionWater.w;
+                    clip(water+.018);
+                    c*=lerp(float3(.17,.31,.36),1,smoothstep(-.01,.22,water));
+                }
                 return half4(c,1);
             }
             ENDHLSL

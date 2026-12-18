@@ -10,13 +10,37 @@ namespace OrbitalApes.Demo
     {
         public SciencePayload Payload {get;private set;}
         ResearchArchive research;
-        public ResearchArchive Research=>research??=new ResearchArchive(
-            System.IO.Path.Combine(Application.persistentDataPath,"Research-Aurelis-1.log"));
+        ResearchArchive.Reader loading;
+        string ResearchPath=>Career?.ArchivePath??System.IO.Path.Combine(Application.persistentDataPath,"Research-Aurelis-1.log");
+        public ResearchArchive Research
+        {
+            get
+            {
+                if(research==null)
+                {
+                    research=loading?.Finish()??new ResearchArchive(ResearchPath);
+                    loading=null;
+                }
+                return research;
+            }
+        }
+
+        void PrepareArchive()
+        {
+            if(research!=null || !AtCenter && loading==null)return;
+            loading??=new ResearchArchive.Reader(ResearchPath);
+            loading.Step();
+            if(!loading.Done)return;
+            research=loading.Finish();
+            loading=null;
+        }
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         public void ReviewArchive(ResearchArchive isolated)
         {
             if(Payload!=null)throw new System.InvalidOperationException("Set up the profile before flight");
+            loading?.Dispose();
+            loading=null;
             research=isolated;
         }
 #endif
@@ -24,27 +48,31 @@ namespace OrbitalApes.Demo
         readonly List<Transform> solarWings=new();
         Mesh solarArray;
 
-        static bool LostCargo(ProbeFlight sim)=>sim.Recovery.Hull.Failed ||
+        static bool LostCargo(ProbeFlight sim)=>sim.Wrecked || sim.Recovery.Hull.Failed ||
             !sim.Recovery.Detached && sim.LastImpact.NormalSpeed>12;
 
-        static Survey SurveyPoint(TerrainColliders ground,double3 n)
+        public static Survey SurveyPoint(TerrainColliders ground,double3 n)=>SampleHome(ground.Atlas,n,ground.BedHeight(n));
+
+        static Survey SampleHome(PlanetAtlas atlas,double3 n,double bed)
         {
-            var a=ground.Atlas.At(n);
-            double height=ground.Atlas.Sample(n,PlanetAtlas.ReferenceRadius,out var normal);
+            var a=atlas.At(n);
+            double height=atlas.Sample(n,PlanetAtlas.ReferenceRadius,out var normal);
             double slope=math.degrees(math.acos(math.clamp(math.dot(n,normal),-1,1)));
-            if(ground.Ocean(n))
-            {
-                double bed=ground.BedHeight(n);
+            if(atlas.Ocean(n))
                 return new Survey(0,0,0,0,0,height,slope,double.IsFinite(bed)?math.max(0,-bed):-1);
-            }
-            return new Survey(a.Landmass,a.Biome,a.Water,a.Climate,a.Relief,height,slope);
+            // The port grading can expose dry ground inside a coarse ocean texel.
+            int water=a.Water==0 && bed>0?1:a.Water;
+            return new Survey(a.Landmass,a.Biome,water,a.Climate,a.Relief,height,slope);
         }
+
+        static SurveyWorlds ScienceSurfaces(PlanetAtlas atlas)=>new SurveyWorlds().WithSurface(
+            PlanetScienceProfile.Home,n=>SampleHome(atlas,n,TerrainColliders.LocalBed(atlas,n)));
 
         SciencePayload CreatePayload(ProbeFlight sim,CelestialSnapshot date,TerrainColliders ground,string saved=null)
         {
             if(!SciencePayload.Installed(sim.Vehicle?.Stages[0]))return null;
-            return new SciencePayload(Research,Venets.Up,n=>SurveyPoint(ground,n),
-                ScienceSite.Accepted(date,sim),sim.Stack,sim.Recovery.Detached,LostCargo(sim),saved);
+            return new SciencePayload(Research,Venets.Up,null,
+                ScienceSite.Accepted(date,sim),sim.Stack,sim.Recovery.Detached,LostCargo(sim),saved,ScienceSurfaces(ground.Atlas));
         }
 
 #if DEVELOPMENT_BUILD
@@ -67,23 +95,33 @@ namespace OrbitalApes.Demo
         void ReleasePayload()
         {
             if(Payload!=null)uiDirty=true;
+            EndReadout();
+            opticId=0;
+            LastFrame=null;
             Payload=null;
+            radar=null;
+            globeTrial=null;
             scienceOpen=false;
             selectedReading=referenceReading=null;
             foreach(var t in solarWings)if(t)Destroy(t.gameObject);
             solarWings.Clear();
+            ReleaseMechanisms();
+            ClosePartCard();
             if(solarArray)Destroy(solarArray);
             solarArray=null;
         }
 
         void RenderPanels(VehicleStage stage)
         {
+            ProjectBays(stage);
             int used=0;
+            wingOwners.Clear();
             if(Payload!=null && Payload.Bus.Deployed)
             {
                 foreach(var p in Payload.Bus.Parts)
                 {
-                    if(p.kind!=ModuleKind.SolarWing)continue;
+                    if(p.kind!=ModuleKind.SolarWing || !Payload.Bus.Extended(p.id))continue;
+                    wingOwners.Add(p.id);
                     if(used==solarWings.Count)
                     {
                         if(!solarArray)solarArray=VehicleTooling.Wing();

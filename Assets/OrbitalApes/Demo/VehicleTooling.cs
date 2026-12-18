@@ -26,6 +26,17 @@ namespace OrbitalApes.Demo
 
         public static Mesh Create(PartSpec spec,PartSpec above=null)
         {
+            if(spec.Kind==ModuleKind.Reflector)return TelescopeHardware.Stowed();
+            if(OpticalTrain.Fits(spec.Kind) || spec.Kind==ModuleKind.FlightComputer)
+            {
+                // Shared for every copy on this craft. VehicleAssets owns the
+                // runtime mesh, not the underlying imported resource.
+                var mesh=Resources.Load<Mesh>((spec.Kind==ModuleKind.FlightComputer?"Hardware":"Optic")+spec.Code);
+                if(!mesh || !mesh.isReadable)throw new System.InvalidOperationException("Missing vehicle mesh "+spec.Code);
+                var instance=Object.Instantiate(mesh);
+                instance.name="Венец · "+spec.Code;
+                return instance;
+            }
             var tool=new VehicleTooling(spec);
             switch(spec.Kind)
             {

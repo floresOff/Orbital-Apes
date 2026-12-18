@@ -60,16 +60,11 @@ namespace OrbitalApes.Demo
 
         Mesh Fitted(VehiclePart p,IEnumerable<VehiclePart> assembly)
         {
-            if(p.kind==ModuleKind.Decoupler)
-                foreach(var q in assembly)
-                {
-                    if(!q.Spec.Motor || q.parent!=p.id && p.parent!=q.id ||
-                       (q.Bottom-p.Top).sqrMagnitude>.000025f || V.Dot(q.Axis,p.Axis)<.99999f)continue;
-                    if(!adapters.TryGetValue(q.kind,out var fitted))
-                        adapters.Add(q.kind,fitted=VehicleTooling.Create(p.Spec,q.Spec));
-                    return fitted;
-                }
-            return MeshFor(p.kind);
+            var motor=p.ShroudedMotor(assembly);
+            if(motor==null)return MeshFor(p.kind);
+            if(!adapters.TryGetValue(motor.kind,out var fitted))
+                adapters.Add(motor.kind,fitted=VehicleTooling.Create(p.Spec,motor.Spec));
+            return fitted;
         }
 
         public Mesh ForDrawing(VehiclePart p,VehicleDrawing drawing)=>Fitted(p,drawing.parts);
@@ -98,9 +93,12 @@ namespace OrbitalApes.Demo
             return output;
         }
 
-        public Mesh Combine(IEnumerable<VehiclePart> parts,V origin,IEnumerable<VehiclePart> original=null)
+        public Mesh InFlight(VehiclePart p,IEnumerable<VehiclePart> assembly)=>
+            p.kind==ModuleKind.Reflector?TelescopeHardware.Source():Fitted(p,assembly);
+
+        public Mesh Combine(IEnumerable<VehiclePart> parts,V origin,IEnumerable<VehiclePart> original=null,bool flight=false)
         {
-            var set=parts.Select(p=>new CombineInstance{mesh=Fitted(p,original??parts),
+            var set=parts.Select(p=>new CombineInstance{mesh=flight?InFlight(p,original??parts):Fitted(p,original??parts),
                 transform=Matrix4x4.TRS(p.position-origin,p.rotation,V.one)}).ToArray();
             var mesh=new Mesh{name="Венец • сборка",indexFormat=IndexFormat.UInt32};
             mesh.CombineMeshes(set);

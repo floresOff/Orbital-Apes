@@ -29,6 +29,22 @@ namespace OrbitalApes.Celestial
             return -1;
         }
 
+        // Work on this compiled command list only. The player's drawing
+        // and row numbers stay intact even for an incomplete test stand.
+        internal int Retain(HashSet<int> selected)
+        {
+            int removed=0;
+            foreach(var row in rows)
+                for(int i=row.Count-1;i>=0;i--)
+                {
+                    if(selected.Contains(row[i].id))continue;
+                    index.Remove(row[i].id);
+                    row.RemoveAt(i);
+                    removed++;
+                }
+            return removed;
+        }
+
         public static bool Commandable(VehiclePart p)=>p.Spec.Motor ||
             p.kind==ModuleKind.Radial || p.kind==ModuleKind.Decoupler ||
             p.kind==ModuleKind.Cabin || p.kind==ModuleKind.Chute;
@@ -40,7 +56,7 @@ namespace OrbitalApes.Celestial
             // is incomplete. Never use UI order or part placement order.
             var parts=drawing.parts;
             var tree=drawing;
-            var pod=parts.Find(p=>p.kind==ModuleKind.Cabin);
+            var pod=parts.Find(p=>p.Spec.Control);
             if(pod!=null && pod.parent!=0)
             {
                 tree=drawing.Copy();
@@ -86,7 +102,7 @@ namespace OrbitalApes.Celestial
                 if(p.kind==ModuleKind.Cabin || p.kind==ModuleKind.Chute)defaults[p.id]=position+1;
 
             bool custom=!reset && drawing.sequenceSize>0;
-            int count=custom?drawing.sequenceSize:position+2;
+            int count=custom?drawing.sequenceSize:position+(pod?.kind==ModuleKind.FlightComputer && !parts.Exists(p=>p.kind==ModuleKind.Chute)?1:2);
             for(int i=0;i<count;i++)rows.Add(new List<VehiclePart>());
             foreach(var p in parts)
             {
