@@ -12,8 +12,10 @@ namespace OrbitalApes.Celestial
         public ScienceReading data;
         public int carrier;
         public bool pending,sent;
+        [NonSerialized] internal bool unreadable;
         public double uploaded;
-        public int Size=>Experiment.For(data.kind).KiB;
+        public int Size=>data.Image is { } photo?
+            (photo.bytes+System.Text.Encoding.UTF8.GetByteCount(data.plate)+1023)/1024:Experiment.For(data.kind).KiB;
     }
 
     // Only the payload travels with a save. The receiving archive belongs to the player.
@@ -212,12 +214,18 @@ namespace OrbitalApes.Celestial
             if(k==K.Radar && !terrain.Valid)return Notify("Нет отражения в этой точке");
             var data=ScienceReading.Measure(k,site,terrain,Target);
             if(k==K.Magnetometer)data.third=MagneticQuality;
+            return StoreReading(data,Experiment.For(k).Joules);
+        }
+
+        bool StoreReading(ScienceReading data,int joules)
+        {
+            var k=data.kind;
             data.flight=log.flight;
             data.id=Guid.NewGuid().ToString("N");
             var item=new Specimen{data=data,carrier=Carrier(k).id,pending=Relay};
             var spec=ScienceSpec.For(Bus.Find(item.carrier).kind);
             if(Used(item.carrier)==spec.Slots)log.records.Remove(Reusable());
-            Bus.Flow(-Experiment.For(k).Joules);
+            Bus.Flow(-joules);
             log.records.Add(item);
             Notify(PartSpec.Get(k).Code+"   ·   "+Bus.Find(item.carrier).Spec.Code+"   ·   записано",true);
             Recover();
@@ -352,8 +360,17 @@ namespace OrbitalApes.Celestial
             int before=Archive.Points,count=0;
             foreach(var p in log.records)
             {
-                if(Archive.Lookup(p.data.id)?.Returned==true)continue;
-                if(!Archive.Receive(p.data,true)){Notify(Archive.Error);return;}
+                if(Archive.Lookup(p.data.id)?.Returned==true || p.unreadable)continue;
+                if(!Archive.Receive(p.data,true))
+                {
+                    if(p.data.HasImage && Archive.Error==null)
+                    {
+                        p.unreadable=true;p.pending=false;
+                        Notify(Archive.Photos.Error);
+                        continue;
+                    }
+                    Notify(Archive.Error);return;
+                }
                 p.sent=true;p.pending=false;
                 count++;log.recovered++;
             }
@@ -378,7 +395,16 @@ namespace OrbitalApes.Celestial
                     p.uploaded+=link.Rate*duration;
                     if(p.Size-p.uploaded>1e-8)break;
                     int before=Archive.Points;
-                    if(!Archive.Receive(p.data,false)){Notify(Archive.Error);break;}
+                    if(!Archive.Receive(p.data,false))
+                    {
+                        if(p.data.HasImage && Archive.Error==null)
+                        {
+                            p.pending=false;p.unreadable=true;
+                            Notify(Archive.Photos.Error);
+                            continue;
+                        }
+                        Notify(Archive.Error);break;
+                    }
                     p.uploaded=p.Size;
                     p.pending=false;p.sent=true;log.transmissions++;
                     Notify("Венец принял "+PartSpec.Get(p.data.kind).Code+"    +"+(Archive.Points-before)+" науки",true);

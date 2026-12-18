@@ -186,6 +186,7 @@ namespace OrbitalApes.Celestial
         internal void Record(Finding f,bool study,bool upgrade=false)
         {
             var r=f.Data;
+            if(r.HasImage){Revision++;return;} // Imaging has its own phase and footprint evidence.
             string key=Key(r);
             if(!buckets.TryGetValue(key,out var bucket))
             {

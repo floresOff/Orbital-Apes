@@ -47,6 +47,7 @@ namespace OrbitalApes.Celestial
 
         public static string Topic(ScienceReading r)
         {
+            if(r.HasImage)return r.Image.Topic;
             int layer=Layer(r);
             int sector=layer<7?Math.Min(35,(int)((r.latitude+90)/5))*72+
                 (int)Math.Floor((r.longitude+182.5)/5)%72:0;
@@ -58,6 +59,7 @@ namespace OrbitalApes.Celestial
 
         public static int Credit(ScienceReading r,bool physical)
         {
+            if(r.HasImage)return r.Image.Credit;
             int points=For(r.kind).Points;
             if(r.Physical && !physical)points/=4;
             return r.body=="elyria"?points:points*2;
@@ -66,14 +68,14 @@ namespace OrbitalApes.Celestial
         public static bool Valid(ScienceReading r)=>
             r!=null && Guid.TryParseExact(r.id,"N",out _) && Guid.TryParseExact(r.flight,"N",out _) && !string.IsNullOrEmpty(r.body) &&
             r.revision==CelestialSystem.AurelisRevision && (uint)r.nanos<1000000000 &&
-            r.kind>=K.Gravimeter && r.kind<=K.Magnetometer &&
+            (r.HasImage?r.Image!=null && r.Image.Valid(r):r.kind>=K.Gravimeter && r.kind<=K.Magnetometer) &&
             (r.kind!=K.Magnetometer || r.model==PlanetScienceProfile.Model && r.body=="elyria" &&
              r.value>0 && Math.Abs(r.aux)<=r.value+1e-8 && r.third>=0 && r.third<=100 &&
              Math.Abs(r.eastField*r.eastField+r.northField*r.northField+r.aux*r.aux-r.value*r.value)<1e-6) && (uint)r.mode<=3 &&
             (!r.Physical || r.mode is SiteMode.Ground or SiteMode.Water) &&
             Math.Abs(r.latitude)<=90 && Math.Abs(r.longitude)<=180 && Math.Abs(r.altitude)<1e16 &&
             Math.Abs(r.value)<1e32 && Math.Abs(r.aux)<1e32 && Math.Abs(r.third)<1e32 &&
-            r.waterDepth>=-1 && r.waterDepth<1e6 && (r.kind!=K.Telescope || !string.IsNullOrEmpty(r.target) && r.target!=r.body &&
+            r.waterDepth>=-1 && r.waterDepth<1e6 && (r.HasImage || r.kind!=K.Telescope || !string.IsNullOrEmpty(r.target) && r.target!=r.body &&
             r.range>0 && r.range<1e16 && Math.Abs(r.rangeRate)<1e8) &&
             Math.Abs(r.solarElevation)<=90 && (uint)r.region<=6 && (uint)r.biome<=10 &&
             (uint)r.water<=2 && (uint)r.climate<=11 && (uint)r.relief<=11;
@@ -111,6 +113,8 @@ namespace OrbitalApes.Celestial
         readonly List<Finding> list=new();
         readonly Dictionary<string,int> delivered=new(),studied=new();
         readonly string file;
+        PhotoStore photos;
+        public PhotoStore Photos=>photos??=new PhotoStore(file);
         ExpeditionNotebook notebook;
         public ExpeditionNotebook Notebook=>notebook??=new ExpeditionNotebook(this,file);
         bool legacyJournal;
@@ -240,13 +244,14 @@ namespace OrbitalApes.Celestial
             if(!Experiment.Valid(r))return false;
             var old=Lookup(r.id);
             if(old!=null && (old.Returned || !returned))return true;
+            if(r.HasImage && Photos.Read(r.Image)==null)return false;
             return Record(new Entry{action=returned?ActionKind.Recovery:ActionKind.Radio,data=r.Copy()});
         }
 
         public bool Study(string id)
         {
             var item=Lookup(id);
-            if(item==null || item.Studied)return false;
+            if(item==null || item.Studied || item.Data.HasImage && Photos.Read(item.Data.Image)==null)return false;
             return Record(new Entry{action=ActionKind.Study,data=item.Data});
         }
 
@@ -259,7 +264,7 @@ namespace OrbitalApes.Celestial
         public int StudySeries(string id)
         {
             var anchor=Lookup(id);
-            if(anchor==null || anchor.Data.Physical)return 0;
+            if(anchor==null || anchor.Data.Physical || anchor.Data.HasImage)return 0;
             var ids=new List<string>();
             foreach(var item in list)
             {

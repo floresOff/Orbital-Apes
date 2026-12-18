@@ -1,4 +1,5 @@
 using System;
+using UnityEngine;
 using Unity.Mathematics;
 using K=OrbitalApes.Celestial.ModuleKind;
 
@@ -105,6 +106,24 @@ namespace OrbitalApes.Celestial
     public sealed class ScienceReading
     {
         public string id,flight,revision,body,name,target,targetName;
+        public string plate;
+        [NonSerialized] PhotoPlate cachedPlate;
+        [NonSerialized] string cachedSource;
+        public bool HasImage=>!string.IsNullOrEmpty(plate);
+        public PhotoPlate Image
+        {
+            get
+            {
+                if(!HasImage || plate.Length>65536)return null;
+                if(cachedSource!=plate)
+                {
+                    cachedSource=plate;
+                    try{cachedPlate=JsonUtility.FromJson<PhotoPlate>(plate);}
+                    catch(ArgumentException){cachedPlate=null;}
+                }
+                return cachedPlate;
+            }
+        }
         // Test instrument only. No relation to forces or the navigation solution.
         public double eastField,northField;
         public bool surveyOrbit;
@@ -118,19 +137,16 @@ namespace OrbitalApes.Celestial
         public K kind;
         public SiteMode mode;
         // JsonUtility deserializes missing target strings as empty strings.
-        // Only the telescope points to a different object.
+        // A plate is a separate observation even on the optical micrometer.
         public bool SameChannel(ScienceReading other)=>other!=null && body==other.body &&
-            kind==other.kind && (kind!=K.Telescope || target==other.target);
+            kind==other.kind && HasImage==other.HasImage && (!HasImage && kind!=K.Telescope || target==other.target);
         public SimulationInstant Instant=>new(seconds,nanos);
         public bool Physical=>kind==K.Sampler;
 
-        public static ScienceReading Measure(K k,in ScienceSite site,in Survey survey,int target=-1)
+        internal static ScienceReading Header(K k,in ScienceSite site,in Survey survey)
         {
-            string reason=site.Blocked(k,survey.Valid);
-            if(reason!=null)throw new InvalidOperationException(reason);
             var gas=site.Air;
-            var light=site.Light;
-            var r=new ScienceReading{
+            return new ScienceReading{
                 model=PlanetScienceProfile.Model,revision=site.Frame.Revision,body=site.Body.Id,name=site.Body.Name,
                 seconds=site.Frame.Instant.Seconds,nanos=site.Frame.Instant.Nanos,
                 latitude=site.Latitude,longitude=site.Longitude,altitude=gas.Altitude,
@@ -138,6 +154,15 @@ namespace OrbitalApes.Celestial
                 surveyed=survey.Valid,waterDepth=survey.Valid?survey.WaterDepth:-1,region=survey.Region,biome=survey.Biome,water=survey.Water,
                 climate=survey.Climate,relief=survey.Relief
             };
+        }
+
+        public static ScienceReading Measure(K k,in ScienceSite site,in Survey survey,int target=-1)
+        {
+            string reason=site.Blocked(k,survey.Valid);
+            if(reason!=null)throw new InvalidOperationException(reason);
+            var gas=site.Air;
+            var light=site.Light;
+            var r=Header(k,site,survey);
             switch(k)
             {
                 case K.Magnetometer:
