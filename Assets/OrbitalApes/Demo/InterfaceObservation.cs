@@ -39,6 +39,7 @@ namespace OrbitalApes.Demo
                 var time=ui.CaptionAt(place,"",23,32,418,21,null,700);
                 var sun=ui.CaptionAt(place,"",23,72,416,17,Secondary);
                 onTelemetry+=()=>{
+                    if(!Near || Site.Radius<=0){refreshAt=0;return;}
                     var t=SunClock(Sky);
                     time.text=$"{DayPhase()}    ·    {t:hh\\:mm\\:ss}";
                     sun.text=$"Высота Аурелиса   {math.degrees(Sky.Sun.Altitude):F1}°    /    Азимут   {math.degrees(Sky.Sun.Azimuth):F1}°";

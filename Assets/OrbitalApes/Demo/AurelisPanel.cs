@@ -102,6 +102,9 @@ namespace OrbitalApes.Demo
                 Selected=earth;
                 Mounted=false;
             }
+            // A UI click can arrive after Tick but before LateUpdate builds the
+            // local clock. Reuse this frame and the live atlas when already near.
+            if(Near && elyria.Atlas)ObserveSite(Snapshot[earth]);
         }
 
         void OnGUI()

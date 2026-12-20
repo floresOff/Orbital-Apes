@@ -101,7 +101,11 @@ namespace OrbitalApes.PlayTests
                 Tap("Инерциально    B");yield return null;
                 Assert.True(view.Mounted);
                 Tap("Поверхность");
+                Assert.True(view.Near);
+                Assert.Greater(view.Site.Radius,0,"The first label needs the clicked site before LateUpdate");
+                var altitude=view.Sky.Sun.Altitude;
                 yield return InterfaceReview("Horizon",16);
+                Assert.AreEqual(altitude,view.Sky.Sun.Altitude,1e-10,"Paused site changed during display");
                 if(view.Sky.Sun.Altitude>1 && !view.Day.Polar)
                     Assert.True(Object.FindObjectsByType<Text>().Any(t=>t.text.StartsWith("День    ·") ||
                                                                          t.text.StartsWith("Полдень    ·")));
