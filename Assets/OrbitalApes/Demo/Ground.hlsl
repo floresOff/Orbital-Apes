@@ -3,6 +3,7 @@
 #include "VenetsShadow.hlsl"
 #include "LivingShade.hlsl"
 #include "PlantPigments.hlsl"
+#include "LandingLight.hlsl"
 TEXTURE2D_ARRAY(_GroundPigment); SAMPLER(sampler_GroundPigment);
 TEXTURE2D_ARRAY(_GroundShape);
 float _GroundControl; // Development measurements only: 1 single projection, 2 single stratum.
@@ -294,23 +295,38 @@ float3 GroundRadiance(float3 ray,float3 normalWS,float3 world,float3 p,float2 xy
     }
     float3 port=mul(_PortLocal,float4(world,1)).xyz;
     float portWeight=_PortActive>0 ? 1-smoothstep(2650,2860,length(port)) : 0;
-    float bed=0;
+    // The survey bed controls the shore. Pigment and distant canopy can
+    // fade over a wider interval on dry land without changing that shore.
+    float portMaterial=portWeight,portTrees=0,crownAmount=1;
+    float bed=0,shelfCover=0;
     if(portWeight>0)
     {
         bed=SAMPLE_TEXTURE2D_LOD(_PortBed,sampler_PortBed,.5+port.xz/5760,0).r;
         float siteElevation=max(port.y+27+dot(port.xz,port.xz)/2400000,0);
         sea=lerp(sea,1-smoothstep(-.5,.4,bed),portWeight);
-        float noise=Field3(port,256)*.65+Field3(port,32)*.26+Field3(port,2048)*.72;
+        float broadPatch=Field3(port,32);
+        float fineWeight=1-smoothstep(.35,3.8,footprint);
+        float noise=Field3(port,256)*.65+broadPatch*.26+Field3(port,2048)*(.72*fineWeight);
+        // Use the site's existing metres-space fields for the sand and dark
+        // bottom. Filter details with the surface footprint just as on land.
+        shelfCover=smoothstep(-.28,.27,noise+.43*broadPatch);
         float3 turf=lerp(float3(.058,.106,.031),float3(.211,.294,.099),saturate(.51+noise));
-        float crag=Field3(port.yzx+17,1024)+.43*Field3(port,2048);
+        float crag=Field3(port.yzx+17,1024)*fineWeight+.43*Field3(port,2048);
         float3 rockTone=float3(.12,.103,.08)*(.93+crag*.8);
         float3 jungle=lerp(float3(.017,.048,.019),float3(.103,.203,.068),saturate(.48+noise+.32*crag));
         turf=lerp(turf,jungle,smoothstep(165,330,length(port.xz)))*PortStand(port.xz);
         turf=lerp(turf,rockTone,smoothstep(.19,.62,1-dot(radial,normalWS)+.23*crag+.0005*siteElevation));
         turf=lerp(turf,float3(.66,.5,.295),1-smoothstep(.35,2.4,bed));
         float fineLeaf=Field3(port*4,2048)+.53*Field3(port*11,2048);
-        turf*=1.04+.26*variation+.55*fineLeaf;
-        base=lerp(base,turf,portWeight);
+        turf*=1.04+.26*variation+.55*fineLeaf*(1-smoothstep(.12,1.3,footprint));
+        float inland=smoothstep(2,12,bed);
+        float siteRadius=length(port.xz);
+        float margin=siteRadius+smoothstep(275,1090,siteRadius)*(347*large+154*band+92*broadPatch);
+        portMaterial*=1-smoothstep(785,2690,margin)*inland;
+        crownAmount=PortCrownAmount(range*range);
+        portTrees=portWeight*inland*smoothstep(218,605,margin)*
+            smoothstep(410,1630,range)*(1-smoothstep(1030,2490,margin));
+        base=lerp(base,turf,portMaterial);
     }
     float3 water=float3(.012,.06,.142),waveN=radial;
     float waterRough=_StarFlux.w;
@@ -321,8 +337,15 @@ float3 GroundRadiance(float3 ray,float3 normalWS,float3 world,float3 p,float2 xy
     }
     if(portWeight>0)
     {
-        float3 shoal=lerp(float3(.018,.58,.67),float3(.004,.084,.307),smoothstep(1,32,-bed));
-        shoal+=float3(.59,.62,.65)*(1-smoothstep(0,1.75,abs(bed+.75)));
+        // The graded survey has a shallow lagoon and drops to 55 m, unlike
+        // ocean data offshore. Blue survives longer than green on the way
+        // through the water. Substrate changes only the reflectance.
+        float depthM=max(0,-bed);
+        float3 bottom=lerp(float3(.024,.263,.335),float3(.118,.682,.659),shelfCover);
+        float3 through=exp(-depthM*float3(.218,.079,.049));
+        float3 shoal=lerp(float3(.003,.068,.216),bottom,through);
+        float breakers=(1-smoothstep(.23,1.42,abs(bed+.78+.46*mesa)))*(.54+.3*shelfCover);
+        shoal=lerp(shoal,float3(.82,.894,.899),breakers);
         water=lerp(water,shoal,portWeight*.97);
     }
     if(_PortActive>0)
@@ -352,7 +375,7 @@ float3 GroundRadiance(float3 ray,float3 normalWS,float3 world,float3 p,float2 xy
         // Retain mineral streaks and leaf litter between rooted patches.
         // Match the broad signals sampled at each stem, without re-sampling noise.
         float vigour=PlantPatch(mesa,outcrop);
-        float substrate=(1-rock)*(1-snow)*(1-beach)*(1-sea)*(1-portWeight);
+        float substrate=(1-rock)*(1-snow)*(1-beach)*(1-sea)*(1-portMaterial);
         float mottling=lerp(.74,1.22,saturate(.49+scatter+.41*variation));
         float nearMix=1-smoothstep(90,450,range);
         float moss=smoothstep(.22,.82,vigour+.19*moisture+.34*scatter);
@@ -375,7 +398,9 @@ float3 GroundRadiance(float3 ray,float3 normalWS,float3 world,float3 p,float2 xy
                     saturate(z.trees.w/max(.01,z.trees.z)),slope,footprint,fleck,base,dryShade);
         }
         float distanceMix=smoothstep(36,300,range)*(1-smoothstep(35000,90000,range));
-        float area=woods*distanceMix*(1-snow)*(1-rock)*(1-portWeight)*(1-beach)*(1-sea);
+        float landWoods=woods*distanceMix*(1-portMaterial)*(1-beach);
+        float area=max(landWoods,portTrees)*(1-snow)*(1-rock)*(1-sea);
+        traits=lerp(traits,float2(0,1),portTrees);
         [branch] if(area>.001){
             // The broad field has 21.3 m cells. An integer rotation times
             // three keeps all Cartesian seams periodic without an axis-aligned
@@ -410,7 +435,11 @@ float3 GroundRadiance(float3 ray,float3 normalWS,float3 world,float3 p,float2 xy
     if(_SunWS.w<=0)
         return base*ao*(.28+1.03*saturate(dot(N,normalize(mul((float3x3)UNITY_MATRIX_I_V,float3(-.48,.65,.79))))));
     float shade=1;
-    if(_Chunk>.5) shade=localShadow(world,normalWS,normalWS)*PortShade(world,normalWS)*GroveVisibility(world)*dryShade;
+    if(_Chunk>.5)
+    {
+        float siteShadow=lerp(1,PortShade(world,normalWS),crownAmount);
+        shade=localShadow(world,normalWS,normalWS)*siteShadow*GroveVisibility(world)*dryShade;
+    }
     float3 L=_SunWS.xyz;
     float incidence=dot(radial,L);
     float window=stellarWindow(radial);
@@ -449,7 +478,7 @@ float3 GroundRadiance(float3 ray,float3 normalWS,float3 world,float3 p,float2 xy
     float3 extra=0;
     if(portWeight>0 && _Chunk>.5){
         float3 localNormal=mul((float3x3)_PortLocal,N);
-        openness*=lerp(1,PortSky(port),portWeight);
+        openness*=lerp(1,PortSky(port),portWeight*crownAmount);
         if(_PortOptions.y<2)sky=0;
         if(_PortOptions.y<3)bounce=0;
         if(_PortOptions.w<.5)spec=0;
@@ -459,11 +488,14 @@ float3 GroundRadiance(float3 ray,float3 normalWS,float3 world,float3 p,float2 xy
             float fresnel=.023+.18*pow(1-saturate(dot(N,V)),4);
             extra+=PortReflect(port+r*3,r,rough)*float3(.35,.76,.98)*fresnel*sea;
             spec*=lerp(1,.32,sea);
-            extra+=float3(.0,.075,.102)*PortDay()*sea*saturate(1+bed/26);
+            extra+=float3(.0,.045,.069)*PortDay()*sea*saturate(1+bed/26);
         }
         if(_PortOptions.y>=6)
-            extra+=float3(.046,.112,.174)*PortDay()*smoothstep(360,1970,range);
+            // The local aerial tint must follow the same dry-land fade as
+            // the canopy, or it draws a bright circle at the survey border.
+            extra+=PortAerialTint(range)*PortDay()*lerp(portMaterial,1,sea);
     }
-    return direct*lerp(1,ao,.37)+flux*window*openness*(base*ao*(sky+bounce)+spec)+extra*portWeight;
+    float3 localLamps=_Chunk>.5?NearbyRadiance(world,N,base,sea)*lerp(1,ao,.37):0;
+    return localLamps+direct*lerp(1,ao,.37)+flux*window*openness*(base*ao*(sky+bounce)+spec)+extra*portWeight;
 }
 #endif

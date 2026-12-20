@@ -10,9 +10,30 @@ namespace OrbitalApes.Celestial
     // The active fuel circuits are resolved separately for each command.
     public sealed class VehicleStage
     {
-        public readonly IReadOnlyList<VehiclePart> Parts;
+        // Parts retains the authored graph for command rows, fuel and science.
+        // Installed adds the physical panels still bolted to each base.
+        public readonly IReadOnlyList<VehiclePart> Parts,Installed;
+        public readonly IReadOnlyList<FairingProfile> Covers;
+        public readonly bool ShellOnly;
+        readonly HashSet<int> firing;
+        public bool Opens(int deck)=>firing!=null && firing.Contains(deck);
+        public bool Enclosed(int id)
+        {
+            for(int i=0;i<Covers.Count;i++)if(Covers[i].Covers(id))return true;
+            return false;
+        }
+        public FairingProfile Shroud(int id)
+        {
+            for(int i=0;i<Covers.Count;i++)if(Covers[i].Deck.id==id)return Covers[i];
+            return null;
+        }
         public readonly IReadOnlyList<VehiclePart> Engines;
         public readonly int ReturnRack;
+        public readonly LandingKit Landing;
+        internal IReadOnlyList<VehiclePart> FinalBus;
+        // A probe never "returns" a Q1 automatically. Data on the surviving
+        // satellite is secure across staging but still needs a downlink.
+        public bool StaysAboard(VehiclePart p)=>FinalBus==null?IsReturned(p):FinalBus.Contains(p);
         public bool IsReturned(VehiclePart p)=>p.Spec.Returns || ReturnRack!=0 && p.parent==ReturnRack;
         public readonly RocketEngine Engine;
         public readonly int Separator,EnterRow,BurnRow,ExitRow;
@@ -29,27 +50,39 @@ namespace OrbitalApes.Celestial
         public double DeltaV(double fuel,double pressure=0)=>
             Engine.Isp(pressure)*RocketEngine.Standard*math.log(1+fuel/fixedMass);
 
+        internal readonly bool Flexible;
+        public bool Passive=>Engines.Count==0;
+
         internal VehicleStage(List<VehiclePart> retained,List<VehiclePart> active,VehiclePart cabin,VehiclePart cut,
-            List<VehiclePart> engines,int enterRow,int burnRow,int exitRow)
+            List<VehiclePart> engines,int enterRow,int burnRow,int exitRow,bool flexible=false,
+            FairingProfile[] covers=null,HashSet<int> opening=null)
         {
+            Flexible=flexible;
             Radial=cut?.kind==ModuleKind.Radial;
             Separator=cut?.id??0;
-            Automatic=cut!=null && active.Where(StageSequence.IsCut).All(p=>p.automatic);
+            Automatic=cut!=null && StageSequence.IsCut(cut) && active.Where(StageSequence.IsCut).All(p=>p.automatic);
             Parts=retained.AsReadOnly();
+            firing=opening;
+            ShellOnly=opening?.Count>0 && active.Count==0;
+            Covers=covers??Array.Empty<FairingProfile>();
+            Installed=Covers.Count==0?Parts:retained.Concat(Covers.SelectMany(p=>p.Leaves)).ToList().AsReadOnly();
             EnterRow=enterRow;BurnRow=burnRow;ExitRow=exitRow;
             CanTransfer=Radial && !cut.isolated;
             Crossfeed=CanTransfer && engines.Exists(p=>!active.Contains(p));
             Tanks=retained.FindAll(p=>p.Spec.Capacity>0).ToArray();
             Engines=engines.AsReadOnly();
-            if(engines.Count==0) throw new FormatException("Добавь двигатель на ступень");
+            if(!Flexible && Passive) throw new FormatException("Добавь двигатель на ступень");
             Base=retained.Min(p=>p.Bottom.y);
             Height=retained.Max(p=>p.Top.y)-Base;
+            foreach(var skin in Covers)
+                Height=math.max(Height,skin.Deck.Top.y+skin.Height*skin.Deck.Axis.y-Base);
             AxisOrigin=new Vector3(cabin.position.x,(float)Base,cabin.position.z);
             // The one-seat C1 carries its stores low in the service floor.
-            // Keep the 0.16 m shield above the existing four 1.34 m legs.
+            // Return geometry and contact points share this mass datum.
             ReturnRack=retained.Find(p=>p.kind==ModuleKind.Sampler)?.id??0;
             var pod=retained.FindAll(IsReturned);
-            PodCentre=pod.Sum(p=>p.Spec.Dry*(p.position.y-Base+p.Spec.CentreOffset))/pod.Sum(p=>p.Spec.Dry);
+            PodCentre=pod.Count==0?cabin.position.y-Base:pod.Sum(p=>p.Spec.Dry*(p.position.y-Base+p.Spec.CentreOffset))/pod.Sum(p=>p.Spec.Dry);
+            Landing=new LandingKit(cabin,retained,AxisOrigin+Vector3.up*(float)PodCentre);
             double flow=0,vacuum=0,sea=0;
             Vector3 thrust=default;
             foreach(var p in engines)
@@ -60,16 +93,19 @@ namespace OrbitalApes.Celestial
                 thrust+=(p.position-AxisOrigin)*(float)(rate*e.SeaIsp);
                 // A booster may sit higher than the core. Only hardware in
                 // the exhaust column obstructs the nozzle.
-                if(retained.Exists(q=>q!=p && q.Top.y<=p.Bottom.y+.005f &&
+                if(!Flexible && retained.Exists(q=>q!=p && q.Top.y<=p.Bottom.y+.005f &&
                     Vector2.Distance(new Vector2(q.position.x,q.position.z),new Vector2(p.position.x,p.position.z))
                         <p.Spec.Radius+q.Spec.Radius-.005f))
                     throw new FormatException("Освободи пространство под соплом "+p.Spec.Code);
             }
-            thrust/=(float)sea;
-            if(math.length(new float2(thrust.x,thrust.z))>.004f) throw new FormatException("Смести тягу на ось");
-            Pivot=thrust.y*.65;
-            var master=engines[0].Spec.Engine;
-            Engine=new RocketEngine(vacuum/flow,sea/flow,flow,master.Minimum,master.Rise,master.Fall,master.Gimbal,true);
+            if(!Passive)
+            {
+                thrust/=(float)sea;
+                if(!Flexible && math.length(new float2(thrust.x,thrust.z))>.004f) throw new FormatException("Смести тягу на ось");
+                Pivot=thrust.y*.65;
+                var master=engines[0].Spec.Engine;
+                Engine=new RocketEngine(vacuum/flow,sea/flow,flow,master.Minimum,master.Rise,master.Fall,master.Gimbal,true);
+            }
             feed=new HashSet<int>(active.Where(p=>p.Spec.Capacity>0).Select(p=>p.id));
             // The projected area is the union of coaxial stacks. Overlap between
             // different stacks is forbidden by the flight envelope below.
@@ -81,9 +117,13 @@ namespace OrbitalApes.Celestial
                 var radial=new Vector2(offset.x,offset.z);
                 double r=p.Spec.Radius,h=p.Spec.Height;
                 double lateral=radial.sqrMagnitude;
-                int col=columns.FindIndex(c=>(c.point-radial).sqrMagnitude<.000025f);
-                if(col<0) columns.Add((radial,(float)r));
-                else if(r>columns[col].radius)columns[col]=(radial,(float)r);
+                if(!Enclosed(p.id))
+                {
+                    float reach=Shroud(p.id)?.Radius??(float)r;
+                    int col=columns.FindIndex(c=>(c.point-radial).sqrMagnitude<.000025f);
+                    if(col<0)columns.Add((radial,reach));
+                    else if(reach>columns[col].radius)columns[col]=(radial,reach);
+                }
                 offset.y+=p.Spec.CentreOffset;
                 double kg=p.Spec.Dry;
                 if(feed.Contains(p.id))
@@ -111,17 +151,38 @@ namespace OrbitalApes.Celestial
                 transverse+=kg*((3*r*r+h*h)/12+offset.y*offset.y+.5*lateral);
                 axial+=kg*(.5*r*r+lateral);
             }
-            if(Capacity<=0)throw new FormatException("Добавь заправленный бак на ступень");
-            if(dryBalance.magnitude/fixedMass>.005 || fuelBalance.magnitude/Capacity>.005)
+            foreach(var cover in Covers)
+            {
+                var displacement=cover.Deck.Top+cover.Deck.Axis*cover.Centre-AxisOrigin;
+                double kg=cover.Mass;
+                var radial=new Vector2(displacement.x,displacement.z);
+                double y=displacement.y;
+                // Thin wall approximation for moments of inertia.
+                double r2=cover.Radius*cover.Radius+radial.sqrMagnitude;
+                double side=kg*(.5*r2+cover.Height*cover.Height/12+y*y);
+                DryMass+=kg;DryFirst+=kg*y;DrySide+=side;DryRoll+=kg*r2;
+                fixedMass+=kg;first+=kg*y;transverse+=side;axial+=kg*r2;
+                dryBalance+=radial*(float)kg;
+            }
+            if(!Flexible && Capacity<=0)throw new FormatException("Добавь заправленный бак на ступень");
+            if(!Flexible && (dryBalance.magnitude/fixedMass>.005 || fuelBalance.magnitude/Capacity>.005))
                 throw new FormatException("Уравновесь детали   ·   X для пары");
             foreach(var c in columns) Area+=Math.PI*c.radius*c.radius;
             // Projected-area weighted drag penalty on open radial tank ends.
             double open=0;
             foreach(var tank in retained)
-                if(tank.Spec.Capacity>0 && !retained.Exists(p=>p!=tank && (p.Bottom-tank.Top).sqrMagnitude<.000025f))
+                if(tank.Spec.Capacity>0 && !Enclosed(tank.id) && !retained.Exists(p=>p!=tank && (p.Bottom-tank.Top).sqrMagnitude<.000025f))
                     open+=Math.PI*tank.Spec.Radius*tank.Spec.Radius;
+            double drag=.42+.28*open/Area;
+            foreach(var shell in Covers)
+            {
+                if(shell.Tight || shell.Cargo.Count==0)continue;
+                double slenderness=shell.Height/(2*shell.Radius);
+                var share=math.saturate(math.PI*shell.Radius*shell.Radius/Area);
+                drag-=share*math.lerp(.035,.135,math.saturate(slenderness/2.5));
+            }
             Shape=new Airframe(AirShape.Cylinder,Area,.55,MassAt(Capacity).Side,Skin.Ceramic,
-                dragScale:.42+.28*open/Area,pressureCentre:new double3(0,0,Height*.22));
+                dragScale:math.max(.28,drag),pressureCentre:new double3(0,0,Height*.22));
         }
 
         internal (double first,double side,double roll) FuelMoments(VehiclePart p,double kg)
@@ -141,7 +202,7 @@ namespace OrbitalApes.Celestial
             for(int i=0;i<Parts.Count;i++)
             {
                 var p=Parts[i];
-                if(!feed.Contains(p.id))continue;
+                if(!feed.Contains(p.id) || Capacity<=0)continue;
                 double kg=p.Fuel*fuel/Capacity;
                 var m=FuelMoments(p,kg);
                 moment+=m.first;side+=m.side;roll+=m.roll;
@@ -151,7 +212,7 @@ namespace OrbitalApes.Celestial
         }
     }
 
-    public sealed class VehiclePlan
+    public sealed partial class VehiclePlan
     {
         public readonly string Blueprint;
         public readonly StageSequence Sequence;
@@ -159,22 +220,25 @@ namespace OrbitalApes.Celestial
         internal readonly Dictionary<int,int> TankBank=new();
         internal readonly List<FuelCircuit> Circuits=new();
         public readonly PropellantInterval InitialFeed;
-        public bool SeparateCanopy=>CanopyRow>PodRow;
+        public bool Crewed=>Stages[0].Parts.Any(p=>p.kind==ModuleKind.Cabin);
+        public bool SeparateCanopy=>PodRow>=0 && CanopyRow>PodRow;
         public readonly double Ablator,ReturnKit;
         public readonly IReadOnlyList<VehicleStage> Stages;
         public readonly IReadOnlyList<StageBudget> Budgets;
         public readonly double DeltaV;
-        public double LaunchTwr=>Stages[0].Engine.Thrust(101325,1)/(Stages[0].MassAt(Stages[0].Capacity).Mass*9.4);
+        public double LaunchTwr=>InitialFeed.Engines.Count==0?0:
+            InitialFeed.Engine.Thrust(101325,1)/(InitialFeed.MassAt(InitialFeed.Capacity).Mass*9.4);
 
         VehiclePlan(string blueprint,List<VehicleStage> stages,StageSequence sequence,int podRow,int canopyRow)
         {
             Blueprint=blueprint;Stages=stages.AsReadOnly();
             Sequence=sequence;PodRow=podRow;CanopyRow=canopyRow;
+            if(podRow<0)foreach(var stage in stages)stage.FinalBus=stages[^1].Parts;
             for(int i=0;i<stages.Count;i++)FuelCircuit.Build(this,i);
-            InitialFeed=PropellantInterval.Begin(this,0,sequence.First);
+            InitialFeed=PropellantInterval.Begin(this,0,stages[0].EnterRow);
             Budgets=Forecast(0,default);
             DeltaV=Budgets.Sum(b=>b.Vacuum);
-            ReturnKit=stages[0].Parts.Where(p=>stages[0].IsReturned(p) && p.Spec.Equipment).Sum(p=>p.Spec.Dry);
+            ReturnKit=stages[0].Parts.Where(p=>stages[0].IsReturned(p) && (p.Spec.Equipment || p.kind==ModuleKind.LandingLeg)).Sum(p=>p.Spec.Dry);
             Ablator=stages[0].Parts.FirstOrDefault(p=>p.kind==ModuleKind.Shield)?.Spec.Dry??0;
         }
 
@@ -212,6 +276,7 @@ namespace OrbitalApes.Celestial
 
         public static VehiclePlan Compile(VehicleDrawing source)
         {
+            if(source?.parts!=null && source.parts.Exists(FairingProfile.IsBase))return Prepare(source);
             string json=source.Encode();
             var d=VehicleDrawing.Decode(json);
             var all=d.parts;
@@ -234,13 +299,14 @@ namespace OrbitalApes.Celestial
                 shield.parent!=cabin.id || (shield.Top-cabin.Bottom).magnitude>.005f ||
                 all.Exists(p=>p.parent==shield.id && (p.Top-shield.Bottom).magnitude>.005f)))
                 throw new FormatException("H1 ставится под кабиной");
+            if(all.Count(p=>p.kind==ModuleKind.LandingLeg)>LandingKit.Limit)throw new FormatException("На C1 до 12 опор G2");
             if(d.Bounds().size.y>110)throw new FormatException("Высота больше 110 м");
             for(int i=0;i<all.Count;i++)
             {
                 var p=all[i];
                 if(p.Axis.y<.999999f)throw new FormatException("Для старта выровняй оси вертикально");
                 if(Distance(p,cabin)+p.Spec.Radius>5.5)throw new FormatException("Выход за край стола");
-                if(p!=chute && p!=cabin && p!=kit && p.parent!=kit?.id && p.Top.y>cabin.Bottom.y+.005f)
+                if(p!=chute && p!=cabin && p!=kit && p.kind!=ModuleKind.LandingLeg && p.parent!=kit?.id && p.Top.y>cabin.Bottom.y+.005f)
                     throw new FormatException("Освободи зону отделения кабины");
                 if(p.parent!=0)
                 {
@@ -250,6 +316,8 @@ namespace OrbitalApes.Celestial
                         math.min(p.Top.y,q.Top.y)-math.max(p.Bottom.y,q.Bottom.y)>.05;
                     if(p.Spec.SkinMount)
                     {
+                        if(p.kind==ModuleKind.LandingLeg && (q!=cabin || Math.Abs(p.position.y-cabin.position.y-LandingKit.Band)>.005))
+                            throw new FormatException("Поставь G2 на нижний пояс C1");
                         if(q==kit && (p.Top.y>kit.Top.y+.005 || p.Bottom.y<kit.Bottom.y-.005))
                             throw new FormatException("Сдвинь прибор к середине K1");
                         if(!lateral || !q.Spec.Accepts(p.Spec) || all.Exists(v=>v.parent==p.id) ||

@@ -8,12 +8,14 @@ Shader "Orbital Apes/Living"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
         #include "../VenetsShadow.hlsl"
         #include "../LivingShade.hlsl"
+        #include "../LandingLight.hlsl"
         #include "../PlantPigments.hlsl"
         #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Color.hlsl"
         struct Plant {float4 root;float4 traits;};
         Texture2D<float4> _PlantAtlas;
         int _PlantLayer;
         float _WildPhase;
+        #include "../ObserverSight.hlsl"
         float2 _WildGradient;
         TEXTURE2D(_LeafShape);SAMPLER(sampler_LeafShape);
         struct Out
@@ -24,6 +26,7 @@ Shader "Orbital Apes/Living"
             float3 tint:TEXCOORD2;
             float3 shape:TEXCOORD3;
             float2 habit:TEXCOORD4;
+            nointerpolation float screened:TEXCOORD5;
         };
         float3 pigmentation(int b,float r,float coast)
         {
@@ -125,6 +128,16 @@ Shader "Orbital Apes/Living"
             Out o;
             o.world=mul(_WildFrame,float4(q,1)).xyz;
             o.pos=TransformWorldToHClip(o.world);
+            o.screened=0;
+            // Hide whole plants along the near witness line, never fragments of a trunk
+            // under the vehicle. This is purely a camera aid. Cast() preserves their shade.
+            [branch] if(_OAObserver.w>0 && !grass && !stone)
+            {
+                float3 eye=mul(_WildLocal,float4(_WorldSpaceCameraPos,1)).xyz;
+                float3 sight=mul((float3x3)_WildLocal,_OAObserver.xyz);
+                o.screened=HideNearStem(s.root.xyz-eye,sight,h);
+                if(o.screened>=.9999)o.pos=float4(2,2,2,1);
+            }
             o.n=mul((float3x3)_WildFrame,n);
             o.habit=float2(stone?p.y/max(.001,h):peak,s.traits.y);
             o.shape=float3(uv,grass?(-1-c.a):round(c.a*255));
@@ -239,6 +252,7 @@ Shader "Orbital Apes/Living"
         float Depth(Out i):SV_Target{Cut(i);return i.tint.x;}
         half4 Lit(Out i):SV_Target
         {
+            ApplyNearCut(i.screened,i.pos.xy);
             i.tint*=Cut(i);
             if(i.shape.z<0 && _PlantLayer!=8){
                 float ridge=1-abs(2*i.shape.x-1);
@@ -292,7 +306,7 @@ Shader "Orbital Apes/Living"
             float rough=leaf?.66:.87;
             float spec=(leaf?.016:.046)*pow(saturate(dot(n,SafeNormalize(l+v))),10/(rough*rough));
             float3 direct=i.tint*(saturate(dot(n,l))+float3(.96,.88,.62)*through)+spec;
-            return half4(ambient*i.tint+direct*flux*visibility*2.52,1);
+            return half4(NearbyRadiance(i.world,n,i.tint,0)+ambient*i.tint+direct*flux*visibility*2.52,1);
         }
         ENDHLSL
         Pass

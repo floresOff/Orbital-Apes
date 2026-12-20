@@ -17,11 +17,11 @@ namespace OrbitalApes.Demo
             }
             Destination(0,"Система Аурелис    Home","Orbit",()=>Approach(0,true));
             Destination(1,"Система Элирии","Globe",()=>Approach(earth,true));
-            Destination(2,"Исследование Элирии    F6","Scan",Explore,!LabOpen);
-            Destination(3,"Орбитальная лаборатория    F9","FlaskConical",()=>RunTrial(Trial.Circle));
-            Destination(4,"Контакты с поверхностью    F10","ArrowUpFromDot",()=>RunLanding(LandingTest.Drop));
+            Destination(2,"Исследование Элирии    F6","Terrain",Explore,!LabOpen);
+            Destination(3,"Орбитальная лаборатория    F9","Satellite",()=>RunTrial(Trial.Circle));
+            Destination(4,"Контакты с поверхностью    F10","LandingGear",()=>RunLanding(LandingTest.Drop));
             Destination(5,"Атмосферная лаборатория    F11","Wind",()=>RunAir(AirTrial.Fall));
-            Destination(6,"Пусковая площадка   /   OA-R1    F12","Rocket",RunLaunch);
+            Destination(6,"Пусковая площадка   /   OA-R1    F12","LaunchPad",RunLaunch);
             ui.Button(p,"Настройки",28,593,306,56,SettingsMenu,false,"Settings");
             ui.Button(p,"Главное меню    F1",350,593,312,56,MainMenu,false,"House");
         }
@@ -63,34 +63,12 @@ namespace OrbitalApes.Demo
             {
                 int index=i;
                 ui.Button(p,tabs[i],25+i*129,106,124,47,()=>{
-                    settingsTab=index;resolutions=false;uiDirty=true;
+                    settingsTab=index;resolutions=limitsOpen=displayAdvanced=false;uiDirty=true;
                 },selected:settingsTab==i);
             }
             void ToggleSetting(string title,int y,bool active,Action change)
                 =>ui.Switch(p,title,y,690,active,()=>{change();uiDirty=true;});
-            if(settingsTab==0)
-            {
-                ui.Button(p,"Поверхность     /     "+GroundQuality+"     F7",25,183,640,45,()=>{
-                    SetGroundQuality((SpaceQuality)(((int)GroundQuality+1)%3));uiDirty=true;});
-                ui.Button(p,"Освещение     /     "+spaceQuality+"     F8",25,238,640,45,()=>{
-                    SetSpaceQuality((SpaceQuality)(((int)spaceQuality+1)%3));uiDirty=true;});
-                ToggleSetting("Атмосфера",320,(Weather&WeatherLayers.Air)!=0,()=>Weather^=WeatherLayers.Air);
-                ToggleSetting("Облака",373,(Weather&WeatherLayers.Clouds)!=0,()=>Weather^=WeatherLayers.Clouds);
-                ToggleSetting("Полноэкранный режим",426,Screen.fullScreen,()=>Screen.fullScreen=!Screen.fullScreen);
-                ToggleSetting("Вертикальная синхронизация",479,QualitySettings.vSyncCount>0,()=>
-                    QualitySettings.vSyncCount=QualitySettings.vSyncCount>0?0:1);
-                ui.Button(p,$"Разрешение     {Screen.width} × {Screen.height}",25,525,640,50,()=>{
-                    resolutions=!resolutions;uiDirty=true;},false,"ChevronDown");
-                if(resolutions)
-                {
-                    var dropdown=ui.Panel(p,25,244,640,276);
-                    int j=0;
-                    foreach(int w in widths)
-                        ui.Button(dropdown,$"{w} × {w*9/16}",14,11+j++*51,612,47,()=>{
-                            Screen.SetResolution(w,w*9/16,Screen.fullScreenMode);resolutions=false;uiDirty=true;
-                        },selected:w==Screen.width);
-                }
-            }
+            if(settingsTab==0)DisplayPanel(p);
             if(settingsTab==1)
             {
                 ui.Slider(p,"Чувствительность мыши",211,.03f,.5f,(float)(Navigator?.Sensitivity??PlayerPrefs.GetFloat("OA.UI.look",.16f)),v=>{
@@ -112,8 +90,13 @@ namespace OrbitalApes.Demo
                 ToggleSetting("Подсказки",286,ui.Tips,()=>PlayerPrefs.SetInt("OA.UI.tips",(ui.Tips=!ui.Tips)?1:0));
                 ToggleSetting("Компактные панели",346,compact,()=>PlayerPrefs.SetInt("OA.UI.dense",(compact=!compact)?1:0));
                 ToggleSetting("Увеличенный текст",406,bigText,()=>PlayerPrefs.SetInt("OA.UI.large",(bigText=!bigText)?1:0));
-                ui.Check(p,"Анимации",22,449,ui.Motion,()=>{PlayerPrefs.SetInt("OA.UI.motion",(ui.Motion=!ui.Motion)?1:0);uiDirty=true;});
-                ui.CaptionAt(p,"Масштаб обновится при закрытии окна или смене вкладки.",26,547,631,16,Secondary);
+                ToggleSetting("Анимации",461,ui.Motion,()=>PlayerPrefs.SetInt("OA.UI.motion",(ui.Motion=!ui.Motion)?1:0));
+                ToggleSetting("Только главное    ·    Ё в игре",512,FocusInterface,()=>
+                {
+                    ToggleDetail();
+                    PlayerPrefs.SetInt(FocusPreference,FocusInterface?1:0);
+                });
+                ui.CaptionAt(p,"Клавиша Ё временно меняет режим. H скрывает весь интерфейс в полёте.",26,562,631,16,Secondary);
             }
             if(settingsTab==3)
             {
@@ -132,14 +115,16 @@ namespace OrbitalApes.Demo
             }
             if(settingsTab==4)
             {
-                ui.Slider(p,"Общая громкость",211,0,1,options.Master,v=>{options.Master=v;options.Save();});
-                ui.Slider(p,"Двигатель",274,0,1,options.Engine,v=>{options.Engine=v;options.Save();});
-                ui.Slider(p,"Окружение",337,0,1,options.Environment,v=>{options.Environment=v;options.Save();});
-                ui.Slider(p,"Интерфейс",400,0,1,options.Interface,v=>{options.Interface=v;options.Save();});
+                ToggleSetting("Без звука",188,deviceProfile.muted,ToggleMute);
+                ToggleSetting("Отключать звук в фоне",236,deviceProfile.muteInBackground,()=>{deviceProfile.muteInBackground=!deviceProfile.muteInBackground;StoreDevice(false);});
+                ui.Slider(p,"Общая громкость",298,0,1,options.Master,v=>{options.Master=v;options.Save();});
+                ui.Slider(p,"Двигатель",349,0,1,options.Engine,v=>{options.Engine=v;options.Save();});
+                ui.Slider(p,"Окружение",400,0,1,options.Environment,v=>{options.Environment=v;options.Save();});
+                ui.Slider(p,"Интерфейс",451,0,1,options.Interface,v=>{options.Interface=v;options.Save();});
                 ui.Button(p,options.Cinematic?"Кинематографический   /   Cinematic":"Симуляция   /   Simulation",
-                    25,465,640,49,()=>{options.Cinematic=!options.Cinematic;options.Save();uiDirty=true;});
+                    25,501,640,49,()=>{options.Cinematic=!options.Cinematic;options.Save();uiDirty=true;});
                 ui.CaptionAt(p,options.Cinematic?"В вакууме слышны художественные звуки полёта.":
-                    "В вакууме внешняя камера передаёт только звуки интерфейса.",26,556,638,15,Secondary);
+                    "В вакууме внешняя камера передаёт только звуки интерфейса.",26,585,638,15,Secondary);
             }
             ui.Button(p,"Готово",25,630,640,55,()=>{PlayerPrefs.Save();Back();},true);
         }

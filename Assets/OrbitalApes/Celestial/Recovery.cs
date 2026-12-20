@@ -58,7 +58,7 @@ namespace OrbitalApes.Celestial
         }
     }
 
-    [Serializable] public struct Strut
+    [Serializable] public partial struct Strut
     {
         public Integrity Condition;
         public double Compression,Load;
@@ -75,7 +75,7 @@ namespace OrbitalApes.Celestial
         }
     }
 
-    [Serializable] public struct RecoveryState
+    [Serializable] public partial struct RecoveryState
     {
         public ReturnPhase Phase;
         public RecoveryCue Cues;
@@ -86,13 +86,14 @@ namespace OrbitalApes.Celestial
         public double Stable,Depth,Flood,ImpactEnergy,ImpactImpulse,ImpactTime,DiscardMass,Attack;
         public double3 DiscardPosition,DiscardVelocity;
         public int Feet;
-        public bool Bare,NoMain,Manual,Request,Water;
+        public bool Bare,NoMain,Manual,Request,Water,PackMissing;
         // A scheduled arming event is distinct from choosing manual control.
         public bool AwaitingCanopy;
         public bool Detached=>DiscardMass>0;
         public bool Success=>Phase==ReturnPhase.Landed || Phase==ReturnPhase.Floating;
         public double ReturnKit;
-        public double Mass=>1232+ReturnKit+Shield+Flood;
+        double Dry=>1232-(PackMissing?PartSpec.Get(ModuleKind.Chute).Dry:0);
+        public double Mass=>Dry+ReturnKit+Shield+Flood;
         public const double Latent=3600000;
         public ThermalState Heat(ThermalState x,double flux,double ambient,double facing,double dt)
         {
@@ -108,7 +109,7 @@ namespace OrbitalApes.Celestial
             Shield-=spent;
             double skin=x.Surface+(net-spent*Latent)/capacity;
             Hull.Load(skin,math.lerp(870,layer.Limit,cover),0,1,dt);
-            double core=x.Core+conducted*dt/(1232*700);
+            double core=x.Core+conducted*dt/(Dry*700);
             Hull.Load(core,420,0,1,dt);
             return new ThermalState(skin,core,x.Absorbed+input);
         }
@@ -152,12 +153,14 @@ namespace OrbitalApes.Celestial
         RecoveryState PrepareRecovery(double fuel,bool bare=false)
         {
             double shield=bare?0:Vehicle?.Ablator??18;
-            return new RecoveryState{FuelAtStart=fuel,ReturnKit=Vehicle?.ReturnKit??0,Shield=shield,Bare=shield==0};
+            var state=new RecoveryState{FuelAtStart=fuel,ReturnKit=Vehicle?.ReturnKit??0,Shield=shield,Bare=shield==0,PackMissing=Vehicle?.HasCanopy==false};
+            state.TakeGear(recoveryKnot,Stack?.Landing.Parts.Count??0);
+            return state;
         }
 
         public bool BeginReturn(CelestialSnapshot date,double peri=20000,bool bare=false,bool noMain=false)
         {
-            if(!CanDrift || Recovery.Phase!=ReturnPhase.None || !(peri>=-80000 && peri<=50000) ||
+            if(!CanRecover || !CanDrift || Recovery.Phase!=ReturnPhase.None || !(peri>=-80000 && peri<=50000) ||
                 !(BrakeDelta(peri)+2<AvailableDeltaV(0))) return false;
             var o=Orders;
             o.Ignition=false;o.Assist=Sas.Retrograde;o.Stick=default;
@@ -170,7 +173,7 @@ namespace OrbitalApes.Celestial
 
         public void ChuteCommand(bool manual,bool request)
         {
-            if(!Recovery.Detached || Mode!=PhysicsMode.Active) return;
+            if(!Recovery.Detached || Recovery.PackMissing || Mode!=PhysicsMode.Active) return;
             var s=Recovery;
             s.AwaitingCanopy=recoveryKnot.AwaitingCanopy=false;
             s.Manual=recoveryKnot.Manual=manual;

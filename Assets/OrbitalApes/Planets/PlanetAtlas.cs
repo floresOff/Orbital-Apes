@@ -44,7 +44,7 @@ namespace OrbitalApes.Planets
         // A per-surface read-only view. No mutation of the ScriptableImporter asset
         // or copies of its CPU data. The owning surface releases the view.
         public PlanetAtlas WithDetail(DetailMode mode,double intensity=1,double ruggedness=1,bool referencePath=false,
-            TerrainStyle style=TerrainStyle.R2Balanced)
+            TerrainStyle style=TerrainStyle.R2Balanced,bool includeVenets=false)
         {
             Prepare();
             if ((uint)style>4 || (uint)mode>2 || !(intensity>=0 && intensity<=1) || !(ruggedness>=0 && ruggedness<=1) || protection?.Length!=Width*Height)
@@ -58,7 +58,7 @@ namespace OrbitalApes.Planets
             view.pixels=pixels;
             view.protection=protection;
             view.protectionHash=protectionHash;
-            view.HasVenets=HasVenets;
+            view.HasVenets=HasVenets || includeVenets;
             view.Mode=mode;
             view.Intensity=intensity;
             view.Ruggedness=ruggedness;

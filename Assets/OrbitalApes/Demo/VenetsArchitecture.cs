@@ -5,156 +5,231 @@ namespace OrbitalApes.Demo
 {
     internal sealed partial class VenetsMesh
     {
-        void ServiceDeck(float x,float z,float width,float depth,float y)
+        // The large face of each building is an imported mesh. Only its graded
+        // apron and the service equipment are built at the site's local origin.
+        void Forecourt(int id)
         {
-            for(int s=-1;s<=1;s+=2)
-            {
-                Box(x,y+.51f,z+s*depth*.5f,width,.9f,.24f,White);
-                Box(x+s*width*.5f,y+.51f,z,.24f,.9f,depth,White);
-            }
-            if(low) return;
-            for(float i=2;i<width-1;i+=3.8f)
-            {
-                Box(x-width*.5f+i,y+.61f,z+depth*.36f,3.54f,.29f,depth*.13f,Navy);
-                for(int j=-3;j<=3;j++) Box(x-width*.5f+i+j*.44f,y+.78f,z+depth*.36f,.063f,.056f,depth*.13f,Steel);
-            }
-            for(int i=1;i<4;i++) Box(x+width*.29f+i*.54f,y+.65f,z, .28f,.42f,depth*.71f,Steel);
-        }
-        void Steps(float x,float z,int steps)
-        {
-            for(int j=0;j<steps;j++)Box(x,.15f*(j+.5f),z+.34f*j,4.6f,.15f,.36f,Pavement);
-            for(int s=-1;s<=1;s+=2)
-            {
-                float a=x+s*2.15f;
-                Beam(new V(a,1,z),new V(a,1+steps*.15f,z+steps*.34f),.085f,Steel);
-                for(int j=0;j<steps;j+=2)Box(a,.54f+.15f*j,z+.34f*j,.069f,1,.069f,Steel);
-            }
-        }
-        void Yard(float x,float z,int count)
-        {
+            V s=Venets.Sites[id].Span;
+            float depth=s.z+(id==1?11:id==3?2:id==4?7:5);
+            Box(0,-.96f,id==1?-2:id==4?-2:0,s.x+4,2.1f,depth,Pavement);
             if(low)return;
-            for(int i=0;i<count;i++){
-                float a=x+3.45f*i;
-                Box(a-1.6f,.116f,z,.096f,.03f,6,White);
-                if(i%3==1)continue;
-                uint body=i%2==0?White:Gold;
-                Box(a,.83f,z,2.1f,1.05f,4.44f,body);
-                Box(a,1.52f,z,1.96f,.59f,2.8f,Glass);
-                Box(a,1.85f,z,2,.15f,2.88f,body);
-                for(int s=-1;s<=1;s+=2){
-                    for(int j=-1;j<=1;j+=2) Box(a+s,.45f,z+j*1.35f,.34f,.78f,.84f,Navy);
-                    Box(a+.76f*s,.91f,z-2.25f,.31f,.15f,.09f,Lamp);
-                }
-            }
-        }
-        void FinishShell(int id)
-        {
-            if(id<5)
-            {
-                V s=Venets.Sites[id].Span;
-                Box(0,-.96f,0,s.x+4,2.1f,s.z+5,Pavement);
-                if(id!=3) Steps(0,-s.z*.5f-3,6);
-            }
             switch(id)
             {
                 case 0:
-                    ServiceDeck(0,0,26,34,73);
-                    Yard(25,-21,6);
-                    if(low)return;
-                    for(int s=-1;s<=1;s+=2)
+                    // Keep the 23 m door opening and the haul deck clear.
+                    for(int i=-1;i<=1;i+=2)
                     {
-                        for(int j=0;j<12;j++){
-                            float y=j*4.3f+6;
-                            Box(s*19,y,-23.69f,6,.095f,.46f,Steel);
-                            Box(s*22.62f,y,0,.24f,.13f,47,Steel);
-                            for(int k=0;k<4;k++) Box(s*(16.6f+k*1.65f),y+.24f,-23.84f,.14f,.14f,.25f,Navy);
-                        }
-                        for(int k=0;k<4;k++){
-                            Box(s*(12.4f+k*.45f),29,-25.97f,.21f,57.5f,.69f,k%2==1?White:Steel);
-                            Beam(new V(s*(12+k),11,-25),new V(s*(13+k),0,-31),.44f,Steel);
-                        }
-                        for(int j=0;j<18;j++){
-                            float z=j*2.52f-21;
-                            Box(s*23.22f,38,z,.43f,31,.27f,White);
-                            Box(s*23.22f,59,z,.45f,.68f,1.5f,Navy);
-                        }
-                        for(int j=0;j<6;j++){
-                            Box(s*23,28+j*5.1f,19,3,.3f,4,Steel);
-                            Beam(new V(s*24,28+j*5.1f,17),new V(s*24,33+j*5.1f,21),.37f,Trim);
-                        }
+                        Box(10.21f*i,.119f,-28.3f,.21f,.048f,4.59f,Gold);
+                        Box(9.16f*i,.11f,27.16f,.16f,.044f,5.8f,White);
+                        for(int j=0;j<4;j++)Bollard(i*(11.7f+j*1.93f),-29.61f);
+                        Bank(20.27f*i,27.45f);
+                        Box(i*45.67f,.176f,0,.24f,.204f,56,White);
                     }
+                    VanPark(24.85f,-25.1f,6);
+                    VanPark(-43.32f,-23.8f,2);
+                    Box(-23.6f,.145f,-25.14f,3,.097f,10.22f,0xa0a196);
+                    for(int i=0;i<6;i++)Box(-23.53f,.21f,-22.12f-1.22f*i,2.99f,.042f,.54f,White);
                     break;
                 case 1:
-                    Yard(-26,-22,5);
-                    Box(-21,17,5,13,2,9,Navy);
-                    ServiceDeck(-12,0,38,29,16);
-                    for(int i=0;i<5;i++) Ring(-23+1.6f*i,18,4,6+i*1.3f,.11f,.07f,Steel,8);
+                    VanPark(-29.5f,-20.4f,5);
+                    VanPark(20.2f,-20.4f,4);
+                    Bank(-1.72f,-29.89f);
+                    Bank(21.22f,-29.89f);
                     break;
                 case 2:
-                    Yard(-24,-15,4);
-                    Ring(0,0,-6,1.1f,15.8f,15.8f,Pavement,48);
-                    Ring(0,8,-6,.62f,14.4f,14.4f,Trim,48);
-                    for(int s=-1;s<=1;s+=2)
+                    VanPark(-25.65f,-18.48f,3);
+                    VanPark(19.46f,-18.48f,3);
+                    Bank(-13.15f,-21.58f);
+                    Bank(13.15f,-21.58f);
+                    // A single walking route links the southern access road to all three doors.
+                    Box(28.02f,.109f,-1,2.71f,.083f,46.6f,0x948f82);
+                    Box(13.45f,.114f,21.14f,26.95f,.087f,2.63f,0x948f82);
+                    Box(13.42f,.123f,-23.18f,26.99f,.104f,2.49f,0x9e9c92);
+                    for(int i=-1;i<=1;i+=2)
                     {
-                        Arch(0,16,-6+1.38f*s,13.07f,13.18f,.39f,.48f,Steel);
-                        Ring(21*s,8,7,.6f,3,3,Navy);
+                        Box(i*18.77f,.124f,-15.71f,2.34f,.098f,16.3f,0x9e9c92);
+                        Bollard(i*4.62f,-23.07f);
                     }
+                    for(int k=0;k<6;k++)Box(28.01f,.184f,6.51f-.86f*k,2.38f,.04f,.41f,White);
+                    for(int j=0;j<5;j++)Bollard(29.28f,-20+9.9f*j);
                     break;
                 case 3:
-                    Yard(21,-26,4);
-                    // Recessed maintenance bay and apron between the front trusses.
-                    Box(0,.15f,-18,31,.1f,27,0x535756);
-                    Box(0,5.1f,-4,33,10.2f,1,0x101a22);
-                    Box(0,10.1f,-14,31,.3f,20,Navy);
-                    for(int s=-1;s<=1;s+=2)
+                    for(int i=-1;i<=1;i+=2)
                     {
-                        Box(15*s,5,-14,.28f,10,19,Steel);
-                        Box(14.55f*s,4.92f,-24,.72f,10,.64f,White);
-                        Box(14.55f*s,2.1f,-24.4f,.42f,2.9f,.19f,Gold);
-                        Box(9*s,.218f,-22,.17f,.025f,19,Gold);
-                        for(int j=0;j<5;j++)
-                        {
-                            Box(11*s,9.78f,-7-3.8f*j,4,.22f,.33f,Lamp);
-                            Box(14.6f*s,4.8f,-7-3.8f*j,.56f,9.6f,.37f,Navy);
-                            Box(11*s,1.4f,-7-j*2,3,2.4f,1.85f,j%2==0?Gold:Steel);
-                        }
-                        for(int j=0;j<16;j++) Box((18+.85f*j)*s,4.6f,-23.17f,.11f,8.5f,.64f,White);
+                        Box(17.39f*i,.25f,-2,.23f,.053f,43,Gold);
+                        for(int j=0;j<6;j++)Box(i*17.75f,.246f,-21.21f+j,.56f,.051f,.49f,White,28*i);
+                        for(int j=0;j<3;j++)Bollard(i*(19.62f+j*5.2f),-23.35f,.2f);
+                        Cart(i*26,-24.29f,.184f,i<0?Trim:White);
+                        for(int j=0;j<3;j++)Box(22.18f*i,.49f+j*.79f,-23.86f,3.54f,.74f,1.66f,j==2?White:Blue);
                     }
-                    // Low maintenance tug with a tow bar, parked under the canopy.
-                    Box(-3,1,-18,3.4f,1.6f,5,Trim);
-                    Box(-3,2.33f,-19,2.65f,1.11f,2.35f,Glass);
-                    Box(-3,2.97f,-19,3,.18f,2.65f,White);
-                    Beam(new V(-3,.5f,-20),new V(-3,.52f,-25),.27f,Steel);
-                    for(int j=-1;j<2;j+=2)for(int k=-1;k<2;k+=2)
-                        Box(-3+j*1.6f,.77f,-18+k*1.68f,.57f,1.12f,1.2f,Navy);
-                    for(int j=-5;j<=5;j++){
-                        float z=3.92f*j;
-                        Arch(0,9,z,32,12.7f,.25f,.4f,Steel);
-                        Box(0,21.88f,z,11,.42f,3.58f,Glass);
-                        Box(0,22.15f,z,10,.1f,.22f,White);
-                        if(!low) for(int s=-1;s<=1;s+=2){
-                            Box(s*32,5,z,.69f,10,.54f,Steel);
-                            Beam(new V(0,16,z),new V(s*28,12,z),.27f,Steel);
-                            Box(s*18,16,z,2,.19f,.25f,Lamp);
-                        }
-                    }
-                    Box(0,4,21,60,8,.6f,Navy);
                     break;
                 case 4:
-                    Yard(-16,-9,3);
-                    ServiceDeck(0,0,34,19,8);
-                    break;
-                case 5:
-                    for(int i=0;i<3;i++){
-                        float x=47+i*6;
-                        Ring(x,-1,12,8,2.85f,2.85f,White);
-                        Dome(x,7,12,2.85f,White);
-                        Ring(x,4,12,.49f,2.91f,2.91f,Trim);
-                        Box(x,-.3f,12,6,1,9,Pavement);
-                    }
-                    for(int i=0;i<7;i++)Box(-32+i*4,1,-37,3.84f,2.1f,1.8f,Pavement);
+                    VanPark(-15.45f,-12.56f,3);
+                    Bank(10.49f,-15.53f);
+                    Bollard(-4.14f,-14.5f);
+                    Bollard(4.14f,-14.5f);
                     break;
             }
+        }
+
+        void Bollard(float x,float z,float y=.1f)
+        {
+            Box(x,y+.43f,z,.18f,.96f,.18f,Gold);
+            Box(x,y+.71f,z,.19f,.17f,.19f,Navy);
+            Box(x,y+.952f,z,.19f,.09f,.19f,Lamp);
+        }
+
+        void Bank(float x,float z)
+        {
+            // Lighted wayfinding rail around the pedestrian entrance.
+            for(int i=-1;i<=1;i+=2)
+                Box(x+2.2f*i,.57f,z,.12f,1.07f,.13f,Steel);
+            Box(x,1.08f,z,4.51f,.11f,.13f,Trim);
+            Box(x,.63f,z,4.51f,.09f,.14f,Steel);
+        }
+
+        void Cart(float x,float z,float y,uint body)
+        {
+            Box(x,y+.67f,z,2.33f,.98f,4.59f,body);
+            Box(x,y+1.41f,z-.43f,2.21f,.69f,2.94f,Glass);
+            Box(x,y+1.778f,z-.39f,2.28f,.153f,3.1f,body);
+            Box(x,y+1.894f,z-1.52f,.87f,.11f,.29f,Gold);
+            Box(x,y+.3f,z-2.27f,2.18f,.335f,.13f,Navy);
+            for(int i=-1;i<=1;i+=2)
+            {
+                Box(x+.86f*i,y+.752f,z-2.32f,.347f,.201f,.081f,Lamp);
+                for(int j=-1;j<=1;j+=2)Box(x+1.08f*i,y+.33f,z+j*1.32f,.27f,.72f,.81f,Navy);
+            }
+        }
+
+        void VanPark(float x,float z,int spaces)
+        {
+            float length=3.12f*spaces;
+            Box(x+length*.5f-1.56f,.064f,z,length+.27f,.142f,6.17f,Road);
+            for(int i=0;i<=spaces;i++)
+            {
+                float at=x+3.12f*i;
+                Box(at-1.56f,.16f,z,.139f,.037f,6.05f,White);
+                if(i==spaces || i%3==1)continue;
+                Cart(at,z,.13f,i%4==0?White:Gold);
+            }
+        }
+
+        // Keep the flame duct clear. The apron, service loops, utilities and the
+        // four lightning masts are outside the occupied launch stand.
+        void StartYard()
+        {
+            Box(0,-.52f,0,45,1.52f,60,Pavement);
+            Box(0,-.474f,-34,17,1.42f,11.8f,Pavement);
+            for(int s=-1;s<=1;s+=2)
+            {
+                Box(s*19,.27f,0,.24f,.033f,56,White);
+                Box(s*9.84f,.272f,-18,.16f,.034f,23,Gold);
+                Box(s*4.09f,.286f,-32,.17f,.04f,14,White);
+                Box(s*13.47f,.263f,22,.15f,.031f,14,White);
+                for(int j=0;j<12;j++)
+                    Box(s*8,.266f,29-2.2f*j,2.4f,.039f,.374f,Gold,s*39);
+                Ring(s*27.74f,-.5f,-31.61f,1.01f,4.2f,4.15f,Pavement);
+                Ring(s*27.74f,-.5f,31.61f,1.01f,4.2f,4.15f,Pavement);
+                // Bend each road round the tank pads. The two services
+                // meet the haul deck on opposite shoulders of its entrance.
+                Run(new V(s*7,.276f,-36),new V(s*19,.276f,-42),new V(s*36,.28f,-42),
+                    new V(s*49,.28f,-37),new V(s*53,.28f,-29),new V(s*53,.28f,29),
+                    new V(s*47,.28f,37),new V(s*32,.28f,42),new V(s*20,.28f,42),
+                    new V(s*11,.28f,33),new V(s*11,.28f,27));
+                Run(new V(s*53,.296f,-7),new V(s*42,.296f,-7),new V(s*34,.296f,-6),
+                    new V(s*28,.296f,-3),new V(s*21,.296f,-3));
+                Run(new V(s*53,.296f,20),new V(s*(s<0?48.2f:44.75f),.296f,20));
+                for(int k=-1;k<=1;k+=2)
+                {
+                    if(low)
+                    {
+                        Beam(new V(s*27.74f,0,k*31.61f),new V(s*27.74f,34,k*31.61f),.59f,Red);
+                        if(k>0 || s<0){
+                            float x=s*39,y=k>0?19:-27;
+                            Ring(x,.1f,y,5,4.85f,5.46f,White);
+                            Dome(x,5,y,5.46f,White);
+                        }
+                    }
+                    if(!low)
+                    {
+                        for(int i=0;i<8;i++){
+                            float x=s*(25.9f+3.1f*i);
+                            Box(x,1.21f,k>0?1.07f:-11.81f,1.28f,2.08f,.65f,Pavement);
+                            Box(x,2.27f,k>0?1.07f:-11.81f,1.45f,.13f,.72f,Gold);
+                        }
+                    }
+                }
+            }
+            Box(33,.077f,-27,22,.39f,13.1f,Pavement);
+            if(low)return;
+            Pipe(-1,20,-30.8f,-13.6f);
+            Pipe(-1,-27,-31.47f,-17.2f);
+            Pipe(1,18,31.91f,14.01f);
+            Fence(-58,-45,-58,45,23);
+            Fence(58,-45,58,45,23);
+            Fence(-57,46,57,46,28);
+            Fence(-57,-46,-11,-46,12);
+            Fence(11,-46,57,-46,12);
+            Run(new V(53,.292f,-17),new V(39,.292f,-17),new V(35,.292f,-19),new V(35,.292f,-22));
+            for(int i=0;i<3;i++)
+                Box(24.32f+2.9f*i,.298f,-24.24f,.22f,.066f,5.86f,White);
+            void Pipe(int s,float z,float x,float end)
+            {
+                for(int j=0;j<2;j++)
+                {
+                    float h=1.19f+j*.52f;
+                    var paint=j==0?Steel:White;
+                    var p=new V(x,h,z);
+                    Beam(new V(x+3*s,h,z),p,.31f,paint);
+                    Beam(p,new V(x,h,z*.57f),.31f,paint);
+                    Beam(new V(x,h,z*.57f),new V(end,h,z*.57f),.31f,paint);
+                    for(int i=1;i<=5;i++)
+                    {
+                        float at=Mathf.Lerp(x,end,i*.17f);
+                        Box(at,h,z*.57f,.196f,.477f,.477f,Blue);
+                        if(j==0)Box(at,.46f,z*.57f,.46f,1.03f,.77f,Pavement);
+                    }
+                }
+            }
+        }
+
+        // Continuous mitred lanes in flat service yards.
+        void Run(params V[] p)
+        {
+            var edge=V.Cross(V.up,p[1]-p[0]).normalized;
+            for(int i=1;i<p.Length;i++){
+                var a=p[i-1];var b=p[i];
+                var before=V.Cross(V.up,b-a).normalized;
+                var after=i+1<p.Length?V.Cross(V.up,p[i+1]-b).normalized:before;
+                var right=(before+after).normalized;
+                right/=Mathf.Max(.45f,V.Dot(right,before));
+                void Span(float l,float r,float h,uint paint)
+                {
+                    V d=V.up*h;
+                    Quad(a+l*edge+d,b+l*right+d,b+r*right+d,a+r*edge+d,paint,V.up);
+                }
+                Span(-2.39f,2.39f,0,Road);
+                for(int s=-1;s<=1;s+=2)
+                {
+                    Span(s*2.39f,s*2.66f,-.02f,Pavement);
+                    if(!low)Span(s*2.11f,s*2.24f,.036f,White);
+                    Quad(a+s*2.66f*edge,b+s*2.66f*right,b+s*2.97f*right-V.up*.84f,
+                        a+s*2.97f*edge-V.up*.84f,Pavement,s*before);
+                }
+                edge=right;
+            }
+        }
+
+        void Fence(float x,float z,float xx,float zz,int bays)
+        {
+            var a=new V(x,0,z);var b=new V(xx,0,zz);
+            for(int i=0;i<=bays;i++){
+                var p=V.Lerp(a,b,(float)i/bays);
+                Box(p.x,.72f,p.z,.12f,2.68f,.12f,Steel);
+                if(i%4==0)Box(p.x,2.22f,p.z,.27f,.32f,.27f,Lamp);
+            }
+            foreach(float h in new[]{.7f,1.4f,2.04f})Beam(a+V.up*h,b+V.up*h,.092f,Steel);
         }
     }
 }

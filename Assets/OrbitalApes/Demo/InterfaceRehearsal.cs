@@ -44,6 +44,13 @@ namespace OrbitalApes.Demo
                     enabled.Add(p.id);
                 else if(pod && order.At(p.id)==row)enabled.Add(p.id);
             }
+            foreach(var cover in plan.Stages[0].Covers)
+            {
+                int open=order.At(cover.Deck.id);
+                if(open<0 || open>row)continue;
+                foreach(var leaf in cover.Leaves)
+                    (open==row?released:gone).Add(leaf.id);
+            }
             Center.Workshop.Demonstrate(gone,released,enabled);
             string actions=string.Join("   +   ",order[row].GroupBy(p=>p.Spec.Code).Select(group=>
                 group.Key+(group.Count()>1?" ×"+group.Count():"")));
@@ -62,23 +69,24 @@ namespace OrbitalApes.Demo
             bool cabin=i==plan.Stages.Count;
             var budget=cabin?null:plan.Budgets[i];
             bool coast=!cabin && rehearsal<budget.Row;
-            string title=cabin?rehearsal==plan.PodRow?"Отделение кабины":"Страховка спуска":
+            bool satellite=!cabin && plan.Stages[i].Passive;
+            string title=satellite?"Отделение спутника":cabin?rehearsal==plan.PodRow?"Отделение кабины":"Страховка спуска":
                 separated?coast?"Сброс и полёт без тяги":commands.Any(p=>p.Spec.Motor)?"Сброс и зажигание":"Сброс блока":"Зажигание";
             ui.CaptionAt(card,title,19,29,395,21,null,700);
             if(cabin)
             {
-                ui.CaptionAt(card,plan.Ablator>0?"С кабиной остаются щит и купол":"Кабина без теплового щита",19,68,396,17,plan.Ablator>0?Secondary:Warning);
-                ui.CaptionAt(card,rehearsal==plan.CanopyRow?"Купол ждёт безопасных условий":"Купол включится отдельным шагом",19,102,396,17,Secondary);
+                ui.CaptionAt(card,plan.Ablator>0?"Тепловой щит остаётся с кабиной":"Кабина без теплового щита",19,68,396,17,plan.Ablator>0?Secondary:Warning);
+                ui.CaptionAt(card,!plan.HasCanopy?"Купол не установлен":rehearsal==plan.CanopyRow?"Купол ждёт безопасных условий":"Купол включится отдельным шагом",19,102,396,17,Secondary);
             }
             else
             {
                 var ready=budget.Running.Where(p=>sequence.At(p.id)<=rehearsal).ToArray();
-                string engines=ready.Length==0?coast?"Ожидание запуска":"Нет подачи топлива":
+                string engines=satellite?"На борту нет двигателя":ready.Length==0?coast?"Ожидание запуска":"Нет подачи топлива":
                     "Тяга   /   "+string.Join("   +   ",ready.GroupBy(p=>p.Spec.Code).Select(group=>group.Key+" ×"+group.Count()));
-                ui.CaptionAt(card,engines,19,67,394,18,ready.Length>0?Success:Warning,600);
+                ui.CaptionAt(card,engines,19,67,394,18,ready.Length>0 || satellite?Success:Warning,600);
                 string kg=budget.StartMass.ToString("N0");
                 ui.CaptionAt(card,"Масса блока с грузом    "+kg+" кг",19,101,395,16,Secondary);
-                string fuel=budget.Seconds==0?"Проверь расход и переток":coast?"Дождись команды зажигания":
+                string fuel=satellite?"Приборы остаются со спутником":budget.Seconds==0?"Проверь расход и переток":coast?"Дождись команды зажигания":
                     "Работа блока    ≈ "+budget.Seconds.ToString("F1")+" с";
                 ui.CaptionAt(card,fuel,19,130,395,16,Secondary);
             }
@@ -95,7 +103,7 @@ namespace OrbitalApes.Demo
             {
                 ui.Button(panel,"Проверить по шагам",14,13,258,50,
                     plan==null?null:()=>Rehearse(plan.Sequence.First),false,"Play-Bold");
-                ui.CaptionAt(panel,"Без запуска ракеты   ·   Пробел",292,38,306,17,Secondary);
+                ui.CaptionAt(panel,"Репетиция без запуска ракеты",292,38,306,17,Secondary);
                 return;
             }
             var queue=plan.Sequence;

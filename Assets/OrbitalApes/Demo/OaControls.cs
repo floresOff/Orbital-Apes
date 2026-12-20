@@ -18,7 +18,7 @@ namespace OrbitalApes.Demo
         internal Action Feedback;
         internal readonly RectTransform Frame;
         internal float Width,Height;
-        internal bool Motion=true,Tips=true;
+        internal bool Motion=true,Tips=true,Quiet;
         internal int TextBoost;
         internal readonly GameObject Events;
         RectTransform tooltip;
@@ -66,7 +66,8 @@ namespace OrbitalApes.Demo
 
         public Picture Image(Transform parent,string key,float x,float y,float w,float h,Color? tint=null)
         {
-            var pic=Node(parent,key??"Fill",x,y,w,h).gameObject.AddComponent<Picture>();
+            var node=Node(parent,key??"Fill",x,y,w,h).gameObject;
+            var pic=node.AddComponent<Picture>();
             pic.raycastTarget=false;
             if(key!=null)
             {
@@ -91,7 +92,9 @@ namespace OrbitalApes.Demo
             int fontSize=size+(size<=24?TextBoost:0);
             float h=fontSize*1.65f;
             var t=Node(p,"Label",x,y-h*.5f,w,h).gameObject.AddComponent<Label>();
-            t.font=Kit.Face(weight);
+            // Preserve the hierarchy of headings, selected rows, primary actions and warning text.
+            bool secondary=Quiet && weight==600 && (color==Secondary || color==Lavender);
+            t.font=Kit.Face(secondary?500:weight);
             t.fontSize=fontSize;
             t.color=color??OaTheme.Text;
             t.supportRichText=false;
@@ -106,14 +109,37 @@ namespace OrbitalApes.Demo
             return t;
         }
 
-        public Label Value(Transform p,string key,float y,float w=340)
+        public Label Value(Transform p,string key,float y,float w=340,string glyph=null)
         {
-            CaptionAt(p,key,21,y,w*.43f,15,Secondary,500);
+            float start=glyph==null?21:46;
+            if(glyph!=null)Icon(p,glyph,29,y,18,Secondary);
+            CaptionAt(p,key,start,y,w*.43f-(start-21),15,Secondary,500);
             return CaptionAt(p,"",w*.49f,y,w*.51f-21,16,null,700,TextAnchor.MiddleRight);
         }
 
         public Picture Icon(Transform p,string key,float x,float y,float size=22,Color? color=null)=>
-            Image(p,key.Contains("/")?key:"Icons/Common/"+key,x-size*.5f,y-size*.5f,size,size,color??Lavender);
+            Image(p,key.Contains("/")?key:"Icons/"+key,x-size*.5f,y-size*.5f,size,size,color??Lavender);
+
+        public void Wordmark(Transform parent,float x,float y,float scale=1)
+        {
+            Image(parent,"Brand/OrbitalApes",x-3*scale,y-24*scale,48*scale,48*scale).preserveAspect=true;
+            CaptionAt(parent,"ORBITAL APES",x+48*scale,y,144*scale,Mathf.RoundToInt(17*scale),
+                OaTheme.Text,700);
+        }
+
+        // A common origin for scene navigation. The caller owns the action and current scene.
+        public void Breadcrumb(Transform parent,string section,string glyph,Action open,string tooltip,
+            float width=510,string command=null)
+        {
+            var strip=Panel(parent,-5,-5,width+5,51,Strip);
+            Icon(strip,"Menu",32,28,23,OaTheme.Text);
+            Image(strip,null,61,14,1,25,Line);
+            Wordmark(strip,70,28);
+            Icon(strip,"ChevronRight",251,28,16,Secondary);
+            Icon(strip,glyph,279,28,19,Lavender);
+            CaptionAt(strip,section,299,28,width-313,16,Secondary,700);
+            Hit(strip,command??tooltip,5,5,width,46,open,null,tooltip);
+        }
 
         public void Photo(Transform p,string id,float x,float y,float size)
         {
@@ -124,7 +150,7 @@ namespace OrbitalApes.Demo
         }
 
         public ActionButton Hit(Transform p,string label,float x,float y,float w,float h,Action action,
-            string background=null,string help=null)
+            string background=null,string help=null,Func<string> liveHelp=null)
         {
             var skin=Image(p,background,x,y,w,h,background==null?Color.clear:Color.white);
             skin.name=label;
@@ -142,54 +168,95 @@ namespace OrbitalApes.Demo
                 b.colors=colors;
                 skin.CrossFadeColor(Color.clear,0,true,true);
             }
+            else if(background.EndsWith("_Normal",StringComparison.Ordinal))
+            {
+                string family=background.Substring(0,background.Length-6);
+                b.spriteState=new SpriteState{
+                    highlightedSprite=Kit.Art(family+"Hover"),
+                    pressedSprite=Kit.Art(family+"Pressed"),
+                    disabledSprite=Kit.Art(family+"Disabled")
+                };
+                b.transition=Selectable.Transition.SpriteSwap;
+            }
             else
             {
                 var colors=b.colors;
-                colors.highlightedColor=colors.selectedColor=new Color(.91f,.93f,1);
-                colors.pressedColor=Lavender;
+                // Keep the frame bright on hover, including at the user's reduced-motion setting.
+                colors.highlightedColor=colors.selectedColor=new Color(1.3f,1.35f,1.4f);
+                colors.pressedColor=new Color(.8f,.86f,.95f);
                 colors.fadeDuration=Motion?.1f:0;
                 b.colors=colors;
             }
             if(action==null) b.interactable=false;
             else b.onClick.AddListener(()=>{HideTip();Feedback?.Invoke();action();});
-            if(help!=null)
+            if(help!=null || liveHelp!=null)
             {
                 var hover=skin.gameObject.AddComponent<OaHint>();
-                hover.show=()=>ShowTip(skin.rectTransform,help);
+                hover.show=()=>{
+                    if(!Tips)return;
+                    tipSource=skin.rectTransform;
+                    tipText=liveHelp?.Invoke()??help;
+                    tipAt=Time.unscaledTimeAsDouble+.42;
+                };
                 hover.hide=HideTip;
             }
             return b;
         }
 
         public ActionButton Button(Transform p,string title,float x,float y,float w,float h,Action action,
-            bool primary=false,string icon=null,bool selected=false,string tip=null)
+            bool primary=false,string icon=null,bool selected=false,string tip=null,string commandArt=null)
         {
-            string key=primary?Primary:selected?Active:SecondaryButton;
+            string key=primary?(commandArt??Primary):selected?Active:SecondaryButton;
             var b=Hit(p,title,x,y,w,h,action,key,tip);
-            Color fg=action==null?Disabled:primary?Ink:OaTheme.Text;
-            if(icon!=null) Icon(b.transform,icon,25,h/2,20,primary?Ink:Lavender);
+            bool low=Quiet && !selected && !primary;
+            Color fg=action==null?Disabled:primary?Ink:selected?Accent:OaTheme.Text;
+            if(icon!=null) Icon(b.transform,icon,25,h/2,20,primary?Ink:selected?Accent:low?Secondary:Lavender);
             float inset=icon==null?8:42;
-            CaptionAt(b.transform,title,inset,h/2,w-inset-8,primary?18:16,fg,700,TextAnchor.MiddleCenter);
+            CaptionAt(b.transform,title,inset,h/2,w-inset-8,primary?18:16,fg,low?600:700,TextAnchor.MiddleCenter);
             return b;
         }
 
-        public void Tool(Transform p,string key,float x,float y,Action action,string tip)
+        public void Tool(Transform p,string key,float x,float y,Action action,string tip,string glyph=null)
         {
-            Icon(p,key,x,y,23,OaTheme.Text);
+            Icon(p,glyph??key,x,y,23,Quiet?Secondary:OaTheme.Text);
             Hit(p,key,x-24,y-23,48,46,action,null,tip);
         }
 
-        public Action<double> Meter(Transform parent,float x,float y,float width,float height,Color tint)
+        // Keep the pitch of the segments constant. Scaling a partially
+        // filled texture to the live width would move every division.
+        public Action<double> Segments(Transform parent,float x,float y,float width,float height,
+            string paint="Green",bool vertical=false)
+        {
+            Picture Row(string name)
+            {
+                var a=Image(parent,"Gauges/Segments_"+name,x,y,width,height);
+                if(vertical)a.rectTransform.localRotation=Quaternion.Euler(0,0,90);
+                return a;
+            }
+            Row("Track");
+            var fill=Row(paint);
+            fill.type=Picture.Type.Filled;
+            fill.fillMethod=Picture.FillMethod.Horizontal;
+            fill.fillOrigin=(int)Picture.OriginHorizontal.Left;
+            fill.fillAmount=0;
+            return fraction=>fill.fillAmount=Mathf.Clamp01((float)fraction);
+        }
+
+        public Action<double> Meter(Transform parent,float x,float y,float width,float height,Color tint,
+            Func<double,Color> color=null)
         {
             Image(parent,null,x,y,width,height,Line);
-            var fill=Image(parent,null,x,y,width,height,tint).rectTransform;
-            return fraction=>fill.sizeDelta=new Vector2(width*Mathf.Clamp01((float)fraction),height);
+            var bar=Image(parent,null,x,y,width,height,tint);
+            var fill=bar.rectTransform;
+            return fraction=>{
+                fill.sizeDelta=new Vector2(width*Mathf.Clamp01((float)fraction),height);
+                if(color!=null)bar.color=color(fraction);
+            };
         }
 
         public void Check(Transform parent,string title,float x,float y,bool value,Action toggle)
         {
-            Image(parent,Cell,x,y,34,34);
-            if(value) Icon(parent,"Check",x+17,y+17);
+            Image(parent,value?"Controls/Toggle_On":"Controls/Toggle_Off",x+3,y+3,28,28);
             CaptionAt(parent,title,x+48,y+17,312);
             Hit(parent,title,x,y-4,350,42,toggle);
         }
@@ -197,18 +264,26 @@ namespace OrbitalApes.Demo
         public void Switch(Transform p,string title,float y,float width,bool value,Action toggle)
         {
             CaptionAt(p,title,22,y,width-110);
-            Image(p,value?"Controls/Switch-On":"Controls/Switch-Off",width-73,y-14,50,28);
+            Image(p,value?"Controls/Switch_On":"Controls/Switch_Off",width-76,y-13,54,26);
             Hit(p,title,12,y-21,width-24,42,toggle);
         }
 
         public void Slider(Transform p,string title,float y,float min,float max,float current,Action<float> apply)
         {
             CaptionAt(p,title,26,y,235);
-            var track=Node(p,title,286,y-17,290,34);
-            var back=Image(track,null,0,0,290,34,Color.clear);
-            Image(track,null,0,14,290,6,Line);
+            var slider=Range(p,title,286,y,290,min,max,current);
+            var value=CaptionAt(p,current.ToString("0.00"),594,y,68,16,Lavender,700,TextAnchor.MiddleRight);
+            slider.onValueChanged.AddListener(v=>{value.text=v.ToString("0.00");apply(v);});
+        }
+
+        public UnityEngine.UI.Slider Range(Transform p,string title,float x,float y,float width,
+            float min,float max,float current,bool drawLine=true)
+        {
+            var track=Node(p,title,x,y-17,width,34);
+            var back=Image(track,null,0,0,width,34,Color.clear);
+            if(drawLine)Image(track,null,0,14,width,6,Line);
             back.raycastTarget=true;
-            var handle=Image(track,"Controls/Active-50x28-r14",0,3,23,28);
+            var handle=Image(track,"Controls/Dot_Amber",0,3,24,24);
             handle.rectTransform.pivot=new Vector2(.5f,.5f);
             handle.rectTransform.anchoredPosition=Vector2.zero;
             handle.raycastTarget=true;
@@ -219,8 +294,7 @@ namespace OrbitalApes.Demo
             handle.rectTransform.sizeDelta=new Vector2(23,-8);
             slider.targetGraphic=handle;
             slider.SetValueWithoutNotify(current);
-            var value=CaptionAt(p,current.ToString("0.00"),594,y,68,16,Lavender,700,TextAnchor.MiddleRight);
-            slider.onValueChanged.AddListener(v=>{value.text=v.ToString("0.00");apply(v);});
+            return slider;
         }
 
         public InputField Field(Transform p,string value,float x,float y,float w,bool numeric)
@@ -248,7 +322,50 @@ namespace OrbitalApes.Demo
             return scroll.content;
         }
 
-        public void HideTip(){if(tooltip) tooltip.gameObject.SetActive(false);}
+        // Keep a generous pointer area around the thin rail. As a child of the
+        // ScrollRect it also forwards wheel events to the same viewport.
+        public void ScrollGrip(ScrollRect list,float x,float y,float h)
+        {
+            var track=Image(list.transform,null,x,y,18,h,Color.clear);
+            track.name="Прокрутка";
+            track.raycastTarget=true;
+            var grip=Node(track.transform,"Ползунок",0,0,0,0);
+            var rail=Image(grip,null,7,0,4,0,Secondary);
+            rail.rectTransform.anchorMin=Vector2.zero;
+            var bar=track.gameObject.AddComponent<Scrollbar>();
+            bar.direction=Scrollbar.Direction.BottomToTop;
+            bar.handleRect=grip;
+            bar.targetGraphic=rail;
+            bar.navigation=new Navigation {mode=Navigation.Mode.None};
+            var colors=bar.colors;
+            colors.normalColor=new Color(1,1,1,.48f);
+            colors.fadeDuration=Motion?.09f:0;
+            bar.colors=colors;
+            list.verticalScrollbarVisibility=ScrollRect.ScrollbarVisibility.AutoHide;
+            list.verticalScrollbar=bar;
+        }
+
+        // One timer for the entire interface. Crossing a bank of instruments
+        // should not flash a succession of hints across the player's view.
+        // A stack of controls can reserve the column beside it for hints.
+        public RectTransform HintRail;
+        RectTransform tipSource;
+        string tipText;
+        double tipAt;
+        public void HideTip()
+        {
+            tipSource=null;
+            tipText=null;
+            if(tooltip)tooltip.gameObject.SetActive(false);
+        }
+
+        internal void RefreshTip()
+        {
+            if(tipText==null)return;
+            if(!Tips || !tipSource || !tipSource.gameObject.activeInHierarchy){HideTip();return;}
+            if(Time.unscaledTimeAsDouble<tipAt || tooltip && tooltip.gameObject.activeSelf)return;
+            ShowTip(tipSource,tipText);
+        }
         void ShowTip(RectTransform button,string value)
         {
             if(!Tips) return;
@@ -256,13 +373,32 @@ namespace OrbitalApes.Demo
             {
                 tooltip=Panel(Frame,0,0,310,48,Strip);
                 tooltip.GetComponent<Picture>().raycastTarget=false;
+                var overlay=tooltip.gameObject.AddComponent<Canvas>();
+                overlay.overrideSorting=true;
+                overlay.sortingOrder=Root.sortingOrder+2;
                 hint=CaptionAt(tooltip,"",10,24,290,16,null,600,TextAnchor.MiddleCenter);
             }
-            var pt=button.position/Root.scaleFactor;
-            tooltip.anchoredPosition=new Vector2(Mathf.Clamp(pt.x-92,8,Width-318),pt.y-Height+(pt.y>116?-54:56));
+            hint.text=value;
+            float w=Mathf.Clamp(Mathf.Ceil(hint.preferredWidth)+36,184,Mathf.Min(492,Width-16));
+            var label=hint.rectTransform;
+            label.sizeDelta=new Vector2(w-28,48);
+            float h=Mathf.Clamp(Mathf.Ceil(hint.preferredHeight)+16,42,128);
+            tooltip.sizeDelta=new Vector2(w,h);
+            // Node uses a top-left pivot. Anchor the label to the inner top edge.
+            label.sizeDelta=new Vector2(w-28,h-16);
+            label.anchoredPosition=new Vector2(14,-8);
+            var pt=button.TransformPoint(button.rect.center)/Root.scaleFactor;
+            float margin=button.rect.height*.5f+8;
+            float y=pt.y>h+margin+8?pt.y-margin:pt.y+margin+h;
+            float x=pt.x-w/2;
+            if(HintRail && button.IsChildOf(HintRail))
+            {
+                float edge=HintRail.TransformPoint(new Vector3(HintRail.rect.xMin,0,0)).x/Root.scaleFactor;
+                if(edge>w+24){x=edge-w-14;y=pt.y+h/2;}
+            }
+            tooltip.anchoredPosition=new Vector2(Mathf.Clamp(x,8,Width-w-8),Mathf.Clamp(y,h+8,Height-8)-Height);
             tooltip.SetAsLastSibling();
             tooltip.gameObject.SetActive(true);
-            hint.text=value;
         }
     }
 

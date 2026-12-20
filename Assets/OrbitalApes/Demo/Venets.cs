@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using OrbitalApes.Celestial;
 using OrbitalApes.Planets;
 using Unity.Mathematics;
 using UnityEngine;
@@ -19,6 +20,16 @@ namespace OrbitalApes.Demo
         public double3 Planet(V p)=>Origin+math.mul(Basis,(double3)(float3)p);
         public double3 Pad=>Planet(Sites[5].At+V.up*2.45f);
 
+        // Stand is a body-fixed displacement, not a unit vector. The deck's x/z
+        // fingerprint survives the binary64 saves that predate a district flag.
+        internal static bool IsPad(double3 stand)
+        {
+            var local=math.mul(math.transpose(Basis),stand);
+            var expected=Sites[5].At;
+            return math.distance(local.xz,new double2(expected.x,expected.z))<.001 &&
+                math.abs(local.y-PlanetAtlas.ReferenceRadius)<150;
+        }
+
         public readonly struct Building
         {
             public readonly string Name,Icon,Action;
@@ -28,12 +39,12 @@ namespace OrbitalApes.Demo
         }
         public static readonly Building[] Sites={
             new("Цех вертикальной сборки","Warehouse","Сборка аппарата",0,0,88,74,56),
-            new("Центр управления","RadioTower","Миссии и карта",-132,14,68,31,50),
-            new("Научный центр","FlaskConical","Лаборатория",112,-93,55,30,44),
-            new("Ангар","Plane","Каталог аппаратов",-57,-126,70,23,48),
+            new("Центр управления","SatelliteDish","Миссии и карта",-132,14,68,31,50),
+            new("Научный центр","Atom","Лаборатория",112,-93,55,30,44),
+            new("Ангар","Hangar","Каталог аппаратов",-57,-126,70,23,48),
             new("Пусковое управление","RadioTower","Готовность и выбор",174,67,36,26,21),
-            new("Стартовая А","Rocket","Подготовка OA-R1",316,344,82,46,82),
-            new("Стартовая Б","Rocket","Резерв для будущих аппаратов",-283,121,82,46,82)
+            new("Стартовая А","LaunchPad","Подготовка OA-R1",316,344,82,46,82),
+            new("Стартовая Б","LaunchPad","Резерв для будущих аппаратов",-283,121,82,46,82)
         };
         public readonly Transform Root;
         readonly Transform grounds,dish,truck,pad,gateLeft,gateRight;
@@ -42,7 +53,7 @@ namespace OrbitalApes.Demo
         readonly Material[] paint=new Material[Sites.Length];
         readonly List<UnityEngine.Object> owned=new();
         readonly List<UnityEngine.Object> transient=new();
-        readonly Material exterior,grove,interior,vehicle;
+        readonly Material exterior,grove,interior,vehicle,launchSteel;
 
         Transform room,model;
         TextMesh screen;
@@ -64,6 +75,12 @@ namespace OrbitalApes.Demo
         public int Population(int index)=>forest.Counts[index];
         internal V AuditCrown=>forest.AuditCrown;
         public int Plants=>forest.Count;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        // Explicit submissions to the camera. GPU clipping may discard some instances.
+        public int SubmittedPlants=>forest.Sent;
+        public int ForestSubmissions=>forest.Submissions;
+        public int ShadowPlants=>forest.ShadowRoots;
+#endif
 #if DEVELOPMENT_BUILD && !UNITY_EDITOR
         internal string LayoutSignature()=>forest.LayoutSignature();
 #endif
@@ -95,7 +112,7 @@ namespace OrbitalApes.Demo
         static MeshRenderer Part(Transform parent,string name,Mesh mesh,Material mat,List<Object> owner,V at=default)
         {
             var t=Group(parent,name,at);
-            owner.Add(mesh);
+            owner?.Add(mesh);
             t.gameObject.AddComponent<MeshFilter>().sharedMesh=mesh;
             var renderer=t.gameObject.AddComponent<MeshRenderer>();
             renderer.sharedMaterial=mat;
@@ -120,7 +137,20 @@ namespace OrbitalApes.Demo
             text.color=color;text.text=message;
             return text;
         }
-        void Batch(Transform root,Material mat,Action<VenetsMesh> draw)
+        // Survey anchors are shared with the navigation and picking code. The imported meshes
+        // live in Resources, so they never join the per-visit disposal list.
+        static readonly string[] BuildingAssets={
+            "PortHighBay","PortControl","PortScience","PortHangar","PortRange","PortService"
+        };
+
+        static Mesh Model(string key)
+        {
+            var mesh=Resources.Load<Mesh>(key);
+            if(!mesh || mesh.vertexCount==0 || mesh.subMeshCount!=1)throw new InvalidOperationException(key);
+            return mesh;
+        }
+
+        void Batch(Transform root,Material mat,Action<VenetsMesh> draw,Mesh structure=null)
         {
             var lod=root.gameObject.AddComponent<LODGroup>();
             Renderer Make(bool far)
@@ -129,18 +159,23 @@ namespace OrbitalApes.Demo
                 var name=far?"Distant":"Detailed";
                 return Part(root,name,b.Finish(name),mat,owned);
             }
-            lod.SetLODs(new[]{new LOD(.084f,new[]{Make(false)}),new LOD(.002f,new[]{Make(true)})});
+            var detail=structure==null?new Renderer[]{Make(false)}:
+                new Renderer[]{Make(false),Part(root,structure.name,structure,mat,null)};
+            lod.SetLODs(new[]{new LOD(structure==null?.084f:.028f,detail),new LOD(.002f,new[]{Make(true)})});
             lod.RecalculateBounds();
         }
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        public string ConstructionBreakdown {get;}
+#endif
         public Venets(Transform layer,PlanetAtlas atlas,Camera lens)
         {
-#if DEVELOPMENT_BUILD && !UNITY_EDITOR
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
             var timer=System.Diagnostics.Stopwatch.StartNew();
             var markers=new List<(string name,double ms)>();
             void Mark(string name){markers.Add((name,timer.Elapsed.TotalMilliseconds));timer.Restart();}
 #endif
             Origin=Up*(PlanetAtlas.ReferenceRadius+atlas.Sample(Up,PlanetAtlas.ReferenceRadius,out _));
-#if DEVELOPMENT_BUILD && !UNITY_EDITOR
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
             Mark("origin");
 #endif
             Root=Group(layer,"Венец");
@@ -148,15 +183,15 @@ namespace OrbitalApes.Demo
             texture=VenetsLight.Surfaces();
             owned.Add(texture);
             exterior=Finish("Venets");grove=Finish("Venets");grove.SetFloat("_Grove",1);interior=Finish("Venets");vehicle=Finish("ProbeHull");
-#if DEVELOPMENT_BUILD && !UNITY_EDITOR
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
             Mark("surfaces");
 #endif
             Batch(Group(grounds,"Береговая магистраль"),exterior,b=>b.Campus(roads,RoadDebug));
-#if DEVELOPMENT_BUILD && !UNITY_EDITOR
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
             Mark("campus");
 #endif
             forest=new VenetsForest(roads,owned,lens);
-#if DEVELOPMENT_BUILD && !UNITY_EDITOR
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
             Mark("forest");
 #endif
             for(int i=0;i<Sites.Length;i++)
@@ -164,12 +199,15 @@ namespace OrbitalApes.Demo
                 var site=Sites[i];
                 buildings[i]=Group(grounds,site.Name,site.At);
                 buildings[i].localRotation=Quaternion.Euler(0,Heading(i),0);
-                if(i==3) buildings[i].localScale=new V(.86f,.94f,.94f);
+                if(i==3) buildings[i].localScale=HangarScale;
                 boxes[i]=buildings[i].gameObject.AddComponent<BoxCollider>();
-                boxes[i].center=V.up*(site.Span.y*.5f);
-                boxes[i].size=site.Span;boxes[i].isTrigger=true;
+                var layout=new Bounds(V.up*(site.Span.y*.5f),site.Span);
+                var model=i<BuildingAssets.Length?Model(BuildingAssets[i]):null;
+                if(model)layout.Encapsulate(model.bounds);
+                boxes[i].center=layout.center;
+                boxes[i].size=layout.size;boxes[i].isTrigger=true;
                 paint[i]=Finish("Venets");
-                Batch(buildings[i],paint[i],b=>b.Exterior(i));
+                Batch(buildings[i],paint[i],b=>b.Exterior(i),model);
             }
             var doors=new VenetsMesh();doors.Gate();
             var mesh=doors.Finish("Bi-parting gate");
@@ -177,29 +215,31 @@ namespace OrbitalApes.Demo
             gateRight=Group(buildings[0],"Правая");
             gateRight.gameObject.AddComponent<MeshFilter>().sharedMesh=mesh;
             gateRight.gameObject.AddComponent<MeshRenderer>().sharedMaterial=exterior;
-            Sign(buildings[3],"03    /    VENETS",new V(0,14,-23),.24f,Color.white);
-            Sign(buildings[0],"ORBITAL APES",new V(0,61,-25),.34f,new Color(.03f,.11f,.2f));
+            Sign(buildings[3],"03    /    VENETS",new V(0,13.69f,-22.79f),.24f,Color.white);
+            Sign(buildings[0],"ORBITAL APES",new V(0,58.4f,-24.99f),.34f,new Color(.03f,.11f,.2f));
             var antenna=new VenetsMesh();antenna.Dish();
             dish=Part(buildings[1],"Канал связи",antenna.Finish("Dish"),exterior,owned,new V(3,17,-10)).transform;
-            var car=new VenetsMesh();car.Shuttle();
-            truck=Part(grounds,"Транспорт",car.Finish("Van"),exterior,owned).transform;
-            pad=Part(buildings[5],"Стол А",ProbeHull.Build(launch:2),vehicle,owned,V.up*2.45f).transform;
-#if DEVELOPMENT_BUILD && !UNITY_EDITOR
+            truck=Part(grounds,"Транспорт",Model("PortTug"),exterior,null).transform;
+            launchSteel=Finish("PadSteel");
+            pad=Part(buildings[5],"Стол А",new LaunchGantry(null).Build(launchSteel),launchSteel,owned,V.up*2.45f).transform;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
             Mark("architecture");
 #endif
             light=new VenetsLight(grounds,roads);
-#if DEVELOPMENT_BUILD && !UNITY_EDITOR
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
             Mark("light");
 #endif
             Cinema=new VenetsCinematic(Root,lens);
-#if DEVELOPMENT_BUILD && !UNITY_EDITOR
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
             Mark("cinema");
+            ConstructionBreakdown=string.Join(" · ",markers.ConvertAll(m=>$"{m.name} {m.ms:F1} ms"));
             if(Array.IndexOf(Environment.GetCommandLineArgs(),"-oaPort")>=0)
                 foreach(var m in markers)Debug.Log($"Venets step {m.name} {m.ms:F4}");
 #endif
         }
+        internal static readonly V HangarScale=new(.86f,.94f,.94f);
         internal static float Heading(int id)=>id switch{0=>18,1=>-24,2=>-28,3=>21,4=>-16,_=>0};
-        public Vector3 Label(int id)=>buildings[id].TransformPoint(V.up*Sites[id].Span.y);
+        public Vector3 Label(int id)=>buildings[id].TransformPoint(V.up*(Sites[id].Span.y*.8f));
         public int Pick(Ray ray)
         {
             var local=new Ray(Root.InverseTransformPoint(ray.origin),Root.InverseTransformDirection(ray.direction));
@@ -213,12 +253,56 @@ namespace OrbitalApes.Demo
             }
             return key;
         }
+        // Match the eight groups in Campus.py. Project the ship, not the
+        // origin of the apron, onto the depth of each obstacle. Whole groups
+        // fade to avoid cutting away a lamp but leaving its stairs in midair.
+        static readonly int YardNear=Shader.PropertyToID("_YardNear"),YardFar=Shader.PropertyToID("_YardFar");
+        internal void ClearPadView(bool active,V eye,V foot,V tip)
+        {
+            Vector4 stores=default,poles=default;
+            if(active)
+            {
+                V pad=Sites[5].At;
+                eye-=pad;
+                V centre=(foot+tip)*.5f-pad;
+                V span=(tip-foot)*.5f;
+                Vector2 eyeXZ=new(eye.x,eye.z);
+                Vector2 delta=new(centre.x-eye.x,centre.z-eye.z);
+                float spanXZ=new Vector2(span.x,span.z).magnitude+2.6f;
+                float distance=Mathf.Max(.01f,delta.magnitude);
+                float Cut(float x,float z,float radius,float height)
+                {
+                    Vector2 to=new Vector2(x,z)-eyeXZ;
+                    float t=Mathf.Clamp01(Vector2.Dot(delta,to)/(distance*distance));
+                    float side=(to-t*delta).magnitude-radius-spanXZ*t;
+                    // Bound the near and far faces, even looking steeply down.
+                    float depth=radius/distance;
+                    float low=centre.y-Mathf.Abs(span.y);
+                    float altitude=Mathf.Lerp(eye.y,low,low>eye.y?t-depth:t+depth);
+                    float gap=Mathf.Max(side,altitude-height);
+                    return 1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.6f,3.8f,gap));
+                }
+                stores=new Vector4(Cut(-40,20,7.6f,15),Cut(-38,-27,6,12),Cut(39,18,6.6f,13),Cut(37,-27,7.8f,11));
+                poles=new Vector4(Cut(-26.8f,-31.6f,3,36),Cut(-26.8f,31.6f,3,36),
+                    Cut(26.8f,-31.6f,3,36),Cut(26.8f,31.6f,3,36));
+            }
+            paint[5].SetVector(YardNear,stores);
+            paint[5].SetVector(YardFar,poles);
+        }
+
         public static float ClearCamera(V p)
         {
             float floor=(float)VenetsRelief.Local(p.x,p.z)+20;
-            foreach(var s in Sites)
-                if(Mathf.Abs(p.x-s.At.x)<s.Span.x*.5f+6 && Mathf.Abs(p.z-s.At.z)<s.Span.z*.5f+6)
-                    floor=Mathf.Max(floor,s.At.y+s.Span.y+7);
+            for(int i=0;i<Sites.Length;i++)
+            {
+                var s=Sites[i];
+                var q=Quaternion.Euler(0,-Heading(i),0)*(p-s.At);
+                var half=(i==3?V.Scale(s.Span,HangarScale):s.Span)*.5f;
+                // Include lean-tos and the short overhang above the doors.
+                float gap=Mathf.Max(Mathf.Abs(q.x)-half.x,Mathf.Abs(q.z)-half.z);
+                float rise=1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(6,31,gap));
+                floor=Mathf.Lerp(floor,Mathf.Max(floor,s.At.y+2*half.y+7),rise);
+            }
             return floor;
         }
 
@@ -227,6 +311,7 @@ namespace OrbitalApes.Demo
         // snapped near terrain. Keep the entrance, pad and planet untouched.
         internal static V InteriorOrigin(int id)=>Sites[id].At+(id==0?V.up*16:V.zero);
 
+        VehicleAssets hallKit;
         public void Enter(int id,bool capsule)
         {
             Exit();
@@ -239,8 +324,11 @@ namespace OrbitalApes.Demo
             if(id==0) Workshop=new VehicleDisplay(room,interior);
             else if(id==3)
             {
-                model=Part(room,capsule?"OA-C1":"OA-R1",ProbeHull.Build(launch:capsule?3:1),vehicle,transient,
-                    V.up*(capsule?1.69f:.53f)).transform;
+                hallKit=new VehicleAssets(true);
+                if(!capsule)model=Part(room,"OA-R1",ProbeHull.Build(launch:1),vehicle,transient,V.up*.53f).transform;
+                var pod=Part(room,"OA-C1",hallKit.MeshFor(ModuleKind.Cabin),hallKit.Paint,null,
+                    V.up*(capsule?1.69f:.53f+ZaryaHardware.StackHeight)).transform;
+                if(capsule)model=pod;
             }
             else screen=Sign(room,"",new V(0,5,10.18f),.086f,Color.white);
         }
@@ -249,6 +337,7 @@ namespace OrbitalApes.Demo
         {
             if(room){room.gameObject.SetActive(false);Object.Destroy(room.gameObject);}
             Workshop?.Dispose();Workshop=null;
+            hallKit?.Dispose();hallKit=null;
             room=model=null;screen=null;
             foreach(var asset in transient) Object.Destroy(asset);
             transient.Clear();RoomId=-1;
@@ -278,21 +367,49 @@ namespace OrbitalApes.Demo
             Workshop?.Kit.Light(Root.TransformDirection(new V(-.52f,.54f,-.67f)));
             V l=model?new V(.45f,.8f,-.5f):local;
             vehicle.SetVector("_LightDir",new Vector4(l.x,l.y,l.z,model?1:Mathf.Clamp01(local.y*5)));
+            hallKit?.Light(l.normalized);
+            launchSteel.SetVector("_LightDir",new Vector4(local.x,local.y,local.z,1));
             pad.gameObject.SetActive(!activePad);
             Gate=Mathf.MoveTowards(Gate,opening?1:0,Venets.Delta*2.7f);
             gateLeft.localPosition=new V(-5.73f-Gate*10,28,-25.5f);
             gateRight.localPosition=new V(5.73f+Gate*10,28,-25.5f);
             dish.localRotation=Quaternion.Euler(-28,Mathf.Sin(time*.04f)*30,39+wind*3);
-            var path=roads.Routes[1].path;
-            float t=Mathf.PingPong(time*3,path.Length-1);
-            int i0=Mathf.Min((int)t,path.Length-2);
-            truck.localPosition=V.Lerp(path[i0],path[i0+1],t-i0);
-            truck.localRotation=Quaternion.LookRotation(path[i0]-path[i0+1]);
+            Pose pose=Tender(roads.Routes[1].path,time);
+            truck.SetLocalPositionAndRotation(pose.position,pose.rotation);
             Shader.SetGlobalFloat("_PortMaps",MapsOn?1:0);
             bool outside=RoomId<0;
             light.Render(Root,local,PlantsOn && outside?forest:null,exterior,grove,ShadowsOn && outside,
                 Cinema,room?room.GetComponentInChildren<MeshFilter>():null,interior);
         }
+        // The cab points along -Z in the imported body. Drive in a closed loop
+        // using the same clock phase as the dish. No jump at the 86400 s wrap.
+        internal static Pose Tender(V[] path,float time)
+        {
+            const float lane=2.12f,arc=Mathf.PI*lane,seconds=86400;
+            int last=path.Length-1;
+            var east=path[last]-path[0];
+            east.y=0;
+            float length=east.magnitude,run=length-12;
+            east/=length;
+            var side=V.Cross(V.up,east);
+            float leg=run+arc;
+            int laps=Mathf.RoundToInt(seconds*5.1f/(2*leg));
+            double cycles=time*(double)laps/seconds;
+            float t=(float)((cycles-Math.Floor(cycles))*(2*leg));
+            bool back=t>=leg;
+            if(back)t-=leg;
+            float fraction=Mathf.Min(t/run,1);
+            float station=(6+run*(back?1-fraction:fraction))/length*last;
+            int i0=Mathf.Min((int)station,last-1);
+            var centre=V.Lerp(path[i0],path[i0+1],station-i0);
+            float angle=Mathf.Clamp01((t-run)/arc)*Mathf.PI;
+            float hand=back?-1:1;
+            var along=(path[i0+1]-path[i0]).normalized;
+            var target=centre+hand*lane*(Mathf.Cos(angle)*side+Mathf.Sin(angle)*along)-V.up*.026f;
+            var orientation=Quaternion.LookRotation(hand*(Mathf.Sin(angle)*side-Mathf.Cos(angle)*along),V.Cross(along,side));
+            return new Pose(target,orientation);
+        }
+
         public void Dispose()
         {
             Exit();

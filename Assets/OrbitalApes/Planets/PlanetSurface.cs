@@ -31,6 +31,18 @@ namespace OrbitalApes.Planets
             atlas=district;
             if(isActiveAndEnabled) Rebuild();
         }
+        bool districtView;
+        // Set before enabling the near renderer. A map that kept the same
+        // renderer may have traded the district leaves for orbital coverage.
+        public void SetVenetsView(bool requested)
+        {
+            bool local=requested && Atlas && Atlas.HasVenets;
+            if(districtView==local)return;
+            districtView=local;
+            if(Scheduler==null)return;
+            Scheduler.RetainVenets=local;
+            if(local && !VenetsFootprint.Ready(Scheduler.Tree,Scheduler.Settings.maxLevel))Rebuild();
+        }
         public PlanetAtlas Atlas => detail ? detail : atlas;
         public DetailMode Mode { get; private set; } = DetailMode.Full;
         public double Intensity { get; private set; } = 1;
@@ -195,7 +207,7 @@ namespace OrbitalApes.Planets
                         effective.maxActive=math.max(effective.maxActive,740);
                         effective.memoryMiB=math.max(effective.memoryMiB,64);
                     }
-                    Scheduler = new ChunkScheduler(Chunks,radiusMetres,effective,spareRays);
+                    Scheduler = new ChunkScheduler(Chunks,radiusMetres,effective,spareRays,districtView);
                     spareRays=null;
                 }
                 else Chunks.Configure(Mathf.Clamp(chunkLevel, 0, 3), Mathf.Clamp(chunkCells, 1, 64), radiusMetres);

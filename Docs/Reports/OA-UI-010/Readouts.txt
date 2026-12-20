@@ -1,0 +1,123 @@
+OA-UI-010 · Unity 6000.5.9f1 · Play Mode · 1920 × 1080 · 10 FPS
+
+Buttons,экран,попадания по центру,из них в шапке,перекрытые центры,подписи с уменьшением ниже 14
+RackBefore считает также центры за маской прокрутки. Следующие три прогона считают их отдельно в masked by viewport. Скрытые вкладки не учитываются.
+Note,preview surfaces — количество и сумма Profiler.GetRuntimeMemorySizeLong для открытых RenderTexture с суффиксом « • каталог», в байтах. Снимки не отражают всю память цеха или пиковое потребление GPU.
+Note,passports — проверка попадания в кнопки и длины видимого текста поочерёдно во всех 42 карточках при масштабе 1,10 с крупным шрифтом.
+
+@RackBefore
+RackBeforeStart: frame 40, 1920 x 1080, 10 FPS cap, paused audio True. Renderers 62, missing/default 0 [], sky Default-Skybox / clears SolidColor. Images 210, authored sprite 111, instrument mesh 0, untextured neutral selectable 84 (visible opaque 0), other neutral 0 []. Text 56 [OA500,OA600,OA700], TMP 0 [], particles 0, neutral particle start 0 []
+Buttons,Start,67,9,6,0
+Actions Start ArrowLeft | FolderOpen | Layers | ListTree | Map | Pencil | Save | На стартовую А | Расчёт
+Small Start
+Note,Start,preview surfaces 20, bytes 5551958
+RackBeforeLab: frame 49, 1920 x 1080, 10 FPS cap, paused audio True. Renderers 62, missing/default 0 [], sky Default-Skybox / clears SolidColor. Images 210, authored sprite 111, instrument mesh 0, untextured neutral selectable 84 (visible opaque 0), other neutral 0 []. Text 56 [OA500,OA600,OA700], TMP 0 [], particles 0, neutral particle start 0 []
+Buttons,Lab,67,9,6,0
+Actions Lab ArrowLeft | FolderOpen | Layers | ListTree | Map | Pencil | Save | На стартовую А | Расчёт
+Small Lab
+Note,Lab,preview surfaces 20, bytes 5551958
+RackBeforeMotor: frame 58, 1920 x 1080, 10 FPS cap, paused audio True. Renderers 62, missing/default 0 [], sky Default-Skybox / clears SolidColor. Images 120, authored sprite 79, instrument mesh 0, untextured neutral selectable 36 (visible opaque 0), other neutral 0 []. Text 40 [OA500,OA700,OA600], TMP 0 [], particles 0, neutral particle start 0 []
+Buttons,Motor,46,9,0,0
+Actions Motor ArrowLeft | FolderOpen | Layers | ListTree | Map | Pencil | Save | На стартовую А | Расчёт
+Small Motor
+Note,Motor,preview surfaces 20, bytes 5551958
+RackBeforeCommand: frame 67, 1920 x 1080, 10 FPS cap, paused audio True. Renderers 62, missing/default 0 [], sky Default-Skybox / clears SolidColor. Images 166, authored sprite 108, instrument mesh 0, untextured neutral selectable 47 (visible opaque 0), other neutral 0 []. Text 54 [OA700,OA500,OA600], TMP 0 [], particles 0, neutral particle start 0 []
+Buttons,Command,58,9,0,0
+Actions Command ArrowLeft | FolderOpen | Layers | ListTree | Map | Pencil | Save | На стартовую А | Расчёт
+Small Command
+RackBeforeStage: frame 76, 1920 x 1080, 10 FPS cap, paused audio True. Renderers 62, missing/default 0 [], sky Default-Skybox / clears SolidColor. Images 82, authored sprite 61, instrument mesh 0, untextured neutral selectable 14 (visible opaque 0), other neutral 0 []. Text 51 [OA700,OA500,OA600], TMP 0 [], particles 0, neutral particle start 0 []
+Buttons,Stage,27,5,0,0
+Actions Stage ArrowLeft | Undo2 | К сборке | По одной | Проверить по шагам
+Small Stage
+Note,Stage,preview surfaces 20, bytes 5551958
+@RackShelfB
+RackShelfBStart: frame 40, 1920 x 1080, 10 FPS cap, paused audio True. Renderers 62, missing/default 0 [], sky Default-Skybox / clears SolidColor. Images 292, authored sprite 81, instrument mesh 43, untextured neutral selectable 115 (visible opaque 0), other neutral 0 []. Text 77 [OA600,OA700,OA500], TMP 0 [], particles 0, neutral particle start 0 []
+Note,Start,masked by viewport: 8, blocked:
+Buttons,Start,86,9,0,0
+Actions Start ArrowLeft | FolderOpen | Layers | ListTree | Map | Pencil | Save | На стартовую А | Расчёт
+Small Start
+Note,Start,preview surfaces 18, bytes 4996784
+RackShelfBLab: frame 49, 1920 x 1080, 10 FPS cap, paused audio True. Renderers 62, missing/default 0 [], sky Default-Skybox / clears SolidColor. Images 292, authored sprite 81, instrument mesh 43, untextured neutral selectable 115 (visible opaque 0), other neutral 0 []. Text 77 [OA600,OA700,OA500], TMP 0 [], particles 0, neutral particle start 0 []
+Note,Lab,masked by viewport: 8, blocked:
+Buttons,Lab,86,9,0,0
+Actions Lab ArrowLeft | FolderOpen | Layers | ListTree | Map | Pencil | Save | На стартовую А | Расчёт
+Small Lab
+Note,Lab,preview surfaces 18, bytes 4996784
+RackShelfBMotor: frame 58, 1920 x 1080, 10 FPS cap, paused audio True. Renderers 62, missing/default 0 [], sky Default-Skybox / clears SolidColor. Images 178, authored sprite 57, instrument mesh 35, untextured neutral selectable 51 (visible opaque 0), other neutral 0 []. Text 53 [OA700,OA500,OA600], TMP 0 [], particles 0, neutral particle start 0 []
+Note,Motor,masked by viewport: 0, blocked:
+Buttons,Motor,62,9,0,0
+Actions Motor ArrowLeft | FolderOpen | Layers | ListTree | Map | Pencil | Save | На стартовую А | Расчёт
+Small Motor
+Note,Motor,preview surfaces 18, bytes 4996784
+RackShelfBCommand: frame 65, 1920 x 1080, 10 FPS cap, paused audio True. Renderers 62, missing/default 0 [], sky Default-Skybox / clears SolidColor. Images 178, authored sprite 57, instrument mesh 35, untextured neutral selectable 51 (visible opaque 0), other neutral 0 []. Text 53 [OA700,OA500,OA600], TMP 0 [], particles 0, neutral particle start 0 []
+Note,Command,masked by viewport: 0, blocked:
+Buttons,Command,62,9,0,0
+Actions Command ArrowLeft | FolderOpen | Layers | ListTree | Map | Pencil | Save | На стартовую А | Расчёт
+Small Command
+RackShelfBStage: frame 74, 1920 x 1080, 10 FPS cap, paused audio True. Renderers 62, missing/default 0 [], sky Default-Skybox / clears SolidColor. Images 82, authored sprite 22, instrument mesh 31, untextured neutral selectable 14 (visible opaque 0), other neutral 0 []. Text 51 [OA600,OA700,OA500], TMP 0 [], particles 0, neutral particle start 0 []
+Note,Stage,masked by viewport: 0, blocked:
+Buttons,Stage,27,5,0,0
+Actions Stage ArrowLeft | Undo2 | К сборке | По одной | Проверить по шагам
+Small Stage
+Note,Stage,preview surfaces 18, bytes 4996784
+@RackTableC
+RackTableCPair: frame 40, 1920 x 1080, 10 FPS cap, paused audio True. Renderers 62, missing/default 0 [], sky Default-Skybox / clears SolidColor. Images 212, authored sprite 69, instrument mesh 41, untextured neutral selectable 61 (visible opaque 0), other neutral 0 []. Text 95 [OA500,OA700,OA600], TMP 0 [], particles 0, neutral particle start 0 []
+Note,Pair,masked by viewport: 0, blocked:
+Buttons,Pair,76,9,0,0
+Actions Pair ArrowLeft | FolderOpen | Layers | ListTree | Map | Pencil | Save | На стартовую А | Расчёт
+Small Pair
+Note,Pair,preview surfaces 18, bytes 4996784
+RackTableCAll: frame 47, 1920 x 1080, 10 FPS cap, paused audio True. Renderers 62, missing/default 0 [], sky Default-Skybox / clears SolidColor. Images 470, authored sprite 120, instrument mesh 42, untextured neutral selectable 226 (visible opaque 0), other neutral 12 [Controls/Key-144x54-r14RGBA(1.000, 1.000, 1.000, 1.000)]. Text 110 [OA700,OA600,OA500], TMP 0 [], particles 0, neutral particle start 0 []
+Note,All,masked by viewport: 8, blocked:
+Buttons,All,90,9,0,0
+Actions All ArrowLeft | FolderOpen | Layers | ListTree | Map | Pencil | Save | На стартовую А | Расчёт
+Small All
+Note,All,preview surfaces 18, bytes 4996784
+RackTableCCollapsed: frame 54, 1920 x 1080, 10 FPS cap, paused audio True. Renderers 62, missing/default 0 [], sky Default-Skybox / clears SolidColor. Images 462, authored sprite 120, instrument mesh 41, untextured neutral selectable 218 (visible opaque 0), other neutral 12 [Controls/Key-144x54-r14RGBA(1.000, 1.000, 1.000, 1.000)]. Text 110 [OA700,OA600,OA500], TMP 0 [], particles 0, neutral particle start 0 []
+Note,Collapsed,masked by viewport: 8, blocked:
+Buttons,Collapsed,90,9,0,0
+Actions Collapsed ArrowLeft | FolderOpen | Layers | ListTree | Map | Pencil | Save | На стартовую А | Расчёт
+Small Collapsed
+Note,Collapsed,preview surfaces 20, bytes 5551968
+RackTableCReading: frame 63, 1920 x 1080, 10 FPS cap, paused audio True. Renderers 62, missing/default 0 [], sky Default-Skybox / clears SolidColor. Images 329, authored sprite 95, instrument mesh 48, untextured neutral selectable 128 (visible opaque 0), other neutral 0 []. Text 95 [OA700,OA600,OA500], TMP 0 [], particles 0, neutral particle start 0 []
+Note,Reading,masked by viewport: 8, blocked:
+Buttons,Reading,101,9,0,0
+Actions Reading ArrowLeft | FolderOpen | Layers | ListTree | Map | Pencil | Save | На стартовую А | Расчёт
+Small Reading
+Note,Reading,preview surfaces 20, bytes 5551968
+RackTableCFuel: frame 72, 1920 x 1080, 10 FPS cap, paused audio True. Renderers 62, missing/default 0 [], sky Default-Skybox / clears SolidColor. Images 215, authored sprite 71, instrument mesh 40, untextured neutral selectable 64 (visible opaque 0), other neutral 0 []. Text 70 [OA700,OA600,OA500], TMP 0 [], particles 0, neutral particle start 0 []
+Note,Fuel,masked by viewport: 0, blocked:
+Buttons,Fuel,77,9,0,0
+Actions Fuel ArrowLeft | FolderOpen | Layers | ListTree | Map | Pencil | Save | На стартовую А | Расчёт
+Small Fuel
+Note,Fuel,preview surfaces 20, bytes 5551968
+@RackDeepD
+RackDeepDSide: frame 36, 1920 x 1080, 10 FPS cap, paused audio True. Renderers 48, missing/default 0 [], sky Default-Skybox / clears SolidColor. Images 399, authored sprite 83, instrument mesh 41, untextured neutral selectable 223 (visible opaque 0), other neutral 0 []. Text 77 [OA500,OA700,OA600], TMP 0 [], particles 0, neutral particle start 0 []
+Note,Side,masked by viewport: 5, blocked:
+Buttons,Side,86,8,0,0
+Actions Side ArrowLeft | FolderOpen | Layers | ListTree | Map | Pencil | Save | На стартовую А
+Small Side
+Note,Side,preview surfaces 6, bytes 1665640
+Note,entries,42
+RackDeepDPrism: frame 73, 1920 x 1080, 10 FPS cap, paused audio True. Renderers 48, missing/default 0 [], sky Default-Skybox / clears SolidColor. Images 416, authored sprite 89, instrument mesh 44, untextured neutral selectable 228 (visible opaque 0), other neutral 0 []. Text 93 [OA500,OA700,OA600], TMP 0 [], particles 0, neutral particle start 0 []
+Note,Prism,masked by viewport: 5, blocked:
+Buttons,Prism,93,8,0,0
+Actions Prism ArrowLeft | FolderOpen | Layers | ListTree | Map | Pencil | Save | На стартовую А
+Small Prism
+RackDeepDComputer: frame 124, 1920 x 1080, 10 FPS cap, paused audio True. Renderers 48, missing/default 0 [], sky Default-Skybox / clears SolidColor. Images 416, authored sprite 89, instrument mesh 44, untextured neutral selectable 228 (visible opaque 0), other neutral 0 []. Text 93 [OA500,OA700,OA600], TMP 0 [], particles 0, neutral particle start 0 []
+Note,Computer,masked by viewport: 5, blocked:
+Buttons,Computer,93,8,0,0
+Actions Computer ArrowLeft | FolderOpen | Layers | ListTree | Map | Pencil | Save | На стартовую А
+Small Computer
+RackDeepDSolar: frame 141, 1920 x 1080, 10 FPS cap, paused audio True. Renderers 48, missing/default 0 [], sky Default-Skybox / clears SolidColor. Images 416, authored sprite 89, instrument mesh 44, untextured neutral selectable 228 (visible opaque 0), other neutral 0 []. Text 91 [OA500,OA700,OA600], TMP 0 [], particles 0, neutral particle start 0 []
+Note,Solar,masked by viewport: 5, blocked:
+Buttons,Solar,93,8,0,0
+Actions Solar ArrowLeft | FolderOpen | Layers | ListTree | Map | Pencil | Save | На стартовую А
+Small Solar
+RackDeepDLast: frame 148, 1920 x 1080, 10 FPS cap, paused audio True. Renderers 48, missing/default 0 [], sky Default-Skybox / clears SolidColor. Images 416, authored sprite 89, instrument mesh 44, untextured neutral selectable 228 (visible opaque 0), other neutral 0 []. Text 91 [OA500,OA700,OA600], TMP 0 [], particles 0, neutral particle start 0 []
+Note,Last,masked by viewport: 5, blocked:
+Buttons,Last,93,8,0,0
+Actions Last ArrowLeft | FolderOpen | Layers | ListTree | Map | Pencil | Save | На стартовую А
+Small Last
+Note,Last,preview surfaces 42, bytes 11659286
+Note,passports,controls 294, labels 638, under14 0 [], incomplete 0 []

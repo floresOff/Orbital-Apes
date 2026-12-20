@@ -1,0 +1,120 @@
+[
+  {
+    "run": "SkinShelfD",
+    "utc": "2026-12-20 15:42:44Z",
+    "passed": 7,
+    "failed": 1,
+    "skipped": 0,
+    "result": "Failed(Child)",
+    "seconds": 54.8027602,
+    "cases": [
+      {
+        "test": "OrbitalApes.PlayTests.VenetsTests.WorkshopDeskBranchActionsAndUndo",
+        "result": "Passed",
+        "seconds": 10.228807
+      },
+      {
+        "test": "OrbitalApes.PlayTests.VenetsTests.WorkshopDeskCameraButtonsAndAnchoredWheel",
+        "result": "Passed",
+        "seconds": 7.562835
+      },
+      {
+        "test": "OrbitalApes.PlayTests.VenetsTests.WorkshopDeskCarryTurnCancelAndFreePlacement",
+        "result": "Passed",
+        "seconds": 8.226625
+      },
+      {
+        "test": "OrbitalApes.PlayTests.VenetsTests.WorkshopDeskCatalogueSearchAndScroll",
+        "result": "Passed",
+        "seconds": 4.157
+      },
+      {
+        "test": "OrbitalApes.PlayTests.VenetsTests.WorkshopDeskDraftHistoryAndSaveAs",
+        "result": "Passed",
+        "seconds": 6.536948
+      },
+      {
+        "test": "OrbitalApes.PlayTests.VenetsTests.WorkshopDeskInspectAndReturnToFilter",
+        "result": "Passed",
+        "seconds": 5.517724
+      },
+      {
+        "test": "OrbitalApes.PlayTests.VenetsTests.WorkshopDeskPointerGripAndLargeHint",
+        "result": "Passed",
+        "seconds": 5.923237
+      },
+      {
+        "test": "OrbitalApes.PlayTests.VenetsTests.WorkshopDeskReadableSequenceAndMultipleSelection",
+        "result": "Failed",
+        "seconds": 6.164264
+      }
+    ]
+  },
+  {
+    "run": "SymbolTargetA",
+    "utc": "2026-12-20 15:44:39Z",
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "result": "Passed",
+    "seconds": 10.6587561,
+    "cases": [
+      {
+        "test": "OrbitalApes.PlayTests.VenetsTests.WorkshopDeskReadableSequenceAndMultipleSelection",
+        "result": "Passed",
+        "seconds": 10.21107
+      }
+    ]
+  },
+  {
+    "run": "SkinShelfE",
+    "utc": "2026-12-20 15:46:01Z",
+    "passed": 7,
+    "failed": 1,
+    "skipped": 0,
+    "result": "Failed(Child)",
+    "seconds": 51.7937368,
+    "cases": [
+      {
+        "test": "OrbitalApes.PlayTests.VenetsTests.WorkshopDeskBranchActionsAndUndo",
+        "result": "Passed",
+        "seconds": 9.876229
+      },
+      {
+        "test": "OrbitalApes.PlayTests.VenetsTests.WorkshopDeskCameraButtonsAndAnchoredWheel",
+        "result": "Passed",
+        "seconds": 7.513044
+      },
+      {
+        "test": "OrbitalApes.PlayTests.VenetsTests.WorkshopDeskCarryTurnCancelAndFreePlacement",
+        "result": "Passed",
+        "seconds": 8.00045
+      },
+      {
+        "test": "OrbitalApes.PlayTests.VenetsTests.WorkshopDeskCatalogueSearchAndScroll",
+        "result": "Passed",
+        "seconds": 3.634648
+      },
+      {
+        "test": "OrbitalApes.PlayTests.VenetsTests.WorkshopDeskDraftHistoryAndSaveAs",
+        "result": "Passed",
+        "seconds": 6.684273
+      },
+      {
+        "test": "OrbitalApes.PlayTests.VenetsTests.WorkshopDeskInspectAndReturnToFilter",
+        "result": "Passed",
+        "seconds": 5.801951
+      },
+      {
+        "test": "OrbitalApes.PlayTests.VenetsTests.WorkshopDeskPointerGripAndLargeHint",
+        "result": "Passed",
+        "seconds": 6.474826
+      },
+      {
+        "test": "OrbitalApes.PlayTests.VenetsTests.WorkshopDeskReadableSequenceAndMultipleSelection",
+        "result": "Failed",
+        "seconds": 3.301197
+      }
+    ]
+  }
+]

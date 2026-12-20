@@ -28,6 +28,9 @@ namespace OrbitalApes.Planets
         public static bool BypassCache;
 #endif
         public int CacheBytes { get; private set; }
+        internal bool RetainVenets;
+        public double BootstrapMs {get;}
+        public int BootstrapLeaves {get;}
         public PlanetQuadtree Tree { get; }
         public LODSettings Settings { get; }
         public int Pending { get; private set; }
@@ -82,8 +85,10 @@ namespace OrbitalApes.Planets
         public ChunkScheduler(ChunkManager manager, double radius, LODSettings settings)
             : this(manager,radius,settings,null) {}
 
-        internal ChunkScheduler(ChunkManager manager,double radius,LODSettings settings,ChunkGenerator.RayCache reusable)
+        internal ChunkScheduler(ChunkManager manager,double radius,LODSettings settings,
+            ChunkGenerator.RayCache reusable,bool district=false)
         {
+            long started=Stopwatch.GetTimestamp();
             settings.Validate();
             this.manager = manager;
             Settings = settings;
@@ -110,13 +115,27 @@ namespace OrbitalApes.Planets
                 }
             }
             manager.BeginTree(radius,Cells);
-            // Bootstrap is the only synchronous set. Subsequent changes are sliced.
-            foreach (var node in Tree.Nodes)
+            RetainVenets=district && manager.Atlas && manager.Atlas.HasVenets;
+            if(RetainVenets)
             {
-                var job = new ChunkGenerator.Builder(node.Key,radius,Cells,manager.Atlas);
-                while (!job.Complete) job.Row();
-                manager.Activate(Upload(node.Key,job.Data));
+                int budget=(int)((Settings.memoryMiB*1048576L-CacheBytes)/Allocation)-4;
+                VenetsFootprint.Seed(Tree,Settings.maxLevel,math.min(Settings.maxActive,budget));
             }
+            // Only materialise the final leaves of the initial topology.
+            // No intermediate parent meshes and no seam opened between ticks.
+            foreach(var node in Tree.Nodes)
+            {
+                if(!node.Leaf)continue;
+                var key=node.Key;
+                var job=new ChunkGenerator.Builder(key.Patch,radius,Cells,
+                    BoundarySampler.TreeCentre(key,radius),true,scratch,manager.Atlas,RetainVenets?samples:null);
+                while(!job.Complete)job.Row();
+                manager.Activate(Upload(key,job.Data));
+                if(RetainVenets)Restitch(node);
+                scratch=job.Data;
+            }
+            BootstrapLeaves=Tree.Leaves;
+            BootstrapMs=Ms(started);
         }
 
         PlanetChunk Upload(ChunkKey key, ChunkMeshData data)
@@ -170,9 +189,15 @@ namespace OrbitalApes.Planets
         bool Capacity => Tree.Leaves+3 <= Settings.maxActive &&
             (Tree.Leaves+4L)*Allocation + CacheBytes <= Settings.memoryMiB*1048576L;
 
-        void Select(LODView view)
+        void Evaluate(LODView view)
         {
             Tree.Evaluate(view,Settings.heightMargin);
+            if(RetainVenets)VenetsFootprint.Retain(Tree,Settings.maxLevel);
+        }
+
+        void Select(LODView view)
+        {
+            Evaluate(view);
             if (manager.Atlas)
                 foreach (var node in Tree.Nodes)
                     if (node.WantsSplit(Settings)) Tree.ProtectSupport(node);
@@ -216,7 +241,7 @@ namespace OrbitalApes.Planets
                 Cancel();
                 Pending = 0;
                 Reason = "HOLD";
-                Tree.Evaluate(view,Settings.heightMargin);
+                Evaluate(view);
             }
             else Select(view);
             SelectionMs = Ms(start) - CancelMs;
@@ -266,7 +291,7 @@ namespace OrbitalApes.Planets
                         CommitMs = Ms(start);
                         UploadMs += CommitMs;
                         start = Stopwatch.GetTimestamp();
-                        Tree.Evaluate(view,Settings.heightMargin);
+                        Evaluate(view);
                         SelectionMs += Ms(start);
                     }
                 }

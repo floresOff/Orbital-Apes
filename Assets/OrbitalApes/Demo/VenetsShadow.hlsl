@@ -5,6 +5,11 @@ float4x4 _PortLocal, _PortModel;
 float _PortActive, _PortMaps, _PortQuality, _PortFine, _PortWritingFine;
 float4 _PortOffset, _PortContact, _PortFlux, _PortColumn, _PortOptions, _PortConditions, _PortExtent;
 float3 _PortX, _PortY, _PortSun;
+float4 _PortCanopy;
+float PortCrownAmount(float distanceSquared)
+{
+    return 1-smoothstep(_PortCanopy.x,_PortCanopy.y,distanceSquared);
+}
 TEXTURE2D(_PortDepth); SAMPLER(sampler_PortDepth);
 TEXTURE2D(_PortClose);
 TEXTURE2D(_PortBed); SAMPLER(sampler_PortBed);
@@ -13,6 +18,10 @@ TEXTURE2D(_PortField);
 float2 PortUV(float3 p,float4 frame)
 {
     return (float2(dot(p,_PortX),dot(p,_PortY))-frame.xy)*frame.z+.5;
+}
+float3 PortAerialTint(float range)
+{
+    return float3(.046,.112,.174)*smoothstep(360,1970,range);
 }
 float3 PortDay()
 {

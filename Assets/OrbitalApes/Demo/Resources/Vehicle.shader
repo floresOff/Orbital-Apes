@@ -3,11 +3,14 @@ Shader "Orbital Apes/Vehicle"
     Properties
     {
         _ToolFinish("Machining normal",2D)="gray" {}
+        _Monogram("Hull marking",2D)="black" {}
         _LightDir("Star",Vector)=(0,1,0,1)
         _Studio("High bay",Float)=0
         _Selected("Highlight",Float)=0
         _Motor("Power, deck, range, time",Vector)=(0,0,0,0)
         _Heat("Entry heat",Float)=0
+        _Damage("Ruptured casing",Float)=0
+        _SectionWater("Local water plane",Vector)=(0,0,0,0)
     }
     SubShader
     {
@@ -20,11 +23,14 @@ Shader "Orbital Apes/Vehicle"
             #pragma fragment Frag
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Color.hlsl"
+            #include "../LandingLight.hlsl"
             TEXTURE2D(_ToolFinish);
             SAMPLER(sampler_ToolFinish);
+            TEXTURE2D(_Monogram);
+            SAMPLER(sampler_Monogram);
             CBUFFER_START(UnityPerMaterial)
-                float4 _LightDir,_Motor;
-                float _Studio,_Selected,_Heat,_Preview;
+                float4 _LightDir,_Motor,_SectionWater;
+                float _Studio,_Selected,_Heat,_Preview,_Damage;
                 float4x4 _IconProjection;
             CBUFFER_END
             struct Varyings
@@ -60,7 +66,22 @@ Shader "Orbital Apes/Vehicle"
                 float4 detail=SAMPLE_TEXTURE2D(_ToolFinish,sampler_ToolFinish,i.uv*1.35);
                 float3 base=SRGBToLinear(i.paint.rgb)*(.93+.14*detail.b);
                 float metal=i.paint.a;
+                if(i.uv.x>=3.999 && i.uv.x<=5.001 && abs(i.paint.a-102./255.)<.0017)
+                {
+                    float2 badge=float2(5.-i.uv.x,i.uv.y);
+                    float ink=SAMPLE_TEXTURE2D(_Monogram,sampler_Monogram,badge).a;
+                    base=lerp(base,float3(.92,.95,1),ink);
+                    metal=lerp(metal,.08,ink);
+                }
                 float rough=clamp(lerp(.42,.245,metal)+.11*(detail.b-.5),.18,.54);
+                if(_Damage>0)
+                {
+                    float seam=sin(dot(i.local,float3(6.7,3.8,1.3))+detail.b*2.7);
+                    float scorch=saturate(_Damage*(.7+seam*.25+detail.r*.18));
+                    base=lerp(base,base*.18+float3(.036,.024,.016),scorch);
+                    metal*=1-.62*scorch;
+                    rough=lerp(rough,.73,scorch);
+                }
                 float3 v=normalize(i.v);
                 float3 n=normalize(i.n);
                 float3 t=i.tangent.xyz;
@@ -98,10 +119,22 @@ Shader "Orbital Apes/Vehicle"
                 float3 indirect=base*(1-metal)*(.13+.36*environment+studio*(.043+.33*fill));
                 float3 reflection=(f0+(1-f0)*edge*.52)*(environment+studio*(panels+fill*.23));
                 float3 c=indirect+reflection+direct*float3(3.21,3.04,2.85)*_LightDir.w;
+                if(studio<.5 && _Preview<.5)
+                {
+                    c*=lerp(1,.35,_OAAfterdark.w);
+                    c+=NearbyRadiance(_WorldSpaceCameraPos-i.v,n,base,0);
+                    if(abs(i.paint.a-101./255)<.0017)c+=LensGlow(-i.v);
+                }
                 c+=float3(1,.21,.03)*(_Motor.x*exp(-abs(i.local.y)*1.6)*.46+_Heat);
                 float3 accent=_Selected>2.5?float3(1,.21,.05):
                     _Selected>1.5?float3(.19,1,.48):float3(.24,.56,1);
                 c+=saturate(_Selected)*accent*((_Selected>1.5?.24:.065)+edge*.78);
+                if(dot(_SectionWater.xyz,_SectionWater.xyz)>.5)
+                {
+                    float water=dot(i.local,_SectionWater.xyz)+_SectionWater.w;
+                    clip(water+.018);
+                    c*=lerp(float3(.17,.31,.36),1,smoothstep(-.01,.22,water));
+                }
                 return half4(c,1);
             }
             ENDHLSL

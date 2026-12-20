@@ -297,6 +297,7 @@ namespace OrbitalApes.Demo
 
         void Update()
         {
+            PrepareArchive();
             if (mapDemo>=0)
             {
                 AnimateMap();
@@ -305,6 +306,7 @@ namespace OrbitalApes.Demo
             if (Touring) Tour((int)((Time.realtimeSinceStartupAsDouble-tourStart)/4));
             AdvanceShow();
             InputControls();
+            ReleaseHiddenStick();
             Tick();
         }
 
@@ -379,6 +381,11 @@ namespace OrbitalApes.Demo
                 lens.nearClipPlane=(float)(RenderScale*math.min(Chart.Range*.0002,math.max(10,(Chart.Range-Catalogue[Chart.Target].Radius)*.05)));
                 lens.farClipPlane=extent*4096;
             }
+            // The campus meshes and their support must use exactly the same
+            // visibility test, also after returning from the map fully zoomed out.
+            bool localLaunch=Center!=null && LaunchLab && CloseProbe &&
+                math.lengthsq(world.Position-Eye.Global+math.mul(world.Rotation.Axes,Center.Origin))<5000*5000;
+            elyria.SetVenetsView(detail && (AtCenter || localLaunch));
             Switched=Near!=detail;
             SwitchMs=0;
             if (Switched)
@@ -400,7 +407,7 @@ namespace OrbitalApes.Demo
             }
             ProjectVisuals();
             RenderProbes();
-            DrawPort();
+            DrawPort(localLaunch);
             if (IsMap) ProjectPins(); else MarkerUs=0;
             ProjectionMs=(Watch.GetTimestamp()-projection)*1000d/Watch.Frequency;
         }
@@ -408,7 +415,20 @@ namespace OrbitalApes.Demo
         void InputControls()
         {
             var k=Keyboard.current;
-            if (k==null) return;
+            if(FlightToolInput(k,Mouse.current) || BayWindowInput(k,Mouse.current))return;
+            if(k==null)
+            {
+                if(!overlay && AtCenter && !stageDesk && !scienceOpen && !planningScience)
+                    PortInput(null);
+                else if(!overlay && !AtCenter && !stageDesk && !scienceOpen && !planningScience &&
+                    CloseProbe && !ProbeFilm && Mouse.current!=null)
+                {
+                    PartInput(null,Mouse.current);
+                    ProbeCameraInput(Mouse.current);
+                    if(LaunchLab && !WatchingSection)PilotAxes(null);
+                }
+                return;
+            }
             if(planningScience && !overlay)
             {
                 if(k.escapeKey.wasPressedThisFrame)SciencePlan(false);
@@ -416,13 +436,22 @@ namespace OrbitalApes.Demo
             }
             if(scienceOpen && !overlay){ScienceInput(k);return;}
             if(stageDesk && !overlay){DeskInput(k);return;}
+            if (PartInput(k,Mouse.current))return;
             if (WindowInput(k)) return;
             if(AtCenter){PortInput(k);return;}
+            if(LaunchLab && k.escapeKey.wasPressedThisFrame)
+            {
+                if(IsMap)WatchProbe();else FlightMenu();
+                return;
+            }
             if(Center!=null && k.escapeKey.wasPressedThisFrame){ReturnToPort();return;}
             if (k.escapeKey.wasPressedThisFrame) { StopRoute(); Chart.Interrupt(); GUIFocusReset=true; ClosePopups(); }
             if(k.escapeKey.wasPressedThisFrame) { Navigator?.Stop(); inputSurvey=false; }
             if (editing || inputSurvey) return;
-            if(k.f12Key.wasPressedThisFrame){RunLaunch();return;}
+            if(k.f12Key.wasPressedThisFrame){if(LaunchLab)RequestRestart();else RunLaunch();return;}
+            if(LaunchLab && Center!=null && (k.f9Key.wasPressedThisFrame || k.f10Key.wasPressedThisFrame || k.f11Key.wasPressedThisFrame))
+            {FlightMessage("Сначала выйди из полёта в космодром");return;}
+            if(LaunchLab && CloseProbe && Mouse.current!=null && !ProbeFilm)ProbeCameraInput(Mouse.current);
             if(LaunchLab && RocketInput(k)) return;
             if(k.f11Key.wasPressedThisFrame)
             {
@@ -453,21 +482,16 @@ namespace OrbitalApes.Demo
                 if(k.tKey.wasPressedThisFrame) return;
                 if(k.tabKey.wasPressedThisFrame && ProbeCount>1)
                 {ChooseProbe((choice+1)%ProbeCount,FollowingProbe);return;}
-                if(CloseProbe && Mouse.current!=null && !ProbeFilm)
-                {
-                    Dolly=math.clamp(Dolly*(float)Math.Exp(-Mouse.current.scroll.y.ReadValue()*.0016),.82f,GroundTrial?180000f:100f);
-                    if(Mouse.current.rightButton.isPressed)
-                        ArcTilt=math.clamp(ArcTilt+.003f*Mouse.current.delta.x.ReadValue(),-1.6f,1.6f);
-                }
+                if(!LaunchLab && CloseProbe && Mouse.current!=null && !ProbeFilm)ProbeCameraInput(Mouse.current);
             }
-            if (k.f7Key.wasPressedThisFrame) SetGroundQuality((SpaceQuality)(((int)GroundQuality+1)%3));
-            if (k.f8Key.wasPressedThisFrame) SetSpaceQuality((SpaceQuality)(((int)spaceQuality+1)%3));
+            if (k.f7Key.wasPressedThisFrame) NextRenderQuality(true);
+            if (k.f8Key.wasPressedThisFrame) NextRenderQuality(false);
             if (k.bKey.wasPressedThisFrame && Mode==ObservatoryMode.Focus) Mounted=!Mounted;
             if (k.lKey.wasPressedThisFrame && Mode==ObservatoryMode.Surface) Tracking=(Tracking+1)%4;
-            if ((!Exploring && k.spaceKey.wasPressedThisFrame) || (Exploring && k.pKey.wasPressedThisFrame)) Clock.Toggle();
-            if (k.commaKey.wasPressedThisFrame) Clock.Step(-1);
-            if (k.periodKey.wasPressedThisFrame) Clock.Step(1);
-            if (k.rKey.wasPressedThisFrame) Clock.Reverse();
+            if ((!Exploring && k.spaceKey.wasPressedThisFrame) || (Exploring && k.pKey.wasPressedThisFrame)) ToggleClockControl();
+            if (k.commaKey.wasPressedThisFrame) StepClockControl(-1);
+            if (k.periodKey.wasPressedThisFrame) StepClockControl(1);
+            if (!LaunchLab && k.rKey.wasPressedThisFrame) Clock.Reverse();
             if (k.digit1Key.wasPressedThisFrame) Clock.SetRate(1);
             if (k.tKey.wasPressedThisFrame) { if (IsMap) MapDemo(); else StartTour(); }
             if (k.mKey.wasPressedThisFrame) {ToggleMap();return;}
@@ -550,8 +574,12 @@ namespace OrbitalApes.Demo
 
         void OnDestroy()
         {
+            ReleaseDevice();
+            loading?.Dispose();
             ReleasePort();
             StopVoice();
+            homeMovie.Stop();
+            Parade.Stop();
             if(ui!=null && ui.Root) Destroy(ui.Root.gameObject);
             if (elyria && nearAtlas)
             {

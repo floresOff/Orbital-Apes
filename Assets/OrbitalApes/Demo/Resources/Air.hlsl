@@ -13,6 +13,7 @@ TEXTURE2D(_WeatherShadow);
 TEXTURE2D(_Cloud);
 TEXTURE2D(_History);
 float4 _EyeKm, _World, _Ray, _Haze, _Sun, _Light, _Settings, _Grid;
+float4 _OAAfterdark;
 float4 _Right, _Up, _Forward;
 #define R (_EyeKm.w)
 #define TOP (_World.x)
@@ -24,10 +25,33 @@ float3 sight(float2 uv)
     float2 s=uv*2-1;
     return normalize(_Forward.xyz+s.x*_Right.xyz-s.y*_Up.xyz*_ProjectionParams.x);
 }
-float distanceKm(float2 uv,float3 dir)
+float opaqueKm(float2 uv,float3 dir)
 {
     float depth=SAMPLE_TEXTURE2D_X_LOD(_AirDepth,sampler_PointClamp,uv,0).r;
     return LinearEyeDepth(depth,_ZBufferParams)*_World.y/max(.1,dot(_Forward.xyz,dir));
+}
+// The reduced atmosphere grid and full-size depth grid do not share
+// pixel centres. At orbital range, even 1/4 px along a grazing ray can
+// correspond to kilometres of false altitude in the extinction integral.
+float distanceKm(float2 uv,float3 dir)
+{
+    float stop=opaqueKm(uv,dir);
+    float3 eye=_EyeKm.xyz;
+    if(dot(eye,eye)<9*R*R || stop>length(eye)+R+TOP)return stop;
+
+    // Recover the terrain radius on the ray actually sampled by PointClamp.
+    // Re-intersect that local shell on the weather ray. Don't blur the limb
+    // or pull an intervening object (including another moon) onto the globe.
+    float2 size=GetScaledScreenParams().xy;
+    float2 center=(floor(uv*size)+.5)/size;
+    float3 proxy=sight(center);
+    float range=stop*max(.1,dot(_Forward.xyz,dir))/max(.1,dot(_Forward.xyz,proxy));
+    float3 hit=eye+proxy*range;
+    float radius=length(hit);
+    if(abs(radius-R)>24 || dot(hit,proxy)>=0)return stop;
+    float3 offset=cross(eye,dir);
+    float square=radius*radius-dot(offset,offset);
+    return square>0 ? max(0,-dot(eye,dir)-sqrt(max(0,square))) : stop;
 }
 float2 interval(float3 p,float3 d,float r)
 {
@@ -109,7 +133,10 @@ AirResult skyView(Varyings i)
     {
         float z=dot(normalize(ground),_Sun.xyz);
         float3 light=optical(max(0,h),z).rgb;
-        T*=light+float3(.053,.081,.12)*smoothstep(-.08,.14,z);
+        // LUT is the stellar path. A nearby landing light has already reached
+        // the surface, and loses energy only along the observer ray (T).
+        float nearby=_OAAfterdark.w*(1-smoothstep(12,28,stop));
+        T*=max(nearby,light+float3(.053,.081,.12)*smoothstep(-.08,.14,z));
         o.through.a=1;
     }
     // Daylight veiling of the distant stellar background, preserving the disc.
@@ -119,6 +146,10 @@ AirResult skyView(Varyings i)
         float mask=1-smoothstep(_Sun.w,3*_Sun.w,length(cross(d,_Sun.xyz)));
         T*=lerp(1,.018,smoothstep(-.075,.13,elevation)*(1-mask)*exp(-max(0,length(p)-R)/15));
     }
+    // Short-range photographic lift of the night horizon, in atmosphere only.
+    float limb=1-saturate(abs(dot(normalize(p),d)));
+    float haze=_OAAfterdark.w*smoothstep(.15,7,stop);
+    o.scatter.rgb+=float3(.009,.021,.048)*(.26+.74*limb*limb)*haze;
     o.through.rgb=T;
     return o;
 }

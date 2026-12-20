@@ -1,0 +1,49 @@
+[
+  {
+    "run": "MarkWorkshop",
+    "utc": "2026-12-20 20:27:43Z",
+    "passed": 3,
+    "failed": 0,
+    "skipped": 0,
+    "result": "Passed",
+    "seconds": 15.521824,
+    "cases": [
+      {
+        "test": "OrbitalApes.PlayTests.VenetsTests.WorkshopApprovedArtAppearsInTheRunningScene",
+        "result": "Passed",
+        "seconds": 5.286089
+      },
+      {
+        "test": "OrbitalApes.PlayTests.VenetsTests.WorkshopSizeTagCombinesWithSearchAndPreservesThePlan",
+        "result": "Passed",
+        "seconds": 6.477452
+      },
+      {
+        "test": "OrbitalApes.PlayTests.VenetsTests.WorkshopSymbolsIdentifyPhysicalPartsAndTheirStageActions",
+        "result": "Passed",
+        "seconds": 3.272086
+      }
+    ]
+  },
+  {
+    "run": "MarkCapsule",
+    "utc": "2026-12-20 20:28:34Z",
+    "passed": 2,
+    "failed": 0,
+    "skipped": 0,
+    "result": "Passed",
+    "seconds": 13.1071164,
+    "cases": [
+      {
+        "test": "OrbitalApes.PlayTests.VenetsTests.FlightWindowsDragWithoutTurningShipAndReturnFromMap",
+        "result": "Passed",
+        "seconds": 8.862761
+      },
+      {
+        "test": "OrbitalApes.PlayTests.VenetsTests.PilotMonitorUsesOneFeedAndSurvivesPauseAndMap",
+        "result": "Passed",
+        "seconds": 3.757507
+      }
+    ]
+  }
+]

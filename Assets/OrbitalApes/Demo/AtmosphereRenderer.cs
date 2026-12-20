@@ -21,6 +21,7 @@ namespace OrbitalApes.Demo
 
         void QueueAtmosphere(Camera camera)
         {
+            if(camera==lens)Atmosphere?.ResetRecovery();
             if(camera!=lens || !nearAtlas || Snapshot==null) return;
             if((Weather&WeatherLayers.Air)==0 || IsMap && !Chart.Shows(ChartLayers.Bodies))
             {
@@ -40,6 +41,7 @@ namespace OrbitalApes.Demo
             Atmosphere??=new AtmosphereRenderer();
             double scale=IsMap?RenderScale:ProjectDistance(d)/d;
             Atmosphere.Prepare(this,camera,target,scale,elyria.Atlas.map);
+            if(target==earth)PrepareRecoveryLight(Atmosphere,camera);
             camera.GetUniversalAdditionalCameraData().scriptableRenderer.EnqueuePass(Atmosphere);
         }
     }
@@ -178,16 +180,18 @@ namespace OrbitalApes.Demo
             mat.SetTexture("_WeatherShadow",buffers[2].rt);
         }
 
-        public void Prepare(AurelisView view,Camera camera,int target,double scale,Texture atlas)
+        public void Prepare(AurelisView view,Camera camera,int target,double scale,Texture atlas,double3? observer=null)
         {
             var frame=view.Snapshot;
+            litParts=null;
+
             var body=frame[target];
             var profile=AtmosphereProfile.For(body.Body.Id);
             PreparedAt=frame.Instant;
             var sun=view.IncidentLight(target);
             var inverse=math.transpose(body.Rotation.Axes);
             var star=Vec(math.mul(inverse,sun.Direction));
-            var eye=Vec(math.mul(inverse,view.Eye.Global-body.Position)*.001);
+            var eye=Vec(math.mul(inverse,(observer??view.Eye.Global)-body.Position)*.001);
             int quality=(int)view.Star.Quality;
             Lookup(profile,body.Body.Radius);
             Prime(frame.System,target);
@@ -259,6 +263,7 @@ namespace OrbitalApes.Demo
             mat.SetTexture("_Cloud",buffers[temporal?4+back:3].rt);
             Pass("OA Weather composite",4,result,default,sky,through,shadows?shade:default,
                 cloudy?(temporal?next:cloud):default);
+            ResolveRecovery(graph,result,depth);
             data.cameraColor=result;
             valid=temporal;
 
@@ -295,6 +300,8 @@ namespace OrbitalApes.Demo
             optical=null;
             if(climate) Object.Destroy(climate);
             if(noise) {noise.Release();Object.Destroy(noise);}
+            if(lamp) Object.Destroy(lamp);
+            litParts=null;
             Object.Destroy(mat);
         }
     }

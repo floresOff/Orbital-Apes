@@ -14,7 +14,7 @@ namespace OrbitalApes.Demo
         GUIStyle label, entry;
         bool hide, editing, GUIFocusReset;
         string input="0", message="";
-        const string SaveKey="Aurelis.clock.v1";
+        string SaveKey=>Scoped("Aurelis.clock.v1");
         float width;
 
         int[] planetOrder;
@@ -102,12 +102,15 @@ namespace OrbitalApes.Demo
                 Selected=earth;
                 Mounted=false;
             }
+            // A UI click can arrive after Tick but before LateUpdate builds the
+            // local clock. Reuse this frame and the live atlas when already near.
+            if(Near && elyria.Atlas)ObserveSite(Snapshot[earth]);
         }
 
         void OnGUI()
         {
             if (uiFrame!=Time.frameCount) { UiUs=0; uiFrame=Time.frameCount; }
-            if (AtCenter || overlay || hide || (LaunchLab && !legacyFlight && CloseProbe) || Snapshot==null || Screen.height==0 || Event.current.type==EventType.Layout) return;
+            if (AtCenter || overlay || hide || QuietObservation || (LaunchLab && !legacyFlight && CloseProbe) || Snapshot==null || Screen.height==0 || Event.current.type==EventType.Layout) return;
             long start=Watch.GetTimestamp();
             DrawInterface();
             UiUs+=(Watch.GetTimestamp()-start)*1e6/Watch.Frequency;
@@ -327,12 +330,19 @@ namespace OrbitalApes.Demo
 
         static readonly string[] seasons={"Весна","Лето","Осень","Зима"};
         static readonly string[] targets={"Горизонт","Аурелис","Селена","Фобрис"};
+        // Use the same truncated local second in the port, observer and detail panel.
+        TimeSpan SunClock(SolarGeometry sky)=>
+            TimeSpan.FromSeconds(Math.Floor(sky.LocalDayFraction*Math.Round(calendar.MeanDay)));
+
         string DayPhase()
         {
             if (Day.Polar) return Day.Daylight>0 ? "Полярный день" : "Полярная ночь";
             if (Math.Abs(Sky.Sun.Altitude)<=Sky.Sun.Diameter*.5) return Sky.Morning?"Рассвет":"Закат";
             if (!Sky.Sun.Above) return math.degrees(Sky.Sun.Altitude)>-6 ? "Сумерки" : "Ночь";
             if (Math.Abs(math.degrees(Sky.HourAngle))<2) return "Полдень";
+            // Label the high part of this site's actual solar arc as daytime.
+            // Even short winter days use their own culmination, not a fixed wall clock.
+            if (Sky.Sun.Altitude>=Day.NoonAltitude*.5) return "День";
             return Sky.Morning?"Утро":"Вечер";
         }
 
@@ -367,7 +377,7 @@ namespace OrbitalApes.Demo
             Text(x+16,100,226,"Элирия   /   "+DayPhase(),18,Mint,true);
             Text(x+16,132,226,$"φ {math.degrees(Site.Latitude):F3}°    λ {math.degrees(Site.Longitude):F3}°",15,White);
             Text(x+16,158,226,$"Оборот  {Catalogue[earth].SpinPeriod:N1} с",14,Dim);
-            int seconds=(int)Math.Round(Sky.LocalDayFraction*43200)%43200;
+            int seconds=(int)SunClock(Sky).TotalSeconds;
             Text(x+16,190,228,$"{seconds/3600:00}:{seconds/60%60:00}:{seconds%60:00}    {seasons[Sky.Season]} · С",22,White,true);
             Text(x+16,226,228,$"Свет  {Day.Daylight/3600:F2} ч    δ {math.degrees(Sky.Declination):F2}°",15,Dim);
             Text(x+16,250,228,$"Полдень  {math.degrees(Day.NoonAltitude):F2}°",15,Dim);

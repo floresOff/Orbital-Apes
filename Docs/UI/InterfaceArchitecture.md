@@ -1,5 +1,9 @@
 # Интерфейс и интеграция
 
+## Полёт · OA-UI-012
+
+`AurelisView` строит `Cockpit` на имеющемся холсте. `onInstrument` обновляет геометрию шара, шкалу направлений и ориентир аппарата, `onTelemetry` передаёт значения приборов и состояния команд. Оба канала используют активный `ProbeFlight`. Расположение окна при его открытии учитывает две разные границы, узкий столбец будущих действий и широкую панель двигателя. Перемещённое игроком окно сохраняет ручную позицию в пределах экрана.
+
 uGUI соответствует исходному сборщику OaUiBuilder и нарезке 2×. Выбран единый runtime Canvas с InputSystemUIInputModule. У каждого отображаемого экрана свой дочерний Canvas и GraphicRaycaster. Первичный источник данных — уже существующие AurelisView, CelestialSnapshot, DisplayUnits, SimulationClock и ProbeFlight. UI хранит состояние окон, фильтров представления и настроек пользователя.
 
 Поставка лежала в Assets/OrbitalApesUI. Список RuntimeSprites.txt задаёт ключ, относительный файл, масштаб и поле рамки. Для обновления комплекта запустить `unity command --project-path . --caller plugin --skill unity-cli script run --file Docs/UI/ImportDesign.cs --entry ImportDesign.Run --timeout 400`. Требуются 15 JPG в Demo/Portraits. ImportDesign настраивает npotScale None, рамки, отключает mip и CPU readback, связывает ресурсы в Demo/Resources/OrbitalApesUI.asset. В Interface.spriteatlas собраны небольшие спрайты до 256 пикселей. При изменении состава атласа обновить его список в Editor. Полные страницы из Examples в Resources не попадают.

@@ -12,7 +12,7 @@ namespace OrbitalApes.Demo
 {
     // Query-only PhysX scene. Tiles have disjoint local slots. Cast endpoints are
     // translated by the same anchor as vertices, independently of Render Space.
-    public sealed class TerrainColliders : IContactSurface, ISeaLevel, ISeabed, IDisposable
+    public sealed class TerrainColliders : IContactSurface, ISeaLevel, ISeabed, ISectionFloor, IDisposable
     {
         public const int Level=17, Capacity=192;
         const double R=PlanetAtlas.ReferenceRadius;
@@ -45,19 +45,41 @@ namespace OrbitalApes.Demo
         public double CookingMs {get;private set;}
         public double LodMs {get;private set;}
 
-        public TerrainColliders(PlanetAtlas source)
+        public TerrainColliders(PlanetAtlas source,bool includeVenets=false)
         {
-            Atlas=source.WithDetail(DetailMode.Full,style:TerrainStyle.R2Balanced);
+            Atlas=source.WithDetail(DetailMode.Full,style:TerrainStyle.R2Balanced,includeVenets:includeVenets);
             scene=SceneManager.CreateScene("Terrain queries "+Atlas.GetEntityId(),new CreateSceneParameters(LocalPhysicsMode.Physics3D));
             physics=scene.GetPhysicsScene();
         }
 
-        public double BedHeight(double3 n)
+        public double BedHeight(double3 n)=>LocalBed(Atlas,n);
+        internal static double LocalBed(PlanetAtlas atlas,double3 n)
         {
-            if(!Atlas.HasVenets || math.distancesq(n,VenetsRelief.Up)>6e-6)return double.NegativeInfinity;
+            if(!atlas.HasVenets || math.distancesq(n,VenetsRelief.Up)>6e-6)return double.NegativeInfinity;
             var q=VenetsRelief.Project(n);
             return math.lengthsq(q)<=2750*2750?VenetsRelief.Bed(q.x,q.y):double.NegativeInfinity;
         }
+        // Solid support for detached hardware only. The apron, deck and
+        // recessed channel sit above the unmodified geographical height.
+        public double SupportHeight(double3 direction,double surface)
+        {
+            if(!Atlas.HasVenets || math.distancesq(direction,Venets.Up)>2.3e-7)return surface;
+            var at=Venets.Sites[5].At;
+            var local=VenetsRelief.Project(direction);
+            double x=math.abs(local.x-at.x),z=local.y-at.z;
+            if(x>40 || math.abs(z)>40)return surface;
+            double top=.20;
+            if(x<=21 && math.abs(z)<=21)
+            {
+                top=.39;
+                if(x>=3.15 && x<6.35 && math.abs(z)<6.1)top=2.42;
+                else if(x<3.36 && x>3 && z<20 && z> -8)top=1.72;
+                else if(x<3.2)top=.5;
+            }
+            double distance=(R+VenetsRelief.Datum+at.y+top)/math.dot(direction,Venets.Up);
+            return math.max(surface,distance-R);
+        }
+
         public bool Ocean(double3 direction)=>Atlas.Ocean(direction);
         public double SurfaceHeight(double3 direction)=>Atlas.Sample(math.normalize(direction),R,out _);
         public double3 SurfaceNormal(double3 direction)

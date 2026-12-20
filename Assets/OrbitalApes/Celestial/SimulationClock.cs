@@ -41,6 +41,7 @@ namespace OrbitalApes.Celestial
     public sealed class SimulationClock
     {
         static readonly int[] Rates = {1,2,5,10,50,100,1000,10000,100000,1000000};
+        public static System.Collections.Generic.IReadOnlyList<int> ForwardRates { get; }=Array.AsReadOnly(Rates);
         readonly Func<long> ticks;
         readonly long frequency;
         long anchor;

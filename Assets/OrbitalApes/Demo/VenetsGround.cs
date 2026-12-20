@@ -5,16 +5,6 @@ namespace OrbitalApes.Demo
 {
     internal sealed partial class VenetsMesh
     {
-        public void Shuttle()
-        {
-            Box(0,1,0,2.4f,1.4f,5,White);
-            Box(0,1.93f,-1,2.2f,.93f,2.7f,Glass);
-            Box(0,2.44f,-1,2.4f,.18f,2.8f,White);
-            for(int i=-1;i<=1;i+=2){
-                Box(i,1,-2.52f,.36f,.24f,.2f,Lamp);
-                for(int j=-1;j<=1;j+=2) Box(1.15f*i,.49f,1.45f*j,.35f,.86f,.86f,Navy);
-            }
-        }
         public void Room(int type)
         {
             if(type==0){HighBay();return;}

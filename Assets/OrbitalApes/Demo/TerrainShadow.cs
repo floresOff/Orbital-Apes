@@ -121,13 +121,18 @@ namespace OrbitalApes.Demo
         void OnDisable()
         {
             RenderPipelineManager.beginCameraRendering-=BeforeRender;
+            ClearFlightLights();
             if(shelf){shelf.Release();Destroy(shelf);shelf=null;}
             Atmosphere?.Dispose();
             Atmosphere=null;
+            EndReadout();
+            FreeFilm();
         }
 
         void BeforeRender(ScriptableRenderContext context,Camera camera)
         {
+            FlightLights(camera);
+            if(camera==opticsCam && opticsCam){QueueLens(camera);return;}
             if (camera!=lens || !nearAtlas) return;
             Medium();
             living?.Prepare(context,elyria,nearAtlas);

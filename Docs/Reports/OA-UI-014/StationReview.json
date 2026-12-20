@@ -1,0 +1,43 @@
+{
+  "run": "GuestsStation",
+  "utc": "2026-12-20 21:56:09Z",
+  "result": "Failed(Child)",
+  "passed": 3,
+  "failed": 1,
+  "xmlSha256": "169086DDA8F038AE71C5D7072FB39A927B2078AAEC719ABC4D55E55F9593E774",
+  "cases": [
+    {
+      "test": "OrbitalApes.PlayTests.VenetsTests.CareerPaysForDeliveredReadingAndResumesWithoutRebilling",
+      "result": "Passed",
+      "seconds": 12.515064,
+      "firstMessage": null,
+      "location": null
+    },
+    {
+      "test": "OrbitalApes.PlayTests.VenetsTests.DiscoveryFromLiveProbeToPlan",
+      "result": "Passed",
+      "seconds": 4.432458,
+      "firstMessage": null,
+      "location": null
+    },
+    {
+      "test": "OrbitalApes.PlayTests.VenetsTests.FocusAcrossVenetsMapAssemblyFlightAndScience",
+      "result": "Failed",
+      "seconds": 5.160742,
+      "firstMessage": "Expected: True   But was:  False",
+      "location": [
+        "FocusTests.cs:208",
+        "TestEnumerator.cs:44"
+      ]
+    },
+    {
+      "test": "OrbitalApes.PlayTests.VenetsTests.GlobeSurveyFromEmptyToOrbitWithoutPickingTargets",
+      "result": "Passed",
+      "seconds": 5.343372,
+      "firstMessage": null,
+      "location": null
+    }
+  ],
+  "retry": "GuestsStationRedo",
+  "omittedByFilter": "PortStartsOnlyAfterConfirmationAndRejoinsActiveFlight"
+}

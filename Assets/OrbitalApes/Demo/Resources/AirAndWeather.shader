@@ -7,11 +7,14 @@ Shader "Orbital Apes/Air and weather"
         HLSLINCLUDE
         #include "Air.hlsl"
         #include "Volume.hlsl"
+
         float4 composite(Varyings i):SV_Target
         {
             float2 uv=i.texcoord;
             float3 scene=SAMPLE_TEXTURE2D_X_LOD(_BlitTexture,sampler_LinearClamp,uv,0).rgb;
-            float z=log2(min(distanceKm(uv,sight(uv)),1e6)+1);
+            float3 ray=sight(uv);
+            float opaque=opaqueKm(uv,ray);
+            float z=log2(min(opaque,1e6)+1);
             // Joint bilateral reconstruction using the actual opaque depth.
             float2 cell=uv*_Grid.xy-.5;
             float2 t=frac(cell);
@@ -37,7 +40,9 @@ Shader "Orbital Apes/Air and weather"
                 color+=(base*(1-clouds.a)+clouds.rgb)*w;
                 total+=w;
             }
-            return float4(color/max(1e-7,total),1);
+            float3 resolved=color/max(1e-7,total);
+
+            return float4(resolved,1);
         }
         ENDHLSL
         Pass

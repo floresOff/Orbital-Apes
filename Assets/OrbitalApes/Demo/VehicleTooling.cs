@@ -26,12 +26,29 @@ namespace OrbitalApes.Demo
 
         public static Mesh Create(PartSpec spec,PartSpec above=null)
         {
+            if(spec.Kind==ModuleKind.Cabin)return ZaryaHardware.Closed();
+            if(spec.Kind==ModuleKind.LandingLeg)return ZaryaHardware.Folded(false);
+            if(spec.Kind==ModuleKind.Reflector)return TelescopeHardware.Stowed();
+            if(spec.Kind==ModuleKind.SolarWing)return SolarHardware.Fixed(false,true);
+            if(spec.Lamp || OpticalTrain.Fits(spec.Kind) || spec.Kind is ModuleKind.FlightComputer or ModuleKind.Fairing
+                or ModuleKind.SolarTile or ModuleKind.SolarStrip or ModuleKind.Battery or ModuleKind.PowerBank
+                or ModuleKind.Spectrograph or ModuleKind.Whip or ModuleKind.Dish
+                or ModuleKind.DeepDish or ModuleKind.Recorder)
+            {
+                // Shared for every copy on this craft. VehicleAssets owns the
+                // runtime mesh, not the underlying imported resource.
+                var mesh=Resources.Load<Mesh>((OpticalTrain.Fits(spec.Kind)?"Optic":"Hardware")+spec.Code);
+                if(!mesh || !mesh.isReadable)throw new System.InvalidOperationException("Missing vehicle mesh "+spec.Code);
+                var instance=Object.Instantiate(mesh);
+                instance.name="Венец · "+spec.Code;
+                return instance;
+            }
             var tool=new VehicleTooling(spec);
             switch(spec.Kind)
             {
                 case ModuleKind.MotorS:case ModuleKind.MotorL: tool.Engine();break;
                 case ModuleKind.TankS:case ModuleKind.TankL: tool.Tank();break;
-                case ModuleKind.Cabin:tool.Cabin();break;
+
                 case ModuleKind.Radial:tool.Pylon();break;
                 case ModuleKind.Nose:tool.Fairing();break;
                 case ModuleKind.Adapter:tool.Reducer();break;
@@ -249,53 +266,6 @@ namespace OrbitalApes.Demo
             }
         }
 
-        void Cabin()
-        {
-            Shell(0,.055f,.79f,.92f,Nickel,true);
-            Shell(.055f,.15f,.92f,1,Graphite);
-            Band(.205f,.2f,1,Graphite);
-            Flange(.28f,1.008f,.104f,32);
-            Shell(.4f,.12f,1,.977f,Lapis);
-            Shell(.52f,1.46f,.977f,.628f,Pearl);
-            Shell(1.98f,.29f,.628f,.56f,Graphite);
-            Shell(2.27f,.23f,.56f,.54f,Enamel,true);
-            Shell(2.28f,.047f,.566f,.562f,Amber);
-            Flange(2.4f,.566f,.097f,16);
-            for(int i=0;i<24;i++)
-            {
-                var n=Rad(i*15);
-                Plate(n,.986f,.259f,.225f,.09f,.04f,Tile);
-                if(i%3==0)
-                {
-                    Pipe(.012f,Nickel,n*.981f+Y*.52f,n*.629f+Y*1.98f);
-                    Plate(n,.62f,2.1f,.106f,.135f,.04f,Alloy);
-                }
-            }
-            for(int i=0;i<4;i++)
-            {
-                var n=Rad(90*i+22.5f);
-                var up=(Y-n*.24f).normalized;
-                var normal=(n+Y*.24f).normalized;
-                var p=n*.76f+Y*1.46f;
-                Tube(p-normal*.03f,p+normal*.065f,.287f,.268f,Lapis,36);
-                Tube(p+normal*.065f,p+normal*.083f,.236f,.226f,Alloy,36);
-                Tube(p+normal*.083f,p+normal*.1f,.195f,.19f,Seal,36);
-                Tube(p+normal*.10f,p+normal*.108f,.174f,.17f,Glass,40);
-                for(int j=0;j<12;j++)
-                {
-                    var anchor=p+Quaternion.AngleAxis(j*30,normal)*up*.249f;
-                    Tube(anchor+normal*.066f,anchor+normal*.077f,.011f,.011f,Nickel,6);
-                }
-                var rail=Rad(i*90-22.5f);
-                var cross=Tangent(rail);
-                var point=rail*.9f+Y*.88f;
-                Box(point,cross*.38f,(Y-rail*.24f)*.33f,(rail+Y*.24f)*.048f,Nickel);
-                for(int j=-2;j<=2;j++)
-                    Box(point+rail*(.034f-.012f*j)+Y*(j*.052f),cross*.29f,Y*.021f,rail*.03f,Graphite);
-                Pipe(.018f,Amber,rail*.75f+Y*1.47f,rail*.81f+Y*1.46f,
-                    rail*.88f+Y*1.19f,rail*.81f+Y*1.18f);
-            }
-        }
 
         void Fairing()
         {

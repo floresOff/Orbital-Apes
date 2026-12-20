@@ -22,9 +22,29 @@ namespace OrbitalApes.Demo
             return new Ray(root.InverseTransformPoint(ray.origin),root.InverseTransformDirection(ray.direction));
         }
 
-        int PickAt(Vector2 screen)
+        // Use the very same fitted shapes for a hover as for a pick. The
+        // local ray also changes when the camera moves under a still mouse.
+        int pointedFrame=-1,pointedId;
+        Ray pointedRay;
+        VehicleDrawing pointedModel;
+        int PointedModule=>pointedFrame==Time.frameCount && !InHand ? pointedId : 0;
+
+        void PointIntoBay(Vector2 screen)
         {
             var ray=BayRay(screen);
+            if(pointedModel!=Drawing || pointedFrame!=Time.frameCount-1 ||
+               !pointedRay.origin.Equals(ray.origin) || !pointedRay.direction.Equals(ray.direction))
+            {
+                pointedRay=ray;pointedModel=Drawing;
+                pointedId=PickAlong(ray);
+            }
+            pointedFrame=Time.frameCount;
+        }
+
+        int PickAt(Vector2 screen)=>PickAlong(BayRay(screen));
+
+        int PickAlong(Ray ray)
+        {
             float best=float.PositiveInfinity;
             int id=0;
             foreach(var p in Drawing.parts)
@@ -33,7 +53,7 @@ namespace OrbitalApes.Demo
                     best=hit.Range;
                     id=p.id;
                 }
-            return id;
+            return Center.Workshop.PickSkin(ray,best,id);
         }
 
         void ExcludeFamily(VehiclePart picked)
@@ -61,6 +81,8 @@ namespace OrbitalApes.Demo
         {
             if(p.kind==ModuleKind.Radial || kind==ModuleKind.Radial)return false;
             if(p.Spec.SkinMount || PartSpec.Get(kind).SkinMount)return false;
+            if(p.kind==ModuleKind.Observatory)return face==Mount.Bottom && kind is not (ModuleKind.Chute or ModuleKind.Shield or ModuleKind.Nose or ModuleKind.Sampler or ModuleKind.Cabin);
+            if(kind==ModuleKind.Observatory)return face==Mount.Top && p.kind is ModuleKind.FlightComputer or ModuleKind.Rack or ModuleKind.Truss or ModuleKind.PowerBank or ModuleKind.Adapter or ModuleKind.Fairing or ModuleKind.Spectrograph;
             if(kind==ModuleKind.Chute)return (p.kind==ModuleKind.Cabin || p.kind==ModuleKind.Sampler) && face==Mount.Top;
             if(kind==ModuleKind.Sampler)return p.kind==ModuleKind.Cabin && face==Mount.Top;
             if(p.kind==ModuleKind.Sampler)return false;
@@ -74,15 +96,22 @@ namespace OrbitalApes.Demo
 
         static string MountAdvice(ModuleKind kind)=>kind switch
         {
+            ModuleKind.Spectrograph=>"Наведи кольцо L6 под O4 или O5",
+            ModuleKind.Fairing=>"Основание под грузом или под D1",
+            ModuleKind.Reflector=>"Вставь между секциями, оставь место по бокам",
+            ModuleKind.Observatory=>"Сверху на C0, ферму или приборную секцию",
+            ModuleKind.FlightComputer=>"Сверху приборы, снизу ракета",
             ModuleKind.Sampler=>"Наведи K1 на стык кабины и парашюта",
+            ModuleKind.LandingLeg=>"Наведи на C1, опора встанет на нижний пояс",
             _ when PartSpec.Get(kind).SkinMount=>"Наведи на стенку бака, фермы или приборной секции",
             ModuleKind.Nose=>"Наведи N1 на верхний торец бокового бака",
             ModuleKind.Shield=>"Наведи H1 на нижний торец кабины",
             ModuleKind.Chute=>"Наведи P1 на верхний торец кабины",
-            ModuleKind.Decoupler=>"Наведи D1 на сопло верхней ступени",
+            ModuleKind.Decoupler=>"Наведи D1 на сопло или основание спутника",
             ModuleKind.TankS or ModuleKind.TankL=>"Наведи на торец, на D2 или на стенку бака",
             ModuleKind.MotorS or ModuleKind.MotorL=>"Наведи двигатель на нижний торец бака",
-            _=>"Наведи на узел   ·   V    Поставить свободно"
+            ModuleKind.Radial=>"Наведи на стенку бака",
+            _=>"Наведи на свободный узел"
         };
 
         bool OffersGuide(VehiclePart p,Mount face,bool occupied)
@@ -153,7 +182,7 @@ namespace OrbitalApes.Demo
             }
             if(host==null || joinHost!=0 && (joinFace==Mount.Side || best<Capture*.72f))return;
             joinHost=host.id;joinFace=Mount.Side;
-            joinHeight=touch.Offset(host,fine?0:bayStep);
+            joinHeight=kind==ModuleKind.LandingLeg?LandingKit.Band:touch.Offset(host,fine?0:bayStep);
             joinAzimuth=touch.Bearing(fine || !angleLock?0:bayAngle);
             joinPoint=Side(host,joinAzimuth)+host.Axis*joinHeight;
         }

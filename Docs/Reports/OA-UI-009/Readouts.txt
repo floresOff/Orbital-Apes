@@ -1,0 +1,18 @@
+OA-UI-009 / Aurelis / Game View / 1920 x 1080 / 10 FPS cap
+Buttons,state,visible interactable button centres hit,of these above 111 units,centres blocked,best fit texts below 14
+Picks use EventSystem.RaycastAll at each centre in the current screen.
+Note active buttons counts include active Button components that are not interactable.
+Metrics represent liveness of controls and changes of page hierarchy, not frame performance or a memory profile.
+
+DockBPair: frame 46, 1920 x 1080, 10 FPS cap, paused audio True. Renderers 57, missing/default 0 [], sky Default-Skybox / clears SolidColor. Images 163, authored sprite 63, instrument mesh 25, untextured neutral selectable 39 (visible opaque 0), other neutral 0 []. Text 86 [OA500,OA600,OA700], TMP 0 [], particles 0, neutral particle start 0 []
+Buttons,Pair,39,5,0,0
+DockBTrio: frame 55, 1920 x 1080, 10 FPS cap, paused audio True. Renderers 57, missing/default 0 [], sky Default-Skybox / clears SolidColor. Images 183, authored sprite 70, instrument mesh 32, untextured neutral selectable 43 (visible opaque 0), other neutral 0 []. Text 97 [OA500,OA600,OA700], TMP 0 [], particles 0, neutral particle start 0 []
+Buttons,Trio,50,5,0,0
+DockBFold: frame 62, 1920 x 1080, 10 FPS cap, paused audio True. Renderers 57, missing/default 0 [], sky Default-Skybox / clears SolidColor. Images 174, authored sprite 70, instrument mesh 32, untextured neutral selectable 43 (visible opaque 0), other neutral 0 []. Text 63 [OA600,OA500,OA700], TMP 0 [], particles 0, neutral particle start 0 []
+Buttons,Fold,50,5,0,0
+DockBFeed: frame 75, 1920 x 1080, 10 FPS cap, paused audio True. Renderers 57, missing/default 0 [], sky Default-Skybox / clears SolidColor. Images 176, authored sprite 67, instrument mesh 25, untextured neutral selectable 43 (visible opaque 0), other neutral 0 []. Text 101 [OA500,OA700,OA600], TMP 0 [], particles 0, neutral particle start 0 []
+Buttons,Feed,43,5,0,0
+Note,rebuilt pages including chart 2
+Note,32 switches: desk children 0, layout rebuilds 0, active buttons 40 -> 40
+DockBClear: frame 152, 1920 x 1080, 10 FPS cap, paused audio True. Renderers 57, missing/default 0 [], sky Default-Skybox / clears SolidColor. Images 133, authored sprite 55, instrument mesh 22, untextured neutral selectable 31 (visible opaque 0), other neutral 0 []. Text 49 [OA700,OA500,OA600], TMP 0 [], particles 0, neutral particle start 0 []
+Buttons,Clear,31,5,0,0

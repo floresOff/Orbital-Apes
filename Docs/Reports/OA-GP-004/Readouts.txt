@@ -1,0 +1,62 @@
+Aurelis • 1920 × 1080 • Unity 6000.5.9f1 • Editor • 10 FPS cap • muted
+FBX vertices / triangles / bounds size and centre in local metres before scaling
+PortHighBay 12768 v 6284 t (88.14, 71.84, 55.55) (-0.05, 35.90, 0.20)
+PortControl 13840 v 6820 t (64.83, 30.23, 49.20) (-0.39, 15.18, -3.48)
+PortScience 17504 v 8660 t (53.62, 29.26, 42.19) (0.00, 14.71, -2.57)
+PortHangar 20108 v 9848 t (72.00, 22.65, 53.28) (0.00, 11.26, -1.61)
+PortRange 5772 v 2848 t (34.82, 26.09, 23.73) (0.00, 13.10, -2.27)
+PortService 21840 v 10596 t (96.81, 37.04, 67.92) (-1.52, 17.37, -0.19)
+PortTug 2064 v 888 t (2.79, 3.08, 8.67) (0.00, 1.54, 0.21)
+
+Buttons,view,hits,inUpperBar,misses,bestFitUnder14
+Note,scene,models=7 faces=45944 treesAndStones=79280 clearance=1,008 build=955,02ms meshFilters=27 rootDistance=432,81
+Note,entry,origin 0,5 ms · surfaces 232,6 ms · campus 50,3 ms · forest 346,9 ms · architecture 39,9 ms · light 132,2 ms · cinema 1,9 ms
+CapeFinalCoast: frame 49, 1920 x 1080, 10 FPS cap, paused audio True. Renderers 60, missing/default 0 [], sky Default-Skybox / clears SolidColor. Images 73, authored sprite 49, instrument mesh 0, untextured neutral selectable 16 (visible opaque 0), other neutral 0 []. Text 15 [OA700,OA600,OA500], TMP 0 [], particles 0, neutral particle start 0 []
+Note,Coast,masked by viewport: 0, blocked:
+Buttons,Coast,22,9,0,0
+CapeFinalPlan: frame 68, 1920 x 1080, 10 FPS cap, paused audio True. Renderers 60, missing/default 0 [], sky Default-Skybox / clears SolidColor. Images 73, authored sprite 49, instrument mesh 0, untextured neutral selectable 16 (visible opaque 0), other neutral 0 []. Text 15 [OA700,OA500,OA600], TMP 0 [], particles 0, neutral particle start 0 []
+Note,Plan,masked by viewport: 0, blocked:
+Buttons,Plan,22,9,0,0
+CapeFinalHangar: frame 95, 1920 x 1080, 10 FPS cap, paused audio True. Renderers 60, missing/default 0 [], sky Default-Skybox / clears SolidColor. Images 59, authored sprite 37, instrument mesh 0, untextured neutral selectable 16 (visible opaque 0), other neutral 0 []. Text 12 [OA700,OA500,OA600], TMP 0 [], particles 0, neutral particle start 0 []
+Note,Hangar,masked by viewport: 0, blocked:
+Buttons,Hangar,19,9,0,0
+CapeFinalNight: frame 127, 1920 x 1080, 10 FPS cap, paused audio True. Renderers 60, missing/default 0 [], sky Default-Skybox / clears SolidColor. Images 73, authored sprite 49, instrument mesh 0, untextured neutral selectable 16 (visible opaque 0), other neutral 0 []. Text 15 [OA700,OA600,OA500], TMP 0 [], particles 0, neutral particle start 0 []
+Note,Night,masked by viewport: 0, blocked:
+Buttons,Night,22,9,0,0
+CapeFinalDarkBay: frame 146, 1920 x 1080, 10 FPS cap, paused audio True. Renderers 60, missing/default 0 [], sky Default-Skybox / clears SolidColor. Images 59, authored sprite 37, instrument mesh 0, untextured neutral selectable 16 (visible opaque 0), other neutral 0 []. Text 12 [OA700,OA500,OA600], TMP 0 [], particles 0, neutral particle start 0 []
+Note,DarkBay,masked by viewport: 0, blocked:
+Buttons,DarkBay,19,9,0,0
+Note,scene,models=7 faces=45944 treesAndStones=79280 clearance=1,008 build=950,20ms meshFilters=27 rootDistance=432,79
+Note,entry,origin 0,4 ms · surfaces 188,8 ms · campus 61,5 ms · forest 360,3 ms · architecture 47,3 ms · light 139,7 ms · cinema 1,8 ms
+CapeTourAssembly: frame 46, 1920 x 1080, 10 FPS cap, paused audio True. Renderers 60, missing/default 0 [], sky Default-Skybox / clears SolidColor. Images 54, authored sprite 33, instrument mesh 0, untextured neutral selectable 16 (visible opaque 0), other neutral 0 []. Text 11 [OA700,OA500], TMP 0 [], particles 0, neutral particle start 0 []
+Note,Assembly,masked by viewport: 0, blocked:
+Buttons,Assembly,18,9,0,0
+CapeTourControl: frame 63, 1920 x 1080, 10 FPS cap, paused audio True. Renderers 60, missing/default 0 [], sky Default-Skybox / clears SolidColor. Images 54, authored sprite 33, instrument mesh 0, untextured neutral selectable 16 (visible opaque 0), other neutral 0 []. Text 11 [OA700,OA500], TMP 0 [], particles 0, neutral particle start 0 []
+Note,Control,masked by viewport: 0, blocked:
+Buttons,Control,18,9,0,0
+CapeTourLab: frame 80, 1920 x 1080, 10 FPS cap, paused audio True. Renderers 60, missing/default 0 [], sky Default-Skybox / clears SolidColor. Images 54, authored sprite 33, instrument mesh 0, untextured neutral selectable 16 (visible opaque 0), other neutral 0 []. Text 11 [OA700,OA500], TMP 0 [], particles 0, neutral particle start 0 []
+Note,Lab,masked by viewport: 0, blocked:
+Buttons,Lab,18,9,0,0
+CapeTourRange: frame 97, 1920 x 1080, 10 FPS cap, paused audio True. Renderers 60, missing/default 0 [], sky Default-Skybox / clears SolidColor. Images 54, authored sprite 33, instrument mesh 0, untextured neutral selectable 16 (visible opaque 0), other neutral 0 []. Text 11 [OA700,OA500], TMP 0 [], particles 0, neutral particle start 0 []
+Note,Range,masked by viewport: 0, blocked:
+Buttons,Range,18,9,0,0
+CapeTourPad: frame 114, 1920 x 1080, 10 FPS cap, paused audio True. Renderers 60, missing/default 0 [], sky Default-Skybox / clears SolidColor. Images 54, authored sprite 33, instrument mesh 0, untextured neutral selectable 16 (visible opaque 0), other neutral 0 []. Text 11 [OA500,OA700], TMP 0 [], particles 0, neutral particle start 0 []
+Note,Pad,masked by viewport: 0, blocked:
+Buttons,Pad,18,9,0,0
+Note,scene,models=7 faces=45944 treesAndStones=79280 clearance=1,008 build=959,88ms meshFilters=27 rootDistance=432,85
+Note,entry,origin 0,4 ms · surfaces 201,2 ms · campus 90,1 ms · forest 340,6 ms · architecture 47,9 ms · light 144,5 ms · cinema 1,8 ms
+CapeMissionList: frame 37, 1920 x 1080, 10 FPS cap, paused audio True. Renderers 60, missing/default 0 [], sky Default-Skybox / clears SolidColor. Images 65, authored sprite 45, instrument mesh 0, untextured neutral selectable 17 (visible opaque 0), other neutral 0 []. Text 18 [OA600,OA500,OA700], TMP 0 [], particles 0, neutral particle start 0 []
+Note,List,masked by viewport: 0, blocked:
+Buttons,List,25,10,0,0
+CapeMissionCamera: frame 46, 1920 x 1080, 10 FPS cap, paused audio True. Renderers 60, missing/default 0 [], sky Default-Skybox / clears SolidColor. Images 77, authored sprite 53, instrument mesh 0, untextured neutral selectable 17 (visible opaque 0), other neutral 0 []. Text 22 [OA600,OA700,OA500], TMP 0 [], particles 0, neutral particle start 0 []
+Note,Camera,masked by viewport: 0, blocked:
+Buttons,Camera,26,10,0,0
+CapeMissionDrawing: frame 84, 1920 x 1080, 10 FPS cap, paused audio True. Renderers 60, missing/default 0 [], sky Default-Skybox / clears SolidColor. Images 73, authored sprite 49, instrument mesh 0, untextured neutral selectable 16 (visible opaque 0), other neutral 0 []. Text 15 [OA700,OA600,OA500], TMP 0 [], particles 0, neutral particle start 0 []
+Note,Drawing,masked by viewport: 0, blocked:
+Buttons,Drawing,22,9,0,0
+CapeMissionVessel: frame 122, 1920 x 1080, 10 FPS cap, paused audio True. Renderers 60, missing/default 0 [], sky Default-Skybox / clears SolidColor. Images 72, authored sprite 48, instrument mesh 0, untextured neutral selectable 16 (visible opaque 0), other neutral 0 []. Text 15 [OA700,OA600,OA500], TMP 0 [], particles 0, neutral particle start 0 []
+Note,Vessel,masked by viewport: 0, blocked:
+Buttons,Vessel,22,9,0,0
+CapeMissionBusy: frame 139, 1920 x 1080, 10 FPS cap, paused audio True. Renderers 60, missing/default 0 [], sky Default-Skybox / clears SolidColor. Images 58, authored sprite 36, instrument mesh 0, untextured neutral selectable 17 (visible opaque 0), other neutral 0 []. Text 13 [OA700,OA500], TMP 0 [], particles 0, neutral particle start 0 []
+Note,Busy,masked by viewport: 0, blocked:
+Buttons,Busy,19,10,0,0

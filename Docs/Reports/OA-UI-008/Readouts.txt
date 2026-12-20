@@ -1,0 +1,45 @@
+Audit excerpts, 1920 x 1080, Unity 6000.5.9f1, 10 FPS cap.
+Buttons = view, enabled on-screen targets, top strip, missed centers, best-fit labels under 14.
+BridgeOld = original, FlightAxial = flight director, FlightAxialBack = return, BridgeEdgeSolar/BridgeEdgeSun = first solar reading before/after.
+
+BridgeOld:BridgeOldPad: frame 41, 1920 x 1080, 10 FPS cap, paused audio True. Renderers 57, missing/default 0 [], sky Default-Skybox / clears SolidColor. Images 76, authored sprite 56, untextured neutral selectable 10 (visible opaque 0), other neutral 0 []. Text 33 [OA600,OA500,OA700], TMP 0 [], particles 0, neutral particle start 0 []
+BridgeOld:Buttons,Pad,19,5,0,0
+BridgeOld:BridgeOldAssist: frame 48, 1920 x 1080, 10 FPS cap, paused audio True. Renderers 57, missing/default 0 [], sky Default-Skybox / clears SolidColor. Images 85, authored sprite 64, untextured neutral selectable 11 (visible opaque 0), other neutral 0 []. Text 41 [OA600,OA700,OA500], TMP 0 [], particles 0, neutral particle start 0 []
+BridgeOld:Buttons,Assist,27,5,0,0
+BridgeOld:BridgeOldFull: frame 57, 1920 x 1080, 10 FPS cap, paused audio True. Renderers 57, missing/default 0 [], sky Default-Skybox / clears SolidColor. Images 84, authored sprite 60, untextured neutral selectable 10 (visible opaque 0), other neutral 0 []. Text 63 [OA500,OA700,OA600], TMP 0 [], particles 0, neutral particle start 0 []
+BridgeOld:Buttons,Full,19,5,0,0
+BridgeOld:BridgeOldLift: frame 95, 1920 x 1080, 10 FPS cap, paused audio True. Renderers 59, missing/default 0 [], sky Default-Skybox / clears SolidColor. Images 75, authored sprite 55, untextured neutral selectable 10 (visible opaque 0), other neutral 0 []. Text 32 [OA500,OA600,OA700], TMP 0 [], particles 0, neutral particle start 0 []
+BridgeOld:Buttons,Lift,19,5,0,0
+BridgeOld:BridgeOldRoute: frame 102, 1920 x 1080, 10 FPS cap, paused audio True. Renderers 20, missing/default 0 [], sky Default-Skybox / clears SolidColor. Images 49, authored sprite 28, untextured neutral selectable 15 (visible opaque 0), other neutral 0 []. Text 21 [OA600,OA500,OA700], TMP 0 [], particles 0, neutral particle start 0 []
+BridgeOld:Buttons,Route,19,10,0,0
+BridgeEdgeSolar:Note,click frame=32, site=0,0, alt=0,000, phase
+BridgeEdgeSolar:Note,post 1 frame=32, site=0,0, alt=0,000, phase Высота Аурелиса   0,0°    /    Азимут   0,0°|Полярная ночь    ·    06:00:00
+BridgeEdgeSolar:Note,pre 1 frame=33, site=1204518,1, alt=1,265, phase Высота Аурелиса   0,0°    /    Азимут   0,0°|Полярная ночь    ·    06:00:00
+BridgeEdgeSolar:Note,post 2 frame=33, site=1204518,1, alt=1,265, phase Высота Аурелиса   72,5°    /    Азимут   236,7°|День    ·    06:29:09
+BridgeEdgeSolar:BridgeEdgeSolarSurface: frame 41, 1920 x 1080, 10 FPS cap, paused audio True. Renderers 31, missing/default 0 [], sky Default-Skybox / clears SolidColor. Images 29, authored sprite 17, instrument mesh 0, untextured neutral selectable 11 (visible opaque 0), other neutral 0 []. Text 9 [OA500,OA600,OA700], TMP 0 [], particles 0, neutral particle start 0 []
+BridgeEdgeSolar:Buttons,Surface,13,10,0,0
+BridgeEdgeSun:Note,click frame=32, site=1204518,1, alt=1,265, phase
+BridgeEdgeSun:Note,post 1 frame=32, site=1204518,1, alt=1,265, phase Высота Аурелиса   72,5°    /    Азимут   236,7°|День    ·    06:29:09
+BridgeEdgeSun:Note,pre 1 frame=33, site=1204518,1, alt=1,265, phase Высота Аурелиса   72,5°    /    Азимут   236,7°|День    ·    06:29:09
+BridgeEdgeSun:Note,post 2 frame=33, site=1204518,1, alt=1,265, phase Высота Аурелиса   72,5°    /    Азимут   236,7°|День    ·    06:29:09
+BridgeEdgeSun:BridgeEdgeSunSurface: frame 41, 1920 x 1080, 10 FPS cap, paused audio True. Renderers 31, missing/default 0 [], sky Default-Skybox / clears SolidColor. Images 29, authored sprite 17, instrument mesh 0, untextured neutral selectable 11 (visible opaque 0), other neutral 0 []. Text 9 [OA700,OA500,OA600], TMP 0 [], particles 0, neutral particle start 0 []
+BridgeEdgeSun:Buttons,Surface,13,10,0,0
+FlightAxial:FlightAxialPad: frame 41, 1920 x 1080, 10 FPS cap, paused audio True. Renderers 57, missing/default 0 [], sky Default-Skybox / clears SolidColor. Images 129, authored sprite 54, instrument mesh 23, untextured neutral selectable 31 (visible opaque 0), other neutral 0 []. Text 50 [OA700,OA500,OA600], TMP 0 [], particles 0, neutral particle start 0 []
+FlightAxial:Buttons,Pad,31,5,0,0
+FlightAxial:FlightAxialAssist: frame 48, 1920 x 1080, 10 FPS cap, paused audio True. Renderers 57, missing/default 0 [], sky Default-Skybox / clears SolidColor. Images 129, authored sprite 54, instrument mesh 23, untextured neutral selectable 31 (visible opaque 0), other neutral 0 []. Text 50 [OA700,OA500,OA600], TMP 0 [], particles 0, neutral particle start 0 []
+FlightAxial:Buttons,Assist,31,5,0,0
+FlightAxial:FlightAxialFull: frame 57, 1920 x 1080, 10 FPS cap, paused audio True. Renderers 57, missing/default 0 [], sky Default-Skybox / clears SolidColor. Images 134, authored sprite 54, instrument mesh 26, untextured neutral selectable 30 (visible opaque 0), other neutral 0 []. Text 80 [OA700,OA500,OA600], TMP 0 [], particles 0, neutral particle start 0 []
+FlightAxial:Buttons,Full,30,5,0,0
+FlightAxial:FlightAxialLift: frame 95, 1920 x 1080, 10 FPS cap, paused audio True. Renderers 59, missing/default 0 [], sky Default-Skybox / clears SolidColor. Images 124, authored sprite 53, instrument mesh 21, untextured neutral selectable 31 (visible opaque 0), other neutral 0 []. Text 47 [OA700,OA600,OA500], TMP 0 [], particles 0, neutral particle start 0 []
+FlightAxial:Buttons,Lift,34,5,0,0
+FlightAxial:FlightAxialRoute: frame 102, 1920 x 1080, 10 FPS cap, paused audio True. Renderers 20, missing/default 0 [], sky Default-Skybox / clears SolidColor. Images 78, authored sprite 34, instrument mesh 15, untextured neutral selectable 19 (visible opaque 0), other neutral 0 []. Text 29 [OA500,OA700,OA600], TMP 0 [], particles 0, neutral particle start 0 []
+FlightAxial:Buttons,Route,19,9,0,0
+FlightAxialBack:Note,Capsule Coast at 608
+FlightAxialBack:FlightAxialBackCoast: frame 34, 1920 x 1080, 10 FPS cap, paused audio True. Renderers 36, missing/default 0 [], sky Default-Skybox / clears SolidColor. Images 74, authored sprite 34, instrument mesh 13, untextured neutral selectable 18 (visible opaque 0), other neutral 0 []. Text 41 [OA700,OA500,OA600], TMP 0 [], particles 0, neutral particle start 0 []
+FlightAxialBack:Buttons,Coast,18,3,0,0
+FlightAxialBack:Note,Heat Entry at 1520
+FlightAxialBack:FlightAxialBackEntry: frame 44, 1920 x 1080, 10 FPS cap, paused audio True. Renderers 38, missing/default 0 [], sky Default-Skybox / clears SolidColor. Images 77, authored sprite 35, instrument mesh 15, untextured neutral selectable 18 (visible opaque 0), other neutral 0 []. Text 43 [OA500,OA700,OA600], TMP 0 [], particles 0, neutral particle start 0 []
+FlightAxialBack:Buttons,Entry,14,3,0,0
+FlightAxialBack:Note,Glide Descent at 1887,43
+FlightAxialBack:FlightAxialBackGlide: frame 54, 1920 x 1080, 10 FPS cap, paused audio True. Renderers 37, missing/default 0 [], sky Default-Skybox / clears SolidColor. Images 74, authored sprite 34, instrument mesh 13, untextured neutral selectable 18 (visible opaque 0), other neutral 0 []. Text 41 [OA700,OA500,OA600], TMP 0 [], particles 0, neutral particle start 0 []
+FlightAxialBack:Buttons,Glide,14,3,0,0
