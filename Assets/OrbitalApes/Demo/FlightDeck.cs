@@ -35,6 +35,7 @@ namespace OrbitalApes.Demo
                 bool hot=index==first;
                 bool more=i==capacity-1 && order.After(index)>=0;
                 float y=bottom-48*(i+1);
+                firstCommandTop=y;
                 var strip=ui.Panel(page,W-296,y,264,42,Strip);
                 ui.Image(strip,null,0,4,3,33,hot?stagingLocked?Warning:OaTheme.Focus:Line);
                 string number=order.Number(index).ToString("00");
@@ -58,6 +59,35 @@ namespace OrbitalApes.Demo
 
         // A single command position. The visible caption names the action,
         // the button id still identifies the saved command row in reviews.
+        void PropulsionDetails(FlightTool tool,ProbeFlight s)
+        {
+            var p=tool.Body;
+            var thrust=ui.Value(p,"Тяга",80,358);
+            var weight=ui.Value(p,"Тяга / вес",111,358);
+            var burn=ui.Value(p,"Расход",142,358);
+            var mass=ui.Value(p,"Масса",173,358);
+            var fuel=ui.Value(p,"Топливо",204,358);
+            var gauge=ui.Meter(p,20,226,318,5,Success);
+            var dv=ui.Value(p,"Запас Δv",259,358);
+            var exhaust=ui.Value(p,"Уд. импульс",290,358);
+            ui.Rule(p,18,313,322);
+            ui.CaptionAt(p,"До смены подачи при текущем давлении",18,337,322,14,Secondary);
+            tool.Window.SetHeight(364);
+            tool.Update=()=>{
+                var m=s.Motor;
+                double pressure=s.Loads.Air.Pressure;
+                thrust.text=$"{s.Thrust*.001:N2} кН";
+                weight.text=s.Weight>0?(s.Thrust/s.Weight).ToString("F2"):"—";
+                burn.text=$"{m.Spool*s.Engine.Flow:N1} кг/с";
+                mass.text=$"{m.Mass.Mass*.001:N2} т";
+                fuel.text=$"{m.Fuel:N1} кг";
+                gauge(s.FuelCapacity>0?m.Fuel/s.FuelCapacity:0);
+                dv.text=$"{s.AvailableDeltaV(pressure):N0} м/с";
+                exhaust.text=$"{s.Engine.Isp(pressure):N1} с";
+                if(tool.Window.Folded)tool.Window.Summary("Δv   "+dv.text);
+            };
+        }
+
         void EngineDeck(ProbeFlight s,bool brief)
         {
             float x=W-364;
@@ -72,7 +102,8 @@ namespace OrbitalApes.Demo
             bool showEscape=!brief && modular && released && s.CanRecover && !returning;
             float height=184+(brief?0:96)+(showEscape?54:0);
             float start=H-(returning?32:98)-height;
-            float clear=flightPanel==FlightPanel.Power?476:s.CanRecover && s.CanDrift?426:168;
+            firstCommandTop=start;
+            float clear=OfferReturn?227:168;
             FlightQueue(s,start-4,clear);
             var p=ui.Panel(page,x,start,332,height,CardArt);
             string Id(int i)=>string.Join(" + ",queue[i].Select(part=>part.Spec.Code).Distinct());
@@ -102,7 +133,7 @@ namespace OrbitalApes.Demo
                 thrust=ui.CaptionAt(p,"",43,80,113,16,null,700);
                 ui.Image(p,null,157,67,1,25,Line);
                 impulse=ui.CaptionAt(p,"",166,80,148,16,OaTheme.Focus,700,TextAnchor.MiddleRight);
-                ui.Hit(p,"Расчёт тяги",9,61,311,38,ToggleDetail,null,
+                ui.Hit(p,"Расчёт тяги",9,61,311,38,()=>ToggleTool(propulsionTool),null,
                     "Текущая тяга и запас Δv до смены подачи при этом давлении. Раскрыть приборы.");
             }
             else thrust=ui.Value(p,"Тяга",80,332);

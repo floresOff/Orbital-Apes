@@ -20,26 +20,35 @@ namespace OrbitalApes.Demo
             refreshAt=0;
         }
 
-        void OrbitReadouts()
+        void OrbitReadouts(FlightTool tool=null)
         {
-            var orbit=ui.Panel(page,32,IsMap?121:168,332,184,"Panels/Panel-332x184-r20-9191FF-1.5");
-            ui.Icon(orbit,"Orbit",32,30);
+            var orbit=tool?.Body??ui.Panel(page,32,121,332,184,"Panels/Panel-332x184-r20-9191FF-1.5");
             var sim=ContactFlight;
-            ui.CaptionAt(orbit,sim.Motor.Released?"Орбита":"Перед стартом",53,30,254,18,null,700);
+            if(tool==null)
+            {
+                ui.Icon(orbit,"Orbit",32,30);
+                ui.CaptionAt(orbit,sim.Motor.Released?"Орбита":"Перед стартом",53,30,254,18,null,700);
+            }
+            void Subscribe(Action update)
+            {
+                if(tool!=null)tool.Update+=update;
+                else onTelemetry+=update;
+            }
             if(!sim.Motor.Released)
             {
                 var power=ui.Value(orbit,"Полная тяга",67,332);
                 var ratio=ui.Value(orbit,"Тяга / вес",99,332);
                 var status=ui.Value(orbit,"Отрыв",131,332);
                 ui.Value(orbit,"Апоцентр",161,332).text="После старта";
-                onTelemetry+=()=>{
+                Subscribe(()=>{
                     double force=sim.Engine.Thrust(sim.Loads.Air.Pressure,1);
                     double lift=sim.Weight>0?force/sim.Weight:0;
                     power.text=$"{force*.001:N1} кН";
                     ratio.text=lift.ToString("F2");
                     status.text=lift>1?"Тяги достаточно":force<=0?"Нет двигателя":"Мало тяги";
                     status.color=lift>1?OaTheme.Text:Warning;
-                };
+                    tool?.Window.Summary("Тяга / вес    "+ratio.text);
+                });
                 return;
             }
             var apo=ui.Value(orbit,"Апоцентр",67,332);
@@ -48,7 +57,7 @@ namespace OrbitalApes.Demo
             var tp=ui.Value(orbit,"До перицентра",161,332);
             double radius=Snapshot[earth].Body.Radius;
             string Km(double r)=>double.IsFinite(r)?$"{(r-radius)*.001:F2} км":"—";
-            onTelemetry+=()=>{
+            Subscribe(()=>{
                 var path=sim.CurrentOrbit;
                 apo.text=Km(path.Apoapsis);
                 bool impact=path.Periapsis<radius;
@@ -57,7 +66,8 @@ namespace OrbitalApes.Demo
                 double time=path.Alpha>0?ProbeFlight.TimeToApo(path):double.NaN;
                 ta.text=FlightDuration(time);
                 tp.text=impact?"—":FlightDuration((time+.5*path.Period)%path.Period);
-            };
+                tool?.Window.Summary("Ап    "+apo.text);
+            });
         }
 
         // Use the physical flight limit before setting a rate, including the
@@ -205,20 +215,15 @@ namespace OrbitalApes.Demo
             ui.CaptionAt(mission,vessel,72,23,separated?152:206,19,null,700);
             var phase=ui.CaptionAt(mission,"",72,47,separated?152:206,15,Secondary);
             ui.Tool(mission,"ChevronDown",300,34,MainMenu,"Главное меню   ·   F1");
-            ui.Button(page,"Приборы",32,108,162,48,()=>{
-                flightPanel=FlightPanel.None;ToggleDetail();
-            },false,"Layers",!brief,"Параметры орбиты, двигателя и воздуха   ·   Ё");
-            ui.Button(page,"Камера",202,108,162,48,()=>ShowFlightPanel(FlightPanel.Camera),false,
-                "Icons/Flight/Camera",flightPanel==FlightPanel.Camera,"Масштаб, ракурс и центрирование   ·   C");
-            if(flightPanel==FlightPanel.Camera)FlightCameraPanel(168);
-            else
-            {
-                if(!brief){OrbitReadouts();AirReadouts(s);}
-                if(capsule && s.Vehicle!=null)Waterline(s,brief?168:534);
-                if(!brief && !returning && !passive && s.Vehicle!=null)TankReadouts(s);
-            }
-            if(!returning && s.CanRecover && s.CanDrift && flightPanel!=FlightPanel.Power)
-                PlanPanel();
+            var readouts=ui.Button(page,"Приборы",32,108,162,48,()=>ToggleTool(instruments),false,
+                "Layers",false,"Орбита, запас по ступеням и воздух");
+            ToolIndicator(readouts.transform,instruments);
+            var camera=ui.Button(page,"Камера",202,108,162,48,()=>ToggleTool(cameraTool),false,
+                "Icons/Flight/Camera",false,"Масштаб, ракурс и центрирование   ·   C");
+            ToolIndicator(camera.transform,cameraTool);
+            firstCommandTop=H-338;
+            if(capsule && s.Vehicle!=null)Waterline(s,168);
+            if(OfferReturn)ReturnShortcut();
             if(!brief && !returning && !s.Motor.Released && s.Vehicle==null)
                 ui.Button(page,"Полная миссия",W-364,114,332,50,RunRecoveryMission,false,"Orbit");
             if(capsule)CapsuleDeck(s);
@@ -230,14 +235,24 @@ namespace OrbitalApes.Demo
             onTelemetry+=()=>phase.text=FlightPhase(s);
         }
 
-        void AirReadouts(ProbeFlight s)
+        void InstrumentReadouts(FlightTool tool,ProbeFlight s)
         {
-            var p=ui.Panel(page,32,364,332,158,"Panels/Panel-302x158-r18-747481-1");
-            var pressure=ui.Value(p,"Напор",29,332);
-            var mach=ui.Value(p,"Число Маха",62,332);
-            var temp=ui.Value(p,"Обшивка",95,332);
-            var horizontal=ui.Value(p,"По горизонту",128,332);
-            onTelemetry+=()=>{
+            OrbitReadouts(tool);
+            ui.Rule(tool.Body,16,180,300);
+            AirReadouts(tool,s);
+            bool details=s.Vehicle!=null && s.Recovery.Phase==ReturnPhase.None && s.Stack?.Passive!=true;
+            if(details)TankReadouts(tool,s);
+            tool.Window.SetHeight(details?445:315);
+        }
+
+        void AirReadouts(FlightTool tool,ProbeFlight s)
+        {
+            var p=OaControls.Node(tool.Body,"Воздух",0,180,332,135);
+            var pressure=ui.Value(p,"Напор",19,332);
+            var mach=ui.Value(p,"Число Маха",49,332);
+            var temp=ui.Value(p,"Обшивка",79,332);
+            var horizontal=ui.Value(p,"По горизонту",109,332);
+            tool.Update+=()=>{
                 var f=s.Loads;
                 pressure.text=$"{f.Dynamic*.001:F2} кПа";
                 mach.text=f.Air.Vacuum?"—":f.Mach.ToString("F2");
@@ -265,10 +280,11 @@ namespace OrbitalApes.Demo
             };
         }
 
-        void TankReadouts(ProbeFlight s)
+        void TankReadouts(FlightTool tool,ProbeFlight s)
         {
-            var p=ui.Panel(page,32,534,332,164,CardArt);
-            ui.CaptionAt(p,"Запас по ступеням",20,26,294,17,null,700);
+            var p=OaControls.Node(tool.Body,"Топливо",0,308,332,137);
+            ui.Rule(p,16,0,300);
+            ui.CaptionAt(p,"Запас по ступеням",20,20,294,17,null,700);
             int row=0;
             for(int i=s.StageIndex;i<s.Vehicle.Stages.Count && row<2;i++)
             {
@@ -281,10 +297,10 @@ namespace OrbitalApes.Demo
                 bool mixed=engines.Any(part=>part.kind!=engines[0].kind);
                 string title=mixed?"Блок "+s.Vehicle.Sequence.Number(hardware.ExitRow).ToString("00"):
                     engines.Count==1?engines[0].Spec.Code:engines[0].Spec.Code+" ×"+engines.Count;
-                var amount=ui.Value(p,title,62+row*34,332);
-                var gauge=ui.Meter(p,108,59+row*34,92,6,Lavender);
+                var amount=ui.Value(p,title,49+row*30,332);
+                var gauge=ui.Meter(p,108,46+row*30,92,6,Lavender);
                 row++;
-                onTelemetry+=()=>{
+                tool.Update+=()=>{
                     var m=s.Motor;
                     if(m.Feed==null)return;
                     double kg=m.Feed.Supply(bank,m.Fuel);
@@ -293,8 +309,8 @@ namespace OrbitalApes.Demo
                     amount.color=kg==0?Warning:OaTheme.Text;
                 };
             }
-            var bankAngle=ui.Value(p,"Крен",133,332);
-            onTelemetry+=()=>{
+            var bankAngle=ui.Value(p,"Крен",110,332);
+            tool.Update+=()=>{
                 var z=math.mul(math.transpose(s.State.Attitude),math.normalize(s.Working.Position));
                 bankAngle.text=math.abs(z.z)>.99999?"—":$"{math.degrees(math.atan2(z.x,z.y)):F0}°";
             };
@@ -365,9 +381,8 @@ namespace OrbitalApes.Demo
                 return;
             }
             what.text="Апоцентр";
-            ui.Hit(strip,"Орбитальные данные",0,0,520,46,()=>{
-                flightPanel=FlightPanel.None;ToggleDetail();
-            },null,"Раскрыть или убрать приборы. Оценка орбиты без дальнейшей тяги и сопротивления.");
+            ui.Hit(strip,"Орбитальные данные",0,0,520,46,()=>ToggleTool(instruments),null,
+                "Открыть приборы. Оценка орбиты без дальнейшей тяги и сопротивления.");
             onTelemetry+=()=>{
                 var arc=s.CurrentOrbit;
                 double r=Snapshot[s.State.Primary].Body.Radius;
@@ -383,10 +398,8 @@ namespace OrbitalApes.Demo
 
         void FlightDirector(ProbeFlight s,bool returning,bool passive,bool capsule)
         {
-            // Reserve room for the open diagnostics column on small, large-type layouts.
             const float size=338;
-            float factor=IsMap?.81f:!FocusInterface && flightPanel!=FlightPanel.Camera?
-                Mathf.Clamp((H-730)/size,.74f,1):1;
+            float factor=IsMap?.81f:1;
             var nav=OaControls.Node(page,"Блок ориентации",24,H-(IsMap?68:24)-size*factor,520,size);
             nav.localScale=new Vector3(factor,factor,1);
             var ring=OaControls.Node(nav,"Тяга и вертикальная скорость",121,3,278,278).gameObject.AddComponent<OaFlightDial>();
@@ -512,7 +525,7 @@ namespace OrbitalApes.Demo
                     s.Orders.Assist is Sas.SurfacePrograde or Sas.SurfaceRetrograde && math.lengthsq(s.Local.Velocity)<=.04)
                     message="Ориентация по скорости включится после начала движения";
                 if(message==null && ui.Tips && !cameraLearned && !s.Motor.Released &&
-                    flightPanel==FlightPanel.None && Time.unscaledTimeAsDouble<cameraHintUntil)
+                    transientTool==null && Time.unscaledTimeAsDouble<cameraHintUntil)
                     message=s.Vehicle==null?"Потяни мышью для обзора   ·   Колесо меняет масштаб":
                         "Потяни для обзора    ·    Правый клик по детали для управления";
                 bool show=!string.IsNullOrEmpty(message);
@@ -523,34 +536,50 @@ namespace OrbitalApes.Demo
 
         static readonly string[] Stages={"","Разворот","Торможение","Отсечка","К атмосфере","Вход","Снижение","Контакт","Посадка успешна","На плаву","Авария"};
         static readonly string[] Silk={"Уложен","Вытяжка","Наполнение","Раскрыт","Надрыв","Отрыв","Сброшен"};
-        void PlanPanel()
+        void ReturnShortcut()
         {
             float top=Payload==null?108:168;
-            var plan=ui.Panel(page,W-364,top,332,184,"Panels/Panel-332x184-r20-9191FF-1.5");
-            var burn=ui.Value(plan,"ПЦ / Δv",27,332);
-            var entry=ui.Value(plan,"Вход",59,332);
-            var loc=ui.Value(plan,"Ш / Д",91,332);
-            var site=ui.Value(plan,"Посадка ≈",123,332);
-            var contact=ui.Value(plan,"Спуск",155,332);
-            ui.Button(page,"−5 км",W-364,top+196,78,46,()=>returnPeri=math.max(-80000,returnPeri-5000));
-            ui.Button(page,"+5 км",W-282,top+196,78,46,()=>returnPeri=math.min(50000,returnPeri+5000));
-            ui.Button(page,"Вернуться",W-200,top+196,168,46,StartReturn,false);
+            var details=ui.Button(page,"Спуск",W-364,top,153,49,()=>ToggleTool(returnTool),
+                false,"Icons/Flight/Descend",false,"Торможение, снижение и прогноз места посадки");
+            ToolIndicator(details.transform,returnTool);
+            ui.Button(page,"Вернуться",W-203,top,171,49,StartReturn,false,"Umbrella",false,
+                "Запустить автоматическое возвращение   ·   B");
+        }
+
+        void PlanPanel(FlightTool tool)
+        {
+            var plan=tool.Body;
+            var burn=ui.Value(plan,"Перицентр",77,360);
+            var delta=ui.Value(plan,"Торможение",108,360);
+            var entry=ui.Value(plan,"Вход через",139,360);
+            var velocity=ui.Value(plan,"При входе",170,360);
+            var loc=ui.Value(plan,"Точка входа",201,360);
+            var site=ui.Value(plan,"Посадка ≈",232,360);
+            var contact=ui.Value(plan,"Касание ≈",263,360);
+            ui.Rule(plan,20,287,320);
+            ui.CaptionAt(plan,"Перицентр",21,323,117,15,Secondary);
+            ui.Button(plan,"−5 км",152,301,89,44,()=>returnPeri=math.max(-80000,returnPeri-5000));
+            ui.Button(plan,"+5 км",249,301,91,44,()=>returnPeri=math.min(50000,returnPeri+5000));
+            tool.Window.SetHeight(362);
             string Coordinates(double3 v)
             {
                 var uv=PlanetAtlas.UV(v);
                 return $"{90-180*uv.y:F1}°   {360*uv.x-180:F1}°";
             }
             double next=-1,last=0;
-            onTelemetry+=()=>{
+            tool.Update=()=>{
                 var s=ContactFlight;
                 if(s.Elapsed<next && last==returnPeri) return;
                 next=s.Elapsed+2;last=returnPeri;
                 var f=new ReturnForecast(s,Snapshot[earth].Body,returnPeri,ForecastLevel.Recovery);
-                burn.text=$"{returnPeri/1000:F0} км / {f.Delta:F1} м/с";
-                entry.text=$"{f.EntryTime:F0} с • {f.EntrySpeed:F0} м/с";
+                burn.text=$"{returnPeri/1000:F0} км";
+                delta.text=$"{f.Delta:N1} м/с";
+                entry.text=FlightDuration(f.EntryTime);
+                velocity.text=$"{f.EntrySpeed:N0} м/с";
                 loc.text=Coordinates(f.Entry);
                 site.text=f.Valid?Coordinates(f.Site):"Нет оценки";
-                contact.text=f.Valid?$"{f.TouchTime:F0} с • {f.TouchSpeed:F1} м/с":"—";
+                contact.text=f.Valid?$"{FlightDuration(f.TouchTime)}   {f.TouchSpeed:F1} м/с":"—";
+                tool.Window.Summary("Возврат   "+delta.text);
             };
         }
 

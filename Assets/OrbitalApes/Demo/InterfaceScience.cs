@@ -34,8 +34,9 @@ namespace OrbitalApes.Demo
             var battery=ui.Icon(p,"Icons/Flight/Battery",32,30,26,Secondary);
             var charge=ui.CaptionAt(p,"",55,27,83,19,null,700);
             var level=ui.Meter(p,20,50,106,5,Success,f=>f<.1?Warning:Success);
-            var powerHit=ui.Hit(p,"Батарея",6,4,132,60,()=>ShowFlightPanel(FlightPanel.Power),
+            var powerHit=ui.Hit(p,"Батарея",6,4,132,60,()=>ToggleTool(energyTool),
                 null,"Заряд, выработка и расход энергии");
+            ToolIndicator(powerHit.transform,energyTool);
             ui.Image(p,null,140,14,1,40,Line);
             var aerial=ui.Icon(p,"Icons/Flight/Signal",167,33,23,Secondary);
             var signal=ui.CaptionAt(p,"",186,33,83,15,Secondary);
@@ -99,15 +100,11 @@ namespace OrbitalApes.Demo
                 if(uplink)uplink.color=available || tx!=null?Lavender:Disabled;
                 if(wing)wing.text=bus.Deployed?"Сложить":"Панели";
             };
-            if(flightPanel==FlightPanel.Power && !lab.Broken)PowerDetails(lab);
         }
 
-        void PowerDetails(SciencePayload lab)
+        void PowerDetails(FlightTool tool,SciencePayload lab)
         {
-            var card=ui.Panel(page,W-446,168,414,292,CardArt);
-            ui.Icon(card,"Icons/Flight/Battery",32,34,26);
-            ui.CaptionAt(card,"Энергия борта",58,34,264,20,null,700);
-            ui.Tool(card,"X",382,34,()=>ShowFlightPanel(FlightPanel.None),"Закрыть");
+            var card=tool.Body;
             var storage=ui.Value(card,"Заряд",82,414);
             var generation=ui.Value(card,"Панели",115,414);
             var comms=ui.Value(card,"Передатчик",148,414);
@@ -115,7 +112,8 @@ namespace OrbitalApes.Demo
             ui.Rule(card,20,205,374);
             var balance=ui.Value(card,"Баланс",229,414);
             var note=ui.CaptionAt(card,"",20,264,374,15,Secondary,500);
-            onTelemetry+=()=>{
+            tool.Window.SetHeight(292);
+            tool.Update=()=>{
                 var bus=lab.Bus;
                 storage.text=bus.Capacity>0?$"{bus.Charge/3600:N1} / {bus.Capacity/3600:N1} Вт·ч":"Нет батареи";
                 generation.text=$"{bus.Generation:N1} Вт";
@@ -124,6 +122,7 @@ namespace OrbitalApes.Demo
                 double net=bus.Generation-lab.RadioLoad-lab.DriveLoad;
                 balance.text=$"{net:+0.0;-0.0;0} Вт";
                 balance.color=net<-.05?Warning:net>.05?Success:OaTheme.Text;
+                if(tool.Window.Folded)tool.Window.Summary(bus.Capacity<=0?"Нет АКБ":$"АКБ   {bus.Charge/bus.Capacity:P0}   ·   {balance.text}");
                 note.text=lab.Broken?"Электрическая цепь потеряна":bus.Capacity<=0?"Установи батарею в сборочном цехе":
                     net<-.05 && bus.Charge>0?"С текущей нагрузкой ещё ≈ "+FlightDuration(bus.Charge/-net):
                     "Замеры и съёмка расходуют заряд сразу.";

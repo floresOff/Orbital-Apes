@@ -28,6 +28,7 @@ namespace OrbitalApes.Demo
             {
                 if(value==focusInterface)return;
                 focusInterface=value;
+                if(LaunchLab)DefaultInstruments(!value);
                 if(Exploring)folded=value;
                 collapsedEvents=null;
                 briefExpanded=false;
@@ -154,7 +155,7 @@ namespace OrbitalApes.Demo
             if(overlay && window==Window.Menu && !resumeSession && (LabOpen || !IsMap)){window=Window.Play;resumeSession=true;}
             SyncPlacement();
             RefreshInterface();
-            RefreshPartCard();
+            RefreshFlightTools();
             RefreshFilm();
             ui.RefreshTip();
         }
@@ -171,7 +172,7 @@ namespace OrbitalApes.Demo
         {
             bool eligible=LaunchLab && Payload!=null && !IsMap && !overlay && !hide &&
                 !AtCenter && !stageDesk && !legacyFlight && !planningScience;
-            int key=HashCode.Combine(state,shot,uiScale,compact,bigText,FocusInterface,flightPanel,
+            int key=HashCode.Combine(state,shot,uiScale,compact,bigText,FocusInterface,
                 eligible?Journal.Waypoint?.id:null);
             if(!eligible || key!=hudKey || hudFlight!=ContactFlight)
             {

@@ -51,8 +51,6 @@ namespace OrbitalApes.Demo
 
     public sealed partial class AurelisView
     {
-        enum FlightPanel { None, Camera, Power }
-        FlightPanel flightPanel;
         string flightName,flightToast;
         double toastUntil,cameraHintUntil;
         bool cameraLearned;
@@ -82,23 +80,11 @@ namespace OrbitalApes.Demo
             refreshAt=0;
         }
 
-        void ShowFlightPanel(FlightPanel next)
-        {
-            flightPanel=flightPanel==next?FlightPanel.None:next;
-            uiDirty=true;
-        }
-
-        void FlightMenu()
-        {
-            flightPanel=FlightPanel.None;
-            OpenWindow(Window.FlightMenu);
-        }
+        void FlightMenu()=>OpenWindow(Window.FlightMenu);
 
         void RequestRestart()
         {
-            if(!LaunchLab)return;
-            flightPanel=FlightPanel.None;
-            OpenWindow(Window.Retry);
+            if(LaunchLab)OpenWindow(Window.Retry);
         }
 
         void SaveFromFlight()
@@ -161,8 +147,7 @@ namespace OrbitalApes.Demo
             ui.Icon(group,"Crosshair",0,0,32,OaTheme.Focus);
             var button=ui.Button(group,"К аппарату",28,-22,162,44,()=>{
                 FrameFlight();
-                flightPanel=FlightPanel.None;
-                uiDirty=true;
+                cameraTool.Dirty=true;
             },false,"LocateFixed",false,"Вернуться к аппарату");
             var distance=button.GetComponentInChildren<UnityEngine.UI.Text>();
             var box=(RectTransform)button.transform;
@@ -198,27 +183,29 @@ namespace OrbitalApes.Demo
             _=>$"{metres*.001:N0} км"
         };
 
-        void FlightCameraPanel(float top)
+        void FlightCameraPanel(FlightTool tool)
         {
-            var p=ui.Panel(page,32,top,332,386,CardArt);
-            ui.CaptionAt(p,"Камера",20,32,210,20,null,700);
-            ui.Tool(p,"X",300,32,()=>ShowFlightPanel(FlightPanel.None),"Закрыть");
+            var p=tool.Body;
             for(int i=0;i<4;i++)
             {
                 var mode=(FlightShot)i;
                 ui.Button(p,ShotName(mode),12+i%2*158,64+i/2*52,150,44,()=>{
-                    FrameFlight();shot=mode;cameraLearned=true;uiDirty=true;
+                    FrameFlight();shot=mode;cameraLearned=true;tool.Dirty=true;
                 },false,null,mode==shot);
             }
             ui.Button(p,"Дальше",12,174,150,44,()=>ZoomFlight(-1.5),false,"Minus");
             ui.Button(p,"Ближе",170,174,150,44,()=>ZoomFlight(1.5),false,"Plus");
-            ui.Button(p,"В центр",12,226,308,46,()=>{FrameFlight();uiDirty=true;},false,"LocateFixed");
+            ui.Button(p,"В центр",12,226,308,46,()=>{FrameFlight();tool.Dirty=true;},false,"LocateFixed");
             ui.CaptionAt(p,"Тяни мышью, чтобы повернуть вид.",18,298,298,15,Secondary);
             ui.CaptionAt(p,"Зажми колесо для сдвига.",18,323,298,15,Secondary);
             ui.CaptionAt(p,"До аппарата",18,357,164,16);
             var distance=ui.CaptionAt(p,"",181,357,131,17,Lavender,700,TextAnchor.MiddleRight);
-            onTelemetry+=()=>distance.text=CameraDistance(Unity.Mathematics.math.length(
-                Snapshot[earth].Position-Eye.Global+ContactFlight.Working.Position));
+            tool.Window.SetHeight(386);
+            tool.Update=()=>{
+                distance.text=CameraDistance(Unity.Mathematics.math.length(
+                    Snapshot[earth].Position-Eye.Global+ContactFlight.Working.Position));
+                if(tool.Window.Folded)tool.Window.Summary("Камера   "+distance.text);
+            };
         }
 
     }

@@ -415,6 +415,7 @@ namespace OrbitalApes.Demo
         void InputControls()
         {
             var k=Keyboard.current;
+            if(FlightToolInput(k,Mouse.current))return;
             if(k==null)
             {
                 if(!overlay && AtCenter && !stageDesk && !scienceOpen && !planningScience)
@@ -438,8 +439,6 @@ namespace OrbitalApes.Demo
             if (PartInput(k,Mouse.current))return;
             if (WindowInput(k)) return;
             if(AtCenter){PortInput(k);return;}
-            if(LaunchLab && CloseProbe && !IsMap && flightPanel!=FlightPanel.None && k.escapeKey.wasPressedThisFrame)
-            {ShowFlightPanel(FlightPanel.None);return;}
             if(LaunchLab && k.escapeKey.wasPressedThisFrame)
             {
                 if(IsMap)WatchProbe();else FlightMenu();

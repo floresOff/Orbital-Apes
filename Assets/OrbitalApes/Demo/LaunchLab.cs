@@ -30,6 +30,7 @@ namespace OrbitalApes.Demo
 
         void ReleaseLaunch()
         {
+            ReleaseFlightTools();
             void Free(Transform item)
             {
                 if(!item) return;
@@ -88,7 +89,8 @@ namespace OrbitalApes.Demo
         {
             flightName=string.IsNullOrWhiteSpace(name)?null:name.Trim().Replace('\n',' ').Replace('\r',' ');
             if(flightName?.Length>24)flightName=flightName.Substring(0,24);
-            flightPanel=FlightPanel.None;steeringByMouse=false;
+            DefaultInstruments(!FocusInterface);
+            steeringByMouse=false;
             // A loaded flight can have the same topology but a new simulator and telemetry.
             uiDirty=true;
             manualSpeedReference=false;
