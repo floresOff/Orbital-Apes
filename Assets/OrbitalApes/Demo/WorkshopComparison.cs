@@ -145,7 +145,7 @@ namespace OrbitalApes.Demo
 
         void BuildComparison(PartSpec p,OaToolWindow paper)
         {
-            var body=paper.Rebuild(p.Code+"    /    "+p.Size+"    /    Параметры");
+            var body=paper.Rebuild($"Паспорт {p.Code}  ·  {p.Size}");
             const int w=(int)BayPaperWidth;
             void Row(string caption,string value,ref float at)
             {
