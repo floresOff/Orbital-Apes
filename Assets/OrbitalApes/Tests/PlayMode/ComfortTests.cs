@@ -186,6 +186,8 @@ namespace OrbitalApes.PlayTests
             CheckFlightSurface();
             Tap("X");yield return null;
             Tap("SAS");yield return InterfaceReview("CalmSteering",2);
+            Assert.AreEqual(Sas.Manual,sim.Orders.Assist);
+            Assert.True(GameObject.Find("Направления SAS"));
             Assert.False(FlightLabel("Отключит автопилот"));
             CheckFlightSurface();
             Tap("Удерживать");yield return null;
@@ -217,10 +219,10 @@ namespace OrbitalApes.PlayTests
             Assert.False(FlightLabel("Выполнить шаг"));
             var guidance=sim.Motor.Phase;
             Assert.AreNotEqual(LaunchPhase.Hand,guidance);
-            Tap("SAS");yield return null;yield return null;
-            Assert.True(FlightLabel("Отключит автопилот"));
+            Assert.True(GameObject.Find("Направления SAS"));
+            Assert.True(FlightLabel("Автопилот"));
             CheckFlightSurface();
-            Tap("X");yield return null;
+            yield return null;
             Assert.AreEqual(guidance,sim.Motor.Phase);
             var mouse=InputSystem.AddDevice<Mouse>();
             try
@@ -326,8 +328,9 @@ namespace OrbitalApes.PlayTests
                 Assert.AreEqual(Sas.Vertical,sim.Orders.Assist);
                 Assert.Zero(sim.Orders.Stick.x);
                 Send(a+dy,0);yield return null;yield return null;
-                Assert.True(FlightLabel("Стабилизация"));
-                Tap("Вручную");yield return null;yield return null;
+                Assert.False(FlightLabel("Стабилизация"));
+                Assert.True(GameObject.Find("Направления SAS"));
+                Tap("SAS");yield return null;yield return null;
                 Assert.AreEqual(Sas.Manual,sim.Orders.Assist);
                 a=Centre();
                 Vector3 aim()=>new(view.ArcTilt,view.CameraPitch,view.Dolly);

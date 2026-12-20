@@ -158,6 +158,55 @@ namespace OrbitalApes.Tests
             }
         }
 
+        [Test] public void AttitudeDirectionsUseTheDisplayedFrameAndKeepExistingSaveIds()
+        {
+            Assert.AreEqual(7,(int)Sas.Track);
+            var earth=system.Index("elyria");
+            var snapshot=Date(-381.25m);
+            var body=snapshot[earth].Rotation;
+            foreach(var ray in new[]{new double3(1,2,-3),body.Axes.c1,-body.Axes.c1})
+            {
+                var up=math.normalize(ray);
+                var p=up*1207000;
+                var parked=math.cross(body.Spin,p);
+                var pad=new SteeringBasis(body,new Cartesian(p,parked));
+                Assert.False(pad.HasSurfaceCourse);
+                Assert.AreEqual(up,pad.Direction(Sas.SurfacePrograde,up));
+                var raw=pad.East*180+pad.North*35+up*70;
+                var inertial=raw+parked;
+                var basis=new SteeringBasis(body,new Cartesian(p,inertial));
+                Assert.True(basis.HasSurfaceCourse);
+                void Points(Sas a,Sas b,double3 target)
+                {
+                    Assert.Less(math.distance(basis.Direction(a,up),math.normalize(target)),1e-10,a.ToString());
+                    Assert.Less(math.distance(basis.Direction(b,up),-math.normalize(target)),1e-10,b.ToString());
+                }
+                Points(Sas.SurfacePrograde,Sas.SurfaceRetrograde,raw);
+                Points(Sas.Prograde,Sas.Retrograde,inertial);
+                Points(Sas.Vertical,Sas.Nadir,up);
+                Points(Sas.North,Sas.South,math.cross(up,pad.East));
+                Points(Sas.Normal,Sas.AntiNormal,math.cross(p,inertial));
+                Points(Sas.Radial,Sas.RadialIn,math.cross(inertial,math.cross(p,inertial)));
+                Assert.Greater(math.dot(basis.Radial,up),0);
+            }
+        }
+
+        [TestCase(Sas.South),TestCase(Sas.North),TestCase(Sas.RadialIn),TestCase(Sas.AntiNormal)]
+        public void AttitudeShortcutProducesPhysicalTorque(Sas target)
+        {
+            var sim=Launch(VehiclePlan.Prepare(Sat().Drawing));
+            var prior=sim.State.Attitude.c2;
+            var basis=new SteeringBasis(Date(7)[sim.State.Primary].Rotation,sim.Working);
+            var aim=basis.Direction(target,prior);
+            var order=sim.Orders;
+            order.Assist=target;
+            order.Ignition=false;
+            sim.Command(Date(7),order);
+            Assert.AreEqual(prior,sim.State.Attitude.c2);
+            Assert.True(sim.Advance(Date(7.7m),120));
+            Assert.Greater(math.dot(sim.State.Attitude.c2,aim),math.dot(prior,aim)+1e-7);
+        }
+
         [Test] public void TrackingRejectsInvalidOpticsOrBodyBeforeChangingOrders()
         {
             var sim=Launch(VehiclePlan.Prepare(Sat().Drawing));

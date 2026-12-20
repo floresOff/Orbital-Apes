@@ -211,6 +211,7 @@ namespace OrbitalApes.Demo
         {
             long t=Watch.GetTimestamp();
             if(!ui.Root || Screen.height==0) return;
+            if(LaunchLab) FollowFlightReference(ContactFlight);
             int state=HashCode.Combine(Screen.width,Screen.height,window,hide,IsMap,LaunchLab,LabOpen,
                 IsMap?HashCode.Combine(popup,Selected,Chart.Layers,MapParent,Units.Kilograms,Chart.Following,probeSelected):0);
             if(Observation)state=HashCode.Combine(state,Mode,Selected,Mounted,folded,FocusInterface);

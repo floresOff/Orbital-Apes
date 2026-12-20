@@ -89,6 +89,9 @@ namespace OrbitalApes.Demo
             flightName=string.IsNullOrWhiteSpace(name)?null:name.Trim().Replace('\n',' ').Replace('\r',' ');
             if(flightName?.Length>24)flightName=flightName.Substring(0,24);
             flightPanel=FlightPanel.None;steeringByMouse=false;
+            // A loaded flight can have the same topology but a new simulator and telemetry.
+            uiDirty=true;
+            manualSpeedReference=false;
             flightToast=null;cameraLearned=false;cameraHintUntil=Time.unscaledTimeAsDouble+9;
             Experiment=Trial.Landing;
             stagingLocked=false;
@@ -169,11 +172,10 @@ namespace OrbitalApes.Demo
                 o.Ignition=true;
                 if(!s.Motor.Released)Clock.SetRate(1);
             }
-            else if(k.tabKey.wasPressedThisFrame)
+            else if(k.tabKey.wasPressedThisFrame && !IsMap)
             {
-                o.Stick=default;
-                o.Assist=(Sas)(((int)o.Assist+1)%7);
-                o.Hold=s.State.Attitude;
+                CycleSteering();
+                return true;
             }
             else if(k.upArrowKey.isPressed || k.downArrowKey.isPressed)
                 o.Throttle=math.saturate(o.Throttle+(k.upArrowKey.isPressed?1:-1)*.52*Time.unscaledDeltaTime);

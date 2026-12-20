@@ -209,23 +209,24 @@ namespace OrbitalApes.Demo
         {
             float x=W-364;
             var p=ui.Panel(page,x,H-326,332,228,CardArt);
-            var canopy=ui.Value(p,"Парашюты",30,332);
+            var drogue=ui.Value(p,"Вытяжной",30,332);
             var shield=ui.Value(p,"Аблятор",64,332);
             var reserve=ui.Meter(p,21,82,290,5,Accent);
             var flux=ui.Value(p,"Нагрев",108,332);
             var feet=ui.Value(p,"Опоры",139,332);
             var hull=ui.Value(p,"Корпус",170,332);
-            var contact=ui.Value(p,"До контакта",201,332);
+            var canopy=ui.Value(p,"Основной",201,332);
             onTelemetry+=()=>{
                 var r=s.Recovery;
-                var climb=math.dot(s.Working.Velocity,math.normalizesafe(s.Working.Position));
-                canopy.text=r.PackMissing?"Нет купола":$"{Silk[(int)r.Drogue.Stage]} / {Silk[(int)r.Main.Stage]}";
-                shield.text=$"{r.Shield:F2} кг";
-                reserve(r.Shield/18);
+                drogue.text=r.PackMissing?"Нет купола":Silk[(int)r.Drogue.Stage];
+                canopy.text=r.PackMissing || r.NoMain?"Нет купола":Silk[(int)r.Main.Stage];
+                double installed=r.Bare?0:s.Vehicle?.Ablator??18;
+                shield.text=installed>0?$"{r.Shield:F2} кг":"Нет щита";
+                reserve(installed>0?r.Shield/installed:0);
                 flux.text=$"{s.Loads.Flux/1000:F1} кВт/м²";
                 feet.text=r.Depth>0?(s.Vehicle!=null?"На воде":$"Вода  {r.Depth:F2} м"):$"{r.Feet} / 4";
                 hull.text=$"{1-r.Hull.Damage:P1}";
-                contact.text=r.ImpactImpulse>0?"Контакт":climb<-.1?$"≈ {s.Clearance/-climb:F0} с":"—";
+                canopy.color=r.Main.Stage==Fabric.Open?Success:r.Main.Stage is Fabric.Lost or Fabric.Torn?Warning:OaTheme.Text;
             };
             if(s.Recovery.Success || s.Recovery.Phase==ReturnPhase.Failed)
             {
@@ -237,15 +238,36 @@ namespace OrbitalApes.Demo
                 ui.CaptionAt(page,"Парашют не установлен",x,H-60,332,18,Warning,600,Middle);
                 return;
             }
+            if(s.Mode==PhysicsMode.Rails)
+            {
+                ui.CaptionAt(page,"Управление после входа",x,H-60,332,17,Secondary,600,Middle);
+                return;
+            }
             if(s.NextEvent>=0)
+            {
                 ui.Button(page,stagingLocked?"Снять защиту":"Включить автоматику купола",x,H-86,332,54,
                     stagingLocked?ToggleStagingLock:AdvanceSequence,!stagingLocked,"Umbrella");
-            else
-            {
-                ui.Button(page,"Раскрыть купол",x,H-86,192,54,()=>s.ChuteCommand(true,true),false,"Umbrella",
-                    false,"Открыть, как только условия позволят   ·   P");
-                ui.Button(page,"Автоспуск",x+200,H-86,132,54,()=>s.ChuteCommand(false,false));
+                return;
             }
+            var open=ui.Button(page,"Раскрыть купол",x,H-86,192,54,()=>s.ChuteCommand(true,true),false,"Umbrella",
+                false,"Запросить открытие, как только условия позволят   ·   P");
+            var request=open.GetComponentInChildren<Label>();
+            var auto=ui.Button(page,"Автоспуск",x+200,H-86,132,54,()=>s.ChuteCommand(false,false),
+                false,null,false,"Вернуть автоматическую стабилизацию и управление куполами");
+            var status=ui.CaptionAt(page,"",x,H-60,199,17,OaTheme.Focus,600,Middle);
+            onTelemetry+=()=>{
+                var r=s.Recovery;
+                bool pending=r.Main.Stage==Fabric.Packed && (!r.NoMain || r.Drogue.Stage==Fabric.Packed)
+                    && r.ImpactImpulse<=0;
+                if(open.gameObject.activeSelf!=pending)open.gameObject.SetActive(pending);
+                open.interactable=!r.Request;
+                request.text=r.Request?"Ожидание":r.Drogue.Active?"Основной":"Раскрыть купол";
+                auto.interactable=r.Manual;
+                if(auto.gameObject.activeSelf!=(pending || r.Manual))auto.gameObject.SetActive(pending || r.Manual);
+                status.enabled=!pending;
+                status.text=r.Main.Stage==Fabric.Open?"Под куполом":Silk[(int)(r.NoMain?r.Drogue.Stage:r.Main.Stage)];
+                status.color=r.Main.Stage is Fabric.Lost or Fabric.Torn?Warning:Secondary;
+            };
         }
     }
 }

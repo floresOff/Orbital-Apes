@@ -109,40 +109,72 @@ namespace OrbitalApes.PlayTests
         [UnityTest] public IEnumerator FlightAssistKeepsRocketAndSteeringVisible()
         {
             yield return BoardSpectrum();
+            var ship=view.ContactFlight;
             foreach(bool brief in new[]{true,false})
             {
-                view.FocusInterface=brief;yield return null;
-                Tap("SAS");yield return null;yield return null;
-                var panel=Object.FindObjectsByType<Text>().Single(t=>t.text=="Стабилизация").transform.parent;
-                var instrument=GameObject.Find("Блок ориентации").GetComponent<RectTransform>();
+                view.FocusInterface=brief;yield return null;yield return null;
+                int builds=view.PageBuilds;
+                var wheel=GameObject.Find("Направления SAS").GetComponent<RectTransform>();
                 var corners=new Vector3[4];
-                ((RectTransform)panel).GetWorldCorners(corners);
-                Assert.Less(corners[2].x,Screen.width*.35f,"Keep the middle of the view open");
-                float bottom=corners[0].y;
-                instrument.GetWorldCorners(corners);
-                Assert.Greater(bottom,corners[1].y,"SAS must not cover the flight director");
-                Assert.False(FlightLabel("Напор"));
+                wheel.GetWorldCorners(corners);
+                Assert.Less(corners[2].x,Screen.width*.45f,"Keep the middle of the view open");
+                Assert.AreEqual(7,wheel.GetComponentsInChildren<Button>().Length);
+                Assert.False(FlightLabel("Стабилизация"));
+                foreach(var target in new[]{("Север",Sas.North),("Юг",Sas.South),("Вертикаль",Sas.Vertical),
+                    ("Вниз",Sas.Nadir),("По скорости",Sas.SurfacePrograde),("Против скорости",Sas.SurfaceRetrograde)})
+                {
+                    Tap(target.Item1);Assert.AreEqual(target.Item2,ship.Orders.Assist);
+                }
+                Tap("Velocity");yield return null;yield return null;
+                Assert.True(FlightLabel("Ориентация по скорости включится после начала движения"));
+                Assert.AreEqual(Sas.SurfaceRetrograde,ship.Orders.Assist);
+                foreach(var target in new[]{("Нормаль",Sas.Normal),("Антинормаль",Sas.AntiNormal),
+                    ("По орбите",Sas.Prograde),("Против орбиты",Sas.Retrograde),
+                    ("Радиально",Sas.Radial),("К планете",Sas.RadialIn)})
+                {
+                    Tap(target.Item1);Assert.AreEqual(target.Item2,ship.Orders.Assist);
+                }
+                yield return InterfaceReview(brief?"WheelOrbit":"WheelFull",2);
+                Assert.False(FlightLabel("Ориентация по скорости включится после начала движения"));
                 ValidateCockpit();
-                Tap("X");yield return null;yield return null;
+                Tap("Velocity");yield return null;yield return null;
+                Assert.AreEqual(Sas.RadialIn,ship.Orders.Assist);
+                Tap("SAS");Assert.AreEqual(Sas.Manual,ship.Orders.Assist);
+                Tap("SAS");Assert.AreEqual(Sas.Hold,ship.Orders.Assist);
+                Tap("Вертикаль");yield return null;
+                Assert.AreEqual(builds,view.PageBuilds);
                 Assert.AreEqual(!brief,FlightLabel("Напор"));
             }
-            Assert.False(view.ContactFlight.Motor.Released);
+            Assert.False(ship.Motor.Released);
             Assert.True(view.Clock.Paused);
+            Tap("Север");yield return null;
+            string checkpoint=view.CaptureFlight();
+            Tap("Юг");yield return null;yield return null;
+            Assert.True(FlightLabel("SAS   Юг"));
+            Assert.True(view.RestoreFlight(checkpoint));yield return null;yield return null;
+            Assert.True(FlightLabel("SAS   Север"));
+            Assert.AreEqual(Sas.North,view.ContactFlight.Orders.Assist);
+            Tap("Вертикаль");
+            Assert.AreEqual(Sas.Vertical,view.ContactFlight.Orders.Assist);
+            Assert.AreEqual(Sas.South,ship.Orders.Assist,"old inactive craft must keep its last command");
         }
 
         [UnityTest] public IEnumerator FlightRateControlsRespectActiveLimits()
         {
             yield return BoardSpectrum();
             Assert.True(view.Clock.Paused);
-            Tap("Шкала времени");yield return InterfaceReview("ScopeLimit",3);
+            yield return InterfaceReview("ScopeLimit",3);
             ValidateCockpit();
-            Assert.True(FlightLabel("На старте только 1×"));
+            Assert.True(FlightLabel("до 1×"));
+            Assert.False(GameObject.Find("Шкала времени").GetComponent<Button>());
             Assert.True(GameObject.Find("Скорость 1").GetComponent<Button>().IsInteractable());
             Assert.False(GameObject.Find("Скорость 2").GetComponent<Button>().IsInteractable());
-            Tap("X");yield return null;
+            int builds=view.PageBuilds;
             Tap("Plus");Assert.AreEqual(1,view.Clock.Rate);
             Tap("Plus");Assert.AreEqual(1,view.Clock.Rate);
             Tap("Minus");Assert.True(view.Clock.Paused);
+            yield return null;
+            Assert.AreEqual(builds,view.PageBuilds,"changing speed must not rebuild the cockpit");
             Tap("Map");yield return null;yield return null;
             Tap("Pause");Assert.AreEqual(1,view.Clock.Rate);
             Tap("Pause");Assert.True(view.Clock.Paused);
@@ -150,7 +182,7 @@ namespace OrbitalApes.PlayTests
             Assert.False(view.ContactFlight.Motor.Released);
             Tap("Автостарт");view.Clock.SetRate(0);
             yield return RunDrive(5m);
-            Tap("Шкала времени");yield return null;
+            yield return null;
             int cap=view.ContactFlight.LaunchLimit;
             foreach(int rate in SimulationClock.ForwardRates.Where(n=>n<=ProbeFlight.RailsLaunchLimit))
                 Assert.AreEqual(rate<=cap,GameObject.Find("Скорость "+rate).GetComponent<Button>().IsInteractable(),rate.ToString());
@@ -168,11 +200,13 @@ namespace OrbitalApes.PlayTests
             s.Command(view.Snapshot,o);
             yield return RunDrive(1m);
             Assert.True(s.CanDrift);
+            Assert.True(FlightLabel("Орбита"));
+            Assert.True(GameObject.Find("Антинормаль"));
             Assert.Greater(s.CurrentOrbit.Periapsis,view.Snapshot[s.State.Primary].Body.Radius);
             Assert.True(Object.FindObjectsByType<Text>().Any(t=>t.text.StartsWith("Перицентр   ")));
             yield return InterfaceReview("ScopeOrbit",3);
             ValidateCockpit();
-            Tap("Шкала времени");yield return InterfaceReview("ScopeRails",3);
+            yield return InterfaceReview("ScopeRails",3);
             ValidateCockpit();
             Tap("Скорость 1000");
             Assert.AreEqual(1000,view.Clock.Rate);

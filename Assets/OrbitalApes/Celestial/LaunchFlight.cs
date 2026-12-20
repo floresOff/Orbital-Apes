@@ -188,10 +188,9 @@ namespace OrbitalApes.Celestial
             {
                 target=Orders.Assist switch
                 {
-                    Sas.Prograde=>velocity,Sas.Retrograde=>-velocity,
-                    Sas.Normal=>math.normalizesafe(math.cross(up,velocity),east),
-                    Sas.Hold=>Orders.Hold.c2,Sas.Manual=>x.Axes.c2,
-                    Sas.Radial=>math.normalizesafe(up-velocity*math.dot(velocity,up),up),_=>up
+                    Sas.Hold=>Orders.Hold.c2,
+                    Sas.Manual or Sas.Track=>x.Axes.c2,
+                    _=>new SteeringBasis(rot,x.Motion).Direction(Orders.Assist,x.Axes.c2)
                 };
                 return Orders.Ignition?Orders.Throttle:0;
             }

@@ -23,30 +23,25 @@ namespace OrbitalApes.Demo
         void FlightServices()
         {
             var lab=Payload;
-            var p=ui.Panel(page,W-446,28,414,68,CardArt);
+            bool busAvailable=lab!=null;
+            float offset=busAvailable?270:0;
+            var p=ui.Panel(page,W-176-offset,28,144+offset,68,CardArt);
+            ui.Icon(p,"Icons/Flight/Map",26+offset,34,21,OaTheme.Text);
+            ui.CaptionAt(p,"Карта",44+offset,34,45,15);
+            ui.Hit(p,"Map",4+offset,6,86,56,CentreTrial,null,"Орбита аппарата   ·   M");
+            ui.Tool(p,"Menu",112+offset,34,FlightMenu,"Пауза, сохранение, настройки и новый старт");
+            if(!busAvailable)return;
             var battery=ui.Icon(p,"Icons/Flight/Battery",32,30,26,Secondary);
             var charge=ui.CaptionAt(p,"",55,27,83,19,null,700);
             var level=ui.Meter(p,20,50,106,5,Success,f=>f<.1?Warning:Success);
-            var powerHit=ui.Hit(p,"Батарея",6,4,132,60,lab==null?null:()=>ShowFlightPanel(FlightPanel.Power),
-                null,lab==null?"На этом аппарате нет научной батареи":"Заряд, выработка и расход энергии");
+            var powerHit=ui.Hit(p,"Батарея",6,4,132,60,()=>ShowFlightPanel(FlightPanel.Power),
+                null,"Заряд, выработка и расход энергии");
             ui.Image(p,null,140,14,1,40,Line);
             var aerial=ui.Icon(p,"Icons/Flight/Signal",167,33,23,Secondary);
             var signal=ui.CaptionAt(p,"",186,33,83,15,Secondary);
-            var linkHit=ui.Hit(p,"Сеанс связи",144,4,124,60,lab!=null?OpenContact:null,
-                null,lab!=null?"Видимость Венца и очередь передач":"Нет радиомодуля");
+            var linkHit=ui.Hit(p,"Сеанс связи",144,4,124,60,OpenContact,
+                null,"Видимость Венца и очередь передач");
             ui.Image(p,null,270,14,1,40,Line);
-            ui.Icon(p,"Icons/Flight/Map",296,34,21,OaTheme.Text);
-            ui.CaptionAt(p,"Карта",314,34,45,15);
-            ui.Hit(p,"Map",274,6,86,56,CentreTrial,null,"Орбита аппарата   ·   M");
-            ui.Tool(p,"Menu",382,34,FlightMenu,"Пауза, сохранение, настройки и новый старт");
-
-            if(lab==null)
-            {
-                charge.text="—";signal.text="—";
-                level(0);
-                return;
-            }
-
             var bus=lab.Bus;
             bool panels=bus.HasWing;
             var row=OaControls.Node(page,"Бортовые системы",W-446,108,414,48);

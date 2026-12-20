@@ -51,7 +51,7 @@ namespace OrbitalApes.Demo
 
     public sealed partial class AurelisView
     {
-        enum FlightPanel { None, Camera, Power, Assist, Warp }
+        enum FlightPanel { None, Camera, Power }
         FlightPanel flightPanel;
         string flightName,flightToast;
         double toastUntil,cameraHintUntil;
@@ -73,8 +73,10 @@ namespace OrbitalApes.Demo
             s.Command(Snapshot,cmd);
         }
 
-        void FlightMessage(string text)
+        Sas? hintMode;
+        void FlightMessage(string text,Sas? forMode=null)
         {
+            hintMode=forMode;
             flightToast=text;
             toastUntil=Time.unscaledTimeAsDouble+3.5;
             refreshAt=0;
@@ -219,54 +221,5 @@ namespace OrbitalApes.Demo
                 Snapshot[earth].Position-Eye.Global+ContactFlight.Working.Position));
         }
 
-        static string AssistName(Sas mode)=>mode switch
-        {
-            Sas.Manual=>"Вручную", Sas.Hold=>"Удерживать", Sas.Vertical=>"Вертикаль",
-            Sas.Prograde=>"По скорости", Sas.Retrograde=>"Против скорости",
-            Sas.Normal=>"Нормаль", Sas.Radial=>"Радиально",_=>"По цели"
-        };
-
-        void AssistPanel()
-        {
-            // Open over the left instruments, keeping the vehicle and its exhaust visible.
-            var p=ui.Panel(page,32,H-650,417,270,CardArt);
-            ui.CaptionAt(p,"Стабилизация",20,32,245,20,null,700);
-            ui.Tool(p,"X",385,32,()=>ShowFlightPanel(FlightPanel.None),"Закрыть");
-            void Choice(int i,Sas mode,string tooltip)
-            {
-                string icon=mode switch
-                {
-                    Sas.Prograde=>"Icons/Flight/Prograde",Sas.Retrograde=>"Icons/Flight/Retrograde",
-                    Sas.Normal=>"Icons/Flight/Normal",Sas.Radial=>"Icons/Flight/RadialOut",
-                    Sas.Vertical=>"Icons/Flight/Rise",Sas.Hold=>"Icons/Flight/Lock",_=>"Mouse"
-                };
-                ui.Button(p,AssistName(mode),12+i%2*200,62+i/2*50,193,43,()=>{
-                    var s=ContactFlight;
-                    if(s.Recovery.Phase==ReturnPhase.None && !s.Wrecked)
-                    {
-                        var cmd=s.Orders;
-                        if(s.Motor.Phase!=LaunchPhase.Hand)
-                        {
-                            cmd.Ignition=s.Motor.Spool>.001;
-                            cmd.Throttle=s.Motor.Spool;
-                        }
-                        cmd.Stick=default;
-                        cmd.Assist=mode;
-                        cmd.Hold=s.State.Attitude;
-                        s.Command(Snapshot,cmd);
-                        if(mode==Sas.Manual)FlightMessage("Тяни авиагоризонт для поворота. Правая кнопка задаёт крен.");
-                    }
-                    ShowFlightPanel(FlightPanel.None);
-                },false,icon,ContactFlight.Motor.Phase==LaunchPhase.Hand && ContactFlight.Orders.Assist==mode,tooltip);
-            }
-            Choice(0,Sas.Manual,"Потяни шар для управления носом. Правая кнопка меняет крен.");
-            Choice(1,Sas.Hold,"Сохранить текущую ориентацию");
-            Choice(2,Sas.Prograde,"По орбитальной скорости относительно центра Элирии");
-            Choice(3,Sas.Retrograde,"Против орбитальной скорости относительно центра Элирии");
-            Choice(4,Sas.Vertical,"Направить нос вверх");
-            Choice(5,Sas.Radial,"Поперёк скорости, от планеты в плоскости орбиты");
-            Choice(6,Sas.Normal,"Перпендикулярно плоскости орбиты");
-            ui.CaptionAt(p,"Отключит автопилот",210,234,198,14,Warning,500,Middle).enabled=ContactFlight.Motor.Phase!=LaunchPhase.Hand;
-        }
     }
 }

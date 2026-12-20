@@ -67,13 +67,7 @@ namespace OrbitalApes.Demo
                 ReadingRow("Управление",()=>p.kind==K.Cabin?$"{p.Spec.Seats} мест":"Автономное");
                 ReadingRow("Стабилизация",()=>AssistName(s.Orders.Assist));
                 if(s.Recovery.Phase==ReturnPhase.None)
-                    DeviceButton("Сменить режим",()=>
-                    {
-                        var cmd=s.Orders;
-                        cmd.Assist=(Sas)(((int)cmd.Assist+1)%7);
-                        cmd.Hold=s.State.Attitude;
-                        s.Command(Snapshot,cmd);
-                    },false,"Orbit");
+                    DeviceButton("Сменить режим",CycleSteering,false,"Orbit","Следующая кнопка на блоке направлений   ·   Tab");
             }
             if(lab==null || lab.Broken || lab.Bus.Find(p.id)==null)
             {

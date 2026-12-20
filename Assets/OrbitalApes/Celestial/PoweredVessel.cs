@@ -33,7 +33,12 @@ namespace OrbitalApes.Celestial
         }
     }
 
-    public enum Sas { Manual, Hold, Prograde, Retrograde, Radial, Normal, Vertical, Track }
+    // These numbers are persisted in existing vehicles. New targets append after Track.
+    public enum Sas
+    {
+        Manual=0, Hold=1, Prograde=2, Retrograde=3, Radial=4, Normal=5, Vertical=6, Track=7,
+        AntiNormal=8, RadialIn=9, North=10, South=11, Nadir=12, SurfacePrograde=13, SurfaceRetrograde=14
+    }
     public enum LaunchPhase { Hand, Climb, Coast, Insert, Orbit, Abort }
 
     public struct FlightOrders
@@ -48,7 +53,7 @@ namespace OrbitalApes.Celestial
         public int TargetBody;
         public double3 Bore;
         internal bool ValidFor(CelestialSystem system)=>
-            (uint)Assist<=(uint)Sas.Track && (Assist!=Sas.Track ||
+            (uint)Assist<=(uint)Sas.SurfaceRetrograde && (Assist!=Sas.Track ||
              (uint)TargetBody<(uint)system.Count && math.abs(math.lengthsq(Bore)-1)<1e-8);
     }
 

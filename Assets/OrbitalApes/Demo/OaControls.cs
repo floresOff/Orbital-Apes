@@ -138,7 +138,7 @@ namespace OrbitalApes.Demo
         }
 
         public ActionButton Hit(Transform p,string label,float x,float y,float w,float h,Action action,
-            string background=null,string help=null)
+            string background=null,string help=null,Func<string> liveHelp=null)
         {
             var skin=Image(p,background,x,y,w,h,background==null?Color.clear:Color.white);
             skin.name=label;
@@ -166,13 +166,13 @@ namespace OrbitalApes.Demo
             }
             if(action==null) b.interactable=false;
             else b.onClick.AddListener(()=>{HideTip();Feedback?.Invoke();action();});
-            if(help!=null)
+            if(help!=null || liveHelp!=null)
             {
                 var hover=skin.gameObject.AddComponent<OaHint>();
                 hover.show=()=>{
                     if(!Tips)return;
                     tipSource=skin.rectTransform;
-                    tipText=help;
+                    tipText=liveHelp?.Invoke()??help;
                     tipAt=Time.unscaledTimeAsDouble+.42;
                 };
                 hover.hide=HideTip;

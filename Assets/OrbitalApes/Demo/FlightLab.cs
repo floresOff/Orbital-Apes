@@ -298,7 +298,7 @@ namespace OrbitalApes.Demo
                     Clock.SetRate(entry && Clock.Rate>0?1:0);
                     Clock.Seek(sim.State.Instant);
                     Snapshot=CelestialEphemeris.EvaluateAll(Catalogue,sim.State.Instant);
-                    flightNote=entry?"Вход   /   Active": "Пауза  /  нет покрытия или исчерпан бюджет";
+                    flightNote=entry?"Вход в атмосферу    ·    скорость времени снижена": "Пауза  /  нет покрытия или исчерпан бюджет";
                 }
                 var state=sim.State;
                 if(sim.Recovery.Detached) p.Caption="OA-C1";
