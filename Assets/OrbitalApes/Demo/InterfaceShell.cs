@@ -156,6 +156,8 @@ namespace OrbitalApes.Demo
             SyncPlacement();
             RefreshInterface();
             RefreshFlightTools();
+            if(InRoom && Center.RoomId==0 && !overlay && !hide && !scienceOpen && !planningScience)
+                Center.Workshop?.TraceCommand(lens);
             RefreshFilm();
             ui.RefreshTip();
         }
@@ -224,7 +226,9 @@ namespace OrbitalApes.Demo
                 previousState=state;
                 uiDirty=false;
                 ui.HideTip();
-                ui.Instruments=LaunchLab && !overlay && !AtCenter && !scienceOpen && !planningScience;
+                if(InRoom && Center.RoomId==0)Center.Workshop?.EndCommandHover();
+                ui.Instruments=!overlay && !scienceOpen && !planningScience &&
+                    (LaunchLab && !AtCenter || InRoom && Center.RoomId==0);
                 if(!SwapLabHud(state))
                 {
                     PageBuilds++;

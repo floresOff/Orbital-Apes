@@ -65,6 +65,7 @@ namespace OrbitalApes.Demo
             var model=book.Drawing;
             var sequence=new StageSequence(model);
             bool full=stageDesk,expanded=full && expandCommands;
+            bool brief=!full && (collapsedEvents??FocusInterface);
             int frozen=FrozenRow;
             float width=full?394:352,span=full?131:110;
             void Select(int id)
@@ -88,11 +89,11 @@ namespace OrbitalApes.Demo
                     ids.UnionWith(linked);
                     group.Add(linked);
                 }
-                heights[i]=(full?103:96)+49*Math.Max(0,(group.Count-1)/2);
+                heights[i]=(full?103:brief?57:96)+49*Math.Max(0,(group.Count-1)/2);
                 total+=heights[i];
             }
-            bool folded=!full && (collapsedEvents??FocusInterface);
-            float panelHeight=folded?62:Mathf.Min(limit,156+total);
+            float padding=brief?104:156;
+            float panelHeight=sequence.Count==0 && brief?62:Mathf.Min(limit,padding+total);
             var panel=ui.Panel(page,x,108,width,panelHeight);
             if(full)
             {
@@ -103,13 +104,13 @@ namespace OrbitalApes.Demo
             {
                 ui.Button(panel,"Ступени",10,10,102,43,()=>OpenStageDesk(false),false,null,false,"Настроить программу    T");
                 ui.Button(panel,"Состав",118,10,93,43,()=>{CancelDrag();showTree=!showTree;uiDirty=true;},false,null,showTree,"Связи деталей");
-                ui.Button(panel,"Очередь",217,10,125,43,()=>{collapsedEvents=!folded;uiDirty=true;},
-                    false,folded?"Plus":"Minus",!folded,folded?"Раскрыть очередь запуска":"Свернуть очередь запуска");
-                if(folded)return;
+                ui.Button(panel,"Очередь",217,10,125,43,()=>{collapsedEvents=!brief;uiDirty=true;},
+                    false,brief?"ChevronDown":"Minus",!brief,brief?"Пояснения, добавление и сброс порядка":"Только команды");
+                if(sequence.Count==0 && brief)return;
             }
             string guide=full?"Тяни на строку   ·   На + для новой":"Старт внизу   ·   Тяни номер или деталь";
             var help=ui.CaptionAt(panel,guide,19,76,width-34,16,Secondary);
-            float slotHeight=panelHeight-156;
+            float slotHeight=panelHeight-padding;
             var content=ui.Scroll(panel,7,92,width-14,slotHeight+12,total);
             var scroll=content.GetComponentInParent<ScrollRect>();
             scroll.inertia=false;
@@ -198,8 +199,17 @@ namespace OrbitalApes.Demo
             {
                 var drag=button.gameObject.AddComponent<CatalogDrag>();
                 var hover=button.gameObject.AddComponent<OaHint>();
-                hover.show=()=>{if(!InHand && !draggingEvent)Center?.Workshop?.Hover(ids);};
-                hover.hide=()=>{if(!InHand && !draggingEvent)Center?.Workshop?.Hover(null);};
+                string effect=module==null?StageSummary(sequence[source]):SequenceTitle(module)+"    "+module.Spec.Code;
+                hover.show=()=>{
+                    if(InHand || draggingEvent)return;
+                    Center?.Workshop?.Hover(ids);
+                    if(brief)help.text=$"{sequence.Number(source):00}    /    {effect}";
+                };
+                hover.hide=()=>{
+                    if(InHand || draggingEvent)return;
+                    Center?.Workshop?.EndCommandHover();
+                    if(brief)help.text=guide;
+                };
                 drag.inspect=()=>{
                     if(module!=null){Select(module.id);if(flightEdit==null)FocusSelection(module.id);}
                 };
@@ -263,7 +273,7 @@ namespace OrbitalApes.Demo
                 foreach(var group in groups[i])
                 {
                     var p=model.Find(group[0]);
-                    float left=61+span*(j%2),top=(full?39:34)+49*(j/2);
+                    float left=61+span*(j%2),top=(full?39:brief?4:34)+49*(j/2);
                     var chip=ui.Image(card,Cell,left,top,span-5,47);
                     var active=ui.Image(card,Active,left,top,span-5,47);
                     ui.Icon(card,SequenceIcon(p),left+17,top+23,18,p.Spec.Motor?Warning:Lavender);
@@ -293,12 +303,12 @@ namespace OrbitalApes.Demo
                 }
                 string effect=StageSummary(items);
                 string description=locked?"Выполнено":bad?"Проверь порядок":row==rehearsal?"Показ   ·   "+effect:effect;
-                ui.CaptionAt(card,description,65,full?21:17,width-132,full?16:15,
+                if(!brief)ui.CaptionAt(card,description,65,full?21:17,width-132,full?16:15,
                     bad?Warning:row==(rehearsal>=0?rehearsal:sequence.After(frozen))?Success:Secondary,600);
                 if(items.Count==0 && !locked)
                 {
-                    ui.CaptionAt(card,"Перенеси сюда",73,full?64:57,151,16,Secondary);
-                    ui.Tool(card,"Minus",width-103,full?64:57,()=>EventEdit(()=>book.RemoveEmpty(row)),"Убрать пустую ступень");
+                    ui.CaptionAt(card,"Перенеси сюда",73,full?64:brief?28:57,151,16,Secondary);
+                    ui.Tool(card,"Minus",width-103,full?64:brief?28:57,()=>EventEdit(()=>book.RemoveEmpty(row)),"Убрать пустую ступень");
                 }
                 if(!locked)
                 {
@@ -309,6 +319,7 @@ namespace OrbitalApes.Demo
                 ui.Rule(card,9,h-1,width-46);
                 y+=h;
             }
+            if(brief)return;
             ui.Button(panel,"Добавить",14,panelHeight-50,162,40,()=>EventEdit(()=>book.InsertEvent(sequence.Count)),false,"Plus",false,"Добавить в конец полёта");
             if(full)
                 ui.Button(panel,"После выбранной",184,panelHeight-50,196,40,sequence.At(book.Selected)>=frozen?

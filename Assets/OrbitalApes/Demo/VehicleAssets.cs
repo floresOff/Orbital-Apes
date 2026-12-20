@@ -216,6 +216,7 @@ namespace OrbitalApes.Demo
         public void Show(VehicleDrawing drawing,int id)
         {
             if(cached==drawing && id==selected)return;
+            markedInBay.Clear();
             if(cached!=drawing)
             {
                 foreach(var item in objects.ToArray())
@@ -296,6 +297,7 @@ namespace OrbitalApes.Demo
         bool rehearsal;
         public void Demonstrate(HashSet<int> gone,HashSet<int> released,HashSet<int> engines)
         {
+            markedInBay.Clear();
             rehearsal=gone!=null;
             PlaceShells(gone,released);
             foreach(var pair in objects)
@@ -309,8 +311,7 @@ namespace OrbitalApes.Demo
         public void Hover(ICollection<int> ids)
         {
             if(rehearsal)return;
-            foreach(var pair in objects)
-                Kit.Select(pair.Value,ids!=null && ids.Contains(pair.Key)?2:pair.Key==selected?1:0);
+            MarkInBay(ids);
         }
 
         public void Preview(HashSet<int> moved,VehicleDrawing original,int host,bool invalid)
@@ -321,6 +322,11 @@ namespace OrbitalApes.Demo
                 if(carried || part.id==host)Kit.Select(objects[part.id],carried?(invalid?3:2):1);
             }
         }
-        public void Dispose(){Kit.Dispose();objects.Clear();}
+        public void Dispose()
+        {
+            markedInBay.Clear();
+            if(outline)Object.Destroy(outline);
+            Kit.Dispose();objects.Clear();
+        }
     }
 }
