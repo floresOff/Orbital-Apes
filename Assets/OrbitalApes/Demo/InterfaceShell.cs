@@ -222,6 +222,7 @@ namespace OrbitalApes.Demo
                 previousState=state;
                 uiDirty=false;
                 ui.HideTip();
+                ui.Instruments=LaunchLab && !overlay && !AtCenter && !scienceOpen && !planningScience;
                 if(!SwapLabHud(state))
                 {
                     PageBuilds++;

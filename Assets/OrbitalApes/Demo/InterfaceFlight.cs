@@ -128,7 +128,6 @@ namespace OrbitalApes.Demo
                 if(capsule && s.Vehicle!=null)Waterline(s,brief?168:534);
                 if(!brief && !returning && !passive && s.Vehicle!=null)TankReadouts(s);
             }
-            FlightAltitude(s);
             if(!returning && s.CanRecover && s.CanDrift && flightPanel!=FlightPanel.Power)
                 PlanPanel();
             if(!brief && !returning && !s.Motor.Released && s.Vehicle==null)
@@ -141,29 +140,6 @@ namespace OrbitalApes.Demo
             if(flightPanel==FlightPanel.Assist && !returning)AssistPanel();
             FlightBanner(s);
             onTelemetry+=()=>phase.text=FlightPhase(s);
-        }
-
-        void FlightAltitude(ProbeFlight s)
-        {
-            var dock=ui.Panel(page,W/2-327,0,654,92,"Panels/Panel-654x92-Dock-r34-747481-1");
-            Label Readout(int left,string icon,string key)
-            {
-                ui.Image(dock,"Controls/Control-34x34-r11",left,29,34,34);
-                ui.Icon(dock,"Icons/Flight/"+icon,left+17,46,22,Lavender);
-                ui.CaptionAt(dock,key,left+44,29,146,15,Secondary);
-                return ui.CaptionAt(dock,"",left+44,56,146,21,null,700);
-            }
-            var altitude=Readout(26,"SeaLevel","Над морем");
-            var height=Readout(247,"Terrain","Над землёй");
-            var rise=Readout(457,"Rise","По вертикали");
-            onTelemetry+=()=>{
-                double climb=math.dot(s.Local.Velocity,math.normalizesafe(s.Local.Position));
-                altitude.text=$"{s.Loads.Air.Altitude:N0} м";
-                double clearance=math.max(0,s.Clearance);
-                height.text=clearance<1000?$"{clearance:N1} м":$"{clearance:N0} м";
-                rise.text=$"{climb:+0.0;-0.0;0} м/с";
-                rise.color=climb< -8 && clearance<120?Warning:OaTheme.Text;
-            };
         }
 
         void AirReadouts(ProbeFlight s)
@@ -236,21 +212,120 @@ namespace OrbitalApes.Demo
             };
         }
 
+        bool terrainDatum=true;
+
+        static string ReadDistance(double metres)
+        {
+            if(!double.IsFinite(metres))return "—";
+            if(Math.Abs(metres)>=1000000)return $"{metres*.001:N0} км";
+            if(Math.Abs(metres)>=10000)return $"{metres*.001:N2} км";
+            return Math.Abs(metres)<100?$"{metres:N1} м":$"{metres:N0} м";
+        }
+
+        // All readings consume the same flight snapshot. The lower row changes job as
+        // the vehicle leaves the clamps, enters free flight and descends under canopy.
+        void TrajectoryStrip(RectTransform parent,ProbeFlight s,bool capsule,bool passive)
+        {
+            var strip=ui.Panel(parent,0,292,520,46,Strip);
+            ui.Icon(strip,capsule?"Icons/Flight/Descend":s.Motor.Released?"Orbit":"Icons/Flight/Engine",23,23,21);
+            var what=ui.CaptionAt(strip,"",45,23,88,15,Secondary);
+            var value=ui.CaptionAt(strip,"",129,23,119,19,null,700,TextAnchor.MiddleRight);
+            ui.Image(strip,null,263,9,1,28,Line);
+            var other=ui.CaptionAt(strip,"",280,23,222,16,null,600,TextAnchor.MiddleRight);
+            if(!s.Motor.Released && !capsule)
+            {
+                what.text=passive?"Масса":"Тяга / вес";
+                onTelemetry+=()=>{
+                    var ratio=s.Weight>0?s.Engine.Thrust(s.Loads.Air.Pressure,1)/s.Weight:0;
+                    value.text=passive?$"{s.State.Kilograms:N0} кг":ratio.ToString("F2");
+                    value.color=passive?OaTheme.Text:ratio>1?OaTheme.Focus:Warning;
+                    other.text=passive?"Статические испытания":ratio>1?"Хватит для отрыва":"Мало тяги для отрыва";
+                };
+                return;
+            }
+            if(capsule)
+            {
+                what.text="Снос";
+                onTelemetry+=()=>{
+                    var up=math.normalizesafe(s.Local.Position);
+                    var v=s.Local.Velocity;
+                    double vz=math.dot(v,up);
+                    value.text=$"{math.length(v-up*vz):N1} м/с";
+                    other.text=s.Recovery.Success?"Контакт":s.Wrecked?"Авария":
+                        vz<-.1?$"До земли ≈ {FlightDuration(Math.Max(0,s.Clearance)/-vz)}":"Нет снижения";
+                };
+                return;
+            }
+            what.text="Апоцентр";
+            ui.Hit(strip,"Орбитальные данные",0,0,520,46,()=>{
+                flightPanel=FlightPanel.None;ToggleDetail();
+            },null,"Раскрыть или убрать приборы. Оценка орбиты без дальнейшей тяги и сопротивления.");
+            onTelemetry+=()=>{
+                var arc=s.CurrentOrbit;
+                double r=Snapshot[s.State.Primary].Body.Radius;
+                double t=ProbeFlight.TimeToApo(arc);
+                bool down=math.dot(s.Working.Position,s.Working.Velocity)<0;
+                bool impact=arc.Periapsis<r;
+                value.text=arc.Alpha<=0?"Уход":ReadDistance(arc.Apoapsis-r);
+                value.color=OaTheme.Focus;
+                other.text=!impact?"Перицентр   "+ReadDistance(arc.Periapsis-r):
+                    arc.Alpha<=0?"Открытая траектория":down?"Снижение":"До него   "+FlightDuration(t);
+            };
+        }
+
         void FlightDirector(ProbeFlight s,bool returning,bool passive,bool capsule)
         {
-            var nav=ui.Panel(page,32,H-244,414,212,"Panels/Panel-414x212-r28-747481-1");
-            var reference=ui.CaptionAt(nav,"",214,24,154,15,Secondary);
-            ui.Icon(nav,"ChevronDown",379,24,16,Secondary);
-            ui.Hit(nav,"Velocity",208,5,193,58,()=>{surfaceSpeed=!surfaceSpeed;refreshAt=0;},null,
-                "Скорость относительно земли или центра планеты");
-            var speedText=ui.CaptionAt(nav,"",214,50,184,22,null,700);
-            var attitude=ui.CaptionAt(nav,"",214,84,188,15);
-            var power=ui.CaptionAt(nav,"",214,113,186,15,Secondary);
-            var track=ui.Meter(nav,216,137,172,6,Accent);
+            // Reserve room for the open diagnostics column on small, large-type layouts.
+            const float size=338;
+            float factor=!FocusInterface && flightPanel!=FlightPanel.Camera?
+                Mathf.Clamp((H-730)/size,.74f,1):1;
+            var nav=OaControls.Node(page,"Блок ориентации",24,H-24-size*factor,520,size);
+            nav.localScale=new Vector3(factor,factor,1);
+            var ring=OaControls.Node(nav,"Тяга и вертикальная скорость",2,3,278,278).gameObject.AddComponent<OaFlightDial>();
+            ring.raycastTarget=false;
+            var rotor=OaControls.Node(nav,"Картушка",13,14,212,212);
+            rotor.localScale=new Vector3(128f/106,128f/106,1);
+            Instrument(rotor);
+            var compass=ui.Panel(nav,38,0,206,36,Strip);
+            var attitude=ui.CaptionAt(compass,"",7,18,192,15,OaTheme.Text,700,Middle);
+            Label assist;
+            if(returning)
+            {
+                var dock=ui.Panel(nav,30,242,222,42,Strip);
+                assist=ui.CaptionAt(dock,"",7,21,208,15,Lavender,700,Middle);
+            }
+            else
+            {
+                var control=ui.Button(nav,"SAS",35,240,212,44,()=>ShowFlightPanel(FlightPanel.Assist),
+                    false,"Crosshair",flightPanel==FlightPanel.Assist,"Стабилизация и ориентация аппарата   ·   Tab");
+                assist=control.GetComponentInChildren<Label>();
+            }
+
+            var speed=ui.Panel(nav,290,0,230,74,Strip);
+            ui.Icon(speed,"Icons/Flight/Speed",22,21,21,OaTheme.Focus);
+            var reference=ui.CaptionAt(speed,"",41,21,150,15,Secondary);
+            ui.Icon(speed,"ChevronDown",208,21,16,Secondary);
+            var speedText=ui.CaptionAt(speed,"",12,50,203,26,OaTheme.Focus,700,TextAnchor.MiddleRight);
+            ui.Hit(speed,"Velocity",0,0,230,74,()=>{surfaceSpeed=!surfaceSpeed;refreshAt=0;},null,
+                "Скорость относительно земли или центра планеты. Маркеры шара меняют систему отсчёта вместе со скоростью.");
+
+            var alt=ui.Panel(nav,290,82,230,118,Strip);
+            var datumIcon=ui.Icon(alt,"Icons/Flight/Terrain",22,20,20,Lavender);
+            var datum=ui.CaptionAt(alt,"",41,20,150,15,Secondary);
+            ui.Icon(alt,"ChevronDown",208,20,16,Secondary);
+            var height=ui.CaptionAt(alt,"",12,49,203,26,null,700,TextAnchor.MiddleRight);
+            ui.Hit(alt,"Отсчёт высоты",0,0,230,72,()=>{terrainDatum=!terrainDatum;refreshAt=0;},null,
+                "Высота над местным рельефом или над средним уровнем моря");
+            ui.Rule(alt,14,72,202);
+            var arrow=ui.Icon(alt,"Icons/Flight/Rise",22,94,20,Lavender);
+            var rise=ui.CaptionAt(alt,"",43,94,172,19,null,700,TextAnchor.MiddleRight);
+            var throttle=ui.Panel(nav,290,208,230,76,Strip);
+            var power=ui.CaptionAt(throttle,"",13,21,204,16,Secondary);
+            var track=ui.Meter(throttle,20,47,190,6,Accent);
             UnityEngine.UI.Slider lever=null;
             if(!passive && !returning)
             {
-                lever=ui.Range(nav,"Заданная тяга",216,140,172,0,1,(float)s.Orders.Throttle);
+                lever=ui.Range(throttle,"Заданная тяга",20,50,190,0,1,(float)s.Orders.Throttle,false);
                 lever.onValueChanged.AddListener(value=>{
                     if(!LaunchLab || ContactFlight!=s || s.Recovery.Phase!=ReturnPhase.None || s.Wrecked)return;
                     var cmd=s.Orders;
@@ -260,15 +335,7 @@ namespace OrbitalApes.Demo
                     refreshAt=0;
                 });
             }
-            Label assist;
-            if(returning)assist=ui.CaptionAt(nav,"",214,180,182,15,Lavender,700,Middle);
-            else
-            {
-                var control=ui.Button(nav,"SAS",212,158,182,40,()=>ShowFlightPanel(FlightPanel.Assist),
-                    false,null,flightPanel==FlightPanel.Assist,"Стабилизация и ориентация аппарата   ·   Tab");
-                assist=control.GetComponentInChildren<Label>();
-            }
-            Instrument(nav);
+            TrajectoryStrip(nav,s,capsule,passive);
             onTelemetry+=()=>{
                 var up=math.normalize(s.Working.Position);
                 var east=math.normalizesafe(math.cross(Snapshot[earth].Rotation.Axes.c1,up));
@@ -281,18 +348,31 @@ namespace OrbitalApes.Demo
                 reference.text=surfaceSpeed?"Поверхность":"Орбита";
                 speedText.text=$"{math.length(surfaceSpeed?s.Local.Velocity:s.Working.Velocity):N1} м/с";
                 attitude.text=$"Курс {bearing}    Нос {pitch:+0;-0;0}°";
+                double climb=math.dot(s.Local.Velocity,math.normalizesafe(s.Local.Position));
+                double clearance=math.max(0,s.Clearance);
+                datum.text=terrainDatum?"Над землёй":"Над морем";
+                datumIcon.sprite=ui.Kit.Art(terrainDatum?"Icons/Flight/Terrain":"Icons/Flight/SeaLevel");
+                height.text=ReadDistance(terrainDatum?clearance:s.Loads.Air.Altitude);
+                rise.text=$"{climb:+0.0;-0.0;0} м/с";
+                bool steep=climb< -8 && clearance<120;
+                arrow.sprite=ui.Kit.Art(climb<-.05?"Icons/Flight/Descend":"Icons/Flight/Rise");
+                arrow.enabled=math.abs(climb)>=.05;
+                arrow.color=rise.color=steep?Warning:Lavender;
+
+                bool pilot=s.Motor.Phase==LaunchPhase.Hand;
+                double request=pilot?s.Orders.Throttle:s.Motor.Spool;
                 if(capsule)
                 {
                     var r=s.Recovery;
                     power.text=$"{r.G:F1} g   /   пик {r.PeakG:F1} g";
+                    ring.Read(r.G/10,climb,true);
                     track(r.G/10);
                     assist.text=$"{s.State.Kilograms:F0} кг   ·   {(r.Manual?"Вручную":"Авто")}";
                     return;
                 }
-                bool pilot=s.Motor.Phase==LaunchPhase.Hand;
-                double request=pilot?s.Orders.Throttle:s.Motor.Spool;
                 if(lever)lever.SetValueWithoutNotify((float)request);
-                power.text=passive?$"Масса {s.Motor.Mass.Mass:N1} кг":$"Регулятор тяги    {request:P0}";
+                ring.Read(passive?0:request,climb,!pilot);
+                power.text=passive?$"Масса {s.Motor.Mass.Mass:N1} кг":pilot?$"Регулятор тяги    {request:P0}":$"Автотяга    {request:P0}";
                 track(passive?0:request);
                 assist.text=returning?"Автовозврат":pilot?"Режим  ·  "+AssistName(s.Orders.Assist):"Автопилот";
             };

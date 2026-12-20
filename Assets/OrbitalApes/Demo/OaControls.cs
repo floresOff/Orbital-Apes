@@ -18,7 +18,7 @@ namespace OrbitalApes.Demo
         internal Action Feedback;
         internal readonly RectTransform Frame;
         internal float Width,Height;
-        internal bool Motion=true,Tips=true,Quiet;
+        internal bool Motion=true,Tips=true,Quiet,Instruments;
         internal int TextBoost;
         internal readonly GameObject Events;
         RectTransform tooltip;
@@ -66,9 +66,21 @@ namespace OrbitalApes.Demo
 
         public Picture Image(Transform parent,string key,float x,float y,float w,float h,Color? tint=null)
         {
-            var pic=Node(parent,key??"Fill",x,y,w,h).gameObject.AddComponent<Picture>();
+            var node=Node(parent,key??"Fill",x,y,w,h).gameObject;
+            bool framed=Instruments && key!=null && (key.StartsWith("Panels/",StringComparison.Ordinal) ||
+                key==Primary || key==Active || key==SecondaryButton || key==Cell);
+            Picture pic;
+            if(framed)
+            {
+                var face=node.AddComponent<OaInstrumentFace>();
+                face.Style=key==Primary?OaInstrumentFace.Finish.Command:
+                    key==Active?OaInstrumentFace.Finish.Chosen:
+                    key==SecondaryButton || key==Cell?OaInstrumentFace.Finish.Key:OaInstrumentFace.Finish.Case;
+                pic=face;
+            }
+            else pic=node.AddComponent<Picture>();
             pic.raycastTarget=false;
-            if(key!=null)
+            if(!framed && key!=null)
             {
                 pic.sprite=Kit.Art(key);
                 if(pic.sprite.border.sqrMagnitude>0) pic.type=Picture.Type.Sliced;
@@ -223,11 +235,11 @@ namespace OrbitalApes.Demo
         }
 
         public UnityEngine.UI.Slider Range(Transform p,string title,float x,float y,float width,
-            float min,float max,float current)
+            float min,float max,float current,bool drawLine=true)
         {
             var track=Node(p,title,x,y-17,width,34);
             var back=Image(track,null,0,0,width,34,Color.clear);
-            Image(track,null,0,14,width,6,Line);
+            if(drawLine)Image(track,null,0,14,width,6,Line);
             back.raycastTarget=true;
             var handle=Image(track,"Controls/Active-50x28-r14",0,3,23,28);
             handle.rectTransform.pivot=new Vector2(.5f,.5f);

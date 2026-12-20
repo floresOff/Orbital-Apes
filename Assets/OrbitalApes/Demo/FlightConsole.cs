@@ -228,7 +228,7 @@ namespace OrbitalApes.Demo
 
         void AssistPanel()
         {
-            var p=ui.Panel(page,454,H-448,362,270,CardArt);
+            var p=ui.Panel(page,560,H-448,362,270,CardArt);
             ui.CaptionAt(p,"Стабилизация",20,32,245,20,null,700);
             ui.Tool(p,"X",330,32,()=>ShowFlightPanel(FlightPanel.None),"Закрыть");
             void Choice(int i,Sas mode,string tooltip)
