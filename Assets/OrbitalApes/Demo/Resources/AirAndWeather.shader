@@ -7,11 +7,14 @@ Shader "Orbital Apes/Air and weather"
         HLSLINCLUDE
         #include "Air.hlsl"
         #include "Volume.hlsl"
+        float4 _FootLight;
         float4 composite(Varyings i):SV_Target
         {
             float2 uv=i.texcoord;
             float3 scene=SAMPLE_TEXTURE2D_X_LOD(_BlitTexture,sampler_LinearClamp,uv,0).rgb;
-            float z=log2(min(opaqueKm(uv,sight(uv)),1e6)+1);
+            float3 ray=sight(uv);
+            float opaque=opaqueKm(uv,ray);
+            float z=log2(min(opaque,1e6)+1);
             // Joint bilateral reconstruction using the actual opaque depth.
             float2 cell=uv*_Grid.xy-.5;
             float2 t=frac(cell);
@@ -37,7 +40,22 @@ Shader "Orbital Apes/Air and weather"
                 color+=(base*(1-clouds.a)+clouds.rgb)*w;
                 total+=w;
             }
-            return float4(color/max(1e-7,total),1);
+            float3 resolved=color/max(1e-7,total);
+            // Ray distance and lamp offset use the same camera-relative
+            // metres. Restrict reflected light to the flood under C1.
+            [branch] if(_FootLight.w>0 && opaque<.51)
+            {
+                float3 rel=ray*(opaque*1000)-_FootLight.xyz;
+                float down=-dot(rel,normalize(_EyeKm.xyz));
+                float r2=max(0,dot(rel,rel)-down*down);
+                float height=max(.3,down+.75);
+                float ring=smoothstep(.35,2.1,r2)*smoothstep(-.4,.9,down);
+                float pool=ring*(1-smoothstep(3,8,r2/(height*height)));
+                float power=pool*_FootLight.w*(1-smoothstep(12,24,down));
+                float3 albedo=saturate(scene*float3(2.4,6,9));
+                resolved+=float3(.26,.41,.61)*(.23+.77*albedo)*power/(1+.24*r2+.12*height*height);
+            }
+            return float4(resolved,1);
         }
         ENDHLSL
         Pass

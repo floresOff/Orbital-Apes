@@ -59,6 +59,20 @@ namespace OrbitalApes.PlayTests
             Assert.AreEqual(before.State.Kilograms,Ship.State.Kilograms,1e-8);
         }
 
+        [Test] public void ReturnLightEnvelope()
+        {
+            float Light(float sun,double height) => AurelisView.RecoveryLightWeight(sun,height);
+            Assert.AreEqual(0,Light(.06f,10));
+            Assert.AreEqual(1,Light(-.9f,10));
+            Assert.AreEqual(0,Light(-.9f,18600));
+            Assert.AreEqual(.5f,Light(-.9f,12500),1e-5f);
+            for(int i=0;i<100;i++)
+            {
+                float s=-.2f+.0025f*i;
+                Assert.That(Light(s,0)-Light(s+.0025f,0),Is.InRange(-1e-6f,.02f));
+            }
+        }
+
         IEnumerator StartReturn(int wait)
         {
             yield return Seek(330);
@@ -82,6 +96,26 @@ namespace OrbitalApes.PlayTests
             view.Eye.Origin.ShiftTo(view.Eye.Global+new double3(50000,5000,10000));
             yield return Seek(1690+wait);
             Assert.AreEqual(Fabric.Open,Ship.Recovery.Main.Stage);
+            yield return null;
+            var canopy=GameObject.Find("OA-C1 / 6");
+            Assert.IsNotNull(canopy);
+            var mesh=canopy.GetComponent<MeshFilter>().sharedMesh;
+            Assert.Greater(mesh.vertexCount,6000);
+            Assert.That(mesh.GetIndexCount(0)/3,Is.InRange(5000u,7000u));
+            if(wait==240 && !Application.isBatchMode)
+            {
+                Assert.True(view.ReturnLampActive);
+                // Update places the rig, beginCameraRendering then queues the pass.
+                // Observe both switches after a complete camera frame.
+                view.CentreTrial();
+                yield return null;
+                yield return null;
+                Assert.False(view.ReturnLampActive);
+                view.WatchProbe();
+                yield return null;
+                yield return null;
+                Assert.True(view.ReturnLampActive);
+            }
             RoundTrip();
         }
 

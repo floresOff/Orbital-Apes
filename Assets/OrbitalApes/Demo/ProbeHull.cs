@@ -79,6 +79,11 @@ namespace OrbitalApes.Demo
                         if(i%3!=0) continue;
                         Barrel(arm*.78f+y*.19f,arm*.91f+y*.19f,.204f,.17f,dark);
                         Barrel(arm*.91f+y*.19f,arm*.926f+y*.19f,.151f,.002f,glass);
+                        // Four small recessed lenses just above the pressure shell.
+                        var joint=arm*.56f+y*.665f;
+                        Barrel(joint-arm*.027f,joint+arm*.031f,.076f,.068f,dark,12);
+                        Barrel(joint+arm*.031f,joint+arm*.044f,.054f,.052f,silver,12);
+                        Barrel(joint+arm*.044f,joint+arm*.053f,.052f,.002f,new Color(.076f,.91f,.83f,.1f),12);
                     }
                     string[] label={"111101101101111","010101111101101","111100100100111","010110010010111"};
                     for(int sign=-1;sign<=1;sign+=2)
@@ -99,20 +104,67 @@ namespace OrbitalApes.Demo
                 }
                 else if(launch==5)
                 {
-                    // Unit skirt, suspension fan and vent. Physical scale follows sqrt(inflated area).
-                    Vector3 Gore(int j,int k)
+                // The object has unit skirt radius and a unit suspension rise.
+                // Inflation and the two real deployment scales live in RenderC1.
+                const int cells=24,sectors=6,rows=16,steps=cells*sectors;
+                var band=new Color(.025f,.039f,.069f,.35f);
+                var binding=new Color(.54f,.56f,.59f,.61f);
+                var rope=new Color(.62f,.72f,.81f,.82f);
+                var ivory=new Color(.97f,.88f,.72f,.3f);
+                var signal=new Color(.91f,.103f,.032f,.29f);
+                Vector3 Bearing(int j)
+                {
+                    float a=2*Mathf.PI*(j%steps)/steps;
+                    return new Vector3(Mathf.Cos(a),0,Mathf.Sin(a));
+                }
+                Vector3 Gore(int j,int k)
+                {
+                    float b=k*(1.482f/rows);
+                    float bulge=Mathf.Sin(Mathf.PI*(j%sectors)/sectors);
+                    float r=Mathf.Cos(b)*(1+.035f*bulge);
+                    // The scalloped hem carries load at the radial seams.
+                    float yRise=.46f*Mathf.Sin(b)+bulge*(.006f+.015f*Mathf.Pow(1-k/(float)rows,4));
+                    return Bearing(j)*r+y*(1+yRise);
+                }
+                for(int j=0;j<steps;j++)
+                {
+                    int panel=j/sectors;
+                    for(int k=0;k<rows;k++)
                     {
-                        float a=j*Mathf.PI/48, b=k*1.48f/12;
-                        float r=Mathf.Cos(b)*(1+.036f*Mathf.Sin(Mathf.PI*(j%4)/4));
-                        return new Vector3(r*Mathf.Cos(a),1+.47f*Mathf.Sin(b),r*Mathf.Sin(a));
+                        bool white=panel%3==0;
+                        Color tone=k==0 || k==rows-1?band:k==rows-2?ivory:white?ivory:signal;
+                        Quad(Gore(j,k),Gore(j+1,k),Gore(j+1,k+1),Gore(j,k+1),tone);
                     }
-                    for(int j=0;j<96;j++)
+                    // Reinforced lip around the working apex vent.
+                    var a=Gore(j,rows);var b=Gore(j+1,rows);
+                    Quad(a,b,b-y*.023f,a-y*.023f,binding);
+                }
+                for(int group=0;group<4;group++)
+                {
+                    var arm=Bearing((group*6+3)*sectors);
+                    var riser=arm*.017f;
+                    var junction=arm*.052f+y*.099f;
+                    Barrel(riser,junction,.0046f,.0036f,band,7);
+                    Barrel(junction-y*.009f,junction+y*.005f,.0062f,.005f,silver,8);
+                    for(int i=0;i<6;i++)
                     {
-                        for(int k=0;k<12;k++)
-                            Quad(Gore(j,k),Gore(j+1,k),Gore(j+1,k+1),Gore(j,k+1),
-                                k==0 || k==11?dark:(j/4)%3==0?ceramic:red);
-                        if(j%4==0) Barrel(Vector3.zero,Gore(j,0),.0014f,.001f,silver,5);
+                        int j=(group*6+i)*sectors;
+                        var hem=Gore(j,0);
+                        Barrel(junction,hem,.00155f,.00116f,rope,5);
+                        var tab=Vector3.Cross(y,Bearing(j))*.012f;
+                        var tie=Vector3.Lerp(junction,hem,.948f);
+                        Quad(tie-tab*.23f,tie+tab*.23f,hem+tab,hem-tab,band);
+                        for(int k=0;k<rows;k++)
+                        {
+                            var a=Gore(j,k);
+                            var b=Gore(j,k+1);
+                            var seam=tab*.32f;
+                            // Fold tape along the actual seam, clear of the fabric.
+                            var offset=.0023f*(Bearing(j)+y*.55f);
+                            Quad(a-seam+offset,a+seam+offset,b+seam+offset,b-seam+offset,binding);
+                        }
                     }
+                }
                 }
                 else if(launch==1)
                 {

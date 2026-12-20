@@ -44,6 +44,8 @@ namespace OrbitalApes.Demo
                 collar=null; // Child of the C1, shares its material.
             }
             for(int i=0;i<rig.Length;i++){Free(rig[i]);rig[i]=null;}
+            System.Array.Clear(returnMeshes,0,returnMeshes.Length);
+            recoveryGlow=0;
             ReleasePayload();
             ClearDiscard();
             flightKit?.Dispose();flightKit=null;
