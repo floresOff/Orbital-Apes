@@ -113,6 +113,65 @@ void Impact(float3 p,float3 n,float scale,float footprint,float density,
     ejecta+=mask*outer*(.42*rim+.17*outerSlope-.28*floorMask);
 }
 
+// The same body-fixed impact centres at every range. Young pits have steep
+// walls, old ones have broader aprons. Fade before sub-pixel craters sparkle.
+void SelenaPit(float3 n, float3 p, float rate, float pixelWidth, float material,
+               inout float3 tilt, inout float lightness)
+{
+    float visibility = visibleBand(rate*3.1,pixelWidth);
+    if(visibility<=0)return;
+    float3 cell=floor(p);
+    float3 offset=float3(hash(cell+17),hash(cell+39),hash(cell-8));
+    float3 q=frac(p)-(.452+.096*offset);
+    float h=dot(q,n);
+    // Even an oblique cut through a rim must end before the cell face.
+    float depth=visibility*(1-smoothstep(.04,.31,abs(h)))*(1-smoothstep(.41,.45,length(q)));
+    float3 radial=q-n*h;
+    float size=.072+.235*pow(hash(cell+6),1.25);
+    float u=length(radial)/size;
+    float age=hash(cell-7);
+    float wear=lerp(.97,.36,age*age);
+    wear*=lerp(.46,1,smoothstep(-.19,.18,material));
+    float k=depth*wear*(1-smoothstep(1.09,1.42,u));
+    float3 axis=radial/max(.0001,length(radial));
+    float r=u*(1+.069*dot(axis,offset-.5)+.11*material);
+    float width=.112+.1*age+.11*saturate(rate*pixelWidth);
+    float rim=(r-.87)/width;
+    float lip=exp2(-2*rim*rim);
+    float apron=smoothstep(.855,.98,r)*(1-smoothstep(1.01,1.36,r));
+    float wall=smoothstep(.16,.52,r)*(1-smoothstep(.73,.92,r));
+    float core=saturate((size-.17)*12)*(1-smoothstep(.12,.27,r));
+    float inside=1-smoothstep(.49,.85,r);
+    float incidence=saturate(dot(n,_SunOS.xyz));
+    float shelter=smoothstep(.26,.9,dot(axis,_SunOS.xyz))*(1-smoothstep(.18,.68,incidence));
+    tilt+=k*axis*(.49*apron-1.18*wall+.34*core);
+    lightness+=k*(.48*lip+.12*apron-(.39+.5*shelter)*inside+.14*core);
+}
+
+void SelenaRegolith(float3 n, float footprint, float folds, float grain,
+                    inout float3 slopes, inout float lightness)
+{
+    // All coordinates live on the sphere. Stagger scales and axes to avoid
+    // alignment, and attenuate microfacets towards the limb.
+    float close=visibleBand(262,footprint);
+    if(close<=0 || _Finish.z<.5)return;
+    float3 shifted=n+float3(-.2,.3,.14);
+    float3 grit=float3(noise(shifted*431.0),noise(shifted.yzx*738.0),noise(shifted.zxy*1327.0))-.5;
+    float3 facet=grit*(1-smoothstep(.38,1.15,footprint*float3(431,738,1327)));
+    float scars=facet.x+.58*facet.y+.4*facet.z;
+    slopes+=close*(facet*.53+facet.yzx*.27);
+    lightness+=close*(.26*scars+.14*grain);
+    float wear=.66*(folds-.5)+.47*grain+.32*scars;
+    SelenaPit(n,n*42+61.36,42,footprint,wear,slopes,lightness);
+    SelenaPit(n,n*83.3-229.59,83.3,footprint,wear,slopes,lightness);
+    SelenaPit(n,n*153.6+77.14,153.6,footprint,wear,slopes,lightness);
+    if(_Finish.z>1.5){
+        SelenaPit(n,n*204.7-18.42,204.7,footprint,wear,slopes,lightness);
+        SelenaPit(n,n*322.4+175.8,322.4,footprint,wear,slopes,lightness);
+        SelenaPit(n,n*513.9+194.2,513.9,footprint,wear,slopes,lightness);
+    }
+}
+
 void Crust(float3 n,float footprint,inout float3 colour,inout float rough,out float3 N)
 {
     float seed=9.271*_BodyStyle;
@@ -138,7 +197,12 @@ void Crust(float3 n,float footprint,inout float3 colour,inout float rough,out fl
     }
     if(_Finish.z>1.5)Impact(n*116+seed*4,n,116,footprint,density,relief,rim);
 
-    if(oldIce){
+    if(_BodyStyle==9){
+        SelenaRegolith(n,footprint,fold,grain,relief,rim);
+        float mare=smoothstep(.33,.56,field+.085*grain+.063*fine);
+        colour=lerp(float3(.044,.045,.049),float3(.118,.118,.123),mare)*(.9+.20*fold);
+        rough=.93;
+    }else if(oldIce){
         // Entrapped dust in an old, cratered ice shell. No active plumes.
         float mantle=smoothstep(.35,.68,field+.13*grain);
         colour=lerp(float3(.21,.22,.21),float3(.88,.897,.824),mantle);

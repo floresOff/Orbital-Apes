@@ -11,7 +11,7 @@ Shader "Orbital Apes/Air and weather"
         {
             float2 uv=i.texcoord;
             float3 scene=SAMPLE_TEXTURE2D_X_LOD(_BlitTexture,sampler_LinearClamp,uv,0).rgb;
-            float z=log2(min(distanceKm(uv,sight(uv)),1e6)+1);
+            float z=log2(min(opaqueKm(uv,sight(uv)),1e6)+1);
             // Joint bilateral reconstruction using the actual opaque depth.
             float2 cell=uv*_Grid.xy-.5;
             float2 t=frac(cell);
