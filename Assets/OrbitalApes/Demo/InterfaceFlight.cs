@@ -214,6 +214,7 @@ namespace OrbitalApes.Demo
             if(capsule)CapsuleDeck(s);
             else if(!passive)EngineDeck(s,brief);
             FlightClock();
+            ActionStrip(s);
             FlightDirector(s,returning,passive,capsule);
             FlightLocator(s);
             FlightBanner(s);
@@ -506,6 +507,8 @@ namespace OrbitalApes.Demo
                     r.Phase==ReturnPhase.Failed?"Капсула потеряна":
                     r.Detached && r.Request?"Условия небезопасны. Раскрытие отложено.":
                     r.Detached && r.G>5?$"Перегрузка   {r.G:F1} g   /   {r.Overload:F1} с":flightNote;
+                if(message==null && pendingSlot!=null && Confirming(pendingSlot,s))message=actionFeedback;
+                else if(message==null && Time.unscaledTimeAsDouble<actionFlash)message=actionFeedback;
                 bool warn=!string.IsNullOrEmpty(message);
                 message??=LaunchCaption;
                 if(Time.unscaledTimeAsDouble<toastUntil && (!hintMode.HasValue ||

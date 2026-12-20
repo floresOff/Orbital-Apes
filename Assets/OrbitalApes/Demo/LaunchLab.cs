@@ -30,6 +30,7 @@ namespace OrbitalApes.Demo
 
         void ReleaseLaunch()
         {
+            ReleaseFlightActions();
             ReleaseFlightTools();
             ReleaseCabin();
             void Free(Transform item)
@@ -89,8 +90,9 @@ namespace OrbitalApes.Demo
             StartRocket(sim);
         }
 
-        void StartRocket(ProbeFlight sim,SciencePayload restored=null,string name=null)
+        void StartRocket(ProbeFlight sim,SciencePayload restored=null,string name=null,ActionDeck bindings=null)
         {
+            flightActions=bindings??sim.Vehicle?.NewActions()??new ActionDeck();
             flightName=string.IsNullOrWhiteSpace(name)?null:name.Trim().Replace('\n',' ').Replace('\r',' ');
             if(flightName?.Length>24)flightName=flightName.Substring(0,24);
             DefaultInstruments(!FocusInterface);
@@ -152,6 +154,7 @@ namespace OrbitalApes.Demo
 
         bool RocketInput(Keyboard k)
         {
+            if(GroupKeys(k))return true;
             if(CloseProbe && SectionInput(k))return true;
             if(ContactFlight.Wrecked || CloseProbe && WatchingSection)return false;
             if(Payload!=null && k.nKey.wasPressedThisFrame){OpenScience(false);return true;}

@@ -177,7 +177,11 @@ namespace OrbitalApes.Demo
                 if((screen-moduleStart).sqrMagnitude>36)partOrbit=true;
                 if(mouse.rightButton.wasReleasedThisFrame || !mouse.rightButton.isPressed)
                 {
-                    if(!partOrbit && mouse.rightButton.wasReleasedThisFrame && !HitsControls(screen))InspectModule(screen);
+                    if(!partOrbit && mouse.rightButton.wasReleasedThisFrame && !HitsControls(screen))
+                    {
+                        if(groupPanel is {Flight:true,Choosing:true})groupPanel.Pick(PartUnderPointer(screen));
+                        else InspectModule(screen);
+                    }
                     modulePress=partOrbit=false;
                 }
             }

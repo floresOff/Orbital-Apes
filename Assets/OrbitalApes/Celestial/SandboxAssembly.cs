@@ -33,7 +33,7 @@ namespace OrbitalApes.Celestial
             drawing.Reroot(main.id);
             var active=drawing.Branch(main.id);
             int parked=drawing.parts.Count-active.Count;
-            if(parked>0)drawing.parts=active;
+            if(parked>0){drawing.parts=active;drawing.actions.Retain(active);}
             // Keep the drawn order in the serialized vehicle (sensor ordering,
             // tank bits and saved IDs are significant). Never pool a loose tank.
             var all=drawing.parts;
@@ -111,7 +111,7 @@ namespace OrbitalApes.Celestial
                 if(chute!=null)selected.Add(chute.id);
             }
             int inactive=order.Retain(selected);
-            var plan=new VehiclePlan(initial,stages,order,cabin,canopy);
+            var plan=new VehiclePlan(initial,stages,order,cabin,canopy,drawing.actions);
             bool standardSatellite=!passenger && plan.SatelliteBus && all.Count(p=>p.Spec.Control)==1;
             string note=parked>0?$"Останется в цехе деталей · {parked}":inactive>0 && !plan.TestStand?
                 $"Без действия команд · {inactive}":plan.StartAdvice();
