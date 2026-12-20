@@ -37,7 +37,7 @@ namespace OrbitalApes.Demo
                 SuitMode.Free when c.Distance(SuitWorld)>31.9=>"Трос натянут",
                 SuitMode.Free when c.propellant<=0=>"Ранец пуст",SuitMode.Free when suitStop=>"Торможение",
                 SuitMode.Free=>c.thrust?"Манёвр":"Свободный полёт",SuitMode.Reel=>"Лебёдка",
-                SuitMode.Swim=>"На воде",SuitMode.Jump=>"Прыжок",
+                SuitMode.Swim=>c.sprint && math.lengthsq(c.velocity)>.3?"Гребу быстрее":"На воде",SuitMode.Jump=>"Прыжок",
                 _=>c.sprint?"Бег":c.low?"Пригнувшись":SuitSite.Mode==SiteMode.Stand?"На площадке":"На поверхности"
             };
         }
@@ -92,7 +92,8 @@ namespace OrbitalApes.Demo
                 rate.text=Clock.Paused?"Пауза":"1×";
                 pause.sprite=ui.Kit.Art(Clock.Paused?"Icons/Play-Bold":"Icons/Pause");
                 tips.text=!ui.Tips?"":c.space?"WASD   манёвр      Q / E   вниз и вверх      Shift   тормоз      F   к люку":
-                    "WASD   идти      Shift   бег      Пробел   прыжок      F   к люку      Мышь   обзор";
+                    c.mode==SuitMode.Swim?"WASD   плыть      Shift   быстрее      F   к трапу      Мышь   обзор":
+                        "WASD   идти      Shift   бег      Пробел   прыжок      F   к люку      Мышь   обзор";
             };
         }
 
@@ -101,7 +102,8 @@ namespace OrbitalApes.Demo
             var delta=(Excursion.space?SuitWorld.AtPort:SuitWorld.LadderEnd(out _))-Excursion.boots;
             if(math.lengthsq(delta)<.0025){FramePilot();return;}
             fieldKit.yaw=math.degrees(math.atan2(math.dot(delta,SuitWorld.Side),math.dot(delta,SuitWorld.Out)));
-            fieldKit.pitch=9;
+            fieldKit.pitch=Excursion.space?math.clamp(-math.degrees(math.asin(
+                math.clamp(math.dot(math.normalize(delta),SuitWorld.Up),-1,1))),-48,78):9;
         }
 
         void BuildWalkStick(CrewExcursion c)
@@ -126,11 +128,18 @@ namespace OrbitalApes.Demo
                     suitStop=!suitStop;suitLift=0;uiDirty=true;
                 },false,"CirclePause",suitStop,"Погасить скорость относительно люка   ·   Shift");
             }
+            else if(c.mode==SuitMode.Swim)
+            {
+                ui.Button(pad,"Плыть быстрее",192,84,222,43,()=>{suitRun=!suitRun;uiDirty=true;},
+                    false,"ArrowUp",suitRun,"Ускориться в воде   ·   Shift");
+                ui.Button(pad,"Вид на трап",192,133,222,43,FacePort,false,"Compass",false,
+                    "Повернуть камеру к трапу");
+            }
             else
             {
                 ui.Button(pad,"Бег",192,84,108,43,()=>{suitRun=!suitRun;suitLow=false;uiDirty=true;},false,null,suitRun);
                 ui.Button(pad,"Присесть",306,84,108,43,()=>{suitLow=!suitLow;suitRun=false;uiDirty=true;},false,null,suitLow);
-                ui.Button(pad,"Прыжок",192,133,222,43,()=>PackJump(),false,"ArrowUpFromDot",false,"Пробел");
+                ui.Button(pad,"Прыжок",192,133,222,43,()=>PackJump(),false,"ArrowUpFromDot",false,"Пробел").interactable=c.CanWalk && c.mode==SuitMode.Walk;
             }
             var home=knob.rectTransform.anchoredPosition;
             onInstrument+=()=>{

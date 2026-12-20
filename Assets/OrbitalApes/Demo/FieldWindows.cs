@@ -52,7 +52,7 @@ namespace OrbitalApes.Demo
             if(fieldDesk==null)fieldDesk=new OaWindowDesk(ui,"Окна скафандра");
             fieldDesk.Display(true,page);
             int layout=HashCode.Combine(PageBuilds,fieldFold,suitFold,selectedSample,Excursion.HandsFree,
-                fieldKit.sending,flagRange<1.3,fieldKit.data.Count);
+                fieldKit.sending,flagRange<=1.3,fieldKit.data.Count);
             if(fieldLayout!=layout)
             {
                 fieldLayout=layout;
@@ -98,9 +98,15 @@ namespace OrbitalApes.Demo
             ui.Rule(p,18,211,324);
             ui.Button(p,c.lamp?"Фонарь вкл.":"Фонарь",17,229,157,48,HelmetLight,false,"Light",c.lamp,
                 "Фонарь на шлеме   ·   L");
-            if(c.space)
+            if(c.Floating)
+                ui.Button(p,"Вид на люк",183,229,160,48,FacePort,false,"Compass",false,
+                    "Посмотреть в сторону капсулы без включения двигателя");
+            else if(c.space)
                 ui.Button(p,"Оттолкнуться",183,229,160,48,()=>PackJump(),false,null,false,
                     "Отпустить поручень   ·   Пробел").interactable=c.AtHatch && c.HandsFree;
+            else if(c.mode==SuitMode.Swim)
+                ui.Button(p,"Крупный план",183,229,160,48,FramePilot,false,"LocateFixed",false,
+                    "Вернуть вид на Чипа   ·   C");
             else if(NearestFlag!=null && flagRange<=1.3)
                 ui.Button(p,"Снять флаг",183,229,160,48,()=>WorkOutside(FieldTask.Stow),false,"Flag",false,
                     "Оставить запись в журнале").interactable=c.CanWalk && c.mode==SuitMode.Walk;
@@ -153,14 +159,14 @@ namespace OrbitalApes.Demo
                 y+=52;
             }
             ui.Rule(p,16,y+5,342);
-            ui.CaptionAt(p,"В РАНЦЕ",21,y+34,128,15,Secondary);
+            ui.CaptionAt(p,bag.stowed>0?"ЗАПИСИ":"В РАНЦЕ",21,y+34,128,15,Secondary);
             ui.CaptionAt(p,$"{bag.data.Count} из {FieldBag.Limit}",164,y+34,190,16,null,700,TextAnchor.MiddleRight);
             y+=60;
             int count=bag.data.Count;
             if(count==0)
             {
-                ui.CaptionAt(p,"Сними показания рядом с кораблём",22,y+17,331,15,null,600,Middle);
-                ui.CaptionAt(p,"или возьми пробу на поверхности.",22,y+42,331,15,Secondary,500,Middle);
+                ui.CaptionAt(p,c.space?"Измерь поле или остаточное":"Сними показания прибора",22,y+17,331,15,null,600,Middle);
+                ui.CaptionAt(p,c.space?"давление на орбите":c.mode==SuitMode.Swim?"или возьми пробу воды":"или возьми пробу грунта",22,y+42,331,15,Secondary,500,Middle);
                 y+=75;
             }
             else
@@ -175,11 +181,14 @@ namespace OrbitalApes.Demo
                     $"{r.latitude:F4}°   {r.longitude:F4}°   ·   {r.altitude:0.#} м";
                 ui.CaptionAt(line,detail,14,57,315,14,Secondary);
                 y+=89;
-                ui.Button(p,"",16,y,49,39,()=>selectedSample=(index+count-1)%count,false,"ArrowLeft").interactable=count>1;
-                ui.Button(p,"",309,y,49,39,()=>selectedSample=(index+1)%count,false,"ArrowRight").interactable=count>1;
+                var prev=ui.Button(p,"",16,y,49,39,()=>selectedSample=(index+count-1)%count,false,"ArrowLeft");
+                var next=ui.Button(p,"",309,y,49,39,()=>selectedSample=(index+1)%count,false,"ArrowRight");
+                prev.gameObject.name="Предыдущая запись";
+                next.gameObject.name="Следующая запись";
+                prev.interactable=next.interactable=count>1;
                 var status=ui.CaptionAt(p,"",70,y+20,234,15,OaTheme.Focus,600,Middle);
                 readSuitDesk+=()=>status.text=$"{index+1} / {count}    ·    "+
-                    (Research.Lookup(r.id)!=null?r.Physical?"Отправлен отчёт":"В архиве":r.Physical?"Везти домой":"На борту");
+                    (Research.Lookup(r.id)!=null?r.Physical?"Отправлен отчёт":"В архиве":index<bag.stowed?"В кабине":r.Physical?"Везти домой":"В ранце");
                 y+=52;
             }
             var send=ui.Button(p,bag.sending?"Приостановить":"Передать в ЦУП",16,y,342,49,
@@ -190,7 +199,7 @@ namespace OrbitalApes.Demo
                 int n=bag.Pending(Research);
                 send.interactable=c.HandsFree && n>0;
                 link.text=bag.sending?(SuitLink.State==LinkState.Ready?$"Передаю   ·   {bag.uploaded:0.#} КиБ":"Жду связи с Венцом"):
-                    n>0?"В кабине данные можно доставить лично":count>0?"Все отчёты в ЦУП":"Показания сохранятся в ранце";
+                    n>0?"Можно передать или принести в кабину":count>0?"Все отчёты в ЦУП":"Показания сохранятся в ранце";
                 window.Summary("Записей   "+count+"   /   "+FieldBag.Limit);
             };
         }

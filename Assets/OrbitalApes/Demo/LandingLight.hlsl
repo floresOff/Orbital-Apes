@@ -12,6 +12,30 @@ float4 _OABeamAxis[8];   // outward optical axis, cosine of outer half angle
 float4 _OABeamTint[8];   // linear spectrum x intensity, cosine of inner half angle
 float _OABeamCount;
 
+// The wake is an optical contact cue on the existing water surface.
+// Both phase and velocity come from the suit snapshot, not render time.
+float4 _OASwim;
+void SuitWake(float3 world,float3 up,inout float3 pigment,inout float3 n)
+{
+    float3 q=world-_WorldSpaceCameraPos-_OABoots.xyz;
+    q-=up*dot(q,up);
+    float r2=dot(q,q);
+    [branch] if(r2>4.0)return;
+    float speed=saturate(length(_OASwim.xyz)*1.2);
+    float aft=max(0,-dot(q,_OASwim.xyz));
+    float3 delta=q+_OASwim.xyz*(.08+.38*aft);
+    float r=sqrt(max(.00001,dot(delta,delta)));
+    float3 dir=delta/r;
+    float mask=(1-smoothstep(.22,.91+.75*speed,r))*(1-smoothstep(2.0,4.0,r2));
+    float disturbance=sin(dot(float3(14,22,17),q))*.32+sin(dot(float3(19,-4,25),q))*.43;
+    float theta=r*28-_OASwim.w+disturbance;
+    float wave=sin(theta)+.36*sin(1.63*r*28-_OASwim.w*2-disturbance);
+    float crest=pow(saturate(.88*wave),5.0)*mask;
+    pigment*=1-.56*(1-smoothstep(.12,.37,sqrt(r2)));
+    pigment+=float3(.28,.39,.45)*crest*(.27+speed*.53);
+    n=normalize(n+dir*mask*wave*(.052+speed*.085));
+}
+
 float BootContact(float3 world)
 {
     if(_OABoots.w<.5)return 1;

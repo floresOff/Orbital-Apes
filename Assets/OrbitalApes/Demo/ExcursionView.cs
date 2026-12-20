@@ -8,11 +8,12 @@ namespace OrbitalApes.Demo
     public sealed partial class AurelisView
     {
         ChipRig walker;
-        HatchAccess access;
+        HatchAccess access,handles;
         readonly CrewPennant[] planted=new CrewPennant[6];
         CrewPennant inHandFlag;
         int visibleFlags;
         static readonly int FootShade=Shader.PropertyToID("_OABoots");
+        static readonly int SwimState=Shader.PropertyToID("_OASwim");
         static readonly int SuitUp=Shader.PropertyToID("_PilotUp");
         public string SuitAnimation {get;private set;}
 
@@ -26,6 +27,7 @@ namespace OrbitalApes.Demo
         void ReleaseWalker()
         {
             access?.Dispose();access=null;
+            handles?.Dispose();handles=null;
             walker?.Dispose();walker=null;
             inHandFlag?.Dispose();inHandFlag=null;
             SuitAnimation=null;
@@ -37,6 +39,13 @@ namespace OrbitalApes.Demo
             if(c.task!=FieldTask.None)
             {
                 time=c.timer;
+                // A soil core needs a full kneel. On water, lower the tip of
+                // the collector from a floating, upright working posture.
+                if(c.mode==SuitMode.Swim && c.task==FieldTask.Sample)
+                {
+                    time*=walker.Duration(CrewMotion.Service)/CrewExcursion.Duration(FieldTask.Sample);
+                    return CrewMotion.Service;
+                }
                 return c.task switch
                 {
                     FieldTask.Flag=>CrewMotion.Flag,FieldTask.Sample=>CrewMotion.Sample,
@@ -58,7 +67,8 @@ namespace OrbitalApes.Demo
                 case SuitMode.Reel:return CrewMotion.Grab;
                 case SuitMode.Approach:case SuitMode.StepOff:
                     time=c.stride*walker.Duration(CrewMotion.Walk);return CrewMotion.Walk;
-                case SuitMode.Swim:return CrewMotion.Swim;
+                case SuitMode.Swim:
+                    time=c.age*.7+c.stride*.48;return CrewMotion.Swim;
                 case SuitMode.Jump:return c.age<.375?CrewMotion.Jump:CrewMotion.Airborne;
             }
             if(c.last-c.touchdown<.39 && c.touchdown>=0){time=c.last-c.touchdown;return CrewMotion.Land;}
@@ -96,7 +106,10 @@ namespace OrbitalApes.Demo
             {
                 walker=new ChipRig(satellite.gameObject.layer,false);
                 var length=actor.space?0:(float)math.distance(env.LadderTop,env.LadderEnd(out _));
-                access=new HatchAccess(satellite.gameObject.layer,walker.Hardware,length,actor.space);
+                var layer=satellite.gameObject.layer;
+                access=new HatchAccess(layer,walker.Hardware,
+                    actor.space?HatchAccess.Kind.Cable:HatchAccess.Kind.Ladder,length);
+                if(actor.space)handles=new HatchAccess(layer,walker.Hardware,HatchAccess.Kind.Rail);
                 suitFacing=actor.forward;
             }
             var p=actor.boots;
@@ -132,25 +145,89 @@ namespace OrbitalApes.Demo
             walker.Lighting(Float(sun.Direction),light);
             var outward=Float(env.Inertial(env.Out));
             if(actor.space)
-                access.Tether(CrewPoint(env.Door+env.Side*.4),walker.Chest.position-view.forward*.22f,
-                    Float(env.Side),-up);
+            {
+                float extension=actor.mode switch
+                {
+                    SuitMode.Rail=>1,
+                    SuitMode.Egress=>Mathf.InverseLerp(.98f,1.35f,(float)actor.age),
+                    SuitMode.Launch or SuitMode.Board=>Mathf.InverseLerp(.26f,0,(float)actor.age),
+                    _=>0
+                };
+                handles.MountRail(CrewPoint(env.AtPort),Quaternion.LookRotation(outward,up),
+                    Mathf.SmoothStep(0,1,extension));
+                if(actor.mode is SuitMode.Rail or SuitMode.Free or SuitMode.Launch or SuitMode.Reel)
+                    access.Tether(CrewPoint(env.Door+env.Out*.03+env.Side*.4),walker.Chest.position-view.forward*.22f,
+                        CrewPoint(env.Cabin),Float(env.Side),up,(float)env.HullLength);
+                else access.Stow();
+            }
             else
                 access.Place(CrewPoint(env.LadderTop-env.Out*.21),Quaternion.LookRotation(outward,up),hatchFraction);
-            bool hold=actor.task==FieldTask.Flag && actor.timer>.34;
-            if(hold)
+            if(actor.task==FieldTask.Flag && actor.timer>.25 && FlagBase(out var anchor))
             {
                 inHandFlag??=NewFlag();
                 var staff=inHandFlag.Staff;
                 staff.gameObject.SetActive(true);
-                staff.SetPositionAndRotation(walker.RightHand.position+view.right*.03f,view.rotation);
-                staff.localScale=V.one*1.1f;
-                inHandFlag.Move(t,.5f,false,.56f+light*.44f);
+                // Unfold the pole before releasing the grip. The final pose
+                // belongs to the same body-fixed marker that the notebook saves.
+                FlagPose(anchor,world,out var basePoint,out var heading);
+                float elapsed=(float)actor.timer;
+                float reach=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.58f,1.43f,elapsed));
+                float spread=Mathf.SmoothStep(.025f,1,Mathf.InverseLerp(.68f,1.65f,elapsed));
+                float extend=Mathf.SmoothStep(.23f,1,Mathf.InverseLerp(.25f,.91f,elapsed));
+                var grip=walker.RightHand.position+view.right*.03f+up*.115f;
+                staff.SetPositionAndRotation(V.Lerp(grip,basePoint,reach),Quaternion.Slerp(view.rotation,heading,reach));
+                staff.localScale=new V(spread,extend,1)*PoleScale;
+                inHandFlag.Move(t,Mathf.Lerp(.48f,.24f,reach),false,.42f+.58f*light);
             }
             else if(inHandFlag!=null)inHandFlag.Staff.gameObject.SetActive(false);
         }
 
+        const float PoleScale=1.42f;
+        void FlagPose(ExpeditionNotebook.Marker mark,BodyState world,out V pole,out Quaternion direction)
+        {
+            var up=Float(math.mul(world.Rotation.Axes,math.normalize(mark.Root)));
+            var front=Float(math.mul(world.Rotation.Axes,mark.Heading));
+            var ray=world.Position-Eye.Global+math.mul(world.Rotation.Axes,mark.Root);
+            pole=transform.position+Float(ray)-up*(CrewPennant.Bottom*PoleScale+.04f);
+            direction=Quaternion.LookRotation(front,up);
+        }
+
         CrewMotion walkClip;
         CrewPennant NewFlag()=>new(satellite.gameObject.layer,OaKit.Shared.Art("Brand/OrbitalApes"));
+
+        // Prefer flags within reach even if the notebook already contains
+        // dozens of entries in the same landing area. No sorting allocations.
+        readonly double[] markDistance=new double[6];
+        readonly int[] markIndex=new int[6];
+
+        int PickFlags(BodyState world,double3 origin)
+        {
+            var journal=Journal;
+            int kept=0;
+            for(int i=0;i<journal.Count;i++)
+            {
+                var mark=journal.At(i).Flag;
+                if(!mark.Placed || mark.World!=world.Body.Id)continue;
+                double key=math.lengthsq(origin+math.mul(world.Rotation.Axes,mark.Root));
+                if(key>=150*150)continue;
+                if(Outside)key=math.distancesq(mark.Root,Excursion.boots);
+                int j=kept;
+                while(j>0 && key<markDistance[j-1])
+                {
+                    if(j<planted.Length)
+                    {
+                        markIndex[j]=markIndex[j-1];
+                        markDistance[j]=markDistance[j-1];
+                    }
+                    j--;
+                }
+                if(j==planted.Length)continue;
+                markIndex[j]=i;
+                markDistance[j]=key;
+                if(kept<planted.Length)kept++;
+            }
+            return kept;
+        }
 
         void PlaceFlags(BodyState world,bool ground,float light)
         {
@@ -159,20 +236,15 @@ namespace OrbitalApes.Demo
             {
                 var journal=Journal;
                 var origin=world.Position-Eye.Global;
-                for(int i=0;i<journal.Count && drawn<planted.Length;i++)
+                int count=PickFlags(world,origin);
+                for(int i=0;i<count;i++)
                 {
-                    var mark=journal.At(i).Flag;
-                    if(!mark.Placed || mark.World!=world.Body.Id)continue;
-                    var ray=origin+math.mul(world.Rotation.Axes,mark.Root);
-                    double d2=math.lengthsq(ray);
-                    if(d2>=150*150)continue;
+                    var mark=journal.At(markIndex[i]).Flag;
                     var prop=planted[drawn++]??=NewFlag();
-                    var up=Float(math.mul(world.Rotation.Axes,math.normalize(mark.Root)));
-                    var front=Float(math.mul(world.Rotation.Axes,mark.Heading));
+                    FlagPose(mark,world,out var basePoint,out var heading);
                     prop.Staff.gameObject.SetActive(true);
-                    prop.Staff.localScale=V.one*1.42f;
-                    prop.Staff.SetPositionAndRotation(transform.position+Float(ray)-up*(CrewPennant.Bottom*1.42f+.04f),
-                        Quaternion.LookRotation(front,up));
+                    prop.Staff.localScale=V.one*PoleScale;
+                    prop.Staff.SetPositionAndRotation(basePoint,heading);
                     prop.Move((float)(ContactFlight.Elapsed%1800),.24f,false,.42f+.58f*light);
                 }
             }
@@ -191,6 +263,12 @@ namespace OrbitalApes.Demo
                 Shader.SetGlobalVector(VistaSegment,Four(relative+root.up*.56f,.59f));
                 if(c.mode==SuitMode.Walk || c.mode==SuitMode.Jump)
                     Shader.SetGlobalVector(FootShade,Four(relative,1));
+                else if(c.mode==SuitMode.Swim)
+                {
+                    Shader.SetGlobalVector(FootShade,Four(relative,-1));
+                    var speed=Float(SuitWorld.Inertial(c.velocity));
+                    Shader.SetGlobalVector(SwimState,Four(speed,(float)((c.last%1.19)*(2*math.PI/1.19))));
+                }
             }
             if(!c.lamp)return;
             var source=walker.Head.position-camera.transform.position+root.up*.16f+root.forward*.19f;

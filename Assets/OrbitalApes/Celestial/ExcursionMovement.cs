@@ -56,8 +56,8 @@ namespace OrbitalApes.Celestial
             else forward=SuitEnvironment.Tangent(forward,up);
             bool water=mode==SuitMode.Swim;
             low=mode==SuitMode.Walk && input.Low;
-            sprint=mode==SuitMode.Walk && !low && input.Sprint;
-            double target=water?.53:sprint?RunSpeed:low?CreepSpeed:WalkSpeed;
+            sprint=OnDeck && !low && input.Sprint;
+            double target=water?(sprint?.83:.53):sprint?RunSpeed:low?CreepSpeed:WalkSpeed;
             double accel=water?1.9:mode==SuitMode.Jump?1.1:8.5;
             if(task!=FieldTask.None && mode!=SuitMode.Jump)velocity=default;
             for(double left=dt;left>1e-9;left-=Step)

@@ -95,6 +95,21 @@ namespace OrbitalApes.Tests
             Assert.True(c.Valid(e,c.last,true));
         }
 
+        [Test] public void SwimHasItsOwnSpeedAndNoWalkOrJumpActions()
+        {
+            var e=Ground(-40);
+            var swimmer=Exit(e);
+            Assert.False(swimmer.Jump(e));
+            for(int i=0;i<60;i++)
+                swimmer.Advance(e,swimmer.last+.02,1,Out,new SuitInput(0,1));
+            Assert.AreEqual(.53,swimmer.Speed(e),.0001);
+            for(int i=0;i<60;i++)
+                swimmer.Advance(e,swimmer.last+.02,1,Out,new SuitInput(0,1,0,true,true));
+            Assert.AreEqual(.83,swimmer.Speed(e),.0001);
+            Assert.True(swimmer.sprint && !swimmer.low);
+            Assert.That(math.length(swimmer.boots)-Radius,Is.EqualTo(-.49).Within(1e-6));
+        }
+
         [Test] public void JumpFollowsGravityAndDoesNotTriggerStaging()
         {
             var e=Ground();

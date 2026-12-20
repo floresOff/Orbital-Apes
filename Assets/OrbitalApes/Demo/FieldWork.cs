@@ -93,7 +93,7 @@ namespace OrbitalApes.Demo
                     if(!fieldKit.Measure(SuitSite,survey,task==FieldTask.Sample))
                         {FlightMessage("Сейчас замер недоступен");return;}
                     var r=fieldKit.data[^1];
-                    fieldFold=false;
+                    fieldFold=false;selectedSample=-1;
                     FlightMessage(r.Physical?"Образец в ранце   ·   доставь его в кабину":ReadingLine(r));
                     break;
                 case FieldTask.Link:
@@ -121,6 +121,7 @@ namespace OrbitalApes.Demo
             K.Sampler=>r.mode==SiteMode.Water?"Проба воды":"Проба грунта",
             K.Thermometer=>$"Воздух   {r.value-273.15:0.0} °C",
             K.Barometer=>$"Давление   {r.value/1000:0.00} кПа",
+            K.VacuumGauge when r.value==0=>"Вакуум   0 Па",
             K.VacuumGauge=>$"Вакуум   {r.value:0.##E+0} Па",
             _=>$"Поле   {r.value:0.0000} м/с²"
         };
