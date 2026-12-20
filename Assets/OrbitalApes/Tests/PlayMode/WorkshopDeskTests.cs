@@ -198,6 +198,7 @@ namespace OrbitalApes.PlayTests
         {
             CheckBayTarget(id);
             var target=BayButton(id);
+            Assert.IsTrue(target.IsInteractable(),id);
             bool seen=false;
             void Record()=>seen=true;
             target.onClick.AddListener(Record);
@@ -378,9 +379,16 @@ namespace OrbitalApes.PlayTests
         [UnityTest] public IEnumerator WorkshopDeskReadableSequenceAndMultipleSelection()
         {
             yield return EnterBay();
+            // The desktop pointer can move between press and release in the shared Editor.
+            // Restrict only this UI action asset during the synthetic multi-step gesture.
+            var module=(UnityEngine.InputSystem.UI.InputSystemUIInputModule)EventSystem.current.currentInputModule;
+            var actions=module.actionsAsset;
+            var previous=actions.devices;
             var mouse=InputSystem.AddDevice<Mouse>();
             try
             {
+                actions.devices=new InputDevice[]{mouse};
+                yield return null;
                 var w=view.Workbench;
                 var before=w.Drawing;
                 yield return BayClick(mouse,"Очередь");
@@ -414,7 +422,11 @@ namespace OrbitalApes.PlayTests
                 yield return BayClick(mouse,"Расчёт");
                 Assert.IsTrue(FlightLabel("Батареи"));
             }
-            finally{InputSystem.RemoveDevice(mouse);}
+            finally
+            {
+                if(actions)actions.devices=previous;
+                InputSystem.RemoveDevice(mouse);
+            }
         }
 
         [UnityTest] public IEnumerator WorkshopDeskPointerGripAndLargeHint()
