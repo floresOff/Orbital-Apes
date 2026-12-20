@@ -39,7 +39,7 @@ namespace OrbitalApes.Demo
                 Payload.Bus.Find(part) is not { } p || Payload.Bus.Enclosed(part) || !OpticalTrain.Fits(p.kind))return false;
             if(p.kind==K.Reflector && Payload.Bus.Bay(part) is not {Working:true,Moving:false})return false;
             if(!CloseProbe || IsMap)WatchProbe();
-            ClosePartCard();
+            SuspendPartCards();
             OpenScience(false);
             instrument=p.kind;
             requestSpectrum=measure && Payload.Spectrometer(part)!=null;

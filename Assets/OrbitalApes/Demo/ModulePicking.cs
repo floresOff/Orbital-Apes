@@ -55,13 +55,13 @@ namespace OrbitalApes.Demo
 
     public sealed partial class AurelisView
     {
-        bool modulePress,partOrbit,partPinned,inspectClose;
+        bool modulePress,partOrbit;
         Vector2 moduleStart;
-        VehiclePart inspectedPart;
+        VehiclePart inspectedPart=>selectedModule?.Part;
         Transform PartRoot=>ContactFlight.Recovery.Detached?rig[0]:satellite;
         public int InspectedId=>inspectedPart?.id??0;
         public bool InspectClose=>inspectClose;
-        public bool InspectorPinned=>partPinned;
+        public bool InspectorPinned=>selectedModule?.Window.Pinned==true;
         bool CanInspect=>LaunchLab && CloseProbe && !WatchingSection && !ContactFlight.Wrecked && !baseline && !IsMap && !overlay && !hide && !scienceOpen &&
             !stageDesk && !legacyFlight && !ProbeFilm && !planningScience && flightKit!=null &&
             ContactFlight?.Stack!=null && PartRoot && PartRoot.gameObject.activeInHierarchy;
@@ -122,19 +122,7 @@ namespace OrbitalApes.Demo
         public bool InspectModule(Vector2 screen)
         {
             if(!CanInspect)return false;
-            var item=Attached(PartUnderPointer(screen));
-            if(item==null || item==inspectedPart)
-            {
-                if(!partPinned || item!=null)ClosePartCard();
-                return false;
-            }
-            inspectedPart=item;
-            partAnchor=screen;
-            cardPlace=default;
-            inspectClose=partPinned=false;
-            cardDirty=true;
-            cardNotice=null;
-            return true;
+            return SelectModule(Attached(PartUnderPointer(screen)),screen);
         }
 
         readonly List<RaycastResult> pointerHits=new();
@@ -155,7 +143,11 @@ namespace OrbitalApes.Demo
             return pointerHits.Count!=0;
         }
 
-        bool OnCard(Vector2 pos)=>partCard && RectTransformUtility.RectangleContainsScreenPoint(partCard,pos);
+        bool OnCard(Vector2 pos)
+        {
+            foreach(var c in partCards)if(c.Window.Contains(pos))return true;
+            return false;
+        }
         // Keep the existing RMB drag. Track the maximum excursion so
         // returning to the origin at the end of an orbit cannot issue a click.
         bool PartInput(Keyboard keys,Mouse mouse)
@@ -165,15 +157,10 @@ namespace OrbitalApes.Demo
                 partOrbit=modulePress=false;
                 return false;
             }
-            if(inspectedPart!=null && keys!=null && keys.escapeKey.wasPressedThisFrame)
-            {
-                ClosePartCard();
-                return true;
-            }
             if(mouse==null)return false;
             var screen=mouse.position.ReadValue();
-            if(mouse.leftButton.wasPressedThisFrame && inspectedPart!=null && !partPinned &&
-                !OnCard(screen) && !HitsControls(screen))ClosePartCard();
+            if(mouse.leftButton.wasPressedThisFrame && partCards.Count!=0 &&
+                !OnCard(screen) && !HitsControls(screen))CloseTemporaryPart();
             if(mouse.rightButton.wasPressedThisFrame)
             {
                 modulePress=!OnCard(screen) && !HitsControls(screen);
@@ -193,24 +180,26 @@ namespace OrbitalApes.Demo
         }
 
         float nearAzimuth,nearAltitude,nearDolly;
-        void InspectDistance()
+        void InspectDistance(PartCard target=null)
         {
-            inspectClose=!inspectClose;
-            if(!partPinned)cardPlace=inspectClose?new Vector2(W*.698f,H*.20f):default;
-            var skin=inspectedPart==null?null:ContactFlight.Vehicle?.Stages[0].Shroud(inspectedPart.id);
-            // Look along a split seam, so both departing panels clear the payload in the viewfinder.
-            nearAzimuth=skin==null ? .63f : (float)math.radians(skin.Deck.seam+180.0/skin.Count-10);
-            nearAltitude=skin==null ? .21f : .14f;
-            if(inspectedPart?.kind==K.SolarWing){nearAzimuth=-1.24f;nearAltitude=.23f;}
+            if(closeModule!=null)closeModule.Dirty=true;
+            closeModule=closeModule==target?null:target;
+            if(closeModule==null)return;
+            closeModule.Dirty=true;
+            var p=target.Part;
+            var skin=ContactFlight.Vehicle?.Stages[0].Shroud(p.id);
+            // Look along a split seam so both panels clear the payload.
+            nearAzimuth=skin==null?.63f:(float)math.radians(skin.Deck.seam+180.0/skin.Count-10);
+            nearAltitude=skin==null?.21f:.14f;
+            if(p.kind==K.SolarWing){nearAzimuth=-1.24f;nearAltitude=.23f;}
             nearDolly=1;
-            cardDirty=true;
         }
 
         // One deliberate reframe. Keep the vehicle vertical and release the
         // camera immediately, even when tracking crosses +/-pi during warp.
         void ShowCells()
         {
-            if(!inspectClose || inspectedPart==null || Payload?.Bus.Wing(inspectedPart.id) is not { } drive)return;
+            if(!inspectClose || Payload?.Bus.Wing(closeModule.Part.id) is not { } drive)return;
             double normal=.36;
             double r=math.sqrt(1-normal*normal);
             nearAzimuth=(float)math.atan2(-math.cos(drive.Roll)*r,normal);
@@ -332,8 +321,8 @@ namespace OrbitalApes.Demo
         bool PartPose(ProbeFlight s,ref double3 point,ref double3 offset,ref double range,out double3 top)
         {
             top=default;
-            if(!inspectClose || !CanInspect || Attached(InspectedId)!=inspectedPart || inspectedPart==null)return false;
-            var p=inspectedPart;
+            if(!inspectClose || !CanInspect || !closeModule.Valid(closeModule.Part))return false;
+            var p=closeModule.Part;
             var origin=PartOrigin+(s.Recovery.Detached?V.zero:V.up*(float)s.Motor.Mass.Centre);
             var axes=math.mul(math.transpose(Snapshot[earth].Rotation.Axes),s.State.Attitude);
             double3 Body(V v)=>math.mul(axes,new double3(v.x,-v.z,v.y));

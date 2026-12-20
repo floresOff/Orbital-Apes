@@ -40,6 +40,8 @@ namespace OrbitalApes.Demo
         {
             float cost=0;
             if(box.xMin<W*.5f+74 && box.xMax>W*.5f-74)cost+=1600;
+            // A deployed instrument fills roughly the middle third in close view.
+            if(box.xMin<W*.66f && box.xMax>W*.34f)cost+=1100;
             if(box.yMin<164 && (box.xMin<370 || box.xMax>W-454))cost+=4000;
             if(box.yMax>H-366 && box.xMin<760)cost+=4000;
             if(box.yMax>firstCommandTop-6 && box.xMax>W-370)cost+=6000;
@@ -109,14 +111,14 @@ namespace OrbitalApes.Demo
             if(!CanSeeFlightTools)
             {
                 flightDesk?.Display(false,page);
-                RefreshPartCard();
+                SuspendPartCards();
                 return;
             }
             var s=ContactFlight;
             if(Payload==null || Payload.Broken)energyTool.Close();
             if(!OfferReturn)returnTool.Close();
             if(s.Recovery.Detached || s.Stack?.Passive==true)propulsionTool.Close();
-            if(inspectedPart==null && flightDesk==null && !instruments.Requested && !cameraTool.Requested &&
+            if(flightDesk==null && !instruments.Requested && !cameraTool.Requested &&
                 !energyTool.Requested && !returnTool.Requested && !propulsionTool.Requested)return;
             FlightDesk.Display(true,page);
             bool tick=Time.unscaledTimeAsDouble>=toolTick;

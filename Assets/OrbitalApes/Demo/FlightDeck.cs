@@ -72,7 +72,13 @@ namespace OrbitalApes.Demo
             var exhaust=ui.Value(p,"Уд. импульс",290,358);
             ui.Rule(p,18,313,322);
             ui.CaptionAt(p,"До смены подачи при текущем давлении",18,337,322,14,Secondary);
-            tool.Window.SetHeight(364);
+            bool canSeparate=FocusInterface && s.Vehicle!=null && s.Motor.Released && s.CanRecover &&
+                s.Recovery.Phase==ReturnPhase.None;
+            if(canSeparate)
+                ui.Button(p,"Аварийное отделение",16,356,326,44,stagingLocked?null:()=>{
+                    if(tool.Window?.Visible==true && s==ContactFlight && !stagingLocked)TriggerStage(true);
+                },false,"Umbrella",false,stagingLocked?"Включена защита ступеней":"Аварийное отделение   ·   Shift + J");
+            tool.Window.SetHeight(canSeparate?416:364);
             tool.Update=()=>{
                 var m=s.Motor;
                 double pressure=s.Loads.Air.Pressure;
@@ -132,9 +138,11 @@ namespace OrbitalApes.Demo
                 ui.Icon(p,"Icons/Flight/Engine",25,80,20,Secondary);
                 thrust=ui.CaptionAt(p,"",43,80,113,16,null,700);
                 ui.Image(p,null,157,67,1,25,Line);
-                impulse=ui.CaptionAt(p,"",166,80,148,16,OaTheme.Focus,700,TextAnchor.MiddleRight);
-                ui.Hit(p,"Расчёт тяги",9,61,311,38,()=>ToggleTool(propulsionTool),null,
-                    "Текущая тяга и запас Δv до смены подачи при этом давлении. Раскрыть приборы.");
+                impulse=ui.CaptionAt(p,"",166,80,128,16,OaTheme.Focus,700,TextAnchor.MiddleRight);
+                ui.Icon(p,"ChevronRight",309,80,16,Secondary);
+                var engine=ui.Hit(p,"Расчёт тяги",9,61,311,38,()=>ToggleTool(propulsionTool),null,
+                    "Двигатель, масса и расчёт Δv до смены подачи при текущем давлении");
+                ToolIndicator(engine.transform,propulsionTool);
             }
             else thrust=ui.Value(p,"Тяга",80,332);
             var fuel=ui.Value(p,"Топливо",112,332);

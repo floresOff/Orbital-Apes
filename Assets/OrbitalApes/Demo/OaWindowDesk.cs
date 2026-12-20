@@ -200,6 +200,8 @@ namespace OrbitalApes.Demo
                 help:"Тяни за заголовок, чтобы переместить окно");
             grab.gameObject.AddComponent<OaWindowGrip>().Owner=this;
             fold=ui.Icon(Panel,"ChevronDown",width-116,25,18,Secondary);
+            fold.rectTransform.pivot=Vector2.one*.5f;
+            fold.rectTransform.anchoredPosition=new Vector2(width-116,-25);
             ui.Hit(Panel,"Свернуть",width-137,3,42,44,ToggleFold,
                 liveHelp:()=>Folded?"Развернуть подробности":"Оставить только показание");
             pin=ui.Icon(Panel,"Magnet",width-73,25,20,Secondary);
@@ -298,8 +300,11 @@ namespace OrbitalApes.Demo
             if(closed)return;
             closed=true;
             Desk.Forget(this);
-            Root.gameObject.SetActive(false);
-            Object.Destroy(Root.gameObject);
+            if(Root)
+            {
+                Root.gameObject.SetActive(false);
+                Object.Destroy(Root.gameObject);
+            }
             Closed?.Invoke();
             Closed=Focused=null;
             PinChanged=null;

@@ -238,7 +238,7 @@ namespace OrbitalApes.Demo
             if(!LaunchLab || index< -1 || index>=ContactFlight.Debris.Count ||
                 (index<0 && ContactFlight.Wrecked))return false;
             if(!CloseProbe)WatchProbe();
-            ClosePartCard();
+            SuspendPartCards();
             if(sectionIndex<0 && index>=0)
             {
                 sectionAzimuth=ArcTilt;

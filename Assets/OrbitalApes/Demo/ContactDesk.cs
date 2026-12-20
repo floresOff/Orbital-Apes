@@ -35,7 +35,7 @@ namespace OrbitalApes.Demo
             previousPacket=selectedReading;
             if(!returnToLab)
             {
-                ClosePartCard();
+                SuspendPartCards();
                 OpenScience(false);
             }
             if(!scienceOpen)return;

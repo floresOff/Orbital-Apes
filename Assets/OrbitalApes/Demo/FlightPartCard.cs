@@ -1,143 +1,237 @@
 using System;
+using System.Collections.Generic;
 using OrbitalApes.Celestial;
 using UnityEngine;
-using UnityEngine.EventSystems;
 using static OrbitalApes.Demo.OaTheme;
 using K=OrbitalApes.Celestial.ModuleKind;
-using Picture=UnityEngine.UI.Image;
+using Label=UnityEngine.UI.Text;
 
 namespace OrbitalApes.Demo
 {
-    // One retained overlay. Pulling on its title pins it. Selection never
-    // rebuilds the flight HUD or toggles the simulation clock.
-    internal sealed class CardDrag : MonoBehaviour,IDragHandler
-    {
-        internal Action<Vector2> Drag;
-        public void OnDrag(PointerEventData e)
-        {
-            if(e.button==PointerEventData.InputButton.Left)Drag?.Invoke(e.delta);
-        }
-    }
-
     public sealed partial class AurelisView
     {
-        const float CardWidth=336;
-        RectTransform cardPage,partCard,partMarker;
-        Vector2 partAnchor,cardPlace;
-        bool cardDirty;
-        string cardNotice;
-        int cardSignature;
+        const float CardWidth=354;
+        readonly List<PartCard> partCards=new();
+        PartCard selectedModule,closeModule;
+        RectTransform partMarker;
+        bool inspectClose=>closeModule!=null;
         double cardNext;
-        Action cardInfo;
-        float cardY;
-        Picture cardPin;
+
+        // A button belongs to one compiled module on one flight. Focusing a
+        // different card must never change the receiver of an existing action.
+        sealed class PartCard
+        {
+            readonly AurelisView view;
+            internal readonly ProbeFlight Craft;
+            internal readonly OaToolWindow Window;
+            internal VehiclePart Part;
+            internal int Signature;
+            internal bool Dirty=true;
+            internal string Notice;
+            internal Action Update;
+            internal RectTransform Body;
+            internal float Y;
+            internal Label Headline;
+            int build;
+
+            internal PartCard(AurelisView view,VehiclePart item,Vector2 at)
+            {
+                this.view=view;
+                Craft=view.ContactFlight;
+                Part=item;
+                Window=new OaToolWindow(view.FlightDesk,"Управление модулем",
+                    "Модуль "+item.id+" • "+item.Spec.Code,item.Spec.Code+"   "+item.Spec.Name,CardWidth,at);
+                Window.Focused=()=>view.selectedModule=this;
+                Window.Closed=()=>view.ForgetPart(this);
+                Window.PinChanged=pin=>{if(!pin)view.CloseTemporaryPart(this);};
+            }
+
+            internal bool Valid(VehiclePart p)=>Window.Visible && view.CanInspect &&
+                Craft==view.ContactFlight && Part==p && view.Attached(p.id)==p;
+
+            internal void Build()
+            {
+                Dirty=false;
+                build++;
+                Update=null;
+                Headline=null;
+                Body=Window.Rebuild();
+                Y=70;
+            }
+
+            internal void Reading(string caption,Func<string> read,Color? tint=null,bool summary=false)
+            {
+                view.ui.CaptionAt(Body,caption,18,Y,138,15,Secondary,500);
+                var value=view.ui.CaptionAt(Body,"",158,Y,178,16,tint,600,TextAnchor.MiddleRight);
+                if(!Headline || summary)Headline=value;
+                Update+=()=>value.text=read();
+                Y+=26;
+            }
+
+            internal void Meter(Func<double> value)
+            {
+                var meter=view.ui.Meter(Body,18,Y-6,318,4,OaTheme.Focus);
+                Update+=()=>meter(value());
+                Y+=13;
+            }
+
+            internal void Order(bool accepted)
+            {
+                if(!accepted)Notice=view.Payload?.Message??"Команда недоступна";
+            }
+
+            internal void Button(string text,Action action,bool prominent=false,string icon=null,string tip=null)
+            {
+                var owner=Part;
+                int source=build;
+                void Run()
+                {
+                    if(source!=build || !Valid(owner))return;
+                    Window.Focus();
+                    Notice=null;
+                    action();
+                    Dirty=true;
+                }
+                view.ui.Button(Body,text,14,Y,326,39,action==null?null:Run,prominent,icon,false,tip);
+                Y+=45;
+            }
+        }
+
+        void ForgetPart(PartCard card)
+        {
+            partCards.Remove(card);
+            if(closeModule==card)closeModule=null;
+            if(selectedModule==card)selectedModule=partCards.Count>0?partCards[^1]:null;
+            card.Update=null;
+            if(partCards.Count==0 && partMarker)partMarker.gameObject.SetActive(false);
+        }
+
+        void CloseTemporaryPart(PartCard keep=null)
+        {
+            for(int i=partCards.Count-1;i>=0;i--)
+            {
+                var c=partCards[i];
+                if(c!=keep && !c.Window.Pinned)c.Window.Close();
+            }
+        }
 
         void ClosePartCard()
         {
-            if(cardPage){cardPage.gameObject.SetActive(false);Destroy(cardPage.gameObject);}
-            cardPage=partCard=partMarker=null;
-            partPinned=inspectClose=cardDirty=false;
-            cardInfo=null;
-            cardPin=null;
-            cardNotice=null;
-            inspectedPart=null;
-            cardPlace=default;
+            while(partCards.Count>0)partCards[^1].Window.Close();
+            if(partMarker)Destroy(partMarker.gameObject);
+            partMarker=null;
+            selectedModule=closeModule=null;
             pointerHits.Clear();
         }
 
-        void LocateCard()
+        void SuspendPartCards()
         {
-            float h=partCard.sizeDelta.y;
-            cardPlace.x=Mathf.Clamp(cardPlace.x,12,W-CardWidth-12);
-            cardPlace.y=Mathf.Clamp(cardPlace.y,12,H-h-12);
-            partCard.anchoredPosition=new Vector2(cardPlace.x,-cardPlace.y);
+            if(partCards.Count==0)return;
+            if(!LaunchLab || ContactFlight.Wrecked){ClosePartCard();return;}
+            CloseTemporaryPart();
+            closeModule=null;
         }
 
-        // Expensive layout only on change. Values below update at 10 Hz.
+        bool SelectModule(VehiclePart item,Vector2 screen)
+        {
+            if(item==null){CloseTemporaryPart();return false;}
+            foreach(var other in partCards)
+            {
+                if(other.Part.id!=item.id)continue;
+                if(other==selectedModule && !other.Window.Pinned)
+                {
+                    other.Window.Close();
+                    return false;
+                }
+                other.Window.Focus();
+                if(other.Window.Folded)other.Window.ToggleFold();
+                return true;
+            }
+            CloseTemporaryPart();
+            var point=new Vector2(screen.x,Screen.height-screen.y)/ui.Root.scaleFactor;
+            float gap=Mathf.Min(116,W*.057f);
+            var home=new Vector2(point.x+gap+CardWidth<W-24?point.x+gap:point.x-CardWidth-gap,point.y-47);
+            selectedModule=new PartCard(this,item,home);
+            partCards.Add(selectedModule);
+            if(!partMarker)
+            {
+                partMarker=ui.Icon(FlightDesk.Layer,"Crosshair",0,0,30,OaTheme.Focus).rectTransform;
+                partMarker.SetAsFirstSibling();
+            }
+            cardNext=0;
+            return true;
+        }
+
         void RefreshPartCard()
         {
-            var p=inspectedPart;
-            if(p==null)return;
-            if(!CanInspect || Attached(p.id)!=p)
+            if(partCards.Count==0)return;
+            if(!CanInspect)
             {
-                ClosePartCard();
+                SuspendPartCards();
+                foreach(var c in partCards)c.Window.Root.gameObject.SetActive(false);
+                if(partMarker)partMarker.gameObject.SetActive(false);
                 return;
             }
             var s=ContactFlight;
-            var bay=Payload?.Bus.Bay(p.id);
-            var signature=HashCode.Combine(W,H,ui.TextBoost,FocusInterface,s.StageIndex,s.NextEvent,
-                HashCode.Combine(bay?.Target,bay?.Moving,bay?.Working,s.Recovery.Detached,s.Motor.Waiting,
-                    s.Orders.Ignition,stagingLocked,Payload?.Bus.Extended(p.id)));
-            if(cardDirty || signature!=cardSignature || !cardPage)
+            bool tick=Time.unscaledTimeAsDouble>=cardNext;
+            if(tick)cardNext=Time.unscaledTimeAsDouble+.1;
+            for(int i=partCards.Count-1;i>=0;i--)
             {
-                cardSignature=signature;
-                cardDirty=false;
-                BuildPartCard(p);
+                var c=partCards[i];
+                var p=Attached(c.Part.id);
+                if(s!=c.Craft || p==null || p.kind!=c.Part.kind){c.Window.Close();continue;}
+                if(!c.Window.Visible)c.Window.Root.gameObject.SetActive(true);
+                if(c.Part!=p){c.Part=p;c.Dirty=true;c.Notice=null;}
+                var bay=Payload?.Bus.Bay(p.id);
+                int local=HashCode.Combine(bay?.Target,bay?.Moving,bay?.Working,Payload?.Bus.Extended(p.id),
+                    Payload?.Bus.Connected(p.id),Payload?.PreferRecorder,Payload?.Broken,c==closeModule);
+                int ship=HashCode.Combine(s.Motor.Waiting,s.Orders.Ignition,stagingLocked,s.NextEvent,
+                    s.Recovery.Main.Stage,s.Recovery.Drogue.Stage,s.Recovery.Manual,HashCode.Combine(s.Mode,s.Recovery.Request));
+                int key=HashCode.Combine(ui.TextBoost,FocusInterface,s.StageIndex,s.Recovery.Detached,local,ship);
+                bool rebuild=c.Dirty || c.Signature!=key;
+                if(rebuild)
+                {
+                    c.Signature=key;
+                    BuildPartCard(c,p);
+                }
+                if(rebuild || tick)
+                {
+                    c.Update?.Invoke();
+                    if(c.Window.Folded && c.Headline)
+                        c.Window.Summary($"{p.Spec.Code} №{p.id}   {c.Headline.text}");
+                }
             }
-            if(cardPage.GetSiblingIndex()<page.GetSiblingIndex())cardPage.SetAsLastSibling();
-            if(Time.unscaledTimeAsDouble>=cardNext)
-            {
-                cardNext=Time.unscaledTimeAsDouble+.1;
-                cardInfo?.Invoke();
-            }
-            var v=lens.WorldToScreenPoint(PartRoot.TransformPoint(p.position-PartOrigin));
+            if(selectedModule==null || !partMarker)return;
+            var v=lens.WorldToScreenPoint(PartRoot.TransformPoint(selectedModule.Part.position-PartOrigin));
             partMarker.gameObject.SetActive(!inspectClose && v.z>0 && lens.pixelRect.Contains(v));
             partMarker.anchoredPosition=new Vector2(v.x/ui.Root.scaleFactor-15,
                 (v.y-Screen.height)/ui.Root.scaleFactor+15);
         }
 
-        void BuildPartCard(VehiclePart p)
+        void BuildPartCard(PartCard card,VehiclePart p)
         {
-            if(cardPage){cardPage.gameObject.SetActive(false);Destroy(cardPage.gameObject);}
-            cardInfo=null;
-            cardNext=0;
-            cardPage=ui.Layer("Управление модулем");
-            partMarker=ui.Icon(cardPage,"Crosshair",0,0,30,OaTheme.Focus).rectTransform;
-            partCard=ui.Panel(cardPage,0,0,CardWidth,280,Sheet);
-            partCard.name="Модуль "+p.id+" • "+p.Spec.Code;
-            ui.CaptionAt(partCard,p.Spec.Code,16,24,37,16,Lavender,700);
-            ui.CaptionAt(partCard,p.Spec.Name,54,24,188,18,null,700);
-            var drag=ui.Hit(partCard,"Перенести",6,2,232,44,()=>{}).gameObject.AddComponent<CardDrag>();
-            drag.Drag=delta=>
+            card.Build();
+            var parent=card.Body;
+            ui.CaptionAt(parent,PartNumber(p),18,card.Y,195,14,Secondary,500);
+            ui.CaptionAt(parent,$"{p.Spec.Dry:N1} кг",217,card.Y,119,15,Secondary,600,TextAnchor.MiddleRight);
+            card.Y+=27;
+            ModuleContent(card,p);
+            if(card.Notice!=null)
             {
-                cardPlace+=new Vector2(delta.x,-delta.y)/ui.Root.scaleFactor;
-                partPinned=true;
-                cardPin.color=OaTheme.Focus;
-                LocateCard();
-            };
-            cardPin=ui.Icon(partCard,"Magnet",263,24,19,partPinned?OaTheme.Focus:Secondary);
-            ui.Hit(partCard,"Закрепить",241,2,42,43,()=>
-            {
-                partPinned=!partPinned;
-                cardPin.color=partPinned?OaTheme.Focus:Secondary;
-            },null,"Закрепить меню   ·   Можно перетащить за заголовок");
-            ui.Tool(partCard,"X",309,24,ClosePartCard,"Закрыть   ·   Esc");
-            ui.Rule(partCard,15,48,306);
-            cardY=68;
-            ui.CaptionAt(partCard,PartNumber(p),18,cardY,169,14,Secondary,500);
-            ui.CaptionAt(partCard,$"{p.Spec.Dry:N1} кг",191,cardY,127,15,Secondary,600,TextAnchor.MiddleRight);
-            cardY+=27;
-            ModuleContent(p);
-            if(cardNotice!=null)
-            {
-                ui.CaptionAt(partCard,cardNotice,18,cardY,300,15,Warning,600);
-                cardY+=27;
+                ui.CaptionAt(parent,card.Notice,18,card.Y,318,15,Warning,600);
+                card.Y+=27;
             }
-            bool wing=inspectClose && p.kind==K.SolarWing;
-            if(wing)ui.Button(partCard,"Ячейки",206,cardY,116,37,ShowCells,
-                false,null,false,"Один раз повернуть камеру к рабочей стороне панели");
-            ui.Button(partCard,inspectClose?"Весь аппарат":"Приблизить",14,cardY,wing?184:308,37,InspectDistance,
-                false,"LocateFixed",inspectClose,"Фокус на выбранном модуле. Колесо и ПКМ меняют ракурс");
-            cardY+=51;
-            partCard.sizeDelta=new Vector2(CardWidth,cardY);
-            if(cardPlace==default)
-            {
-                var x=partAnchor.x/ui.Root.scaleFactor;
-                var y=(Screen.height-partAnchor.y)/ui.Root.scaleFactor;
-                float gap=Mathf.Min(116,W*.057f);
-                cardPlace=new Vector2(x+gap+CardWidth<W-24?x+gap:x-CardWidth-gap,y-47);
-            }
-            LocateCard();
+            bool near=closeModule==card;
+            bool wing=near && p.kind==K.SolarWing;
+            if(wing)ui.Button(parent,"Ячейки",213,card.Y,127,37,()=>{
+                if(card.Valid(p) && closeModule==card)ShowCells();
+            },false,null,false,"Один раз повернуть камеру к рабочей стороне панели");
+            ui.Button(parent,near?"Весь аппарат":"Приблизить",14,card.Y,wing?191:326,37,()=>{
+                if(!card.Valid(p))return;
+                card.Window.Focus();
+                InspectDistance(card);
+            },false,"LocateFixed",near,"Фокус на выбранном модуле. Колесо и ПКМ меняют ракурс");
+            card.Window.SetHeight(card.Y+51);
         }
 
         string PartNumber(VehiclePart item)
@@ -150,37 +244,6 @@ namespace OrbitalApes.Demo
                 if(p==item)number=n;
             }
             return n>1?$"Модуль {number} из {n}   ·   №{item.id}":$"Модуль №{item.id}";
-        }
-
-        void ReadingRow(string caption,Func<string> read,Color? tint=null)
-        {
-            ui.CaptionAt(partCard,caption,18,cardY,136,15,Secondary,500);
-            var value=ui.CaptionAt(partCard,"",156,cardY,162,16,tint,600,TextAnchor.MiddleRight);
-            cardInfo+=()=>value.text=read();
-            cardY+=26;
-        }
-
-        void DeviceMeter(Func<double> value)
-        {
-            var meter=ui.Meter(partCard,18,cardY-6,300,4,OaTheme.Focus);
-            cardInfo+=()=>meter(value());
-            cardY+=13;
-        }
-
-        void DeviceButton(string text,Action action,bool prominent=false,string icon=null,string tip=null)
-        {
-            // Validate against the committed stage again, including when a
-            // split occurred between the input event and LateUpdate.
-            var owner=inspectedPart;
-            void Run()
-            {
-                if(!CanInspect || owner!=inspectedPart || Attached(owner.id)!=owner)return;
-                cardNotice=null;
-                action();
-                cardDirty=true;
-            }
-            ui.Button(partCard,text,14,cardY,308,39,action==null?null:Run,prominent,icon,false,tip);
-            cardY+=45;
         }
     }
 }
