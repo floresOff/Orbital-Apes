@@ -225,9 +225,9 @@ namespace OrbitalApes.PlayTests
                 var lens=view.GetComponent<Camera>();
                 var start=lens.transform.position;
                 int pages=view.PageBuilds;
-                yield return BayClick(mouse,"Plus");
+                yield return BayClick(mouse,"Обзор ближе");
                 Assert.Greater(Vector3.Distance(start,lens.transform.position),.1f);
-                yield return BayClick(mouse,"Minus");
+                yield return BayClick(mouse,"Обзор дальше");
                 Assert.Less(Vector3.Distance(start,lens.transform.position),.01f);
                 yield return BayClick(mouse,"Камера");
                 var cameraPanel=GameObject.Find("Камера сборки").GetComponent<RectTransform>();
@@ -297,6 +297,63 @@ namespace OrbitalApes.PlayTests
                 }
                 yield return InterfaceReview("RackOptics",2);
                 Assert.AreSame(before,view.Workbench.Drawing);
+            }
+            finally{InputSystem.RemoveDevice(mouse);}
+        }
+
+        [UnityTest] public IEnumerator WorkshopRightClickInspectsCurrentPartAndRejectsAnOldDeletePrompt()
+        {
+            yield return EnterBay();
+            var mouse=InputSystem.AddDevice<Mouse>();
+            try
+            {
+                var before=view.Workbench.Drawing;
+                var cabin=before.parts.First(p=>p.kind==ModuleKind.Cabin);
+                var motor=new StageSequence(before)[0].First(p=>p.Spec.Motor);
+                var camera=view.GetComponent<Camera>();
+                var root=GameObject.Find("Сборка").transform;
+                Vector2 Project(VehiclePart p)=>camera.WorldToScreenPoint(root.TransformPoint(p.position));
+                void Move(Vector2 at,ushort buttons=0,Vector2 delta=default)=>
+                    InputSystem.QueueStateEvent(mouse,new MouseState{position=at,buttons=buttons,delta=delta});
+                IEnumerator Right(VehiclePart p)
+                {
+                    var screen=Project(p);
+                    Move(screen);yield return null;
+                    Move(screen,2);yield return null;
+                    Move(screen);yield return null;yield return null;
+                    Assert.AreEqual(p.id,view.Workbench.Selected);
+                }
+
+                var rotation=camera.transform.rotation;
+                yield return Right(cabin);
+                var card=GameObject.Find("Инспектор сборки").GetComponent<RectTransform>();
+                InsideScreen(card);CheckPointerAccess(card);
+                Assert.Less(Quaternion.Angle(rotation,camera.transform.rotation),.01f);
+                UseTool(card,"Закрепить");
+                yield return BayClick(mouse,"Удалить ветвь");
+                Assert.True(FlightLabel("Удалить ветвь целиком?"));
+                var stale=BayButton("Удалить").onClick;
+                yield return Right(motor);
+                Assert.AreSame(card,GameObject.Find("Инспектор сборки").transform);
+                Assert.False(FlightLabel("Удалить ветвь целиком?"));
+                Assert.True(FlightLabel($"Выбор   /   {motor.Spec.Code}   № {motor.id}"));
+                stale.Invoke();
+                yield return null;
+                Assert.AreSame(before,view.Workbench.Drawing);
+                Assert.AreEqual(motor.id,view.Workbench.Selected);
+                yield return InterfaceReview("RackInspect",2);
+                UseTool(card,"X");yield return null;yield return null;
+
+                var start=Project(cabin);
+                var delta=new Vector2(90,20);
+                Move(start);yield return null;
+                Move(start,2);yield return null;
+                Move(start+delta,2,delta);yield return null;
+                Move(start+delta);yield return null;yield return null;
+                Assert.Greater(Quaternion.Angle(rotation,camera.transform.rotation),.5f);
+                Assert.False(GameObject.Find("Инспектор сборки"));
+                Assert.AreSame(before,view.Workbench.Drawing);
+                Assert.AreEqual(motor.id,view.Workbench.Selected);
             }
             finally{InputSystem.RemoveDevice(mouse);}
         }

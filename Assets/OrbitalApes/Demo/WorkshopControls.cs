@@ -40,49 +40,81 @@ namespace OrbitalApes.Demo
             OrientationControls(turnTool);
         }
 
-        bool commandsAtCard,removeTogether;
-        int removeCount;
+        // The inspector follows the selected module. Pinning keeps the tool and
+        // its position. A destructive prompt only applies to this exact drawing.
+        OaToolWindow selectionTool;
+        VehiclePart benchSelection;
+        VehicleDrawing inspectedDrawing;
+        int inspectedScale;
+
         void HidePartCommands()
         {
-            advancedTools=false;
-            removeCount=0;
-        }
-        void TogglePartCommands(bool fromCard)
-        {
-            if(advancedTools)HidePartCommands();
-            else if(Picked!=null)
-            {
-                CancelDrag();
-                detailStats=snapMenu=showTree=false;
-                commandsAtCard=fromCard;
-                advancedTools=true;
-                removeCount=0;
-            }
-            uiDirty=true;
+            if(selectionTool==null)return;
+            if(selectionTool.Pinned)benchSelection=null;
+            else selectionTool.Close();
         }
 
-        void PartCommands()
+        void TogglePartCommands(bool fromCard,bool reveal=false)
         {
-            var part=Picked;
-            if(part==null)return;
+            if(selectionTool!=null && !reveal)
+            {
+                if(selectionTool.Folded)selectionTool.ToggleFold();
+                else selectionTool.Close();
+                return;
+            }
+            if(Picked==null)return;
+            CancelDrag();
+            if(detailStats || snapMenu || showTree)uiDirty=true;
+            detailStats=snapMenu=showTree=false;
+            if(!CanCompare)return;
+            if(selectionTool==null)
+            {
+                float x=fromCard?W-734:catalogFolded?96:447;
+                selectionTool=BenchPaper("Выбор","Инспектор сборки","Выбор",340,new Vector2(x,fromCard?H-614:255));
+                selectionTool.Closed+=()=>{selectionTool=null;benchSelection=null;inspectedDrawing=null;};
+            }
+            if(selectionTool.Folded)selectionTool.ToggleFold();
+            selectionTool.Focus();
+            PartCommands();
+        }
+
+        void RefreshSelectionTool()
+        {
+            var tool=selectionTool;
+            if(tool==null)return;
+            if(Picked==null){tool.Close();return;}
+            if(tool.Visible==InHand)tool.Root.gameObject.SetActive(!InHand);
+            if(InHand){benchSelection=null;return;}
+            if(Picked!=benchSelection || Drawing!=inspectedDrawing || inspectedScale!=ui.TextBoost)
+                PartCommands();
+        }
+
+        void PartCommands(int removeCount=0,bool removeTogether=false)
+        {
+            var part=benchSelection=Picked;
+            var model=inspectedDrawing=Drawing;
+            var tool=selectionTool;
+            inspectedScale=ui.TextBoost;
             bool linked=Workbench.Partners>1;
-            float x=commandsAtCard?W-728:catalogFolded?96:447;
-            float height=removeCount>0?218:linked?414:362;
-            float top=commandsAtCard?H-192-height:catalogFolded?337:262;
-            var panel=ui.Panel(page,x,top,340,height);
-            ui.CaptionAt(panel,part.Spec.Code+"   "+part.Spec.Name,20,34,258,18,null,700);
-            ui.Tool(panel,"X",307,34,()=>TogglePartCommands(false),"Закрыть");
+            var panel=tool.Rebuild($"Выбор   /   {part.Spec.Code}   № {part.id}");
+            tool.Summary(part.Spec.Code+"   № "+part.id);
+            tool.SetHeight(removeCount>0?224:linked?443:391);
+            bool Current()=>tool==selectionTool && tool.Visible && tool.Content==panel && panel &&
+                panel.gameObject.activeInHierarchy && CanCompare && !InHand && !draggingEvent &&
+                benchSelection==part && Picked==part && Drawing==model;
+
             void Run(System.Action action)
             {
+                if(!Current())return;
                 HidePartCommands();
                 action();
                 uiDirty=true;
             }
             if(removeCount>0)
             {
-                ui.CaptionAt(panel,removeTogether?"Удалить группу целиком?":"Удалить ветвь целиком?",20,87,300,18,Warning,700);
-                ui.CaptionAt(panel,$"Всего деталей   ·   {removeCount}",20,118,302,16,Secondary);
-                ui.Button(panel,"Назад",15,151,143,49,()=>{removeCount=0;uiDirty=true;},false,"ArrowLeft");
+                ui.CaptionAt(panel,removeTogether?"Удалить группу целиком?":"Удалить ветвь целиком?",20,82,300,18,Warning,700);
+                ui.CaptionAt(panel,$"{part.Spec.Code}   № {part.id}   ·   Всего деталей   {removeCount}",20,116,302,16,Secondary);
+                ui.Button(panel,"Назад",15,151,143,49,()=>{if(Current())PartCommands();},false,"ArrowLeft");
                 ui.Button(panel,"Удалить",166,151,159,49,()=>Remove(removeTogether),false,"Minus");
                 return;
             }
@@ -97,18 +129,22 @@ namespace OrbitalApes.Demo
             }
             void Request(bool together)
             {
+                if(!Current())return;
                 // Use the ordinary edit on a throwaway workshop to count precisely
                 // the affected subtrees, including overlapping symmetry banks.
                 var test=new VehicleWorkshop(Drawing,part.id);
                 test.Delete(together);
                 int n=Drawing.parts.Count-test.Drawing.parts.Count;
                 if(n<=1){Remove(together);return;}
-                removeCount=n;removeTogether=together;uiDirty=true;
+                PartCommands(n,together);
             }
+            ui.CaptionAt(panel,part.Spec.Name,19,77,260,17,null,700);
+            ui.Icon(panel,"LocateFixed",309,76,21,Lavender);
+            ui.Hit(panel,"Приблизить выбор",285,53,48,46,()=>{if(Current())FrameVehicle(true);},null,"Приблизить деталь");
             bool node=part.parent!=0;
             void ActionRow(int row,string code,string title,string hint,System.Action command)
             {
-                ui.Button(panel,title,14,66+row*52,312,46,command==null?null:()=>Run(command),false,code,false,hint).name=code;
+                ui.Button(panel,title,14,101+row*52,312,46,command==null?null:()=>Run(command),false,code,false,hint).name=code;
             }
             ActionRow(0,"Copy","Копировать ветвь","Копия с дочерними деталями    Ctrl + D",()=>TakeBundle(Workbench.CaptureBranch()));
             ActionRow(1,"Target","Сделать корневой","Назначить началом сборки",node?()=>EditBranch(Workbench.Root):null);
@@ -116,9 +152,9 @@ namespace OrbitalApes.Demo
                 ()=>Workbench.Edit(p=>{p.parent=0;p.bank=0;})):null);
             ActionRow(3,"Minus","Извлечь из стыка","Сомкнуть секции сверху и снизу",
                 node && Drawing.parts.Exists(p=>p.parent==part.id)?ExtractModule:null);
-            ui.Rule(panel,18,283,304);
-            ui.Button(panel,"Удалить ветвь",14,296,312,46,()=>Request(false),false,"X",false,"Только выбранная ветвь");
-            if(linked)ui.Button(panel,"Удалить всю группу",14,348,312,46,()=>Request(true),false,"X",false,"Вместе с симметричными копиями");
+            ui.Rule(panel,18,315,304);
+            ui.Button(panel,"Удалить ветвь",14,330,312,46,()=>Request(false),false,"X",false,"Только выбранная ветвь");
+            if(linked)ui.Button(panel,"Удалить всю группу",14,382,312,46,()=>Request(true),false,"X",false,"Вместе с симметричными копиями");
         }
 
         void CameraControls(OaToolWindow paper)
@@ -267,8 +303,10 @@ namespace OrbitalApes.Demo
             Hint("MousePointer2","Взять",141,71);
             Hint("Plus","Прикрепить",242,118);
             var info=ui.CaptionAt(idle,"",20,33,349,16,Secondary);
-            ui.Tool(idle,"Minus",397,33,()=>ZoomBay(-1),"Отдалить камеру");
-            ui.Tool(idle,"Plus",447,33,()=>ZoomBay(1),"Приблизить камеру");
+            ui.Icon(idle,"Minus",397,33,23,Secondary);
+            ui.Hit(idle,"Обзор дальше",373,10,48,46,()=>ZoomBay(-1),null,"Отдалить камеру");
+            ui.Icon(idle,"Plus",447,33,23,Secondary);
+            ui.Hit(idle,"Обзор ближе",423,10,48,46,()=>ZoomBay(1),null,"Приблизить камеру");
             ui.Button(idle,"Камера",474,10,131,46,ToggleCameraPaper,
                 false,"Icons/Flight/Camera",false,"Правая кнопка — обзор, средняя — сдвиг, колесо — масштаб");
             var cameraLine=ui.Image(idle,null,482,52,115,3,OaTheme.Focus);

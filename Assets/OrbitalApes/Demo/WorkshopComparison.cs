@@ -24,7 +24,7 @@ namespace OrbitalApes.Demo
 
         bool CanCompare=>InRoom && Center.RoomId==0 && !overlay && !hide && !scienceOpen && !stageDesk &&
             !planningScience && !FairingDeskOpen && inspection==null && !showFiles && !showTree &&
-            !advancedTools && !snapMenu;
+            !snapMenu;
 
         static bool Favourite(PartSpec p)=>PlayerPrefs.GetInt(FavouriteKey+p.Code,0)==1;
 
@@ -44,7 +44,8 @@ namespace OrbitalApes.Demo
             if(bayDesk==null)return;
             bayDesk.Dispose();
             bayDesk=null;
-            loosePaper=lensTool=turnTool=null;
+            loosePaper=lensTool=turnTool=selectionTool=null;
+            inspectedDrawing=null;benchSelection=null;
             readLens=readTurns=null;
             specifications.Clear();
         }
@@ -66,6 +67,7 @@ namespace OrbitalApes.Demo
             foreach(var pair in specifications)
                 if(pair.Value.Visible==InHand)pair.Value.Root.gameObject.SetActive(!InHand);
             bayDesk.Display(true,page);
+            RefreshSelectionTool();
             if(paperScale!=ui.TextBoost)
             {
                 paperScale=ui.TextBoost;
@@ -112,7 +114,7 @@ namespace OrbitalApes.Demo
 
         void ClearBenchFlyouts()
         {
-            if(advancedTools || snapMenu)uiDirty=true;
+            if(snapMenu)uiDirty=true;
             HidePartCommands();snapMenu=false;
         }
 
@@ -127,7 +129,9 @@ namespace OrbitalApes.Demo
                 else shown.Focus();
                 return;
             }
-            var paper=BenchPaper("Сравнение","Паспорт "+p.Code,p.Code,BayPaperWidth,new Vector2(448,128));
+            // On large-text layouts the right gap is wider than the left tool shelf.
+            float x=W<1810?W-389-BayPaperWidth:448;
+            var paper=BenchPaper("Сравнение","Паспорт "+p.Code,p.Code,BayPaperWidth,new Vector2(x,128));
             specifications.Add(p.Kind,paper);
             paper.Closed+=()=>specifications.Remove(p.Kind);
             BuildComparison(p,paper);
@@ -223,7 +227,7 @@ namespace OrbitalApes.Demo
                     }
                     Row("Пакет",$"{experiment.KiB:N0} КиБ",ref y);
                 }
-                string note=string.IsNullOrEmpty(spec.Mounting)?MountAdvice(p.Kind):spec.Mounting;
+                string note=OpticalTrain.Fits(p.Kind) || string.IsNullOrEmpty(spec.Mounting)?MountAdvice(p.Kind):spec.Mounting;
                 if(!string.IsNullOrEmpty(note))
                 {
                     ui.CaptionAt(body,note,18,y+3,w-36,15,Secondary);

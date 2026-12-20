@@ -349,7 +349,7 @@ namespace OrbitalApes.Demo
         {
             // The drawing and plan have not changed. Keep scroll, focus,
             // catalog and socket objects alive on a plain selection.
-            if(advancedTools){HidePartCommands();uiDirty=true;}
+            HidePartCommands();
             bool reuse=!detailStats && !showTree && !showFiles && !confirmPad &&
                        Picked!=null && Drawing.parts.Count<=128 && Drawing.Find(id)!=null;
             Workbench.Selected=id;notice=null;
@@ -813,7 +813,7 @@ namespace OrbitalApes.Demo
                     else if(!wasOrbit && canvas && !FairingDeskOpen)
                     {
                         var id=PickAt(screen);
-                        if(id!=0)PickModule(id);
+                        if(id!=0){PickModule(id);TogglePartCommands(true,true);}
                     }
                     orbitHeld=false;
                 }
@@ -864,7 +864,6 @@ namespace OrbitalApes.Demo
             {
                 if(dragged || dragId!=0)CancelDrag();
                 else if(snapMenu){snapMenu=false;uiDirty=true;}
-                else if(advancedTools)TogglePartCommands(false);
                 else if(showFiles || showTree){showTree=showFiles=false;uiDirty=true;}
                 else if(buildTool!=BuildTool.Select)SetBuildTool(BuildTool.Select);
                 else PortBack();

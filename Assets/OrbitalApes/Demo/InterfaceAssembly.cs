@@ -163,20 +163,21 @@ namespace OrbitalApes.Demo
             Tool(2,"Rotate3D",()=>SetBuildTool(BuildTool.Rotate),"Вращать группу    3",buildTool==BuildTool.Rotate);
             Tool(3,"Undo2",w.CanUndo?()=>EditBranch(()=>w.History(false)):null,"Отменить    Ctrl + Z");
             Tool(4,"Redo2",w.CanRedo?()=>EditBranch(()=>w.History(true)):null,"Повторить    Ctrl + Y");
-            Tool(5,"Menu",Picked==null?null:()=>TogglePartCommands(false),"Действия с выбранной деталью",advancedTools);
+            Tool(5,"Menu",Picked==null?null:()=>TogglePartCommands(false),"Действия с выбранной деталью    ПКМ");
+            var selectionLine=ui.Image(tools,null,7,324,46,3,OaTheme.Focus);
+            onInstrument+=()=>selectionLine.enabled=selectionTool!=null;
             AssemblyStats();
             AssemblyMarkers();
             Handles();
             WorkshopStrip();
             MountBar();
-            if(advancedTools)PartCommands();
             if(showTree)PartsTree();
             if(showFiles)FilePanel();
         }
 
         bool catalogFolded;
         float listOffset;
-        bool snapMenu,advancedTools;
+        bool snapMenu;
         void MountBar()
         {
             float x=24;
