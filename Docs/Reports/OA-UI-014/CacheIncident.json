@@ -1,0 +1,43 @@
+{
+  "run": "VisitorsHome",
+  "utc": "2026-12-20 21:49:53Z",
+  "codeLoadCount": 152,
+  "result": "Failed(Child)",
+  "passed": 1,
+  "failed": 3,
+  "xmlSha256": "B1DC76ACBF330034623C7F054EBE14693FC9A7EB7794E6841D23D514C07E6117",
+  "cases": [
+    {
+      "test": "OrbitalApes.PlayTests.MenuFilmTests.AnimatedMainMenuHonoursPauseAndReleasesAllVisitors",
+      "result": "Failed",
+      "seconds": 12.954526,
+      "firstMessage": "Unhandled log message: '[Assert] Cannot open transaction. Error -30790(MDB_READERS_FULL: Environment maxreaders limit reached) (aborting errors true)'. Use UnityEngine.TestTools.LogAssert.Expect",
+      "output": [
+        "OrbitalApes.Demo.AurelisView.CreateVisuals () (at Assets/OrbitalApes/Demo/AurelisModels.cs:111)",
+        "OrbitalApes.Demo.AurelisView.QueueAtmosphere (UnityEngine.Camera camera) (at Assets/OrbitalApes/Demo/AtmosphereRenderer.cs:35)"
+      ]
+    },
+    {
+      "test": "OrbitalApes.PlayTests.MenuFilmTests.ReducedMotionAndStillHaveNoDecoder",
+      "result": "Failed",
+      "seconds": 0.079686,
+      "firstMessage": "Unhandled log message: '[Exception] NullReferenceException: Object reference not set to an instance of an object'. Use UnityEngine.TestTools.LogAssert.Expect",
+      "output": "OrbitalApes.Demo.AurelisView.QueueAtmosphere (UnityEngine.Camera camera) (at Assets/OrbitalApes/Demo/AtmosphereRenderer.cs:35)"
+    },
+    {
+      "test": "OrbitalApes.PlayTests.MenuFilmTests.SettingsRetainOneMovieAndFlightReleasesIt",
+      "result": "Failed",
+      "seconds": 0.099603,
+      "firstMessage": "Unhandled log message: '[Exception] NullReferenceException: Object reference not set to an instance of an object'. Use UnityEngine.TestTools.LogAssert.Expect",
+      "output": "OrbitalApes.Demo.AurelisView.QueueAtmosphere (UnityEngine.Camera camera) (at Assets/OrbitalApes/Demo/AtmosphereRenderer.cs:35)"
+    },
+    {
+      "test": "OrbitalApes.PlayTests.MenuFilmTests.VisitorsUseThreeJokesAndLeaveAnEmptyLane",
+      "result": "Passed",
+      "seconds": 0.09186,
+      "firstMessage": null,
+      "output": null
+    }
+  ],
+  "retry": "GuestsRestart"
+}

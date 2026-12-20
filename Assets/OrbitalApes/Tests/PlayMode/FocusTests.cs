@@ -205,7 +205,13 @@ namespace OrbitalApes.PlayTests
                 Assert.IsNotNull(GameObject.Find("Динамика"));
                 Assert.IsNull(GameObject.Find("Паспорт замера"));
                 Tap("X");yield return null;
-                Assert.True(Has("Приборы"));
+                Assert.False(view.ScienceOpen);
+                // The compact cockpit uses an icon. Reopen it by its stable command
+                // and verify the actual readout, even after switching panels.
+                Assert.False(Has("Апоцентр"));
+                Tap("Приборы");yield return null;
+                Assert.True(Has("Апоцентр"));
+                Tap("Приборы");yield return null;
                 Assert.False(Has("Апоцентр"));
                 Assert.AreSame(flight,view.ContactFlight);
                 Assert.AreEqual(next,flight.NextEvent);
