@@ -85,13 +85,13 @@ namespace OrbitalApes.Demo
         {
             var tile=ui.Panel(page,W-454,16,188,135,Sheet);
             tile.name="Управление аппаратом";
-            if(crew)ui.Image(tile,"Pictures/chip",62,10,112,101);
+            if(crew)CockpitPortrait(tile);
             else ui.Icon(tile,"Cpu",118,60,67,Lavender);
             ui.CaptionAt(tile,crew?"ЧИП":"АВТОМАТ",61,121,114,15,OaTheme.Text,700,Middle);
             ui.CaptionAt(tile,"G",10,21,41,15,Secondary,700,Middle);
             var load=ui.CaptionAt(tile,"",5,118,51,16,Success,700,Middle);
             var level=ui.Segments(tile,21,101,64,18,"Green",true);
-            ui.Hit(tile,"Перегрузка",5,4,178,127,()=>ToggleTool(instruments),liveHelp:()=>
+            ui.Hit(tile,"Перегрузка",5,4,crew?51:178,127,()=>ToggleTool(instruments),liveHelp:()=>
                 "Оценка перегрузки от 0 до 10 g   ·   1 g = 9,80665 м/с²"+
                 (s.Recovery.Detached?$"   ·   Пик на спуске {s.Recovery.PeakG:F1} g":"")+". Открыть приборы.");
             onTelemetry+=()=>{

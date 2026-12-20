@@ -84,6 +84,8 @@ namespace OrbitalApes.Demo
         {
             ClosePartCard();
             instruments.Close();
+            crewTool.Close();
+            cabin?.Dispose();cabin=null;
             cameraTool.Close();
             energyTool.Close();
             returnTool.Close();
@@ -126,10 +128,11 @@ namespace OrbitalApes.Demo
             }
             var s=ContactFlight;
             if(Payload==null || Payload.Broken)energyTool.Close();
+            if(cabin==null || s.Wrecked || s.Vehicle?.Crewed==false)crewTool.Close();
             if(!OfferReturn)returnTool.Close();
             if(s.Recovery.Detached || s.Stack?.Passive==true)propulsionTool.Close();
             if(flightDesk==null && !instruments.Requested && !cameraTool.Requested &&
-                !energyTool.Requested && !returnTool.Requested && !propulsionTool.Requested)return;
+                !energyTool.Requested && !returnTool.Requested && !propulsionTool.Requested && !crewTool.Requested)return;
             FlightDesk.Display(true,page);
             bool tick=Time.unscaledTimeAsDouble>=toolTick;
             if(tick)toolTick=Time.unscaledTimeAsDouble+.1;
@@ -168,6 +171,7 @@ namespace OrbitalApes.Demo
                     if(tool==energyTool)PowerDetails(tool,Payload);
                     if(tool==returnTool)PlanPanel(tool);
                     if(tool==propulsionTool)PropulsionDetails(tool,s);
+                    if(tool==crewTool)CrewDetails(tool);
                     tool.Update?.Invoke();
                 }
                 else if(tick)tool.Update?.Invoke();
@@ -184,6 +188,7 @@ namespace OrbitalApes.Demo
             Refresh(energyTool,"Энергия борта",414,Right(414,292,220),0);
             Refresh(returnTool,"План спуска",360,Right(360,362,279),shape);
             Refresh(propulsionTool,"Двигатель",358,Right(358,416,220),shape);
+            Refresh(crewTool,"Кабина",356,Right(356,430,220),0);
             RefreshPartCard();
             FlightDesk.Display(true,page);
         }
