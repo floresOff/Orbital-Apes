@@ -165,7 +165,7 @@ namespace OrbitalApes.Demo
         internal bool Pinned {get;private set;}
         internal bool Folded {get;private set;}
         internal bool Visible=>Root && Root.gameObject.activeSelf;
-        internal Action Closed,Focused;
+        internal Action Closed,Focused,Collapsed;
         internal Action<bool> PinChanged;
         internal Rect Bounds=>new(at,Panel.sizeDelta);
         internal bool Contains(Vector2 screen)=>Visible && RectTransformUtility.RectangleContainsScreenPoint(Panel,screen);
@@ -228,6 +228,8 @@ namespace OrbitalApes.Demo
             Focus();
             Folded=!Folded;
             Content.gameObject.SetActive(!Folded);
+            // Supply a reading in the click itself, even between telemetry ticks.
+            if(Folded)Collapsed?.Invoke();
             ApplyBounds();
             RefreshHeader();
         }
@@ -306,7 +308,7 @@ namespace OrbitalApes.Demo
                 Object.Destroy(Root.gameObject);
             }
             Closed?.Invoke();
-            Closed=Focused=null;
+            Closed=Focused=Collapsed=null;
             PinChanged=null;
         }
     }

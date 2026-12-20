@@ -90,7 +90,10 @@ namespace OrbitalApes.PlayTests
                 var cameraTool=ToolFrame("Камера");
                 InsideScreen(cameraTool);InsideScreen(energy);InsideScreen(info);
                 CheckPointerAccess(energy);CheckPointerAccess(cameraTool);CheckPointerAccess(info);
+                UseTool(cameraTool,"Свернуть");
+                Assert.True(cameraTool.GetComponentsInChildren<Text>().Any(t=>t.text.StartsWith("Камера   ")),"distance on the click");
                 UseTool(cameraTool,"X");UseTool(energy,"Свернуть");UseTool(info,"Свернуть");
+                Assert.True(energy.GetComponentsInChildren<Text>().Any(t=>t.text.StartsWith("АКБ")),"charge on the click");
                 yield return InterfaceReview("DockRows",3);
                 Assert.Less(energy.rect.height,60);
                 Assert.True(energy.GetComponentsInChildren<Text>().Any(t=>t.text.StartsWith("АКБ")));
@@ -246,6 +249,7 @@ namespace OrbitalApes.PlayTests
             InsideScreen(engine);InsideScreen(plan);
             CheckPointerAccess(engine);CheckPointerAccess(plan);
             UseTool(engine,"Свернуть");UseTool(plan,"Свернуть");
+            Assert.True(engine.GetComponentsInChildren<Text>().Any(t=>t.text.StartsWith("Δv")),"speed reserve on the click");
             yield return InterfaceReview("DockSummary",3);
             Assert.True(engine.GetComponentsInChildren<Text>().Any(x=>x.text.StartsWith("Δv")));
             Assert.True(plan.GetComponentsInChildren<Text>().Any(x=>x.text.StartsWith("Возврат")));

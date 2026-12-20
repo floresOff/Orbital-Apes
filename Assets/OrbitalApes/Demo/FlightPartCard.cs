@@ -43,7 +43,13 @@ namespace OrbitalApes.Demo
                     "Модуль "+item.id+" • "+item.Spec.Code,item.Spec.Code+"   "+item.Spec.Name,CardWidth,at);
                 Window.Focused=()=>view.selectedModule=this;
                 Window.Closed=()=>view.ForgetPart(this);
+                Window.Collapsed=ReadFolded;
                 Window.PinChanged=pin=>{if(!pin)view.CloseTemporaryPart(this);};
+            }
+
+            internal void ReadFolded()
+            {
+                if(Headline)Window.Summary($"{Part.Spec.Code} №{Part.id}   {Headline.text}");
             }
 
             internal bool Valid(VehiclePart p)=>Window.Visible && view.CanInspect &&
@@ -197,8 +203,7 @@ namespace OrbitalApes.Demo
                 if(rebuild || tick)
                 {
                     c.Update?.Invoke();
-                    if(c.Window.Folded && c.Headline)
-                        c.Window.Summary($"{p.Spec.Code} №{p.id}   {c.Headline.text}");
+                    if(c.Window.Folded)c.ReadFolded();
                 }
             }
             if(selectedModule==null || !partMarker)return;

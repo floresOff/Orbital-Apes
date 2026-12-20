@@ -133,6 +133,10 @@ namespace OrbitalApes.Demo
                 if(tool.Window==null)
                 {
                     var panel=tool.Window=new OaToolWindow(FlightDesk,"Бортовой прибор",title,title,width,home);
+                    // Only these panels defer formatting while open. A forecast
+                    // already has a summary and must not run again on a fold.
+                    if(tool==energyTool || tool==propulsionTool || tool==cameraTool)
+                        panel.Collapsed=()=>tool.Update?.Invoke();
                     panel.Closed=()=>{
                         tool.Requested=false;
                         tool.Window=null;

@@ -158,15 +158,30 @@ namespace OrbitalApes.Demo
             preview.raycastTarget=false;
             ui.Hit(body,"Модель "+p.Code,10,54,84,78,()=>Command(()=>Inspect(p)),null,"Осмотреть деталь со всех сторон");
             ui.CaptionAt(body,p.Name,99,81,237,17,null,700);
-            var entry=WorkshopEntry.All.First(e=>e.Part==p);
-            ui.CaptionAt(body,entry.Detail,99,108,235,15,Secondary);
+            var spec=ScienceSpec.For(p.Kind);
+            string role=p.Kind switch
+            {
+                ModuleKind.FlightComputer=>"Управление без пилота",
+                ModuleKind.Cabin=>"Возврат пилота и данных",
+                ModuleKind.Recorder=>"Хранение измерений",
+                ModuleKind.Battery or ModuleKind.PowerBank=>"Запас энергии",
+                ModuleKind.Spectrograph=>"Спектр света",
+                ModuleKind.Reflector=>"Выдвижная оптика",
+                ModuleKind.Observatory=>"Дальние объекты",
+                ModuleKind.Sampler=>"Грунт для возврата",
+                _ when spec.Area>0=>"Питание от звезды",
+                _ when spec.Antenna=>"Передача данных",
+                _ when p.Motor=>"Запуск по ступени",
+                _ when p.Capacity>0=>"Хранение топлива",
+                _=>WorkshopEntry.All.First(e=>e.Part==p).Detail
+            };
+            ui.CaptionAt(body,role,99,108,235,15,Secondary);
             ui.Rule(body,18,136,w-36);
             float y=157;
             string mass=p.Dry.ToString(p.Dry>=100?"N0":"0.##")+" кг";
             Row("Сухая масса",mass,ref y);
             Row("Длина / Ø",$"{p.Height:0.##} / {2*p.Radius:0.##} м",ref y);
             string headline=mass;
-            var spec=ScienceSpec.For(p.Kind);
             if(p.Motor)
             {
                 var m=p.Engine;
@@ -227,7 +242,14 @@ namespace OrbitalApes.Demo
                     }
                     Row("Пакет",$"{experiment.KiB:N0} КиБ",ref y);
                 }
-                string note=OpticalTrain.Fits(p.Kind) || string.IsNullOrEmpty(spec.Mounting)?MountAdvice(p.Kind):spec.Mounting;
+                string note=p.Kind switch
+                {
+                    ModuleKind.FlightComputer or ModuleKind.Spectrograph=>MountAdvice(p.Kind),
+                    ModuleKind.Reflector=>"Между секциями. Не закрой створки",
+                    ModuleKind.Observatory=>"Сверху на C0, ферму или секцию",
+                    _ when OpticalTrain.Fits(p.Kind)=>"Сбоку на баке, ферме или секции",
+                    _=>string.IsNullOrEmpty(spec.Mounting)?MountAdvice(p.Kind):spec.Mounting
+                };
                 if(!string.IsNullOrEmpty(note))
                 {
                     ui.CaptionAt(body,note,18,y+3,w-36,15,Secondary);
