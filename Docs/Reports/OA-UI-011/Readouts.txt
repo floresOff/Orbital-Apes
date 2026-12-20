@@ -1,0 +1,43 @@
+result: 337 OK sliced=67 texture bytes=25087010 bad=0  original=185
+result: OaKit 353 sprites, 15 live bodies, clean True
+Note,Title,masked by viewport: 0, blocked:
+Buttons,Title,8,0,0,0
+Small Title
+Note,Floor,masked by viewport: 9, blocked:
+Buttons,Floor,112,9,0,0
+Small Floor
+Note,Hub,masked by viewport: 0, blocked:
+Buttons,Hub,12,0,0,0
+Small Hub
+Note,Filter,masked by viewport: 3, blocked:
+Buttons,Filter,85,9,0,0
+Small Filter
+Note,Order,masked by viewport: 9, blocked:
+Buttons,Order,120,9,0,0
+Small Order
+Note,Turn,masked by viewport: 0, blocked:
+Buttons,Turn,83,9,0,0
+Small Turn
+Note,Gallery,masked by viewport: 9, blocked:
+Buttons,Gallery,112,9,0,0
+Small Gallery
+Note,Info,masked by viewport: 9, blocked:
+Buttons,Info,112,9,0,0
+Small Info
+Note,Gear,masked by viewport: 9, blocked:
+Buttons,Gear,122,9,0,0
+Small Gear
+Note,Science,masked by viewport: 9, blocked:
+Buttons,Science,114,11,0,0
+Small Science
+Note,all,preview surfaces 30, bytes 8328038
+Note,Compare,masked by viewport: 0, blocked:
+Buttons,Compare,76,11,0,0
+Small Compare
+Note,Pin,masked by viewport: 0, blocked:
+Buttons,Pin,83,11,0,0
+Small Pin
+Note,Hold,masked by viewport: 0, blocked:
+Buttons,Hold,73,11,0,0
+Small Hold
+Note,observed,preview surfaces 30, bytes 8328038
