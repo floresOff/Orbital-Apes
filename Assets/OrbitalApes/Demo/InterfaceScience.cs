@@ -50,11 +50,11 @@ namespace OrbitalApes.Demo
             var bus=lab.Bus;
             bool panels=bus.HasWing;
             var row=OaControls.Node(page,"Бортовые системы",W-446,108,414,48);
-            var science=ui.Button(row,"Наука",0,0,panels?134:190,48,()=>OpenScience(false),false,
+            var science=ui.Button(row,"Наука",panels?142:224,0,panels?136:190,48,()=>OpenScience(false),false,
                 "Icons/Flight/Science",false,"Измерения и научный журнал   ·   N");
             science.name="Наука    N";
             var scienceTitle=science.GetComponentInChildren<Label>();
-            var transmit=ui.Button(row,"Передать",panels?142:198,0,panels?136:216,48,()=>{
+            var transmit=ui.Button(row,"Передать",0,0,panels?134:216,48,()=>{
                 if(lab.Broken)return;
                 int queued=lab.QueueAll();
                 FlightMessage(queued==0?"Все доступные записи уже в очереди":Clock.Paused?
@@ -94,6 +94,10 @@ namespace OrbitalApes.Demo
                     if(!lab.Records[i].sent && !lab.Records[i].pending){available=true;break;}
                 transmit.interactable=available && !lab.Broken;
                 var tx=lab.Active;
+                // The session remains reachable in the radio strip. Only add the
+                // shortcut for unsent data, without moving the two adjacent buttons.
+                bool offer=!lab.Broken && (available || tx!=null);
+                if(transmit.gameObject.activeSelf!=offer)transmit.gameObject.SetActive(offer);
                 packet.text=available || tx==null?"Передать":!connected?"В очереди":Clock.Paused?"На паузе":
                     !hasCell || amount<=0 && bus.Generation<=0?"Нет заряда":$"{tx.uploaded/tx.Size:P0}";
                 packet.color=available?OaTheme.Text:tx!=null?Lavender:Secondary;
@@ -173,7 +177,7 @@ namespace OrbitalApes.Demo
             if(k.escapeKey.wasPressedThisFrame && labPage==LabPage.Locations){Locations(false);return;}
             if(k.escapeKey.wasPressedThisFrame || k.nKey.wasPressedThisFrame){CloseScience();return;}
             if(atLaboratory)return;
-            if(k.ctrlKey.isPressed && k.spaceKey.wasPressedThisFrame){Clock.Toggle();return;}
+            if(k.ctrlKey.isPressed && k.spaceKey.wasPressedThisFrame){ToggleClockControl();return;}
             if(k.enterKey.wasPressedThisFrame && labPage==LabPage.Sensors)Acquire();
             if(k.jKey.wasPressedThisFrame)AdvanceSequence();
             if(k.tKey.wasPressedThisFrame){CloseScience();OpenStageDesk(true);}
@@ -213,10 +217,10 @@ namespace OrbitalApes.Demo
             {
                 FlightScienceLinks(top);
                 var warp=ui.CaptionAt(top,"",W-579,41,129,16,Lavender,700,TextAnchor.MiddleRight);
-                ui.Tool(top,"Minus",W-422,41,()=>Clock.Step(-1),"Замедлить");
+                ui.Tool(top,"Minus",W-422,41,()=>StepClockControl(-1),"Замедлить");
                 var clock=ui.Icon(top,"Pause",W-373,41);
-                ui.Hit(top,"Пауза",W-395,17,45,48,()=>Clock.Toggle(),null,"Пауза    Ctrl + Пробел");
-                ui.Tool(top,"Plus",W-324,41,()=>Clock.Step(1),"Ускорить");
+                ui.Hit(top,"Пауза",W-395,17,45,48,ToggleClockControl,null,"Пауза    Ctrl + Пробел");
+                ui.Tool(top,"Plus",W-324,41,()=>StepClockControl(1),"Ускорить");
                 onTelemetry+=()=>
                 {
                     if(Payload==null)return;

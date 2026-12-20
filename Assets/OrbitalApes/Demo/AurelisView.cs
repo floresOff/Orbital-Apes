@@ -489,10 +489,10 @@ namespace OrbitalApes.Demo
             if (k.f8Key.wasPressedThisFrame) NextRenderQuality(false);
             if (k.bKey.wasPressedThisFrame && Mode==ObservatoryMode.Focus) Mounted=!Mounted;
             if (k.lKey.wasPressedThisFrame && Mode==ObservatoryMode.Surface) Tracking=(Tracking+1)%4;
-            if ((!Exploring && k.spaceKey.wasPressedThisFrame) || (Exploring && k.pKey.wasPressedThisFrame)) Clock.Toggle();
-            if (k.commaKey.wasPressedThisFrame) Clock.Step(-1);
-            if (k.periodKey.wasPressedThisFrame) Clock.Step(1);
-            if (k.rKey.wasPressedThisFrame) Clock.Reverse();
+            if ((!Exploring && k.spaceKey.wasPressedThisFrame) || (Exploring && k.pKey.wasPressedThisFrame)) ToggleClockControl();
+            if (k.commaKey.wasPressedThisFrame) StepClockControl(-1);
+            if (k.periodKey.wasPressedThisFrame) StepClockControl(1);
+            if (!LaunchLab && k.rKey.wasPressedThisFrame) Clock.Reverse();
             if (k.digit1Key.wasPressedThisFrame) Clock.SetRate(1);
             if (k.tKey.wasPressedThisFrame) { if (IsMap) MapDemo(); else StartTour(); }
             if (k.mKey.wasPressedThisFrame) {ToggleMap();return;}

@@ -26,7 +26,8 @@ namespace OrbitalApes.Celestial
             (Recovery.Phase==ReturnPhase.None && CurrentOrbit.Periapsis>primary.Radius+AtmosphereProfile.For(primary.Id).Top ||
              Recovery.Phase==ReturnPhase.Coast && math.length(Working.Position)>primary.Radius+AtmosphereProfile.For(primary.Id).Top+.1 && math.isfinite(CurrentOrbit.Crossing(primary.Radius+AtmosphereProfile.For(primary.Id).Top,false))) &&
             AirState.Heat.Surface<HeatLayer.For(Aircraft.Material).Limit;
-        public int LaunchLimit=>SurfaceBlocked?0:Mode==PhysicsMode.Rails?10000:
+        public const int RailsLaunchLimit=10000;
+        public int LaunchLimit=>SurfaceBlocked?0:Mode==PhysicsMode.Rails?RailsLaunchLimit:
             Recovery.Phase!=ReturnPhase.None?RecoveryLimit:!Motor.Released?1:Loads.Air.Vacuum?50:Math.Min(AirLimit,10);
 
         public static ProbeFlight OnPad(CelestialSnapshot date,int body,IContactSurface ground,double3 deck,

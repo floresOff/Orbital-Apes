@@ -17,7 +17,7 @@ namespace OrbitalApes.Demo
             p*=UiScale/ui.Root.scaleFactor;
             if(overlay || p.y<106 && (p.x<390 || p.x>W-330 || Mathf.Abs(p.x-W/2)<170) ||
                p.y>H-106 && (p.x<423 || p.x>W-258 || (FocusInterface?Center!=null && Mathf.Abs(p.x-W/2)<118:Mathf.Abs(p.x-W/2)<280))) return true;
-            if(LaunchLab && p.x<392 && p.y<585) return true;
+            if(LaunchLab && (p.x<392 && p.y<500 || p.x<452 && p.y>=H-340 && p.y<H-100)) return true;
             return p.x>W-385 && p.y<(popup switch {
                 Popup.Objects=>111+TreeHeight(H),Popup.Options=>705,Popup.Menu or Popup.Info=>BriefBody?410:690,_=>0});
         }
@@ -27,21 +27,24 @@ namespace OrbitalApes.Demo
             var time=ui.Panel(page,32,28,345,69,"Panels/Panel-345x69-r22-717180-1");
             ui.Image(time,"Controls/Key-45x45-r15",13,12,45,45);
             var icon=ui.Icon(time,"Pause",35,34);
-            ui.Hit(time,"Pause",8,8,54,54,()=>Clock.Toggle(),null,"Пауза  /  продолжить");
+            ui.Hit(time,"Pause",8,8,54,54,ToggleClockControl,null,"Пауза  /  продолжить");
             var day=ui.CaptionAt(time,"",72,20,104,14,Secondary);
             var hh=ui.CaptionAt(time,"",72,45,104,20,null,700);
-            ui.Hit(time,"AE0",62,5,115,59,()=>OpenWindow(Window.Time),null,"Дата и сохранение времени");
+            if(LaunchLab)ui.Hit(time,"От начала эпохи",62,5,115,59,null,null,
+                "Время Элирии. Для возврата к прошлому состоянию загрузи сохранение полёта.");
+            else ui.Hit(time,"AE0",62,5,115,59,()=>OpenWindow(Window.Time),null,"Дата и сохранение времени");
             ui.Image(time,null,179,15,1,39,Line);
-            ui.Tool(time,"Minus",203,34,()=>Clock.Step(-1),"Замедлить");
-            ui.Tool(time,"Plus",318,34,()=>Clock.Step(1),"Ускорить");
+            ui.Tool(time,"Minus",203,34,()=>StepClockControl(-1),"Замедлить");
+            ui.Tool(time,"Plus",318,34,()=>StepClockControl(1),"Ускорить");
             var rate=ui.CaptionAt(time,"",223,34,74,17,Lavender,700,Middle);
-            ui.Hit(time,"Reverse",227,9,67,51,()=>Clock.Reverse(),null,"Обратный ход   R");
+            if(LaunchLab)ui.Hit(time,"Сброс скорости",227,9,67,51,()=>SetFlightWarp(1),null,"Обычная скорость   ·   1×");
+            else ui.Hit(time,"Reverse",227,9,67,51,()=>Clock.Reverse(),null,"Обратный ход   R");
             onTelemetry+=()=>{
                 long sec=Snapshot.Instant.Seconds,t=(sec%43200+43200)%43200;
                 day.text="День "+((long)Math.Floor(sec/43200m)+1);
                 hh.text=$"{t/3600:00}:{t/60%60:00}:{t%60:00}";
                 icon.sprite=ui.Kit.Art(Clock.Paused?"Icons/Common/Play-Bold":"Icons/Common/Pause");
-                rate.text=$"×{Clock.Rate}";
+                rate.text=LaunchLab?FlightRateText:$"×{Clock.Rate}";
             };
         }
 
@@ -79,8 +82,10 @@ namespace OrbitalApes.Demo
             var exit=ui.Panel(page,W-250,H-94,218,62,"Panels/Panel-218x62-r20-717180-1");
             ui.Icon(exit,"Menu",30,31,22);
             ui.Hit(exit,"Home",3,6,54,50,MainMenu,null,"Главное меню   F1");
-            ui.CaptionAt(exit,LaunchLab?"К ракете   M":"К миру    M",65,31,145,17);
-            ui.Hit(exit,"M",59,5,152,52,()=>{if(LaunchLab) WatchProbe();else ToggleMap();});
+            string back=LaunchLab?ContactFlight.Recovery.Detached?"К капсуле":"К ракете":"К миру";
+            ui.CaptionAt(exit,back,65,31,145,17);
+            ui.Hit(exit,LaunchLab?back+"    M":"M",59,5,152,52,()=>{if(LaunchLab)WatchProbe();else ToggleMap();},
+                null,back+"   ·   M");
             onTelemetry+=()=>{
                 range.text=Units.Distance(Chart.Range,Chart.Range<InnerLimit*.1);
             };

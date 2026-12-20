@@ -11,9 +11,12 @@ namespace OrbitalApes.Demo
     {
         const int Steps=72;
         static readonly Vector2[] Ring=Circle();
-        // Colour samples from Navball/Complete-Ascent, before the glass overlay.
-        static readonly Color32 SkyTop=new(56,69,182,255),SkyLow=new(76,118,234,255),
-            GroundTop=new(145,80,51,255),GroundLow=new(122,67,49,255);
+        // Cyan sky, warm ground. These are derivatives of the UI palette,
+        // with a darker edge for white steering marks in front of the glass.
+        static readonly Color32 SkyTop=Color.Lerp(OaTheme.Selected,OaTheme.Focus,.39f),
+            SkyLow=Color.Lerp(OaTheme.Selected,OaTheme.Focus,.65f),
+            GroundTop=Color.Lerp(OaTheme.Ink,OaTheme.Warning,.55f),
+            GroundLow=Color.Lerp(OaTheme.Ink,OaTheme.Warning,.18f);
         Vector3 zenith=Vector3.up,north=Vector3.forward;
 
         static Vector2[] Circle()
@@ -113,7 +116,27 @@ namespace OrbitalApes.Demo
                 Arc(axis,a,b,1,92);
                 Arc(-axis,a,b,1,92);
             }
-            Arc(default,north,east,1.8f,248);
+            // Short, alternating latitude rungs make bank and pitch legible
+            // against the sky even when the horizon is nearly on the limb.
+            for(int i=1;i<Steps/4;i++)
+            {
+                if(i%6==0)continue;
+                int interval=i%3==0?6:12;
+                for(int j=0;j<Steps;j+=interval)
+                {
+                    var eastward=north*Ring[j].x+east*Ring[j].y;
+                    var tangent=east*Ring[j].x-north*Ring[j].y;
+                    for(int sign=-1;sign<=1;sign+=2)
+                    {
+                        var v=zenith*(sign*Ring[i].y)+eastward*Ring[i].x;
+                        if(v.z<.1f)continue;
+                        var m=centre+(Vector2)v*radius;
+                        var d=(Vector2)tangent*(i%3==0?3.5f:1.55f);
+                        Line(m-d,m+d,1.1f,new Color32(246,250,255,162));
+                    }
+                }
+            }
+            Arc(default,north,east,2.1f,248);
         }
     }
 }

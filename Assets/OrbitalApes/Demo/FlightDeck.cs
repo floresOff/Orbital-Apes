@@ -17,6 +17,45 @@ namespace OrbitalApes.Demo
             return s>=86400?$"{s/86400} д {s/3600%24:00}:{s/60%60:00}":$"{s/3600:00}:{s/60%60:00}:{s%60:00}";
         }
 
+        // The row nearest the trigger is the next one. Never rebuild a second
+        // sequence from the drawing here: compiled queues may have holes or
+        // omit parts that are no longer attached.
+        void FlightQueue(ProbeFlight s,float bottom,float top)
+        {
+            int row=s.NextEvent;
+            if(row<0 || s.Vehicle==null || s.Recovery.Phase!=ReturnPhase.None)return;
+            var order=s.Vehicle.Sequence;
+            int capacity=Mathf.Min(5,Mathf.FloorToInt((bottom-top)/48));
+            int first=row;
+            for(int i=0;i<capacity && row>=0;i++,row=order.After(row))
+            {
+                int index=row;
+                var group=order[index];
+                int id=group[0].id;
+                bool hot=index==first;
+                bool more=i==capacity-1 && order.After(index)>=0;
+                float y=bottom-48*(i+1);
+                var strip=ui.Panel(page,W-296,y,264,42,Strip);
+                ui.Image(strip,null,0,4,3,33,hot?stagingLocked?Warning:OaTheme.Focus:Line);
+                string number=order.Number(index).ToString("00");
+                ui.CaptionAt(strip,number,10,21,32,18,hot?OaTheme.Focus:Secondary,700,Middle);
+                ui.Image(strip,null,45,7,1,28,Line);
+                ui.Icon(strip,SequenceIcon(group[0]),66,21,20,hot?OaTheme.Text:Secondary);
+                string action=StageSummary(group).Replace("   ·   авто","").Replace("Кабина и автоматика купола","Кабина и купол");
+                if(group.Count>1 && group.All(p=>p.kind==group[0].kind))action+=" ×"+group.Count;
+                ui.CaptionAt(strip,action,85,21,more?145:167,15,hot?OaTheme.Text:Secondary,hot?700:500);
+                if(more)ui.Icon(strip,"Plus",242,21,16,Secondary);
+                string help=string.Join(" + ",group.Select(p=>p.Spec.Code).Distinct())+"   ·   "+
+                    (s.Mode==PhysicsMode.Active?"Открыть команду на паузе":"Замедли время для изменения очереди");
+                ui.Hit(strip,"Команда "+number,0,0,264,42,s.Mode==PhysicsMode.Active?()=>{
+                    OpenStageDesk(true);
+                    if(flightEdit==null)return;
+                    flightEdit.Selected=id;
+                    RevealAction(id);
+                }:null,null,help);
+            }
+        }
+
         // A single command position. The visible caption names the action,
         // the button id still identifies the saved command row in reviews.
         void EngineDeck(ProbeFlight s,bool brief)
@@ -32,15 +71,20 @@ namespace OrbitalApes.Demo
             bool locked=modular && stagingLocked;
             bool showEscape=!brief && modular && released && s.CanRecover && !returning;
             float height=184+(brief?0:96)+(showEscape?54:0);
-            var p=ui.Panel(page,x,H-(returning?32:98)-height,332,height,CardArt);
+            float start=H-(returning?32:98)-height;
+            float clear=flightPanel==FlightPanel.Power?476:s.CanRecover && s.CanDrift?426:168;
+            FlightQueue(s,start-4,clear);
+            var p=ui.Panel(page,x,start,332,height,CardArt);
             string Id(int i)=>string.Join(" + ",queue[i].Select(part=>part.Spec.Code).Distinct());
             string parts=next<0?"":Id(next);
             if(parts.Length>20)parts=parts.Substring(0,19)+"…";
             if(modular && !returning)
             {
                 string step=next<0?"Ступени":$"Ступень   {queue.Number(next):00}";
-                ui.Button(p,step,10,9,175,44,s.Mode==PhysicsMode.Active?()=>OpenStageDesk(true):null,
-                    false,"Pencil",false,s.Mode==PhysicsMode.Active?"Изменить порядок команд   ·   T":"Для изменения ступеней замедли время");
+                var edit=ui.Button(p,next<0?"Выполнено":"Очередь",10,9,175,44,
+                    s.Mode==PhysicsMode.Active && next>=0?()=>OpenStageDesk(true):null,
+                    false,"ListTree",false,s.Mode==PhysicsMode.Active?"Изменить порядок команд   ·   T":"Для изменения ступеней замедли время");
+                edit.name=step;
                 ui.Button(p,locked?"Снять защиту":"Защитить",191,9,131,44,ToggleStagingLock,
                     false,locked?null:"Icons/Flight/Lock",locked,"Защита от случайного запуска и ручного сброса   ·   Alt + L");
             }
@@ -50,7 +94,18 @@ namespace OrbitalApes.Demo
                 ui.CaptionAt(p,returning?"Возвращение":"Двигатель",58,30,248,19,null,700);
             }
 
-            var thrust=ui.Value(p,"Тяга",80,332);
+            Label thrust;
+            Label impulse=null;
+            if(brief)
+            {
+                ui.Icon(p,"Icons/Flight/Engine",25,80,20,Secondary);
+                thrust=ui.CaptionAt(p,"",43,80,113,16,null,700);
+                ui.Image(p,null,157,67,1,25,Line);
+                impulse=ui.CaptionAt(p,"",166,80,148,16,OaTheme.Focus,700,TextAnchor.MiddleRight);
+                ui.Hit(p,"Расчёт тяги",9,61,311,38,ToggleDetail,null,
+                    "Текущая тяга и запас Δv до смены подачи при этом давлении. Раскрыть приборы.");
+            }
+            else thrust=ui.Value(p,"Тяга",80,332);
             var fuel=ui.Value(p,"Топливо",112,332);
             var supply=ui.Meter(p,21,130,290,6,Success);
             var status=ui.CaptionAt(p,"",20,159,292,15,Secondary);
@@ -70,6 +125,7 @@ namespace OrbitalApes.Demo
                 double fraction=s.FuelCapacity>0?kg/s.FuelCapacity:0;
                 double rate=m.Spool*s.Engine.Flow;
                 thrust.text=$"{s.Thrust*.001:N1} кН";
+                if(impulse)impulse.text=$"Δv   {s.AvailableDeltaV(s.Loads.Air.Pressure):N0} м/с";
                 supply(fraction);
                 fuel.text=$"{kg:N0} кг   ·   {fraction:P0}";
                 fuel.color=fraction<.1?Warning:OaTheme.Text;

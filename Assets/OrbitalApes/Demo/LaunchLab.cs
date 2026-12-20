@@ -146,7 +146,7 @@ namespace OrbitalApes.Demo
             if(CloseProbe && k.cKey.wasPressedThisFrame){CycleShot();return true;}
             if(ContactFlight.Vehicle!=null)
             {
-                if(k.ctrlKey.isPressed && k.spaceKey.wasPressedThisFrame){Clock.Toggle();return true;}
+                if(k.ctrlKey.isPressed && k.spaceKey.wasPressedThisFrame){ToggleClockControl();return true;}
                 if(k.altKey.isPressed && k.lKey.wasPressedThisFrame){ToggleStagingLock();return true;}
                 if(k.tKey.wasPressedThisFrame && !IsMap){OpenStageDesk(true);return true;}
                 if(k.jKey.wasPressedThisFrame && k.shiftKey.isPressed){TriggerStage(true);return true;}

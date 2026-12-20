@@ -53,22 +53,105 @@ namespace OrbitalApes.Demo
             };
         }
 
+        // Use the physical flight limit before setting a rate, including the
+        // existing coast-to-rails transition. Physics remains the final authority.
+        int ReachableWarp()
+        {
+            var s=ContactFlight;
+            return !s.SurfaceBlocked && s.CanDrift?ProbeFlight.RailsLaunchLimit:s.LaunchLimit;
+        }
+
+        void SetFlightWarp(int rate)
+        {
+            if(!LaunchLab || ContactFlight==null)return;
+            int ceiling=ReachableWarp();
+            if(rate<0 || rate>ceiling)
+            {
+                FlightMessage($"Сейчас доступно до {ceiling}×");
+                return;
+            }
+            Clock.SetRate(rate);
+            refreshAt=0;
+        }
+
+        void ToggleClockControl()
+        {
+            if(!LaunchLab){Clock.Toggle();return;}
+            if(!Clock.Paused)SetFlightWarp(0);
+            else SetFlightWarp(Clock.ResumeRate>0 && Clock.ResumeRate<=ReachableWarp()?Clock.ResumeRate:1);
+        }
+
+        void StepClockControl(int direction)
+        {
+            if(!LaunchLab){Clock.Step(direction);return;}
+            int current=Clock.Rate;
+            int next=direction>0?current:0;
+            foreach(int rate in SimulationClock.ForwardRates)
+            {
+                if(rate>current){if(direction>0)next=rate;break;}
+                if(direction<0 && rate<current)next=rate;
+            }
+            SetFlightWarp(next);
+        }
+
         void FlightClock()
         {
-            var clock=ui.Panel(page,W/2-209,H-96,418,64,"Panels/Panel-418x64-r32-747481-1");
-            var pause=ui.Icon(clock,"Pause",33,32);
-            ui.Hit(clock,"Pause",9,10,49,44,()=>Clock.Toggle(),null,"Пауза или продолжение полёта");
-            var elapsed=ui.CaptionAt(clock,"",66,32,142,18,null,700);
-            ui.Tool(clock,"Minus",229,32,()=>{if(Clock.Rate>1)Clock.Step(-1);else Clock.SetRate(0);},"Замедлить");
-            var warp=ui.CaptionAt(clock,"",252,32,71,16,Lavender,700,Middle);
-            ui.Tool(clock,"Plus",345,32,()=>Clock.Step(1),"Ускорить");
-            ui.Tool(clock,"Icons/Flight/Clock",392,32,()=>Clock.SetRate(1),"Скорость 1×");
+            var clock=ui.Panel(page,W/2-224,H-96,448,68,Strip);
+            var pause=ui.Icon(clock,"Pause",33,34,26,OaTheme.Focus);
+            ui.Hit(clock,"Pause",5,6,56,56,ToggleClockControl,null,"Пауза или продолжение полёта");
+            ui.Image(clock,null,63,12,1,44,Line);
+            var elapsed=ui.CaptionAt(clock,"",76,34,149,18,null,700);
+            ui.Tool(clock,"Minus",247,33,()=>StepClockControl(-1),"Замедлить");
+            var warp=ui.CaptionAt(clock,"",274,25,78,16,Lavender,700,Middle);
+            ui.Tool(clock,"Plus",377,33,()=>StepClockControl(1),"Ускорить");
+            ui.Tool(clock,"Icons/Flight/Clock",422,33,()=>SetFlightWarp(1),"Скорость 1×");
+            var rates=SimulationClock.ForwardRates.TakeWhile(x=>x<=ProbeFlight.RailsLaunchLimit).ToArray();
+            var ticks=new UnityEngine.UI.Image[rates.Length];
+            for(int i=0;i<rates.Length;i++)ticks[i]=ui.Image(clock,null,274+10*i,43,7,5,Line);
+            var toggle=ui.Hit(clock,"Шкала времени",270,4,84,60,()=>ShowFlightPanel(FlightPanel.Warp),null,
+                "Выбрать ускорение с учётом допустимой скорости полёта");
+            toggle.interactable=!WatchingSection;
+            var options=new UnityEngine.UI.Button[rates.Length];
+            var names=new Label[rates.Length];
+            Label cap=null;
+            if(flightPanel==FlightPanel.Warp && !WatchingSection)
+            {
+                var bar=ui.Panel(page,W/2-278,H-274,556,101,Strip);
+                ui.CaptionAt(bar,"Скорость времени",17,24,214,17,null,700);
+                cap=ui.CaptionAt(bar,"",230,24,265,15,Secondary,600,TextAnchor.MiddleRight);
+                ui.Tool(bar,"X",526,24,()=>ShowFlightPanel(FlightPanel.None),"Закрыть");
+                for(int i=0;i<rates.Length;i++)
+                {
+                    int rate=rates[i];
+                    options[i]=ui.Button(bar,rate+"×",12+67*i,48,63,43,()=>{
+                        SetFlightWarp(rate);ShowFlightPanel(FlightPanel.None);
+                    });
+                    options[i].name="Скорость "+rate;
+                    names[i]=options[i].GetComponentInChildren<Label>();
+                }
+            }
             onTelemetry+=()=>{
                 var s=ContactFlight;
                 if(s==null)return;
                 elapsed.text="T+ "+FlightDuration(s.Elapsed);
                 warp.text=FlightRateText;
                 pause.sprite=ui.Kit.Art(Clock.Paused?"Icons/Common/Play-Bold":"Icons/Common/Pause");
+                int limit=ReachableWarp();
+                for(int i=0;i<rates.Length;i++)
+                {
+                    bool allowed=rates[i]<=limit;
+                    ticks[i].color=rates[i]<=Clock.Rate?OaTheme.Focus:allowed?Disabled:Line;
+                    if(!cap)continue;
+                    var item=options[i];
+                    item.interactable=allowed;
+                    names[i].color=rates[i]==Clock.Rate?OaTheme.Focus:
+                        allowed?OaTheme.Text:Secondary;
+                }
+                if(cap)cap.text=limit==0?"Пауза у поверхности":
+                    !s.Motor.Released?"На старте только 1×":
+                    s.Recovery.Phase!=ReturnPhase.None?$"Возвращение   до {limit}×":
+                    !s.Loads.Air.Vacuum?$"В атмосфере   до {limit}×":
+                    limit==ProbeFlight.RailsLaunchLimit?$"По орбите   до {limit}×":$"Активный полёт   до {limit}×";
             };
         }
 
@@ -97,11 +180,12 @@ namespace OrbitalApes.Demo
             if(IsMap)
             {
                 OrbitReadouts();
-                ui.Button(page,"Следить за "+vessel+"    F",32,322,332,51,()=>ChooseProbe(choice,true),true,"LocateFixed");
-                ui.Button(page,capsule?"К капсуле    M":"К ракете    M",32,382,332,51,WatchProbe);
-                ui.Button(page,"Меню полёта",32,442,332,51,FlightMenu,false,"Menu");
+                FlightDirector(s,returning,passive,capsule);
+                ui.Button(page,"Следить за "+vessel,32,322,332,51,()=>ChooseProbe(choice,true),true,
+                    "LocateFixed",false,"В центр карты   ·   F").name="Следить за "+vessel+"    F";
+                ui.Button(page,"Меню полёта",32,382,332,51,FlightMenu,false,"Menu");
                 if(!returning && s.CanRecover && s.CanDrift)
-                    ui.CaptionAt(page,"Золотая дуга   /   до входа",36,526,318,17,null,700);
+                    ui.CaptionAt(page,"Золотая дуга   /   до входа",36,466,318,17,null,700);
                 return;
             }
 
@@ -277,55 +361,61 @@ namespace OrbitalApes.Demo
         {
             // Reserve room for the open diagnostics column on small, large-type layouts.
             const float size=338;
-            float factor=!FocusInterface && flightPanel!=FlightPanel.Camera?
+            float factor=IsMap?.81f:!FocusInterface && flightPanel!=FlightPanel.Camera?
                 Mathf.Clamp((H-730)/size,.74f,1):1;
-            var nav=OaControls.Node(page,"Блок ориентации",24,H-24-size*factor,520,size);
+            var nav=OaControls.Node(page,"Блок ориентации",24,H-(IsMap?68:24)-size*factor,520,size);
             nav.localScale=new Vector3(factor,factor,1);
-            var ring=OaControls.Node(nav,"Тяга и вертикальная скорость",2,3,278,278).gameObject.AddComponent<OaFlightDial>();
+            var ring=OaControls.Node(nav,"Тяга и вертикальная скорость",121,3,278,278).gameObject.AddComponent<OaFlightDial>();
             ring.raycastTarget=false;
-            var rotor=OaControls.Node(nav,"Картушка",13,14,212,212);
+            var rotor=OaControls.Node(nav,"Картушка",132,14,212,212);
             rotor.localScale=new Vector3(128f/106,128f/106,1);
             Instrument(rotor);
-            var compass=ui.Panel(nav,38,0,206,36,Strip);
+            var compass=ui.Panel(nav,157,0,206,36,Strip);
             var attitude=ui.CaptionAt(compass,"",7,18,192,15,OaTheme.Text,700,Middle);
             Label assist;
-            if(returning)
+            if(returning || IsMap)
             {
-                var dock=ui.Panel(nav,30,242,222,42,Strip);
-                assist=ui.CaptionAt(dock,"",7,21,208,15,Lavender,700,Middle);
+                var dock=ui.Panel(nav,159,242,202,42,Strip);
+                assist=ui.CaptionAt(dock,"",7,21,188,15,Lavender,700,Middle);
             }
             else
             {
-                var control=ui.Button(nav,"SAS",35,240,212,44,()=>ShowFlightPanel(FlightPanel.Assist),
+                var control=ui.Button(nav,"SAS",160,240,200,44,()=>ShowFlightPanel(FlightPanel.Assist),
                     false,"Crosshair",flightPanel==FlightPanel.Assist,"Стабилизация и ориентация аппарата   ·   Tab");
                 assist=control.GetComponentInChildren<Label>();
             }
 
-            var speed=ui.Panel(nav,290,0,230,74,Strip);
-            ui.Icon(speed,"Icons/Flight/Speed",22,21,21,OaTheme.Focus);
-            var reference=ui.CaptionAt(speed,"",41,21,150,15,Secondary);
-            ui.Icon(speed,"ChevronDown",208,21,16,Secondary);
-            var speedText=ui.CaptionAt(speed,"",12,50,203,26,OaTheme.Focus,700,TextAnchor.MiddleRight);
-            ui.Hit(speed,"Velocity",0,0,230,74,()=>{surfaceSpeed=!surfaceSpeed;refreshAt=0;},null,
+            var speed=ui.Panel(nav,0,105,159,74,Strip);
+            ui.Image(speed,null,0,6,3,64,OaTheme.Focus);
+            var reference=ui.CaptionAt(speed,"",12,20,119,15,OaTheme.Focus);
+            ui.Icon(speed,"ChevronDown",139,20,16,Secondary);
+            var speedText=ui.CaptionAt(speed,"",8,49,143,24,null,700,Middle);
+            ui.Hit(speed,"Velocity",0,0,159,74,()=>{surfaceSpeed=!surfaceSpeed;refreshAt=0;},null,
                 "Скорость относительно земли или центра планеты. Маркеры шара меняют систему отсчёта вместе со скоростью.");
 
-            var alt=ui.Panel(nav,290,82,230,118,Strip);
-            var datumIcon=ui.Icon(alt,"Icons/Flight/Terrain",22,20,20,Lavender);
-            var datum=ui.CaptionAt(alt,"",41,20,150,15,Secondary);
-            ui.Icon(alt,"ChevronDown",208,20,16,Secondary);
-            var height=ui.CaptionAt(alt,"",12,49,203,26,null,700,TextAnchor.MiddleRight);
-            ui.Hit(alt,"Отсчёт высоты",0,0,230,72,()=>{terrainDatum=!terrainDatum;refreshAt=0;},null,
+            var alt=ui.Panel(nav,361,105,159,74,Strip);
+            ui.Image(alt,null,156,6,3,64,Lavender);
+            var datum=ui.CaptionAt(alt,"",12,20,119,15,Lavender);
+            ui.Icon(alt,"ChevronDown",139,20,16,Secondary);
+            var height=ui.CaptionAt(alt,"",8,49,143,24,null,700,Middle);
+            ui.Hit(alt,"Отсчёт высоты",0,0,159,74,()=>{terrainDatum=!terrainDatum;refreshAt=0;},null,
                 "Высота над местным рельефом или над средним уровнем моря");
-            ui.Rule(alt,14,72,202);
-            var arrow=ui.Icon(alt,"Icons/Flight/Rise",22,94,20,Lavender);
-            var rise=ui.CaptionAt(alt,"",43,94,172,19,null,700,TextAnchor.MiddleRight);
-            var throttle=ui.Panel(nav,290,208,230,76,Strip);
-            var power=ui.CaptionAt(throttle,"",13,21,204,16,Secondary);
-            var track=ui.Meter(throttle,20,47,190,6,Accent);
+            var vsi=ui.Panel(nav,372,222,148,62,Strip);
+            ui.CaptionAt(vsi,"Вертикаль",8,17,132,14,Secondary,500,Middle);
+            var arrow=ui.Icon(vsi,"Icons/Flight/Rise",21,41,20,Lavender);
+            var rise=ui.CaptionAt(vsi,"",32,41,111,18,null,700,Middle);
+            ui.Hit(vsi,"Шкала подъёма",0,0,148,62,null,null,
+                "Правая дуга показывает скорость подъёма или снижения. У нуля шкала подробнее.");
+            var throttle=ui.Panel(nav,0,222,148,62,Strip);
+            var power=ui.CaptionAt(throttle,"",7,17,134,15,Secondary,600,Middle);
+            var track=ui.Meter(throttle,16,38,116,6,OaTheme.Focus);
+            if(!passive)ui.Hit(throttle,"Левая шкала",0,0,148,22,null,null,
+                capsule?"Слева текущая перегрузка по шкале до 10 g и пик за спуск.":
+                IsMap || returning?"Левая дуга показывает газ.":"Слева газ. Перетащи ползунок для ручного управления.");
             UnityEngine.UI.Slider lever=null;
-            if(!passive && !returning)
+            if(!passive && !returning && !IsMap)
             {
-                lever=ui.Range(throttle,"Заданная тяга",20,50,190,0,1,(float)s.Orders.Throttle,false);
+                lever=ui.Range(throttle,"Заданная тяга",16,41,116,0,1,(float)s.Orders.Throttle,false);
                 lever.onValueChanged.AddListener(value=>{
                     if(!LaunchLab || ContactFlight!=s || s.Recovery.Phase!=ReturnPhase.None || s.Wrecked)return;
                     var cmd=s.Orders;
@@ -335,7 +425,7 @@ namespace OrbitalApes.Demo
                     refreshAt=0;
                 });
             }
-            TrajectoryStrip(nav,s,capsule,passive);
+            if(!IsMap)TrajectoryStrip(nav,s,capsule,passive);
             onTelemetry+=()=>{
                 var up=math.normalize(s.Working.Position);
                 var east=math.normalizesafe(math.cross(Snapshot[earth].Rotation.Axes.c1,up));
@@ -351,7 +441,6 @@ namespace OrbitalApes.Demo
                 double climb=math.dot(s.Local.Velocity,math.normalizesafe(s.Local.Position));
                 double clearance=math.max(0,s.Clearance);
                 datum.text=terrainDatum?"Над землёй":"Над морем";
-                datumIcon.sprite=ui.Kit.Art(terrainDatum?"Icons/Flight/Terrain":"Icons/Flight/SeaLevel");
                 height.text=ReadDistance(terrainDatum?clearance:s.Loads.Air.Altitude);
                 rise.text=$"{climb:+0.0;-0.0;0} м/с";
                 bool steep=climb< -8 && clearance<120;
@@ -372,7 +461,7 @@ namespace OrbitalApes.Demo
                 }
                 if(lever)lever.SetValueWithoutNotify((float)request);
                 ring.Read(passive?0:request,climb,!pilot);
-                power.text=passive?$"Масса {s.Motor.Mass.Mass:N1} кг":pilot?$"Регулятор тяги    {request:P0}":$"Автотяга    {request:P0}";
+                power.text=passive?$"{s.Motor.Mass.Mass:N1} кг":pilot?$"Газ   {request:P0}":$"Авто   {request:P0}";
                 track(passive?0:request);
                 assist.text=returning?"Автовозврат":pilot?"Режим  ·  "+AssistName(s.Orders.Assist):"Автопилот";
             };
@@ -439,9 +528,9 @@ namespace OrbitalApes.Demo
             ui.Image(p,"Navball/Base",14,14,184,184);
             var horizon=OaControls.Node(p,"Horizon",27,27,158,158).gameObject.AddComponent<OaHorizon>();
             var flight=ContactFlight;
-            horizon.raycastTarget=flight.Recovery.Phase==ReturnPhase.None;
+            horizon.raycastTarget=!IsMap && flight.Recovery.Phase==ReturnPhase.None;
             var stick=flightStick=horizon.gameObject.AddComponent<OaFlightStick>();
-            stick.Enabled=()=>flight.Motor.Phase==LaunchPhase.Hand && flight.Orders.Assist==Sas.Manual &&
+            stick.Enabled=()=>!IsMap && flight.Motor.Phase==LaunchPhase.Hand && flight.Orders.Assist==Sas.Manual &&
                 !flight.Wrecked && flight.Recovery.Phase==ReturnPhase.None;
             stick.Choose=()=>ShowFlightPanel(FlightPanel.Assist);
             foreach(string k in new[]{"Ticks","Glass","Trim","Pointer"}) ui.Image(p,"Navball/"+k,14,14,184,184);
