@@ -41,6 +41,7 @@ namespace OrbitalApes.Demo
                     if(slot.title.Length==0)slot.title=name;
                     foreach(var (op,v) in commands)
                     {
+                        if(ActionOrder.WholeShip(op) && !VesselOption(op))continue;
                         var targets=Available(op);
                         if(targets.Count==0 && (!ActionOrder.WholeShip(op) || slot.orders.Count==0))continue;
                         if(SingleChannel(op))targets=targets.GroupBy(p=>p.kind).Select(g=>g.First()).ToList();
@@ -70,14 +71,29 @@ namespace OrbitalApes.Demo
                 return y+10;
             }
 
+            bool VesselOption(Op op)
+            {
+                bool stock=Flight && host.ContactFlight.Vehicle==null;
+                bool Has(Func<VehiclePart,bool> condition)=>Parts.Any(p=>Live(p.id)!=null && condition(p));
+                return op switch
+                {
+                    Op.Ignition or Op.Throttle=>stock || Has(p=>p.Spec.Motor),
+                    Op.Chute=>stock || Has(p=>p.kind==K.Chute),
+                    Op.Storage=>Has(p=>p.kind==K.Recorder),
+                    Op.Relay or Op.Send=>Has(p=>ScienceSpec.For(p.kind).Antenna),
+                    Op.Stage=>!stock && (!Flight || host.ContactFlight.NextEvent>=0),
+                    _=>true
+                };
+            }
+
             void PickOrder()
             {
                 if(!Valid)return;
                 Header();
                 var part=Live(piece);
-                var choices=CommandList.Where(op=>ActionOrder.WholeShip(op)?part==null:
+                var choices=CommandList.Where(op=>ActionOrder.WholeShip(op)?part==null && VesselOption(op):
                     Available(op,part!=null).Count>0).ToArray();
-                if(choices.Length==0){piece=0;PickOrder();return;}
+                if(choices.Length==0 && part!=null){piece=0;PickOrder();return;}
                 string title=part==null?"Действия на борту":part.Spec.Code+"   №"+part.id+"   /   "+part.Spec.Name;
                 ui.CaptionAt(panel,title,18,136,Inner-6,18,OaTheme.Text,700);
                 int content=52*((choices.Length+1)/2);
@@ -225,10 +241,11 @@ namespace OrbitalApes.Demo
                 serial=ui.CaptionAt(marker.transform,"",42,18,68,17,OaTheme.Text,700);
                 marker.gameObject.SetActive(false);
                 var marks=new List<Action>();
-                var label=ui.CaptionAt(panel,"",20,y+28,Width-286,16,OaTheme.Text,700);
+                ui.Icon(panel,"Check",19,y+28,19,Success);
+                var label=ui.CaptionAt(panel,"",45,y+28,Width-329,16,OaTheme.Text,700);
                 void UpdateSelection()
                 {
-                    label.text=$"Выбрано  {selected.Count}/{compatible.Count}";
+                    label.text=$"{selected.Count} из {compatible.Count}";
                     foreach(var apply in marks)apply();
                 }
                 if(draft.code!=Op.Viewfinder)
@@ -239,7 +256,7 @@ namespace OrbitalApes.Demo
                     if(bank>0)ui.Button(panel,"Симметрия",Width-276,y+9,125,37,()=>{
                         selected.Clear();foreach(var p in compatible)if(p.bank==bank)SelectPart(p,true);
                         UpdateSelection();
-                    },false,"Link2",false,"Только симметричные копии последней выбранной детали");
+                    },false,null,false,"Только симметричные копии последней выбранной детали");
                     ui.Button(panel,"Все",Width-145,y+9,62,37,()=>{
                         foreach(var p in compatible)SelectPart(p,true);
                         UpdateSelection();
