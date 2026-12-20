@@ -128,7 +128,7 @@ namespace OrbitalApes.Demo
             ui.Icon(p,"Mouse",46,428,24);
             ui.CaptionAt(p,"Потяни мышью для обзора. Колесо меняет масштаб.",72,428,458,16,Secondary);
             ui.Icon(p,"MousePointer2",46,479,23);
-            ui.CaptionAt(p,ContactFlight.Vehicle!=null?"Правый клик по детали открывает её управление.":
+            ui.CaptionAt(p,Outside?"Нажми F у люка, чтобы вернуться. P — пауза.":ContactFlight.Vehicle!=null?"Правый клик по детали открывает её управление.":
                 "Нажми «Камера», чтобы выбрать удобный ракурс.",72,479,458,16,Secondary);
         }
 

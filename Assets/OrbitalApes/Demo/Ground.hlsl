@@ -496,6 +496,6 @@ float3 GroundRadiance(float3 ray,float3 normalWS,float3 world,float3 p,float2 xy
             extra+=PortAerialTint(range)*PortDay()*lerp(portMaterial,1,sea);
     }
     float3 localLamps=_Chunk>.5?NearbyRadiance(world,N,base,sea)*lerp(1,ao,.37):0;
-    return localLamps+direct*lerp(1,ao,.37)+flux*window*openness*(base*ao*(sky+bounce)+spec)+extra*portWeight;
+    return (_Chunk>.5?BootContact(world):1)*(localLamps+direct*lerp(1,ao,.37)+flux*window*openness*(base*ao*(sky+bounce)+spec)+extra*portWeight);
 }
 #endif

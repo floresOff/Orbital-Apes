@@ -124,7 +124,7 @@ namespace OrbitalApes.Tests
             }
             var p=Travel(.02,500);
             Assert.Less(math.distance(p,Travel(.1,100)),1e-5);
-            Assert.AreEqual(10*CrewExcursion.WalkSpeed,math.distance(p,e.LadderEnd(out _)),.05);
+            Assert.AreEqual(10*CrewExcursion.WalkSpeed,math.distance(p,Exit(e).boots),.05);
             var r=e.Relative(p,default);
             Assert.Less(math.distance(r.Velocity,math.cross(World.Rotation.Spin,r.Position)),1e-10);
         }

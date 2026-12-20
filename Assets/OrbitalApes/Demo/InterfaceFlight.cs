@@ -74,6 +74,7 @@ namespace OrbitalApes.Demo
         // existing coast-to-rails transition. Physics remains the final authority.
         int ReachableWarp()
         {
+            if(Outside)return 1;
             var s=ContactFlight;
             return !s.SurfaceBlocked && s.CanDrift?ProbeFlight.RailsLaunchLimit:s.LaunchLimit;
         }
@@ -185,6 +186,7 @@ namespace OrbitalApes.Demo
 
         void BuildFlight()
         {
+            if(Outside){OutsideHud();return;}
             if(!IsMap && WatchingSection){BuildSectionView();return;}
             var s=ContactFlight;
             bool capsule=s.Recovery.Detached;
@@ -205,6 +207,7 @@ namespace OrbitalApes.Demo
             }
 
             Cockpit(s,vessel);
+            if(s.Vehicle?.Crewed!=false)AccessButton(s);
             if(s.Vehicle!=null)FieldBearing();
             engineTop=firstCommandTop=H-108;
             if(capsule && s.Vehicle!=null)Waterline(s,193);

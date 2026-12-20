@@ -33,7 +33,7 @@ namespace OrbitalApes.Demo
         double toolTick;
         float firstCommandTop,engineTop;
 
-        bool CanSeeFlightTools=>LaunchLab && CloseProbe && !IsMap && !overlay && !hide && !scienceOpen &&
+        bool CanSeeFlightTools=>!Outside && LaunchLab && CloseProbe && !IsMap && !overlay && !hide && !scienceOpen &&
             !stageDesk && !WatchingSection && !AtCenter && !legacyFlight && !ProbeFilm && !planningScience;
 
         float AvoidFlightControls(Rect box)

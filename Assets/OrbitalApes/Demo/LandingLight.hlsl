@@ -6,10 +6,18 @@
 float4 _OAAfterdark;     // unit direction of the strongest visible moon, night adaptation
 float4 _OAField;         // local up, relative strength of the reflected key
 float4 _OATouch;         // centre of landing gear, strength of soft occlusion
+float4 _OABoots;         // local ambient occlusion below the sole plane
 float4 _OABeamStart[8];  // source position and inverse range squared
 float4 _OABeamAxis[8];   // outward optical axis, cosine of outer half angle
 float4 _OABeamTint[8];   // linear spectrum x intensity, cosine of inner half angle
 float _OABeamCount;
+
+float BootContact(float3 world)
+{
+    if(_OABoots.w<.5)return 1;
+    float3 d=world-_WorldSpaceCameraPos-_OABoots.xyz;
+    return 1-.72*exp2(-dot(d,d)*16);
+}
 
 float3 NearbyRadiance(float3 world,float3 normal,float3 pigment,float water)
 {

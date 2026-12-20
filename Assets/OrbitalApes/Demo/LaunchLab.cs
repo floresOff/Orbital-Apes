@@ -30,6 +30,7 @@ namespace OrbitalApes.Demo
 
         void ReleaseLaunch()
         {
+            ReleaseSuit();
             ReleaseFlightActions();
             ReleaseFlightTools();
             ReleaseCabin();
@@ -139,7 +140,7 @@ namespace OrbitalApes.Demo
         public void AutoLaunch()
         {
             var s=ContactFlight;
-            if(!LaunchLab || s==null || s.Wrecked || s.Recovery.Phase!=ReturnPhase.None || s.Motor.Released)return;
+            if(Outside || !LaunchLab || s==null || s.Wrecked || s.Recovery.Phase!=ReturnPhase.None || s.Motor.Released)return;
             if(!AllowStageInput())return;
             var o=s.Orders;
             o.Ignition=o.Clamp=false;
@@ -224,6 +225,7 @@ namespace OrbitalApes.Demo
         void RocketPose()
         {
             var s=ContactFlight;
+            if(Outside){WalkCamera();return;}
             if(SectionPose(s))return;
             var up=math.normalize(s.Local.Position);
             var east=math.normalizesafe(math.cross(new double3(0,1,0),up),forward);

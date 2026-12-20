@@ -21,7 +21,29 @@ namespace OrbitalApes.Celestial
             stride+=math.length(move)/.84;
             forward=-env.Out;
             if(math.lengthsq(toward-move)>1e-12)return;
-            Set(up?SuitMode.Board:wet?SuitMode.Swim:SuitMode.Walk);
+            Set(up?SuitMode.Board:wet?SuitMode.Swim:SuitMode.StepOff);
+            if(!up && wet)forward=env.Out;
+            velocity=default;
+        }
+
+        void AlignAtFoot(in SuitEnvironment env,double dt)
+        {
+            bool returning=mode==SuitMode.Approach;
+            var floor=env.LadderEnd(out bool wet);
+            var toward=returning?floor:floor+env.Out*.64;
+            // Keep the first sample, wave or flag clear of the lowest rungs.
+            // Never walk off a ledge or climb a deck wall on the automatic step.
+            var target=env.Footing(toward,out _);
+            bool unsafeStep=math.abs(math.dot(target-floor,env.Up))>.24;
+            if(unsafeStep)target=floor;
+            var move=Limit(target-boots,WalkSpeed*dt);
+            var next=env.Footing(boots+move,out _);
+            forward=returning?-env.Out:env.Out;
+            stride+=math.distance(boots,next)/.49;
+            velocity=(next-boots)/dt;
+            boots=next;
+            if(math.distance(next,target)>.018 && age<2.8)return;
+            Set(returning?SuitMode.Ascend:wet?SuitMode.Swim:SuitMode.Walk);
             velocity=default;
         }
 

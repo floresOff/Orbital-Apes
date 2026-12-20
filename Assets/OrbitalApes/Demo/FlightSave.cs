@@ -48,7 +48,7 @@ namespace OrbitalApes.Demo
             public Trial trial;
             public LandingTest landing;
             public int contactVersion,airVersion,rocketVersion;
-            public string vehicle,blueprint,bindings,science,looseSections,displayName;
+            public string vehicle,blueprint,bindings,science,looseSections,displayName,excursion;
             public int stage,commandRow;
             public long[] tankStart;
             public bool lit,clamp,released,spent,waiting,stageLock;
@@ -114,6 +114,7 @@ namespace OrbitalApes.Demo
                     record.stageLock=sim.Vehicle!=null && stagingLocked;
                     record.recovery=sim.RecoveryKnot;
                 record.hatchFraction=hatchFraction;record.hatchOpen=hatchOpen;
+                if(fieldKit!=null)record.excursion=fieldKit.Encode();
                     record.stand=sim.Stand;
                     record.lit=cmd.Ignition;record.clamp=cmd.Clamp;record.assist=cmd.Assist;
                     record.hold=cmd.Hold;record.stick=cmd.Stick;
@@ -236,6 +237,7 @@ namespace OrbitalApes.Demo
                 if(!(r.hatchFraction>=0 && r.hatchFraction<=1) || r.hatchOpen &&
                     (!CanUnseal(sim) || vehicle?.Crewed==false))return false;
                 sim.RestoreSections(r.looseSections);
+                var bag=RestoreSuit(r.excursion,sim,date,ground,r.hatchOpen);
                 var payload=CreatePayload(sim,date,ground,r.science);
                 if(payload!=null && !payload.KnownHardware(vehicle.Stages[0]))return false;
                 ReleaseProbes();
@@ -252,6 +254,8 @@ namespace OrbitalApes.Demo
                 Snapshot=date;
                 StartRocket(sim,payload,r.displayName,bindings);
                 hatchFraction=hatchStart=r.hatchFraction;hatchOpen=r.hatchOpen;hatchTime=sim.Elapsed;
+                fieldKit=bag;
+                if(Outside){SuitWorld=LocateSuit(sim,date[earth],Ground,Excursion.space);ReadSuit();ScanFlags();}
                 stagingLocked=modular && r.stageLock;
                 StepProbes();
                 return true;

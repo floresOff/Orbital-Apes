@@ -6,7 +6,7 @@ namespace OrbitalApes.Celestial
     public enum SuitMode
     {
         Cabin, Open, Egress, Descend, Walk, Jump, Swim, Ascend, Board, Close,
-        Rail, Launch, Free, Reel
+        Rail, Launch, Free, Reel, StepOff, Approach
     }
 
     public enum FieldTask { None, Observe, Sample, Flag, Wave, Salute, Link, Stow }
@@ -54,7 +54,7 @@ namespace OrbitalApes.Celestial
 
         public bool Valid(in SuitEnvironment env,double elapsed,bool open)
         {
-            if(!Outside || space!=env.Space || (uint)mode>(uint)SuitMode.Reel ||
+            if(!Outside || space!=env.Space || (uint)mode>(uint)SuitMode.Approach ||
                (uint)task>(uint)FieldTask.Stow || open!=(mode!=SuitMode.Close) ||
                !math.all(math.isfinite(boots)) || !math.all(math.isfinite(velocity)) ||
                !(math.abs(1-math.lengthsq(forward))<.003 && energy>=0 && energy<=Charge &&
@@ -66,10 +66,10 @@ namespace OrbitalApes.Celestial
                task==FieldTask.Sample && !OnDeck || (task==FieldTask.Flag || task==FieldTask.Stow) && mode!=SuitMode.Walk)
                 return false;
             if(space)
-                return !(mode is SuitMode.Walk or SuitMode.Jump or SuitMode.Swim or SuitMode.Ascend or SuitMode.Descend) &&
+                return !(mode is SuitMode.Walk or SuitMode.Jump or SuitMode.Swim or SuitMode.Ascend or SuitMode.Descend or SuitMode.StepOff or SuitMode.Approach) &&
                     Distance(env)<Cable+.005 && Speed(env)<220;
             if(mode is SuitMode.Rail or SuitMode.Launch or SuitMode.Free or SuitMode.Reel || Speed(env)>96)return false;
-            if(OnDeck || mode==SuitMode.Jump)
+            if(OnDeck || mode is SuitMode.Jump or SuitMode.StepOff or SuitMode.Approach)
             {
                 if(math.abs(math.length(boots)-env.Radius)>2.0e4)return false;
                 var gap=env.Gap(boots,out _);
@@ -86,7 +86,7 @@ namespace OrbitalApes.Celestial
                 boots=env.AtPort;
                 velocity=env.DoorVelocity(boots);
             }
-            Set(space?SuitMode.Board:SuitMode.Ascend);
+            Set(space?SuitMode.Board:SuitMode.Approach);
             return true;
         }
 
@@ -171,6 +171,10 @@ namespace OrbitalApes.Celestial
                     forward=env.Out;
                     if(age>=EgressDuration)Set(!leaving?SuitMode.Close:space?SuitMode.Rail:SuitMode.Descend);
                     break;
+                case SuitMode.StepOff:
+                case SuitMode.Approach:
+                    AlignAtFoot(env,dt);
+                    return completed;
                 case SuitMode.Descend:
                 case SuitMode.Ascend:
                     Climb(env,dt);
