@@ -88,7 +88,8 @@ namespace OrbitalApes.Demo
         {
             float cost=0;
             if(r.xMin<470 || r.xMax>W-385)cost+=6000;
-            if(r.yMin<106 || r.yMax>H-111)cost+=3500;
+            if(r.yMin<126 || r.yMax>H-178)cost+=3500;
+            if(r.xMax>W-566 && r.yMax>H-370)cost+=2400;
             if(r.xMin<W*.5f+86 && r.xMax>W*.5f-86)cost+=2000;
             return cost;
         }

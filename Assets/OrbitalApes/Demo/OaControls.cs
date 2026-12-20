@@ -351,6 +351,9 @@ namespace OrbitalApes.Demo
             {
                 tooltip=Panel(Frame,0,0,310,48,Strip);
                 tooltip.GetComponent<Picture>().raycastTarget=false;
+                var overlay=tooltip.gameObject.AddComponent<Canvas>();
+                overlay.overrideSorting=true;
+                overlay.sortingOrder=Root.sortingOrder+2;
                 hint=CaptionAt(tooltip,"",10,24,290,16,null,600,TextAnchor.MiddleCenter);
             }
             hint.text=value;

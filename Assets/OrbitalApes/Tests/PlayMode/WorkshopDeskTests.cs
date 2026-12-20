@@ -16,7 +16,12 @@ namespace OrbitalApes.PlayTests
 {
     public sealed partial class VenetsTests
     {
-        static Button BayButton(string key)=>Object.FindObjectsByType<Button>().Single(b=>b.name==key);
+        static Button BayButton(string key)
+        {
+            var found=Object.FindObjectsByType<Button>().Where(b=>b.name==key).ToArray();
+            Assert.AreEqual(1,found.Length,"Кнопка "+key);
+            return found[0];
+        }
         static Vector2 BayPoint(Component c)
         {
             Canvas.ForceUpdateCanvases();
@@ -192,11 +197,18 @@ namespace OrbitalApes.PlayTests
         static IEnumerator BayClick(Mouse mouse,string id,bool right=false)
         {
             CheckBayTarget(id);
-            Vector2 point=BayPoint(BayButton(id));
+            var target=BayButton(id);
+            bool seen=false;
+            void Record()=>seen=true;
+            target.onClick.AddListener(Record);
+            Vector2 point=BayPoint(target);
             void State(int buttons)=>InputSystem.QueueStateEvent(mouse,new MouseState{position=point,buttons=(ushort)buttons});
             State(0);yield return null;
+            CheckBayTarget(id);
             State(right?2:1);yield return null;
             State(0);yield return null;yield return null;
+            if(target)target.onClick.RemoveListener(Record);
+            if(!right)Assert.True(seen,"Нет нажатия "+id+" в "+point+" цель "+(target?target.name:"перестроена"));
         }
 
         [UnityTest] public IEnumerator WorkshopDeskInspectAndReturnToFilter()

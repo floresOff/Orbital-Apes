@@ -20,7 +20,7 @@ namespace OrbitalApes.Demo
                 return;
             }
             if(!CanCompare)return;
-            lensTool=BenchPaper("Вид","Камера сборки","Камера",370,new Vector2(W*.5f+98,H-522));
+            lensTool=BenchPaper("Вид","Камера сборки","Камера",370,new Vector2(W*.5f+98,H-797));
             lensTool.Closed+=()=>{lensTool=null;readLens=null;};
             CameraControls(lensTool);
         }
@@ -35,7 +35,7 @@ namespace OrbitalApes.Demo
                 return;
             }
             if(!CanCompare || !InHand || buildTool!=BuildTool.Select)return;
-            turnTool=BenchPaper("Стыковка","Ориентация детали","Поворот детали",370,new Vector2(W*.5f+98,H-432));
+            turnTool=BenchPaper("Стыковка","Ориентация детали","Поворот детали",370,new Vector2(W*.5f+98,H-706));
             turnTool.Closed+=()=>{turnTool=null;readTurns=null;};
             OrientationControls(turnTool);
         }

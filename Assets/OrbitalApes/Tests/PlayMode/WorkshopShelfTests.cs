@@ -278,7 +278,15 @@ namespace OrbitalApes.PlayTests
                 var before=view.Workbench.Drawing;
                 yield return BayClick(mouse,"Cylinder");
                 foreach(var tank in PartSpec.All.Where(p=>p.Capacity>0))
-                    Assert.True(FlightLabel($"Топливо {tank.Capacity/1000:0.##} т"));
+                {
+                    var id="Взять "+tank.Code;
+                    CheckBayTarget(id);
+                    InputSystem.QueueStateEvent(mouse,new MouseState{position=BayPoint(BayButton(id))});
+                    yield return null;
+                    yield return new WaitForSecondsRealtime(.26f);
+                    yield return null;
+                    Assert.True(FlightLabel($"Топливо {tank.Capacity/1000:0.##} т"),id);
+                }
                 string Caption(int stop,OpticalTrain lens)=>(lens.WidthRad(stop)*180/System.Math.PI).ToString("0.###");
                 foreach(var part in PartSpec.All.Where(p=>OpticalTrain.Fits(p.Kind)))
                 {

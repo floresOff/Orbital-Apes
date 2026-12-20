@@ -102,6 +102,30 @@ namespace OrbitalApes.PlayTests
             finally{InputSystem.RemoveDevice(mouse);}
         }
 
+        [UnityTest] public IEnumerator WorkshopTopmostToolOwnsClicksOverTheDock()
+        {
+            yield return EnterBay();
+            var mouse=InputSystem.AddDevice<Mouse>();
+            try
+            {
+                CatalogInput().text="Д2";yield return null;
+                yield return BayClick(mouse,"Взять D2");
+                yield return BayClick(mouse,"Поворот");
+                foreach(string key in new[]{"Поворот Z +","Сбросить","Готово","Отмена","Поворот"})CheckBayTarget(key);
+                var turn=GameObject.Find("Ориентация детали").GetComponent<RectTransform>();
+                var reset=BayButton("Сбросить");
+                var shift=BayPoint(BayButton("Свободно"))-BayPoint(reset);
+                yield return PointerDrag(mouse,BayPoint(ClickTarget(turn,"Перенести")),shift);
+                Assert.Less(Vector2.Distance(BayPoint(BayButton("Свободно")),BayPoint(reset)),3);
+                CheckBayTarget("Сбросить");
+                yield return BayClick(mouse,"Сбросить");
+                Assert.True(BayButton("Свободно"));
+                yield return BayClick(mouse,"Готово");
+                CheckBayTarget("Свободно");
+            }
+            finally{InputSystem.RemoveDevice(mouse);}
+        }
+
         [UnityTest] public IEnumerator WorkshopDestinationsPreserveTheDrawingAndTime()
         {
             yield return EnterBay();

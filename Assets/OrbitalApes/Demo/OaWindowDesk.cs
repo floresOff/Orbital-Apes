@@ -22,6 +22,11 @@ namespace OrbitalApes.Demo
         {
             Ui=ui;
             Layer=ui.Layer(name);
+            // GraphicRaycaster compares sorting order before hierarchy depth.
+            // A moved tool must capture the same pixels that it covers.
+            var canvas=Layer.GetComponent<Canvas>();
+            canvas.overrideSorting=true;
+            canvas.sortingOrder=ui.Root.sortingOrder+1;
             width=ui.Width;height=ui.Height;
         }
 
