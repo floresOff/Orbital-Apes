@@ -52,6 +52,7 @@ namespace OrbitalApes.Demo
             if(box.yMax>firstCommandTop-6 && box.xMax>W-164 ||
                 box.yMax>engineTop-6 && box.xMax>W-384)cost+=12000;
             if(box.yMax>H-108)cost+=6000;
+            if(box.yMax>H-168 && box.xMax>708 && box.xMin<Mathf.Max(708,(W-RibbonWidth)*.5f)+RibbonWidth)cost+=6000;
             if(box.yMin<274 && box.xMax>W-370 && OfferReturn)cost+=3000;
             return cost;
         }

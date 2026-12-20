@@ -272,6 +272,12 @@ namespace OrbitalApes.Demo
             }
             Inspector(Picked);
             onPartSelection+=Inspector;
+            onInstrument+=()=>{
+                if(!card)return;
+                var area=new Rect(x,-card.anchoredPosition.y,card.sizeDelta.x,card.sizeDelta.y);
+                bool covered=groupPanel is {Flight:false} g && g.Paper.Visible && g.Paper.Bounds.Overlaps(area);
+                if(card.gameObject.activeSelf==covered)card.gameObject.SetActive(!covered);
+            };
         }
 
         void AssemblyMarkers()

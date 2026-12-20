@@ -415,6 +415,12 @@ namespace OrbitalApes.Demo
         void InputControls()
         {
             var k=Keyboard.current;
+            if(groupPanel?.Writing==true)
+            {
+                if(k?.escapeKey.wasPressedThisFrame==true)groupPanel.Select(groupPanel.Number);
+                return;
+            }
+            if(groupPanel!=null && BayTyping())return;
             if(FlightToolInput(k,Mouse.current) || BayWindowInput(k,Mouse.current))return;
             if(k==null)
             {

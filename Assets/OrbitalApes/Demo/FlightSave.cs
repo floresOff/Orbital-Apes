@@ -48,7 +48,7 @@ namespace OrbitalApes.Demo
             public Trial trial;
             public LandingTest landing;
             public int contactVersion,airVersion,rocketVersion;
-            public string vehicle,blueprint,science,looseSections,displayName;
+            public string vehicle,blueprint,bindings,science,looseSections,displayName;
             public int stage,commandRow;
             public long[] tankStart;
             public bool lit,clamp,released,spent,waiting,stageLock;
@@ -102,6 +102,7 @@ namespace OrbitalApes.Demo
                     record.looseSections=sim.SaveSections();
                     record.vehicle=sim.Vehicle==null?"OA-R1.1":"OA-VE.1";
                     record.blueprint=sim.Vehicle?.Blueprint;
+                    record.bindings=JsonUtility.ToJson(flightActions);
                     record.displayName=flightName;
                     record.stage=sim.StageIndex;
                     if(m.Feed!=null)
@@ -199,6 +200,13 @@ namespace OrbitalApes.Demo
             try
             {
                 var vehicle=modular?VehiclePlan.Prepare(VehicleDrawing.Decode(r.blueprint)):null;
+                ActionDeck bindings=null;
+                if(!string.IsNullOrEmpty(r.bindings))
+                {
+                    bindings=JsonUtility.FromJson<ActionDeck>(r.bindings);
+                    if(bindings==null)return false;
+                    bindings.Validate(vehicle?.Stages[0].Parts??Array.Empty<VehiclePart>());
+                }
                 if(modular && !(r.recovery.Shield>=0 && r.recovery.Shield<=vehicle.Ablator))return false;
                 var sim=ProbeFlight.OnPad(origin,earth,ground,r.stand,vehicle:vehicle);
                 double3 h=q.temperatures,m=r.motor;
@@ -242,7 +250,7 @@ namespace OrbitalApes.Demo
                 Clock.SetRate(0);
                 Clock.Seek(instant);
                 Snapshot=date;
-                StartRocket(sim,payload,r.displayName);
+                StartRocket(sim,payload,r.displayName,bindings);
                 hatchFraction=hatchStart=r.hatchFraction;hatchOpen=r.hatchOpen;hatchTime=sim.Elapsed;
                 stagingLocked=modular && r.stageLock;
                 StepProbes();

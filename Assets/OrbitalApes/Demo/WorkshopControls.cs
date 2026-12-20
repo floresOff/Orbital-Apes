@@ -98,7 +98,7 @@ namespace OrbitalApes.Demo
             bool linked=Workbench.Partners>1;
             var panel=tool.Rebuild($"Выбор   /   {part.Spec.Code}   № {part.id}");
             tool.Summary(part.Spec.Code+"   № "+part.id);
-            tool.SetHeight(removeCount>0?224:linked?443:391);
+            tool.SetHeight(removeCount>0?224:linked?495:443);
             bool Current()=>tool==selectionTool && tool.Visible && tool.Content==panel && panel &&
                 panel.gameObject.activeInHierarchy && CanCompare && !InHand && !draggingEvent &&
                 benchSelection==part && Picked==part && Drawing==model;
@@ -152,9 +152,11 @@ namespace OrbitalApes.Demo
                 ()=>Workbench.Edit(p=>{p.parent=0;p.bank=0;})):null);
             ActionRow(3,"Minus","Извлечь из стыка","Сомкнуть секции сверху и снизу",
                 node && Drawing.parts.Exists(p=>p.parent==part.id)?ExtractModule:null);
-            ui.Rule(panel,18,315,304);
-            ui.Button(panel,"Удалить ветвь",14,330,312,46,()=>Request(false),false,"X",false,"Только выбранная ветвь");
-            if(linked)ui.Button(panel,"Удалить всю группу",14,382,312,46,()=>Request(true),false,"X",false,"Вместе с симметричными копиями");
+            ActionRow(4,"LayoutGrid","Действия в полёте","Назначить эту деталь в группу   ·   1–8",
+                ()=>EditActions(false,0,part.id));
+            ui.Rule(panel,18,367,304);
+            ui.Button(panel,"Удалить ветвь",14,382,312,46,()=>Request(false),false,"X",false,"Только выбранная ветвь");
+            if(linked)ui.Button(panel,"Удалить всю группу",14,434,312,46,()=>Request(true),false,"X",false,"Вместе с симметричными копиями");
         }
 
         void CameraControls(OaToolWindow paper)

@@ -58,6 +58,8 @@ namespace OrbitalApes.Demo
             var history=ui.Panel(page,catalogFolded?87:474,63,108,58,Strip);
             ui.Tool(history,"Undo2",28,29,w.CanUndo?()=>EditBranch(()=>w.History(false)):null,"Отменить    Ctrl + Z");
             ui.Tool(history,"Redo2",80,29,w.CanRedo?()=>EditBranch(()=>w.History(true)):null,"Повторить    Ctrl + Y");
+            ui.Button(page,"Группы  1–8",catalogFolded?205:592,63,160,58,()=>EditActions(false),
+                false,"LayoutGrid",groupPanel is {Flight:false},"Назначить действия на кнопки в полёте");
         }
 
         void AssemblyTools()
