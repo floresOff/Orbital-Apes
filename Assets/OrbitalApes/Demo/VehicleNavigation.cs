@@ -948,7 +948,13 @@ namespace OrbitalApes.Demo
                 else CancelDrag();
                 return;
             }
-            if(!canvas || orbitHeld || panHeld || !m.leftButton.wasPressedThisFrame)return;
+            if(!canvas || orbitHeld || panHeld)return;
+            if(!m.leftButton.wasPressedThisFrame)
+            {
+                if(!hide && !m.leftButton.isPressed && !m.rightButton.isPressed && !m.middleButton.isPressed &&
+                   !draggingEvent && rehearsal<0 && !stageDesk)PointIntoBay(screen);
+                return;
+            }
             int id=PickAt(screen);
             if(id==0)return;
             bool same=id==Workbench.Selected;

@@ -179,6 +179,41 @@ namespace OrbitalApes.PlayTests
             }
             finally{InputSystem.RemoveDevice(mouse);}
         }
+
+        [UnityTest] public IEnumerator WorkshopPointAtMotorReadsItsCommandWithoutSelecting()
+        {
+            yield return EnterBay();
+            var mouse=InputSystem.AddDevice<Mouse>();
+            try
+            {
+                var before=view.Workbench.Drawing;
+                var selected=view.Workbench.Selected;
+                var commands=new StageSequence(before);
+                var motor=commands[0].First(item=>item.Spec.Motor);
+                var lens=view.GetComponent<Camera>();
+                var root=GameObject.Find("Сборка").transform;
+                var pixel=(Vector2)lens.WorldToScreenPoint(root.TransformPoint(motor.position));
+                string caption=$"{commands.Number(0):00}    /    Зажигание    {motor.Spec.Code}";
+                void Move(Vector2 at)=>InputSystem.QueueStateEvent(mouse,new MouseState{position=at});
+                int pages=view.PageBuilds;
+                Move(pixel);
+                yield return null;yield return null;yield return null;
+                Assert.True(FlightLabel(caption),caption);
+                Assert.AreEqual(selected,view.Workbench.Selected);
+                Assert.AreSame(before,view.Workbench.Drawing);
+                yield return InterfaceReview("RackLink",2);
+                Move(BayPoint(BayButton("Ступень 1")));
+                yield return null;yield return null;
+                Assert.False(FlightLabel(caption));
+                Move(BayPoint(BayButton("Камера")));
+                yield return null;yield return null;
+                Assert.True(FlightLabel("Старт внизу   ·   Тяни номер или деталь"));
+                Assert.AreEqual(pages,view.PageBuilds);
+                Assert.AreEqual(selected,view.Workbench.Selected);
+                Assert.AreSame(before,view.Workbench.Drawing);
+            }
+            finally{InputSystem.RemoveDevice(mouse);}
+        }
     }
 }
 #endif

@@ -158,7 +158,7 @@ namespace OrbitalApes.Demo
             RefreshFlightTools();
             RefreshBayPapers();
             if(InRoom && Center.RoomId==0 && !overlay && !hide && !scienceOpen && !planningScience)
-                Center.Workshop?.TraceCommand(lens);
+                Center.Workshop?.TraceCommand(lens,PointedModule);
             RefreshFilm();
             ui.RefreshTip();
         }

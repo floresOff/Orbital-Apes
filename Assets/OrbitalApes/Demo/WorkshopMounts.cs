@@ -22,9 +22,29 @@ namespace OrbitalApes.Demo
             return new Ray(root.InverseTransformPoint(ray.origin),root.InverseTransformDirection(ray.direction));
         }
 
-        int PickAt(Vector2 screen)
+        // Use the very same fitted shapes for a hover as for a pick. The
+        // local ray also changes when the camera moves under a still mouse.
+        int pointedFrame=-1,pointedId;
+        Ray pointedRay;
+        VehicleDrawing pointedModel;
+        int PointedModule=>pointedFrame==Time.frameCount && !InHand ? pointedId : 0;
+
+        void PointIntoBay(Vector2 screen)
         {
             var ray=BayRay(screen);
+            if(pointedModel!=Drawing || pointedFrame!=Time.frameCount-1 ||
+               !pointedRay.origin.Equals(ray.origin) || !pointedRay.direction.Equals(ray.direction))
+            {
+                pointedRay=ray;pointedModel=Drawing;
+                pointedId=PickAlong(ray);
+            }
+            pointedFrame=Time.frameCount;
+        }
+
+        int PickAt(Vector2 screen)=>PickAlong(BayRay(screen));
+
+        int PickAlong(Ray ray)
+        {
             float best=float.PositiveInfinity;
             int id=0;
             foreach(var p in Drawing.parts)

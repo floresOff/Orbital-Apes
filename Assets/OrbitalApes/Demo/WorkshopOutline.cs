@@ -30,9 +30,11 @@ namespace OrbitalApes.Demo
                 }
         }
 
-        public void TraceCommand(Camera lens)
+        public void TraceCommand(Camera lens,int pointed)
         {
-            if(markedInBay.Count==0 || rehearsal || !Root.gameObject.activeInHierarchy)return;
+            if(rehearsal || !Root.gameObject.activeInHierarchy)return;
+            MeshRenderer underCursor=null;
+            if(markedInBay.Count==0 && (pointed==0 || !objects.TryGetValue(pointed,out underCursor)))return;
             if(!outline)
             {
                 outline=new Material(Resources.Load<Shader>("WorkshopRim")){name="Цех • команда ступени"};
@@ -40,15 +42,22 @@ namespace OrbitalApes.Demo
             }
             var options=new RenderParams(outline){camera=lens,shadowCastingMode=ShadowCastingMode.Off,
                 receiveShadows=false,lightProbeUsage=LightProbeUsage.Off,reflectionProbeUsage=ReflectionProbeUsage.Off};
-            foreach(var r in markedInBay)
+            void Rim(MeshRenderer r)
             {
-                if(!r || !r.enabled || !r.gameObject.activeInHierarchy)continue;
+                if(!r || !r.enabled || !r.gameObject.activeInHierarchy)return;
                 var mesh=r.GetComponent<MeshFilter>().sharedMesh;
-                if(!mesh)continue;
+                if(!mesh)return;
                 options.layer=r.gameObject.layer;
                 options.worldBounds=r.bounds;
                 Graphics.RenderMesh(options,mesh,0,r.localToWorldMatrix);
             }
+            if(underCursor)
+            {
+                Rim(underCursor);
+                foreach(var piece in previewSkins)
+                    if(piece.Panel.parent==pointed)Rim(piece.View);
+            }
+            else foreach(var r in markedInBay)Rim(r);
         }
 
         public void EndCommandHover()

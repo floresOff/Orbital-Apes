@@ -110,6 +110,21 @@ namespace OrbitalApes.Demo
             }
             string guide=full?"Тяни на строку   ·   На + для новой":"Старт внизу   ·   Тяни номер или деталь";
             var help=ui.CaptionAt(panel,guide,19,76,width-34,16,Secondary);
+            bool overStack=false;
+            if(!full)
+            {
+                int previousId=0;
+                onInstrument+=()=>{
+                    var id=PointedModule;
+                    if(id==previousId)return;
+                    previousId=id;
+                    if(overStack || draggingEvent)return;
+                    int at=sequence.At(id);
+                    if(at<0){help.text=guide;return;}
+                    var part=model.Find(id);
+                    help.text=$"{sequence.Number(at):00}    /    {SequenceTitle(part)}    {part.Spec.Code}";
+                };
+            }
             float slotHeight=panelHeight-padding;
             var content=ui.Scroll(panel,7,92,width-14,slotHeight+12,total);
             var scroll=content.GetComponentInParent<ScrollRect>();
@@ -202,10 +217,12 @@ namespace OrbitalApes.Demo
                 string effect=module==null?StageSummary(sequence[source]):SequenceTitle(module)+"    "+module.Spec.Code;
                 hover.show=()=>{
                     if(InHand || draggingEvent)return;
+                    overStack=true;
                     Center?.Workshop?.Hover(ids);
                     if(brief)help.text=$"{sequence.Number(source):00}    /    {effect}";
                 };
                 hover.hide=()=>{
+                    overStack=false;
                     if(InHand || draggingEvent)return;
                     Center?.Workshop?.EndCommandHover();
                     if(brief)help.text=guide;
@@ -279,8 +296,15 @@ namespace OrbitalApes.Demo
                     ui.Icon(card,SequenceIcon(p),left+17,top+23,18,p.Spec.Motor?Warning:Lavender);
                     string suffix=group.Count==1?full?" №"+p.id:"":" ×"+group.Count;
                     ui.CaptionAt(card,p.Spec.Code+suffix,left+33,top+23,span-40,17,locked?Secondary:OaTheme.Text,700);
-                    int last=-1,part=-1;
+                    var link=full?null:ui.Image(card,null,left+6,top+42,span-17,3,OaTheme.Focus);
+                    if(link)link.enabled=false;
+                    int last=-1,part=-1,seen=0;
                     onInstrument+=()=>{
+                        if(link && seen!=PointedModule)
+                        {
+                            seen=PointedModule;
+                            link.enabled=seen!=0 && group.Contains(seen);
+                        }
                         if(last==markRevision && part==book.Selected)return;
                         part=book.Selected;last=markRevision;
                         active.enabled=rehearsal>=0?row==rehearsal:markedActions.Count>0?group.Exists(markedActions.Contains):group.Contains(part);
