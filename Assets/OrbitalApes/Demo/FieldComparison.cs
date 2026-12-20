@@ -85,7 +85,7 @@ namespace OrbitalApes.Demo
             {
                 radarCircle=(radarCircle+1)%surveyCircles.Length;
                 uiDirty=true;
-            },false,"Scan",false,"Изменить радиус сравнения");
+            },false,"Scale",false,"Изменить радиус сравнения");
             Value(518,"Замеры","Суша "+v.Dry+"    /    Вода "+v.Water);
             Value(558,"Перепад на суше",v.Dry>1?LengthText(v.Highest-v.Lowest):"—");
             Value(598,"Наибольший уклон",v.Dry>0?$"{v.Steepest:F1}°":"—");

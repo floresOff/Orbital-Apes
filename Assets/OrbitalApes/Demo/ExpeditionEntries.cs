@@ -91,14 +91,14 @@ namespace OrbitalApes.Demo
             else
             {
                 var point=links.Select(x=>Research.Lookup(x)?.Data).LastOrDefault(RadarSurvey.Accepts);
-                ui.Button(p,"Архив измерений",27,114,point==null?500:249,58,()=>ChangeSciencePage(LabPage.Archive),false,"FolderOpen");
+                ui.Button(p,"Архив измерений",27,114,point==null?500:249,58,()=>ChangeSciencePage(LabPage.Archive),false,OaSymbols.Archive);
                 if(point!=null)ui.Button(p,"Сравнить H2",286,114,240,58,()=>OpenRadar(point,entry.Id),false,"LocateFixed",false,
                     "Только замеры с этой страницы");
             }
             ui.Rule(p,29,222,498);
             if(links.Count==0)
             {
-                ui.Icon(p,"Cylinder",277,382,51,Secondary);
+                ui.Icon(p,"Link2",277,382,51,Secondary);
                 Paragraph(p,"К любой записи из архива можно вернуться через блокнот. На странице замера нажми «В блокнот».",
                     58,457,439,180,21).alignment=Middle;
             }

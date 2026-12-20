@@ -32,7 +32,7 @@ namespace OrbitalApes.Demo
                 seats==1?"1 место":seats>=2 && seats<=4?seats+" места":seats+" мест";
             ui.Icon(file,"UsersRound",479,28,21,Secondary);
             ui.Hit(file,"Экипаж",456,6,46,44,()=>ToggleAnalysis(),null,crew+"   ·   Параметры аппарата");
-            ui.Tool(file,"ListTree",530,28,()=>{CancelDrag();OpenNotebook(direct:true);},"Блокнот экспедиций");
+            ui.Tool(file,"ListTree",530,28,()=>{CancelDrag();OpenNotebook(direct:true);},"Блокнот экспедиций",OaSymbols.Notebook);
             ui.Tool(file,"Layers",582,28,ToggleDetail,FocusInterface?"Все панели    Ё":"Только главное    Ё");
             float next=W-622;
             if(Career!=null)
@@ -77,7 +77,7 @@ namespace OrbitalApes.Demo
             var analysis=ui.Panel(page,x+796,y,204,62,Strip);
             ui.Tool(analysis,"SlidersHorizontal",27,31,ToggleAnalysis,"Характеристики и центры");
             ui.Tool(analysis,"Map",77,31,PortMap,"Орбитальная карта    M");
-            ui.Tool(analysis,"Menu",127,31,Picked==null?null:()=>TogglePartCommands(false),"Действия с выбранной деталью    ПКМ");
+            ui.Tool(analysis,"Menu",127,31,Picked==null?null:()=>TogglePartCommands(false),"Действия с выбранной деталью    ПКМ","Ellipsis");
             ui.Icon(analysis,"SquareStack",177,31,22,OaTheme.Text);
             ui.Hit(analysis,"Состав",153,6,48,50,()=>{CancelDrag();showTree=!showTree;uiDirty=true;},null,"Структура аппарата");
             var selectionLine=ui.Image(analysis,null,108,54,38,3,Accent);
@@ -107,14 +107,14 @@ namespace OrbitalApes.Demo
                 ui.CaptionAt(b.transform,title,26,102,266,22,null,700);
             }
             Tile(1,"Чертежи","FolderOpen",()=>Files(true));
-            Tile(2,"Цех сборки","Warehouse",()=>{},true);
+            Tile(2,"Цех сборки","Hangar",()=>{},true);
             Tile(3,"Ступени","Layers",()=>OpenStageDesk(false));
             Tile(4,"Карта орбит","Orbit",PortMap);
             Tile(5,"Измерения и питание","Battery",()=>SciencePlan(true));
             Tile(6,"Параметры аппарата","Scale",()=>{detailStats=true;uiDirty=true;});
             Tile(7,"Сборки","SquareStack",()=>{library=true;catalogFolded=false;uiDirty=true;});
             Tile(8,"Блокнот","NotebookPen",()=>OpenNotebook(direct:true));
-            Tile(9,"Космодром","House",PortBack);
+            Tile(9,"Космодром","LaunchPad",PortBack);
             ui.Button(p,"Настройки",36,589,199,54,SettingsMenu,false,"Settings");
             ui.CaptionAt(p,"Tab    Меню       Esc    Назад",267,617,290,17,Secondary);
             ui.Button(p,"Вернуться в цех",583,589,409,54,PlayWorld,true,"ArrowRight",false,null,MissionKey);

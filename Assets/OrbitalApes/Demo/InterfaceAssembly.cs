@@ -12,7 +12,9 @@ namespace OrbitalApes.Demo
     public sealed partial class AurelisView
     {
         static readonly string[] mountNames={"Сверху","Снизу","Сбоку","Свободно"};
-        static readonly string[] groupArt={"LayoutGrid","ScanFace","Cylinder","Flame","Unplug","Umbrella","Icons/Flight/Battery","FlaskConical"};
+        // Retain the old command names for recorded tours and input bindings.
+        static readonly string[] categoryCommands={"LayoutGrid","ScanFace","Cylinder","Flame","Unplug","Parachute","Icons/Flight/Battery","FlaskConical"};
+        static readonly string[] groupArt={"LayoutGrid","Capsule",OaSymbols.Tank,OaSymbols.Engine,"Parts",OaSymbols.Chute,"Battery","Science"};
 
         void InspectionPanel()
         {
@@ -240,11 +242,11 @@ namespace OrbitalApes.Demo
                 }
                 else if(stage)
                     ui.Button(card,p.automatic?"Авто   /   пустой бак":"Вручную   /   по команде",13,73,link?258:325,42,
-                        ()=>EditBranch(Workbench.ToggleAutomatic),false,"Unplug",p.automatic);
+                        ()=>EditBranch(Workbench.ToggleAutomatic),false,OaSymbols.Part(p.kind),p.automatic);
                 else if(link)
                     ui.CaptionAt(card,"Действия для всей группы",18,94,232,16,Secondary);
                 if(!gizmo && link)
-                    ui.Tool(card,"Unplug",307,94,()=>EditBranch(Workbench.Unlink),"Отвязать от симметрии");
+                    ui.Tool(card,"Unlink",307,94,()=>EditBranch(Workbench.Unlink),"Отвязать от симметрии");
             }
             Inspector(Picked);
             onPartSelection+=Inspector;
@@ -341,7 +343,7 @@ namespace OrbitalApes.Demo
                 int indent=Math.Min(level,5)*14;
                 string prefix=p.parent==0?"•":$"{p.parent} ›";
                 ui.Button(list,$"{prefix}  {p.id}   {p.Spec.Name}",8+indent,6+i++*52,356-indent,46,()=>PickModule(p.id),false,
-                    groupArt[WorkshopEntry.Category(p.Spec)],Workbench.Selected==p.id);
+                    OaSymbols.Part(p.kind),Workbench.Selected==p.id);
             }
         }
 
@@ -405,12 +407,12 @@ namespace OrbitalApes.Demo
                 if(row<7)ui.Rule(panel,670,y+72,393);
             }
             Example("Вектор","Rocket","Две ступени и возвращаемая кабина",()=>LoadExample(false));
-            Example("Стрела","Flame","Два боковых ускорителя",()=>LoadExample(true));
-            Example("Спектр","FlaskConical","Научная ракета с набором датчиков",LoadResearch);
-            Example("Компас","Globe","Магнитная съёмка с орбиты",()=>LoadLab(true));
-            Example("Меридиан","Scan","Четыре типа оптики",()=>LoadObservatory(false));
-            Example("Обсерватория","Target","Спутник с телескопом и спектрометром",()=>LoadObservatory(true));
-            Example("Носитель","Orbit","Телескоп под раскрываемым обтекателем",LoadCarrier);
+            Example("Стрела",OaSymbols.Engine,"Два боковых ускорителя",()=>LoadExample(true));
+            Example("Спектр","Microscope","Научная ракета с набором датчиков",LoadResearch);
+            Example("Компас","Magnet","Магнитная съёмка с орбиты",()=>LoadLab(true));
+            Example("Меридиан","Aperture","Четыре типа оптики",()=>LoadObservatory(false));
+            Example("Обсерватория","Telescope","Спутник с телескопом и спектрометром",()=>LoadObservatory(true));
+            Example("Носитель","Fairing","Телескоп под раскрываемым обтекателем",LoadCarrier);
         }
     }
 }

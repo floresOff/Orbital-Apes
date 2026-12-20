@@ -67,19 +67,19 @@ namespace OrbitalApes.Demo
                     ChangeSciencePage(LabPage.Archive,item.Data);
                 else if(displayed.pending)OpenContact();
                 else if(lab.Queue(displayed,true))uiDirty=true;
-            },false,"RadioTower");
+            },false,OaSymbols.Upload);
             var action=send.GetComponentInChildren<Text>();
             var glyph=send.transform.GetChild(0).GetComponent<Image>();
             ui.Button(delivery,"К записи",300,51,214,50,()=>
             {
                 if(Current())ChangeSciencePage(LabPage.Cargo,displayed.data);
-            },false,"Layers",false,"Хранение, перенос и подробности");
+            },false,OaSymbols.Memory,false,"Хранение, перенос и подробности");
             void Command(string title,string icon)
             {
                 if(send.name==title)return;
                 send.name=title;
                 action.text=title;
-                glyph.sprite=ui.Kit.Art("Icons/Common/"+icon);
+                glyph.sprite=ui.Kit.Art("Icons/"+icon);
             }
             void Receipt()
             {
@@ -97,7 +97,7 @@ namespace OrbitalApes.Demo
                         item.Studied?"Заключение в архиве":
                         (item.Returned?"Доставлено на Элирию":"Венец принял запись")+credit;
                     state.color=OaTheme.Focus;
-                    Command("Открыть в архиве","FolderOpen");
+                    Command("Открыть в архиве",OaSymbols.Archive);
                     return;
                 }
                 bool queued=displayed.pending;
@@ -121,7 +121,7 @@ namespace OrbitalApes.Demo
                         r.Physical?"Проба в K1. Радио передаст только паспорт":
                         $"Записано в {carrier}    ·    {displayed.Size} КиБ";
                     if(!clear || risk)state.color=Warning;
-                    Command(r.Physical?"Передать паспорт":clear?"Передать в Венец":"В очередь связи","RadioTower");
+                    Command(r.Physical?"Передать паспорт":clear?"Передать в Венец":"В очередь связи",OaSymbols.Upload);
                 }
             }
 

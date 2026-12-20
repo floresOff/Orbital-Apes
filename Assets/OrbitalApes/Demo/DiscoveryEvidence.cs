@@ -26,7 +26,7 @@ namespace OrbitalApes.Demo
             }
             if(!available)return;
             ui.Button(card,show?"Иллюстрация":"Показания",533,30,176,44,
-                ()=>{viewIllustration=!viewIllustration;uiDirty=true;},false,show?"Globe2":"Scan");
+                ()=>{viewIllustration=!viewIllustration;uiDirty=true;},false,show?"PhotoGallery":"ChartScatter");
             if(!show)return;
 
             var plot=OaControls.Node(card,"Точки из архива",135,92,570,183).gameObject.AddComponent<OaSciencePlot>();

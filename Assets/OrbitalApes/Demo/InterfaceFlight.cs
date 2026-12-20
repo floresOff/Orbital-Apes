@@ -51,8 +51,8 @@ namespace OrbitalApes.Demo
                 });
                 return;
             }
-            var apo=ui.Value(orbit,"Апоцентр",67,332);
-            var peri=ui.Value(orbit,"Перицентр",99,332);
+            var apo=ui.Value(orbit,"Апоцентр",67,332,"Apoapsis");
+            var peri=ui.Value(orbit,"Перицентр",99,332,"Periapsis");
             var ta=ui.Value(orbit,"До апоцентра",131,332);
             var tp=ui.Value(orbit,"До перицентра",161,332);
             double radius=Snapshot[earth].Body.Radius;
@@ -209,14 +209,14 @@ namespace OrbitalApes.Demo
             bool separated=s.Debris.Count!=0;
             var mission=ui.Panel(page,32,28,332,68,Strip);
             if(separated)
-                ui.Tool(mission,"Unplug",252,34,()=>NextSection(1),"Проследить за отделёнными частями");
-            if(s.Vehicle?.Crewed==false)ui.Icon(mission,"Orbit",34,34,32,Lavender);
+                ui.Tool(mission,"Unplug",252,34,()=>NextSection(1),"Проследить за отделёнными частями",OaSymbols.Separation);
+            if(s.Vehicle?.Crewed==false)ui.Icon(mission,"Cpu",34,34,32,Lavender);
             else ui.Image(mission,"Pictures/chip",10,9,50,50);
             ui.CaptionAt(mission,vessel,72,23,separated?152:206,19,null,700);
             var phase=ui.CaptionAt(mission,"",72,47,separated?152:206,15,Secondary);
             ui.Tool(mission,"ChevronDown",300,34,MainMenu,"Главное меню   ·   F1");
             var readouts=ui.Button(page,"Приборы",32,108,162,48,()=>ToggleTool(instruments),false,
-                "Layers",false,"Орбита, запас по ступеням и воздух");
+                "Gauge",false,"Орбита, запас по ступеням и воздух");
             ToolIndicator(readouts.transform,instruments);
             var camera=ui.Button(page,"Камера",202,108,162,48,()=>ToggleTool(cameraTool),false,
                 "Icons/Flight/Camera",false,"Масштаб, ракурс и центрирование   ·   C");
@@ -352,7 +352,7 @@ namespace OrbitalApes.Demo
         void TrajectoryStrip(RectTransform parent,ProbeFlight s,bool capsule,bool passive)
         {
             var strip=ui.Panel(parent,0,292,520,46,Strip);
-            ui.Icon(strip,capsule?"Icons/Flight/Descend":s.Motor.Released?"Orbit":"Icons/Flight/Engine",23,23,21);
+            ui.Icon(strip,capsule?"Icons/Flight/Descend":s.Motor.Released?"Apoapsis":"Icons/Flight/Engine",23,23,21);
             var what=ui.CaptionAt(strip,"",45,23,88,15,Secondary);
             var value=ui.CaptionAt(strip,"",129,23,119,19,null,700,TextAnchor.MiddleRight);
             ui.Image(strip,null,263,9,1,28,Line);
@@ -381,6 +381,7 @@ namespace OrbitalApes.Demo
                 return;
             }
             what.text="Апоцентр";
+            var periMark=ui.Icon(strip,"Periapsis",289,23,20,Secondary);
             ui.Hit(strip,"Орбитальные данные",0,0,520,46,()=>ToggleTool(instruments),null,
                 "Открыть приборы. Оценка орбиты без дальнейшей тяги и сопротивления.");
             onTelemetry+=()=>{
@@ -389,6 +390,7 @@ namespace OrbitalApes.Demo
                 double t=ProbeFlight.TimeToApo(arc);
                 bool down=math.dot(s.Working.Position,s.Working.Velocity)<0;
                 bool impact=arc.Periapsis<r;
+                periMark.enabled=!impact;
                 value.text=arc.Alpha<=0?"Уход":ReadDistance(arc.Apoapsis-r);
                 value.color=OaTheme.Focus;
                 other.text=!impact?"Перицентр   "+ReadDistance(arc.Periapsis-r):
@@ -542,7 +544,7 @@ namespace OrbitalApes.Demo
             var details=ui.Button(page,"Спуск",W-364,top,153,49,()=>ToggleTool(returnTool),
                 false,"Icons/Flight/Descend",false,"Торможение, снижение и прогноз места посадки");
             ToolIndicator(details.transform,returnTool);
-            ui.Button(page,"Вернуться",W-203,top,171,49,StartReturn,false,"Umbrella",false,
+            ui.Button(page,"Вернуться",W-203,top,171,49,StartReturn,false,OaSymbols.Chute,false,
                 "Запустить автоматическое возвращение   ·   B");
         }
 

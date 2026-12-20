@@ -37,8 +37,7 @@ namespace OrbitalApes.Demo
             else {change();uiDirty=true;}
         }
 
-        static string SequenceIcon(VehiclePart p)=>p.Spec.Motor?"Flame":
-            p.kind==ModuleKind.Cabin?"ScanFace":p.kind==ModuleKind.Chute?"Umbrella":"Unplug";
+        static string SequenceIcon(VehiclePart p)=>OaSymbols.Action(p.kind);
 
         // Commands are listed in the same order as the drawing. A chute action
         // arms deployment once safe; it does not open both canopies immediately.

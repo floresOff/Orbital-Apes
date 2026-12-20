@@ -29,7 +29,7 @@ namespace OrbitalApes.Demo
             Row(366,"Фокусное расстояние",$"{spec.First:N0} – {spec.Last:N0} мм");
             Row(409,"Энергия на кадр",$"{spec.Joules:N0} Дж");
             if(all.Length>1)ui.Button(p,$"Камера {at+1} из {all.Length}     /     № {part.id}",28,453,513,50,
-                ()=>{preferredLens=all[(at+1)%all.Length].id;uiDirty=true;},false,CameraGlyph,false,"Сменить экземпляр");
+                ()=>{preferredLens=all[(at+1)%all.Length].id;uiDirty=true;},false,"ArrowLeftRight",false,"Сменить экземпляр");
             float bottom=H-154;
             var message=ui.CaptionAt(p,"",28,bottom-242,512,17,Lavender);
             bool covered=lab.Bus.Enclosed(part.id);
@@ -43,18 +43,18 @@ namespace OrbitalApes.Demo
                 message.text=bay!=null && bay.Moving?$"Механизм    /    {bay.Progress:P0}    /    {lab.Bus.Charge/1000:N1} кДж":
                     lab.ExposureBlock(part.id)??$"Заряд   {lab.Bus.Charge/1000:N1} кДж";
             };
-            if(covered)ui.Button(p,"Обзор закрыт обтекателем",28,bottom-202,514,57,null,false,CameraGlyph);
+            if(covered)ui.Button(p,"Обзор закрыт обтекателем",28,bottom-202,514,57,null,false,"Fairing");
             else if(ready)ui.Button(p,"Видоискатель",28,bottom-202,514,57,()=>OpenOptics(part.id),true,CameraGlyph);
             else ui.Button(p,extending?"Вернуть в отсек":"Развернуть телескоп",28,bottom-202,514,57,()=>
             {
                 lab.MoveBay(part.id,extending?BayStop.Stowed:BayStop.Working);
                 uiDirty=true;
-            },!extending,"ChevronRight");
-            ui.Button(p,"Снимки",28,bottom-133,250,51,()=>ShowPictures(),false,"FolderOpen");
+            },!extending,extending?"Combine":"Telescope");
+            ui.Button(p,"Снимки",28,bottom-133,250,51,()=>ShowPictures(),false,OaSymbols.Gallery);
             ui.Button(p,lab.Relay?"Автосвязь   вкл":"Автосвязь   выкл",292,bottom-133,249,51,
-                ()=>{lab.Relay=!lab.Relay;uiDirty=true;},false,"RadioTower",lab.Relay);
+                ()=>{lab.Relay=!lab.Relay;uiDirty=true;},false,OaSymbols.Upload,lab.Relay);
             if(ready && bay!=null)ui.Button(p,"Убрать и закрыть",28,bottom-72,514,49,
-                ()=>{lab.MoveBay(part.id,BayStop.Stowed);uiDirty=true;},false,"ChevronLeft");
+                ()=>{lab.MoveBay(part.id,BayStop.Stowed);uiDirty=true;},false,"Combine");
         }
 
         int preferredLens;
@@ -71,7 +71,7 @@ namespace OrbitalApes.Demo
             float top=130+(risk?129:0);
             displayedPhoto=ui.Panel(parent,(W-131-width)/2,top,width,width*9/16+78,CardArt);
             PlateView(displayedPhoto,r.Image,16,16,width-32);
-            ui.Button(displayedPhoto,"Снимки",16,width*9/16+4,width-32,53,()=>ShowPictures(r),false,CameraGlyph);
+            ui.Button(displayedPhoto,"Снимки",16,width*9/16+4,width-32,53,()=>ShowPictures(r),false,OaSymbols.Gallery);
         }
 
         // A photograph has optical metadata. It must not be plotted as an
@@ -83,8 +83,8 @@ namespace OrbitalApes.Demo
             ReadingHeader(panel,r,570,true);
             ui.CaptionAt(panel,Subject(r.Image),28,492,514,23,null,700);
             Paragraph(panel,OpticalFinding(r),28,530,514,h-688,17);
-            ui.Button(panel,"Открыть снимок",28,h-133,514,57,()=>ShowPictures(r),true,CameraGlyph);
-            ui.Button(panel,"К экспедиции",28,h-68,514,48,()=>OpenNotebook(r),false,"Pencil");
+            ui.Button(panel,"Открыть снимок",28,h-133,514,57,()=>ShowPictures(r),true,OaSymbols.Gallery);
+            ui.Button(panel,"К экспедиции",28,h-68,514,48,()=>OpenNotebook(r),false,OaSymbols.Notebook);
         }
     }
 }

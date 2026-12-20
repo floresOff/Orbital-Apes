@@ -42,7 +42,7 @@ namespace OrbitalApes.Demo
         void PortHeader()
         {
             var title=ui.Panel(page,32,28,332,68,BarArt);
-            ui.Icon(title,"House",36,34,25,Lavender);
+            ui.Icon(title,"LaunchPad",36,34,25,Lavender);
             ui.CaptionAt(title,"Космодром «Венец»",62,23,218,20,null,700);
             ui.CaptionAt(title,"Аравея   /   Здания",62,47,218,15,Secondary);
             ui.Icon(title,"ChevronDown",296,34,17);
@@ -52,7 +52,7 @@ namespace OrbitalApes.Demo
 
             if(Career!=null)
             {
-                var funds=ui.Button(page,Coins(Career.Balance),378,33,186,57,OpenBudget,false,"ListTree",false,"Бюджет программы");
+                var funds=ui.Button(page,Coins(Career.Balance),378,33,186,57,OpenBudget,false,"Gem",false,"Бюджет программы");
                 funds.name="Бюджет";
                 var current=funds.GetComponentInChildren<UnityEngine.UI.Text>();
                 long balance=Career.Balance;
@@ -81,7 +81,7 @@ namespace OrbitalApes.Demo
             ui.Hit(tools,"Карта",7,7,126,46,PortMap,null,"Открыть карту системы");
             ui.Image(tools,null,138,13,1,34,Line);
             ui.Tool(tools,"Save",174,30,SaveCenter,"Сохранить сеанс");
-            ui.Tool(tools,"Layers",236,30,ToggleDetail,FocusInterface?"Все подписи":"Только главное");
+            ui.Tool(tools,"Layers",236,30,ToggleDetail,FocusInterface?"Все подписи":"Только главное",FocusInterface?"Eye":"EyeOff");
             ui.Tool(tools,"Menu",304,30,MainMenu,"Меню");
         }
 
@@ -119,7 +119,7 @@ namespace OrbitalApes.Demo
                 ui.Button(dock,"Собрать аппарат",11,10,254,59,
                     CanEnterPort(0)?()=>VisitBuilding(0):null,!busy,"Warehouse",false,"Открыть цех вертикальной сборки");
                 ui.Button(dock,"Наука",276,10,200,59,
-                    CanEnterPort(2)?OpenStudio:null,false,"FlaskConical",false,"Перейти в лабораторию");
+                    CanEnterPort(2)?OpenStudio:null,false,"Atom",false,"Перейти в лабораторию");
             }
 
             var nav=ui.Panel(page,32,H-94,260,62,TileArt);
@@ -128,7 +128,7 @@ namespace OrbitalApes.Demo
             },false,"Icons/Flight/Camera",portCameraOpen);
             ui.Tool(nav,"LocateFixed",212,31,Overview,"Показать весь космодром");
             ui.Button(page,PortState.tags?"Скрыть метки":"Показать метки",W-252,H-94,220,62,
-                ()=>{PortState.tags=!PortState.tags;uiDirty=true;},false,"Tags",false,"Подписи зданий");
+                ()=>{PortState.tags=!PortState.tags;uiDirty=true;},false,PortState.tags?"EyeOff":"Eye",false,"Подписи зданий");
         }
 
         void PortViews()
@@ -249,14 +249,14 @@ namespace OrbitalApes.Demo
                 row.text=PortState.capsule?"OA-C1    Возвращаемая капсула":"OA-R1    Одноступенчатая ракета";
                 void Pick(bool c){PortState.capsule=c;LoadRoom(Place.Hangar);}
                 ui.Button(box,"OA-R1",22,149,164,50,()=>Pick(false),false,"Rocket",!PortState.capsule);
-                ui.Button(box,"OA-C1",199,149,164,50,()=>Pick(true),false,"Layers",PortState.capsule);
-                ui.Button(box,"К площадке А",22,218,341,56,PortState.capsule?null:InspectPad,!PortState.capsule);
+                ui.Button(box,"OA-C1",199,149,164,50,()=>Pick(true),false,"Capsule",PortState.capsule);
+                ui.Button(box,"К площадке А",22,218,341,56,PortState.capsule?null:InspectPad,!PortState.capsule,"LaunchPad");
             }
             else if(id==2)
             {
                 row.text=$"В архиве   {Research.Items.Count}     /     Наука   {Research.Points}";
-                ui.Button(box,"Лаборатория",22,148,344,52,OpenStudio,true,"FlaskConical");
-                ui.Button(box,"Научный архив",22,218,176,56,()=>OpenScience(true),false,"Cylinder");
+                ui.Button(box,"Лаборатория",22,148,344,52,OpenStudio,true,"Atom");
+                ui.Button(box,"Научный архив",22,218,176,56,()=>OpenScience(true),false,OaSymbols.Archive);
                 ui.Button(box,"Съёмка",207,218,159,56,OpenPlanetSurvey,false,"Globe");
             }
             else

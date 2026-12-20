@@ -163,7 +163,7 @@ namespace OrbitalApes.Demo
             }
             var control=ui.Button(nav,"SAS",160,240,200,44,()=>
                 SetSteering(s.Motor.Phase==LaunchPhase.Hand && s.Orders.Assist==Sas.Manual?Sas.Hold:Sas.Manual),
-                false,"Crosshair",false,"Включить удержание или перейти на ручное управление");
+                false,OaSymbols.Steering,false,"Включить удержание или перейти на ручное управление");
             var status=control.GetComponentInChildren<Text>();
             bool? lastReference=null;
             int last=-2;

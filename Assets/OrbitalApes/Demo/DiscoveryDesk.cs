@@ -65,7 +65,7 @@ namespace OrbitalApes.Demo
             Discovery focus=nodes.FirstOrDefault(d=>d.Id==inspected)??nodes.FirstOrDefault(d=>d==graph.Active)??nodes.FirstOrDefault();
             ui.CaptionAt(map,"Карта знаний",30,40,w-280,25,null,700);
             int revision=graph.Revision;
-            var refresh=ui.Button(map,"Обновить",w-211,16,185,48,()=>uiDirty=true,false,"ChevronRight");
+            var refresh=ui.Button(map,"Обновить",w-211,16,185,48,()=>uiDirty=true,false,"RotateCcw");
             refresh.gameObject.SetActive(false);
             onTelemetry+=()=>
             {
@@ -90,7 +90,7 @@ namespace OrbitalApes.Demo
                     Paragraph(notes,FieldNotes.Hint(k),30,y+27,526,77,18);
                     y+=117;
                 }
-                ui.Button(notes,"Открыть архив",30,h-92,528,60,()=>ChangeSciencePage(LabPage.Archive),true,"FolderOpen");
+                ui.Button(notes,"Открыть архив",30,h-92,528,60,()=>ChangeSciencePage(LabPage.Archive),true,OaSymbols.Archive);
                 return;
             }
 
@@ -134,7 +134,7 @@ namespace OrbitalApes.Demo
             if(next.Length==0)
             {
                 var sibling=graph.Programs.FirstOrDefault(n=>n!=focus && n.Source==e && n.Parent==focus.Parent);
-                if(sibling!=null)ui.Button(map,"Та же серия    /    "+sibling.Title,w*.15f,334,w*.7f,62,()=>InspectProgram(sibling),false,"Layers");
+                if(sibling!=null)ui.Button(map,"Та же серия    /    "+sibling.Title,w*.15f,334,w*.7f,62,()=>InspectProgram(sibling),false,"Link2");
                 else Paragraph(map,focus.Resolved?"Результат сохранён. Другие программы могут использовать этот вывод.":
                     "Проверь гипотезу. Результат покажет, куда двигаться дальше.",50,341,w-100,81,18);
             }
@@ -157,7 +157,7 @@ namespace OrbitalApes.Demo
             if(focus.Forecast is { } model)
             {
                 ui.Button(map,hideForecast?"График":"Программы",w-221,457,192,50,()=>
-                {hideForecast=!hideForecast;uiDirty=true;},false,hideForecast?"Layers":"ChevronRight");
+                {hideForecast=!hideForecast;uiDirty=true;},false,hideForecast?"ChartSpline":"LayoutGrid");
                 if(!hideForecast)
                 {
                     ForecastPanel(map,model,w,h);
@@ -254,7 +254,7 @@ namespace OrbitalApes.Demo
             {
                 var unread=PendingStudy(d);
                 ui.Button(p,unread==null?"Посмотреть данные":"Перейти к анализу",26,h-91,536,63,
-                    ()=>ChangeSciencePage(LabPage.Archive,unread??r),unread!=null,"FolderOpen");
+                    ()=>ChangeSciencePage(LabPage.Archive,unread??r),unread!=null,"FileChartLine");
             }
         }
 

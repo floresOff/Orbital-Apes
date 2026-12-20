@@ -180,10 +180,10 @@ namespace OrbitalApes.Demo
             bool waitOption=CanWaitForContact();
             ui.Button(p,waiting?"Прервать ожидание":waitOption?"Дождаться связи":"Обновить прогноз",
                 24,433,283,50,waiting?EndContactWait:waitOption?BeginContactWait:RecomputeContact,
-                waitOption && !waiting,waiting?"Pause":waitOption?"Play-Bold":"RadioTower",false,
+                waitOption && !waiting,waiting?"Pause":waitOption?"Play-Bold":"RotateCcw",false,
                 waitOption?"Ускорить до 100× и остановиться при открытии канала. Выход отменит ожидание.":
                     "Пересчитать по текущей траектории и набору антенн");
-            ui.Button(p,"Память аппарата",319,433,273,50,()=>ChangeSciencePage(LabPage.Cargo),false,"Layers");
+            ui.Button(p,"Память аппарата",319,433,273,50,()=>ChangeSciencePage(LabPage.Cargo),false,OaSymbols.Memory);
             var list=ui.CaptionAt(p,"",28,523,399,18,null,700);
             lab.QueueView(outgoing);
             var order=outgoing.ToArray();
@@ -197,7 +197,7 @@ namespace OrbitalApes.Demo
             }
             if(order.Length==0)
             {
-                ui.Icon(p,"FolderOpen",305,605,32,Secondary);
+                ui.Icon(p,OaSymbols.Memory,305,605,32,Secondary);
                 ui.CaptionAt(p,"Нет записей на отправку",22,654,570,19,null,700,Middle);
                 ui.CaptionAt(p,"Выбери запись в памяти или добавь все сразу",22,690,570,16,Secondary,500,Middle);
             }
@@ -207,7 +207,7 @@ namespace OrbitalApes.Demo
             ui.Button(p,"Добавить все",24,772,275,44,()=>
             {
                 lab.QueueAll();uiDirty=true;
-            },false,"RadioTower",false,"Только данные. Содержимое проб нужно вернуть в капсуле.");
+            },false,OaSymbols.Upload,false,"Только данные. Содержимое проб нужно вернуть в капсуле.");
             ui.Button(p,lab.Relay?"Новые в очередь":"Сохранять на борту",310,772,282,44,()=>
             {
                 lab.Relay=!lab.Relay;uiDirty=true;

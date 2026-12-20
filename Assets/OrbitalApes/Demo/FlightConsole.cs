@@ -118,11 +118,11 @@ namespace OrbitalApes.Demo
             ui.Button(p,"Сохранить полёт",28,182,247,52,()=>{PlayWorld();SaveFromFlight();},false,"Save");
             ui.Button(p,"Загрузить",283,182,247,52,()=>OpenWindow(Window.Load),false,"FolderOpen");
             ui.Button(p,"Настройки",28,244,247,52,SettingsMenu,false,"Settings");
-            ui.Button(p,"Новый старт",283,244,247,52,RequestRestart,false,"Undo2");
+            ui.Button(p,"Новый старт",283,244,247,52,RequestRestart,false,"RotateCcw");
             ui.Button(p,Center!=null?"В космодром":"Закончить опыт",28,306,247,52,()=>{
                 PlayWorld();
                 if(Center!=null)ReturnToPort();else EndTrial();
-            },false,Center!=null?"House":"LogOut");
+            },false,Center!=null?"LaunchPad":"LogOut");
             ui.Button(p,"Главное меню",283,306,247,52,MainMenu,false,"Menu");
             ui.Rule(p,26,385,506);
             ui.Icon(p,"Mouse",46,428,24);

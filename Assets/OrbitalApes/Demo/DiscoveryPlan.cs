@@ -42,7 +42,7 @@ namespace OrbitalApes.Demo
             if(selectionFilter.Active || journal)
             {
                 var panel=ui.Panel(root,540,332,840,397,CardArt);
-                ui.Icon(panel,journal?"FolderOpen":"Search",420,73,54);
+                ui.Icon(panel,journal?OaSymbols.Archive:"Search",420,73,54);
                 ui.CaptionAt(panel,selectionFilter.Active?"В выборке нет исследований":"Пока нет выводов",44,154,752,32,null,700,Middle);
                 Paragraph(panel,selectionFilter.Active?"Проверь фильтры мира, статуса, направления и поиска.":
                     "Зайди на доску и выбери готовую проверку. Даже опровергнутая гипотеза останется в журнале.",
@@ -66,7 +66,7 @@ namespace OrbitalApes.Demo
                 if(own!=null)ui.CaptionAt(panel,"Закреплено    ·    "+NoteLabel(own.Title,37),762,427,713,18,Lavender);
                 string button=Journal.Pages.Count>0?"Мой блокнот":"Записать замысел";
                 ui.Button(panel,Workbench==null?"Собрать с нуля":"Мой чертёж",758,478,345,66,FreeWorkshop,true,"Rocket");
-                ui.Button(panel,button,1118,478,335,66,()=>OpenNotebook(),false,"Pencil");
+                ui.Button(panel,button,1118,478,335,66,()=>OpenNotebook(),false,OaSymbols.Notebook);
                 ui.Icon(panel,"FlaskConical",773,596,21,Secondary);
                 ui.CaptionAt(panel,"Идеи для старта",801,596,371,18,Secondary);
                 ui.Hit(panel,"Идеи для старта",753,570,264,52,()=>{starterIdeas=true;uiDirty=true;});
@@ -83,7 +83,7 @@ namespace OrbitalApes.Demo
                 ui.CaptionAt(card,part.Code+"   /   "+part.Name,31,277,441,18,OaTheme.Focus,700);
                 Paragraph(card,goal,31,317,441,66,20);
                 Paragraph(card,StarterSteps(k),31,388,441,67,17);
-                ui.Button(card,part.Code+"    /    "+WorkshopLabel(k),24,459,454,56,()=>ToWorkshop(null,k),false,"Rocket");
+                ui.Button(card,part.Code+"    /    "+WorkshopLabel(k),24,459,454,56,()=>ToWorkshop(null,k),false,OaSymbols.Part(k));
             }
             Trip(0,"Слои воздуха","air",K.Densimeter,"Как быстро разрежается воздух при подъёме?");
             Trip(1,"Сила притяжения","probe",K.Gravimeter,"Постоянно ли ускорение свободного падения?");
@@ -114,7 +114,7 @@ namespace OrbitalApes.Demo
                 if(d.Resolved)
                 {
                     Paragraph(right,"Проверь исходные записи или выбери продолжение на карте открытий.",31,328,518,104,20);
-                    ui.Button(right,"Прочитать вывод",27,603,534,54,()=>Studio(StudioTab.Journal,d),true,"FolderOpen");
+                    ui.Button(right,"Прочитать вывод",27,603,534,54,()=>Studio(StudioTab.Journal,d),true,"BookOpenCheck");
                 }
                 else StudioAction(right,d,27,603,534);
                 return;

@@ -62,7 +62,7 @@ namespace OrbitalApes.Demo
                     int i=filterInstrument==null?0:kinds.IndexOf(filterInstrument.Value)+1;
                     filterInstrument=i>=kinds.Count?null:kinds[i];
                     Filter();
-                },false,"Scan",filterInstrument.HasValue,"Переключить прибор");
+                },false,filterInstrument.HasValue?OaSymbols.Part(filterInstrument.Value):"ListFilter",filterInstrument.HasValue,"Переключить прибор");
             if(ground)
             {
                 ui.Button(left,filterWorld??"Все миры",242,71,180,44,()=>
@@ -81,7 +81,7 @@ namespace OrbitalApes.Demo
             }
             else
             {
-                ui.Button(left,"Отправить все",242,71,180,44,()=>{Payload.QueueAll();uiDirty=true;},false,"RadioTower");
+                ui.Button(left,"Отправить все",242,71,180,44,()=>{Payload.QueueAll();uiDirty=true;},false,OaSymbols.Upload);
                 ui.Button(left,Payload.PreferRecorder?"Писать сначала на Q1":"Писать сначала в "+PartSpec.Get(Payload.Memory).Code,18,125,404,42,
                     Payload.Bus.First(K.Recorder)==null?null:()=>{Payload.PreferRecorder=!Payload.PreferRecorder;uiDirty=true;},
                     false,"Save",Payload.PreferRecorder,"Если место закончилось, используется другой носитель");
@@ -170,7 +170,7 @@ namespace OrbitalApes.Demo
                 34,101,548,123,20);
             ui.Rule(empty,34,240,548);
             Paragraph(empty,"Передай записи через антенну или верни их в целой кабине на Элирию. В архиве можно сравнить показания, построить профиль и получить очки за анализ.",34,269,548,120,19);
-            if(!atLaboratory)ui.Button(empty,"К приборам",34,378,548,52,()=>ChangeSciencePage(LabPage.Sensors),true,"Scan");
+            if(!atLaboratory)ui.Button(empty,"К приборам",34,378,548,52,()=>ChangeSciencePage(LabPage.Sensors),true,"Gauge");
         }
 
         void ReadingHeader(RectTransform p,ScienceReading r,float width,bool hasNotes=false)
@@ -248,9 +248,9 @@ namespace OrbitalApes.Demo
                 {
                     if(p.sent)ChangeSciencePage(LabPage.Archive,r);
                     else{lab.Queue(p,!p.pending);uiDirty=true;}
-                },true,p.sent?"FolderOpen":"RadioTower");
+                },true,p.sent?OaSymbols.Archive:p.pending?"CircleMinus":OaSymbols.Upload);
             ui.Button(panel,carrier.kind!=K.Recorder?"В регистратор Q1":lab.Memory==K.Cabin?"В кабину C1":"В компьютер C0",27,h-79,252,48,
-                r.Physical?null:()=>{if(lab.Move(p))uiDirty=true;else feedback.text=lab.Message;},false,"Copy");
+                r.Physical?null:()=>{if(lab.Move(p))uiDirty=true;else feedback.text=lab.Message;},false,carrier.kind!=K.Recorder?OaSymbols.Memory:OaSymbols.Part(lab.Memory));
             ui.Button(panel,confirmErase?"Удалить навсегда":"Освободить место",289,h-79,254,48,()=>
             {
                 if(confirmErase){lab.Discard(p);ReadPacket(null);}
@@ -271,11 +271,11 @@ namespace OrbitalApes.Demo
             ui.CaptionAt(p,source,28,492,w-250,19,null,700);
             ui.CaptionAt(p,f.ReceivedPoints>0?"Доставка    +"+f.ReceivedPoints:"Тема известна",w-226,492,198,16,Success,700,TextAnchor.MiddleRight);
             Paragraph(p,f.Studied?Note.Insight(r,f.Material):Note.Hint(r.kind),28,526,w-56,Mathf.Min(144,h-759),19);
-            ui.Button(p,"В блокнот",w-191,16,165,48,()=>OpenNotebook(r),false,"Pencil",false,"Связать со своей экспедицией");
+            ui.Button(p,"В блокнот",w-191,16,165,48,()=>OpenNotebook(r),false,OaSymbols.Notebook,false,"Связать со своей экспедицией");
             var related=Research.Graph.Relevant(r,inspected);
             if(related!=null)
                 ui.Button(p,"К исследованию    /    "+related.Title,27,h-227,w-54,48,()=>InspectProgram(related),
-                    false,"Layers",false,StatusOf(related));
+                    false,"Network",false,StatusOf(related));
             int gain=Research.Possible(r,f.Returned,true);
             if(Research.Error!=null)ui.CaptionAt(p,Research.Error,28,h-122,w-56,17,Warning);
             else if(seriesReport!=null)ui.CaptionAt(p,seriesReport,28,h-122,w-56,17,Success);
@@ -368,7 +368,7 @@ namespace OrbitalApes.Demo
                     showSeries=!details;
                     referenceReading=null;
                     uiDirty=true;
-                },false,"Scan",details);
+                },false,details?"ChartScatter":"FileChartLine",details);
             if(details)
             {
                 Paragraph(q,result.Result,27,h-226,w-54,128,17);
@@ -415,7 +415,7 @@ namespace OrbitalApes.Demo
                 unreadOnly=false;
                 seriesReport=$"Изучено   {added}     /     Новых сравнений   {closed}     /     +{Research.Points-before} науки";
                 uiDirty=true;
-            },false,"Scan",false,"Все принятые замеры этого прибора и цели за полёт, до 512 за раз");
+            },false,"Microscope",false,"Все принятые замеры этого прибора и цели за полёт, до 512 за раз");
         }
     }
 }

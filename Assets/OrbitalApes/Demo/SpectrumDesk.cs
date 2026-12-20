@@ -71,13 +71,13 @@ namespace OrbitalApes.Demo
             if(compareId==null)
             {
                 ui.Button(board,"Закрепить для сравнения",839,639,404,51,()=>
-                    {compareId=reading.id;uiDirty=true;},false,"Layers",false,"Затем выбери другой снимок со спектром");
+                    {compareId=reading.id;uiDirty=true;},false,"Pin",false,"Затем выбери другой снимок со спектром");
             }
             else
             {
                 string label=pinned?"Выбери другой кадр L6":"Пунктир    /    "+comparison.Image.Main.name;
                 ui.CaptionAt(board,label,779,602,465,17,Lavender,600,TextAnchor.MiddleRight);
-                ui.Button(board,"Убрать сравнение",839,639,404,51,()=>{compareId=null;uiDirty=true;},false,"X",true,
+                ui.Button(board,"Убрать сравнение",839,639,404,51,()=>{compareId=null;uiDirty=true;},false,"PinOff",true,
                     "Отпустить кадр    /    "+PlateDate(comparison));
             }
 

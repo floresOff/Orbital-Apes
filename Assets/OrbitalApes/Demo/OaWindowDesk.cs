@@ -209,7 +209,7 @@ namespace OrbitalApes.Demo
             fold.rectTransform.anchoredPosition=new Vector2(width-116,-25);
             ui.Hit(Panel,"Свернуть",width-137,3,42,44,ToggleFold,
                 liveHelp:()=>Folded?"Развернуть подробности":"Оставить только показание");
-            pin=ui.Icon(Panel,"Magnet",width-73,25,20,Secondary);
+            pin=ui.Icon(Panel,"Pin",width-73,25,20,Secondary);
             ui.Hit(Panel,"Закрепить",width-94,3,42,44,()=>SetPin(!Pinned),
                 liveHelp:()=>Pinned?"Открепить окно":"Оставить окно при выборе другого прибора");
             ui.Tool(Panel,"X",width-27,25,Close,"Закрыть окно");
@@ -241,6 +241,7 @@ namespace OrbitalApes.Demo
 
         void RefreshHeader()
         {
+            pin.sprite=Desk.Ui.Kit.Art(Pinned?"Icons/PinOff":"Icons/Pin");
             pin.color=Pinned?OaTheme.Focus:Secondary;
             stripe.color=Pinned?OaTheme.Focus:Line;
             caption.text=Folded && !string.IsNullOrEmpty(reading)?reading:title;

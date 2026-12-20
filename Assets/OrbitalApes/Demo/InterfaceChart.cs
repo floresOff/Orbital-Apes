@@ -60,8 +60,8 @@ namespace OrbitalApes.Demo
             ui.Hit(tab,"Navigation",5,0,316,68,()=>OpenWindow(Window.Launcher),null,"Навигация и лаборатории");
             var tools=ui.Panel(page,W-318,28,286,62,Strip);
             for(int j=0;j<3;j++) ui.Image(tools,null,73+j*69,19,1,24,Line);
-            ui.Tool(tools,"House",39,31,()=>Approach(0,true),"Вся система   Home");
-            ui.Tool(tools,"Scan",108,31,()=>{if(LabOpen && probeSelected) ChooseProbe(choice,true);else Approach(Selected);},"Фокус   F");
+            ui.Tool(tools,"House",39,31,()=>Approach(0,true),"Вся система   Home","Orbit");
+            ui.Tool(tools,"Scan",108,31,()=>{if(LabOpen && probeSelected) ChooseProbe(choice,true);else Approach(Selected);},"Фокус   F",OaSymbols.Focus);
             ui.Tool(tools,"ListTree",177,31,()=>Toggle(Popup.Objects),"Небесные тела");
             ui.Tool(tools,"SlidersHorizontal",246,31,()=>Toggle(Popup.Options),"Слои и единицы");
             var zoom=ui.Panel(page,32,H-95,382,63,Strip);
@@ -179,7 +179,21 @@ namespace OrbitalApes.Demo
                 ui.Value(p,"Наклон оси",227).text=$"{math.degrees(b.Tilt):F2}°";
                 ui.Value(p,"Эксцентриситет",259).text=o==null?"—":$"{o.E:F5}";
                 ui.Value(p,"Наклон орбиты",291).text=o==null?"—":$"{math.degrees(o.Inclination):F2}°";
-                ui.Value(p,"Узел / аргумент",323).text=o==null?"—":$"{math.degrees(o.Node):F1}° / {math.degrees(o.Argument):F1}°";
+                if(o==null)ui.Value(p,"Узел / аргумент",323).text="—";
+                else if(math.abs(math.sin(o.Inclination))<1e-10)
+                    ui.Value(p,"Аргумент",323).text=$"{math.degrees(o.Argument):F1}°";
+                else
+                {
+                    // The opposite intersection with the reference plane is 180° from the ascending node.
+                    double node=(math.degrees(o.Node)%360+360)%360;
+                    ui.Icon(p,"AscendingNode",31,323,19,Secondary);
+                    ui.CaptionAt(p,$"{node:F1}°",47,323,66,15);
+                    ui.Icon(p,"DescendingNode",123,323,19,Secondary);
+                    ui.CaptionAt(p,$"{(node+180)%360:F1}°",139,323,67,15);
+                    ui.CaptionAt(p,$"Арг.  {math.degrees(o.Argument):F1}°",210,323,109,15,null,600,TextAnchor.MiddleRight);
+                    ui.Hit(p,"Узлы орбиты",18,308,303,30,null,null,
+                        "Долготы восходящего и нисходящего узлов  /  Аргумент перицентра");
+                }
                 ui.Value(p,"Аномалия AE0",355).text=o==null?"—":$"{math.degrees(o.MeanAtEpoch):F1}°";
                 var speed=ui.Value(p,"Барицентр",387);
                 onTelemetry+=()=>speed.text=$"{math.length(Snapshot[index].Velocity)/1000:N3} км/с";
@@ -226,7 +240,7 @@ namespace OrbitalApes.Demo
 
         void MapActions(RectTransform p,int index,float y)
         {
-            ui.Button(p,"Приблизить                 F",20,y,300,51,()=>Approach(index),true,"Scan");
+            ui.Button(p,"Приблизить                 F",20,y,300,51,()=>Approach(index),true,OaSymbols.Focus);
             bool follows=Chart.Following && Chart.Target==index;
             ui.Icon(p,"Crosshair",34,y+77,18);
             ui.CaptionAt(p,"В центр   C",51,y+77,104,15);

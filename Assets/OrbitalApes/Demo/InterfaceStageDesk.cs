@@ -116,8 +116,8 @@ namespace OrbitalApes.Demo
                 ui.CaptionAt(card,preset==VehicleWorkshop.Pattern.Custom?"Своя программа":"Стартовая схема",19,28,246,19,null,700);
                 ui.CaptionAt(card,"Схема заменит текущий порядок ступеней",19,55,397,16,Secondary);
                 void Apply(bool parallel,bool transfer)=>EventEdit(()=>w.LaunchOrder(parallel,transfer));
-                ui.Button(card,"Поочерёдно",15,78,196,45,()=>Apply(false,false),false,"Unplug",preset==VehicleWorkshop.Pattern.Sequential,"Сначала боковые двигатели, затем центр");
-                ui.Button(card,"Вместе",222,78,196,45,radial?()=>Apply(true,false):null,false,"Flame",preset==VehicleWorkshop.Pattern.Parallel,"Общий пуск, раздельные запасы");
+                ui.Button(card,"Поочерёдно",15,78,196,45,()=>Apply(false,false),false,"ListTree",preset==VehicleWorkshop.Pattern.Sequential,"Сначала боковые двигатели, затем центр");
+                ui.Button(card,"Вместе",222,78,196,45,radial?()=>Apply(true,false):null,false,"Combine",preset==VehicleWorkshop.Pattern.Parallel,"Общий пуск, раздельные запасы");
                 ui.Button(card,"С перетоком",15,132,196,45,radial?()=>Apply(true,true):null,false,null,preset==VehicleWorkshop.Pattern.Transfer,"Вместе, сначала питаемся из ускорителей");
                 ui.Button(card,"По схеме",222,132,196,45,()=>EventEdit(w.ResetEvents),false,"Undo2",preset==VehicleWorkshop.Pattern.Structure);
                 ui.Rule(card,15,190,405);
@@ -216,7 +216,7 @@ namespace OrbitalApes.Demo
                 else if(multiCommands)ui.CaptionAt(foot,"Выбери значки, затем перетащи вместе",215,31,446,17,Secondary);
                 else if(!flight && p!=null && w.Opposite(p.id)!=0)
                 {
-                    ui.Button(foot,"Отделить пару раньше",204,8,277,46,()=>EventEdit(()=>w.SplitPair(p.id)),false,"Unplug");
+                    ui.Button(foot,"Отделить пару раньше",204,8,277,46,()=>EventEdit(()=>w.SplitPair(p.id)),false,OaSymbols.Separation);
                     ui.CaptionAt(foot,"Напротив   ·   № "+w.Opposite(p.id),496,31,169,17,Secondary);
                 }
                 else ui.CaptionAt(foot,"Запуск снизу вверх   ·   Номер двигает всю ступень",208,31,457,16,Secondary,600,TextAnchor.MiddleCenter);

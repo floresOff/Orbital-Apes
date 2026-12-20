@@ -31,7 +31,7 @@ namespace OrbitalApes.Demo
                 if(Exploring){folded=false;uiDirty=true;}
                 else ToggleDetail();
             },Exploring?"Панель координат    Tab":"Все параметры    Ё");
-            ui.Tool(tools,"House",174,31,Center!=null?ReturnToPort:OpenCenter,"Космодром «Венец»");
+            ui.Tool(tools,"House",174,31,Center!=null?ReturnToPort:OpenCenter,"Космодром «Венец»","LaunchPad");
             ui.Tool(tools,"Menu",243,31,MainMenu,"Меню    F1");
             if(Mode==ObservatoryMode.Surface)
             {
@@ -45,7 +45,7 @@ namespace OrbitalApes.Demo
                     sun.text=$"Высота Аурелиса   {math.degrees(Sky.Sun.Altitude):F1}°    /    Азимут   {math.degrees(Sky.Sun.Azimuth):F1}°";
                 };
                 ui.Hit(place,"Время над горизонтом",0,0,466,104,ToggleDetail,null,"Сезоны, восходы и спутники    Ё");
-                ui.Button(page,"Облёт    F6",W-421,H-89,187,57,Explore,false,"Scan");
+                ui.Button(page,"Облёт    F6",W-421,H-89,187,57,Explore,false,"Rotate3D");
             }
             else if(Exploring)
             {
@@ -83,7 +83,7 @@ namespace OrbitalApes.Demo
                 onTelemetry+=()=>velocity.text=$"Скорость    {speed:N0} м/с";
                 ui.Hit(place,"Движение",0,0,336,59,ToggleDetail,null,"WASD / Q E     ·     Колесо меняет скорость");
             }
-            ui.Button(page,"Фокус    F",W-223,H-89,191,57,()=>{StopRoute();Focus(SelectedId);},false,"Scan");
+            ui.Button(page,"Фокус    F",W-223,H-89,191,57,()=>{StopRoute();Focus(SelectedId);},false,OaSymbols.Focus);
         }
     }
 }

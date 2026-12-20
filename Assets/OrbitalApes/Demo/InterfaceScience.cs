@@ -57,7 +57,7 @@ namespace OrbitalApes.Demo
                     "Записи в очереди. Сними паузу для передачи.":bus.Link.State==LinkState.Ready?
                     "Записи добавлены в очередь":"Записи будут переданы при появлении связи");
                 refreshAt=0;
-            },false,"ArrowUpFromDot",false,"Отправить все новые записи. Образцы останутся на борту.");
+            },false,OaSymbols.Upload,false,"Отправить все новые записи. Образцы останутся на борту.");
             var packet=transmit.GetComponentInChildren<Label>();
             var uplink=transmit.transform.GetChild(0).GetComponent<UnityEngine.UI.Image>();
 
@@ -68,9 +68,16 @@ namespace OrbitalApes.Demo
                     if(lab.Broken)return;
                     bool moved=lab.Extend(!bus.Deployed);
                     FlightMessage(moved && Clock.Paused?"Привод начнёт движение после паузы":lab.Message);
-                },false,"Sun",false,"Раскрыть или сложить солнечные панели");
+                },false,bus.Deployed?"SolarFolded":OaSymbols.Solar,false,"Раскрыть или сложить солнечные панели");
                 wing=actuator.GetComponentInChildren<Label>();
-                onTelemetry+=()=>actuator.interactable=bus.HasWing && !lab.Broken;
+                var state=actuator.transform.GetChild(0).GetComponent<UnityEngine.UI.Image>();
+                var folded=ui.Kit.Art("Icons/SolarFolded");
+                var extended=ui.Kit.Art("Icons/"+OaSymbols.Solar);
+                onTelemetry+=()=>
+                {
+                    actuator.interactable=bus.HasWing && !lab.Broken;
+                    state.sprite=bus.Deployed?folded:extended;
+                };
             }
             onTelemetry+=()=>
             {
@@ -204,7 +211,7 @@ namespace OrbitalApes.Demo
             bool library=labPage is LabPage.Archive or LabPage.Projects or LabPage.Locations or LabPage.Programs or LabPage.Knowledge;
             if(library && !atLaboratory)ui.Image(page,null,0,0,W,H,new Color(Ink.r,Ink.g,Ink.b,.68f));
             var top=ui.Panel(page,32,24,W-64,82,CardArt);
-            ui.Icon(top,"FlaskConical",43,41,31);
+            ui.Icon(top,"Atom",43,41,31);
             ui.CaptionAt(top,atLaboratory?"Научный центр":"Бортовая лаборатория",76,31,244,21,null,700);
             var context=ui.CaptionAt(top,"",76,56,245,15,Secondary);
             if(!atLaboratory)

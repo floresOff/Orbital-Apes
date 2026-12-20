@@ -66,8 +66,8 @@ namespace OrbitalApes.Demo
                 if(globeTrial!=null)ui.Button(detail,"Вернуться к витку",26,412,379,60,CloseGlobe,false,"Orbit");
                 else if(c.Sensor==K.Radar && !cell.OnBoard && RadarSurvey.Accepts(r))
                     ui.Button(detail,"Сравнить участки",26,412,379,60,()=>OpenRadar(r),false,"LocateFixed");
-                else if(!cell.OnBoard)ui.Button(detail,"Подробности замера",26,412,379,60,()=>ChangeSciencePage(LabPage.Archive,r),false,"FolderOpen");
-                else ui.Button(detail,"Память аппарата",26,412,379,60,()=>ChangeSciencePage(LabPage.Cargo,r),false,"Cylinder");
+                else if(!cell.OnBoard)ui.Button(detail,"Подробности замера",26,412,379,60,()=>ChangeSciencePage(LabPage.Archive,r),false,"FileChartLine");
+                else ui.Button(detail,"Память аппарата",26,412,379,60,()=>ChangeSciencePage(LabPage.Cargo,r),false,OaSymbols.Memory);
                 return;
             }
 
@@ -135,15 +135,15 @@ namespace OrbitalApes.Demo
                     if(timed)flight.Series(sensor,0);
                     else flight.MapNewAreas(sensor,!scanning);
                     uiDirty=true;
-                },!scanning && !timed && installed,scanning || timed?"Pause":"Scan");
+                },!scanning && !timed && installed,scanning || timed?"Pause":"ScanLine");
             var status=Paragraph(group,"",28,112,376,77,18);
             var power=ui.CaptionAt(group,"",28,211,377,17,Secondary);
             ui.Button(group,flight.Relay?"Автосвязь   вкл":"Автосвязь   выкл",24,249,383,53,
-                flight.Broken?null:()=>{flight.Relay=!flight.Relay;uiDirty=true;},false,"RadioTower",false,
+                flight.Broken?null:()=>{flight.Relay=!flight.Relay;uiDirty=true;},false,OaSymbols.Upload,false,
                 "Общий режим борта. Новые записи передаются при появлении связи. Прежние остаются в памяти.");
             var clock=ui.Button(root,"Пауза",46,968,205,51,()=>Clock.Toggle(),false,"Icons/Flight/Clock");
             var clockText=clock.GetComponentInChildren<UnityEngine.UI.Text>();
-            ui.Button(root,"На борту",264,968,213,51,()=>ChangeSciencePage(LabPage.Cargo),false,"Cylinder");
+            ui.Button(root,"На борту",264,968,213,51,()=>ChangeSciencePage(LabPage.Cargo),false,OaSymbols.Memory);
             onTelemetry+=()=>
             {
                 clockText.text=Clock.Paused?"Продолжить":Clock.Rate+"×    Пауза";

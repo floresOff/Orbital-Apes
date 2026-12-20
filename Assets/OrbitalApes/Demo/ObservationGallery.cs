@@ -187,7 +187,7 @@ namespace OrbitalApes.Demo
             },false,CameraGlyph,cameraKind!=null || spectraOnly,"По прибору или наличию спектра");
             ui.Button(head,oldest?"Сначала старые":"Сначала новые",913,16,227,52,
                 ()=>{oldest=!oldest;Filter();},false,"Icons/Flight/Clock");
-            if(!atLaboratory)ui.Button(head,"Не переданы",1152,16,206,52,()=>{aboardOnly=!aboardOnly;Filter();},false,"RadioTower",aboardOnly);
+            if(!atLaboratory)ui.Button(head,"Не переданы",1152,16,206,52,()=>{aboardOnly=!aboardOnly;Filter();},false,OaSymbols.Memory,aboardOnly);
             ui.Tool(head,"X",1793,42,CloseScience,"Закрыть    N");
             if(selected==null)
             {
@@ -203,7 +203,7 @@ namespace OrbitalApes.Demo
                     spectrumVisible=!spectrumVisible;
                     rulerVisible=false;
                     uiDirty=true;
-                },false,"Scan",spectrumVisible,"Открыть измерение L6");
+                },false,OaSymbols.Spectrum,spectrumVisible,"Открыть измерение L6");
             ui.Button(head,"Линейка",1544,16,183,52,()=>
             {
                 spectrumVisible=false;
@@ -326,19 +326,19 @@ namespace OrbitalApes.Demo
                 int points=Research.Possible(r,receipt.Returned,true);
                 state.text=photoError??$"Архив Венца    /    +{receipt.Total} науки";
                 if(receipt.Studied)
-                    ui.Button(pane,"К экспедиции",32,747,472,56,()=>OpenNotebook(r),false,"Pencil");
+                    ui.Button(pane,"К экспедиции",32,747,472,56,()=>OpenNotebook(r),false,OaSymbols.Notebook);
                 else ui.Button(pane,points>0?$"Изучить    +{points} науки":"Изучить",32,747,472,56,
                     intact?()=>{photoError=Research.Study(r.id)?null:Research.Error??Research.Photos.Error;uiDirty=true;}:null,
-                    true,"FlaskConical");
-                ui.Button(pane,"В архив",32,818,472,48,()=>ChangeSciencePage(LabPage.Archive,r),false,"FolderOpen");
+                    true,"Microscope");
+                ui.Button(pane,"В архив",32,818,472,48,()=>ChangeSciencePage(LabPage.Archive,r),false,OaSymbols.Archive);
             }
             else if(entry.Packet is { } packet)
             {
                 bool pending=packet.pending;
                 var set=ui.Meter(pane,32,727,472,5,Accent);
                 ui.Button(pane,pending?"Приостановить":"Передать в Венец",32,747,472,56,
-                    intact?()=>{Payload.Queue(packet,!packet.pending);uiDirty=true;}:null,!pending,"RadioTower");
-                ui.Button(pane,"Управлять записью",32,818,472,48,()=>ChangeSciencePage(LabPage.Cargo,r),false,"Layers");
+                    intact?()=>{Payload.Queue(packet,!packet.pending);uiDirty=true;}:null,!pending,pending?"CircleMinus":OaSymbols.Upload);
+                ui.Button(pane,"Управлять записью",32,818,472,48,()=>ChangeSciencePage(LabPage.Cargo,r),false,OaSymbols.Memory);
                 onTelemetry+=()=>
                 {
                     if(Payload==null)return;

@@ -54,7 +54,7 @@ namespace OrbitalApes.Demo
             Paragraph(card,d.Question,35,471,661,91,22);
             ui.Rule(card,33,571,667);
             ui.CaptionAt(card,d.TestedRange??d.Progress,35,598,653,17,Secondary);
-            ui.Button(card,"В лабораторию",27,632,333,54,()=>Studio(StudioTab.Lab,d),false,"FlaskConical");
+            ui.Button(card,"В лабораторию",27,632,333,54,()=>Studio(StudioTab.Lab,d),false,"Atom");
             ui.Button(card,"На карте",376,632,335,54,()=>ChangeSciencePage(LabPage.Locations,r),false,"Map",
                 false,"Координаты прибора в момент измерения");
 
@@ -86,8 +86,8 @@ namespace OrbitalApes.Demo
             ui.CaptionAt(next,follow!=null?"Следующий вопрос":"Источник",31,450,519,18,Lavender,700);
             if(follow!=null)
                 ui.Button(next,follow.Title,26,475,534,53,()=>StudioItem(follow),false,"ChevronRight");
-            else ui.Button(next,"Открыть исходный замер",26,475,534,53,()=>ChangeSciencePage(LabPage.Archive,r),false,"Cylinder");
-            ui.Button(next,"Методика и связи",26,559,534,52,()=>InspectProgram(d),false,"Layers");
+            else ui.Button(next,"Открыть исходный замер",26,475,534,53,()=>ChangeSciencePage(LabPage.Archive,r),false,"FileChartLine");
+            ui.Button(next,"Методика и связи",26,559,534,52,()=>InspectProgram(d),false,"Network");
             bool canCompare=last!=null && last!=first && first!=null && first.SameChannel(last);
             if(d.Resolved)
                 ui.Button(next,canCompare?"Сравнить показания":"Открыть запись",26,632,534,54,()=>
@@ -115,10 +115,10 @@ namespace OrbitalApes.Demo
             }
             var unread=PendingStudy(d);
             if(unread!=null)
-                ui.Button(p,"Перейти к анализу",x,y,width,54,()=>ChangeSciencePage(LabPage.Archive,unread),true,"Cylinder");
+                ui.Button(p,"Перейти к анализу",x,y,width,54,()=>ChangeSciencePage(LabPage.Archive,unread),true,"Microscope");
             else if(d.Grants==0)
-                ui.Button(p,"Составить план",x,y,width,54,()=>Studio(StudioTab.Plan,d),true,"Rocket");
-            else ui.Button(p,"К исходным данным",x,y,width,54,()=>InspectProgram(d),true,"Layers");
+                ui.Button(p,"Составить план",x,y,width,54,()=>Studio(StudioTab.Plan,d),true,"ClipboardCheck");
+            else ui.Button(p,"К исходным данным",x,y,width,54,()=>InspectProgram(d),true,"FileSearch");
         }
 
         ScienceReading PendingStudy(Discovery d)

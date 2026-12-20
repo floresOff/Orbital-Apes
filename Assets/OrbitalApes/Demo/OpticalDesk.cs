@@ -64,13 +64,13 @@ namespace OrbitalApes.Demo
             bool canMeasure=Payload.Spectrometer(opticId)!=null;
             bool spectral=MeasuringSpectrum;
             ui.CaptionAt(top,part.Spec.Code+"    /    "+part.Spec.Name,96,42,canMeasure?340:532,24,null,700);
-            if(canMeasure)ui.Button(top,"Спектр",454,16,198,52,ToggleSpectrum,false,"Scan",spectral,
+            if(canMeasure)ui.Button(top,"Спектр",454,16,198,52,ToggleSpectrum,false,OaSymbols.Spectrum,spectral,
                 "Записать 65 каналов с основного объекта вместе с кадром    /    +620 Дж");
             var context=ui.CaptionAt(top,"",684,42,462,17,Secondary,600,Middle);
             var pause=ui.Icon(top,"Pause",1178,42,22);
             ui.Hit(top,"Пауза",1154,18,48,48,()=>Clock.Toggle(),null,"Пауза    Ctrl + Пробел");
             if(NextLens()!=0)ui.Button(top,"Сменить",1293,16,207,52,CycleLens,false,CameraGlyph,false,"Другой прибор    Tab");
-            ui.Button(top,"Снимки",1512,16,218,52,()=>ShowPictures(LastFrame),false,"FolderOpen");
+            ui.Button(top,"Снимки",1512,16,218,52,()=>ShowPictures(LastFrame),false,OaSymbols.Gallery);
             ui.Tool(top,"X",1793,42,CloseScience,"Закрыть    Esc");
 
             var tube=OaControls.Node(root,"Поле зрения",40,143,1408,792);
@@ -135,10 +135,10 @@ namespace OrbitalApes.Demo
             else ui.CaptionAt(side,part.kind==K.Reflector?"Выдвижная платформа    /    до 120°":"Поворотная оптика",27,594,354,16,Secondary);
             ui.Rule(side,28,649,352);
             var charge=ui.CaptionAt(side,"",27,687,354,16,Secondary);
-            var trigger=ui.Button(side,spectral?"Снять спектр":"Сделать снимок",26,719,356,58,()=>TakePhoto(),true,CameraGlyph,false,"Снимок    Пробел");
+            var trigger=ui.Button(side,spectral?"Снять спектр":"Сделать снимок",26,719,356,58,()=>TakePhoto(),true,spectral?OaSymbols.Spectrum:CameraGlyph,false,"Снимок    Пробел");
             ui.CaptionAt(root,"Наведение мышью или WASD     /     Зум колесом     /     Снимок пробелом",45,996,940,17,Secondary);
             var status=ui.CaptionAt(root,"",957,996,487,18,Lavender,600,TextAnchor.MiddleRight);
-            if(LastFrame!=null)ui.Button(root,"Последний снимок",1472,968,408,56,()=>ShowPictures(LastFrame),false,CameraGlyph);
+            if(LastFrame!=null)ui.Button(root,"Последний снимок",1472,968,408,56,()=>ShowPictures(LastFrame),false,OaSymbols.Gallery);
             onTelemetry+=()=>
             {
                 if(Payload==null || !FinderActive)return;

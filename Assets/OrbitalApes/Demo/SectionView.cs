@@ -57,7 +57,7 @@ namespace OrbitalApes.Demo
             else
             {
                 ui.CaptionAt(page,"Аппарат разрушен",40,378,314,19,Warning,700);
-                ui.Button(page,"Новый старт",32,408,350,52,RequestRestart,true,"Flame");
+                ui.Button(page,"Новый старт",32,408,350,52,RequestRestart,true,"RotateCcw");
             }
             var right=ui.Panel(page,W-236,28,204,56,CardArt);
             ui.Tool(right,"Save",32,28,SaveFlight,"Записать полёт");

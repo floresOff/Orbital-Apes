@@ -39,7 +39,7 @@ namespace OrbitalApes.Demo
             {
                 planTransmit=lab.Relay;
                 ChangeSciencePage(LabPage.Programs);
-            },false,"Layers");
+            },false,"ClipboardCheck");
             float shelf=height-135;
             if(personal!=null)
             {
@@ -48,7 +48,7 @@ namespace OrbitalApes.Demo
                 {
                     noteId=personal.Id;
                     OpenNotebook();
-                },false,"Pencil",false,"Моя экспедиция");
+                },false,OaSymbols.Notebook,false,"Моя экспедиция");
             }
             else if(Research.Graph.Active is {Resolved:false} mission)
             {
@@ -74,8 +74,9 @@ namespace OrbitalApes.Demo
                 float cy=(row-5)/2;
                 bool chosen=wantedTools?.Contains(k)==true;
                 if(chosen)ui.Image(b.transform,null,5,cy-9,3,18,OaTheme.Focus);
-                ui.CaptionAt(b.transform,spec.Code,17,cy,45,17,k==instrument?OaTheme.Text:chosen?OaTheme.Focus:FocusInterface?Secondary:Lavender,600);
-                var label=ui.CaptionAt(b.transform,spec.Name,74,cy,238,18,null,k==instrument?700:600);
+                ui.Icon(b.transform,OaSymbols.Part(k),22,cy,Mathf.Clamp(row-9,12,21),k==instrument?OaTheme.Text:Secondary);
+                ui.CaptionAt(b.transform,spec.Code,40,cy,43,17,k==instrument?OaTheme.Text:chosen?OaTheme.Focus:FocusInterface?Secondary:Lavender,600);
+                var label=ui.CaptionAt(b.transform,spec.Name,88,cy,226,18,null,k==instrument?700:600);
                 var state=ui.CaptionAt(b.transform,"",315,cy,80,14,Secondary,600,TextAnchor.MiddleRight);
                 onTelemetry+=()=>
                 {
@@ -88,7 +89,7 @@ namespace OrbitalApes.Demo
             }
             if(lab.Bus.HasWing)
                 ui.Button(left,lab.Bus.Deployed?"Сложить крылья":"Раскрыть крылья",18,height-60,403,44,
-                    ()=>{lab.Extend(!lab.Bus.Deployed);uiDirty=true;},false,"Sun",lab.Bus.Deployed,"Автозащита при напоре выше 240 Па");
+                    ()=>{lab.Extend(!lab.Bus.Deployed);uiDirty=true;},false,lab.Bus.Deployed?"SolarFolded":OaSymbols.Solar,lab.Bus.Deployed,"Автозащита при напоре выше 240 Па");
             else ui.CaptionAt(left,lab.Automatic?"Серия активна    /    "+sensors.Count(k=>lab.Interval(k)>0):"Датчики расходуют заряд при замере",23,height-34,396,16,Secondary);
             if(sensors.Length==0)return;
             var part=PartSpec.Get(instrument);
@@ -96,7 +97,7 @@ namespace OrbitalApes.Demo
             {
                 var card=ui.Panel(page,W-602,126,570,H-154,CardArt);
                 ui.CaptionAt(card,part.Code+"    /    "+part.Name,28,41,476,25,null,700);
-                ui.Icon(card,CameraGlyph,525,41,26);
+                ui.Icon(card,OaSymbols.Part(instrument),525,41,26);
                 CameraShelf(card,instrument);
                 return;
             }
@@ -105,7 +106,7 @@ namespace OrbitalApes.Demo
             var p=ui.Panel(page,W-602,126,570,h,CardArt);
             ui.HintRail=p;
             ui.CaptionAt(p,part.Code+"    /    "+part.Name,28,41,476,25,null,700);
-            ui.Icon(p,"Scan",525,41,26);
+            ui.Icon(p,OaSymbols.Part(instrument),525,41,26);
             var place=ui.CaptionAt(p,"",28,81,instrument==K.Telescope?254:510,17,Secondary);
             if(instrument==K.Telescope)
             {
@@ -123,7 +124,7 @@ namespace OrbitalApes.Demo
                 {
                     lab.LoadSeries(Cadence[intervalChoice]);
                     uiDirty=true;
-                },false,"Layers",false,"Перезапустить обе серии с шагом выбранного прибора");
+                },false,"Link2",false,"Перезапустить обе серии с шагом выбранного прибора");
             else Paragraph(p,FieldNotes.Hint(instrument),28,98,514,77,18);
             ui.Rule(p,28,186,514);
             InstrumentReadout(p,h,instrument);
@@ -131,9 +132,9 @@ namespace OrbitalApes.Demo
             ui.CaptionAt(p,$"Замер    {rule.Joules} Дж     /     {rule.KiB} КиБ",28,h-219,317,17);
             var destination=ui.CaptionAt(p,"",335,h-219,202,17,Lavender,700,TextAnchor.MiddleRight);
             var status=ui.CaptionAt(p,"",28,h-183,516,17,Secondary);
-            var capture=ui.Button(p,instrument==K.Sampler?"Взять пробу":"Снять показания",28,h-148,284,56,Acquire,true,"FlaskConical",false,"Разовый замер    Enter",ScienceKey);
+            var capture=ui.Button(p,instrument==K.Sampler?"Взять пробу":"Снять показания",28,h-148,284,56,Acquire,true,OaSymbols.Part(instrument),false,"Разовый замер    Enter",ScienceKey);
             ui.Button(p,lab.Relay?"Автосвязь   вкл":"Автосвязь   выкл",322,h-148,219,56,
-                ()=>{lab.Relay=!lab.Relay;uiDirty=true;},false,"RadioTower",lab.Relay,"Передавать новые записи при первой возможности");
+                ()=>{lab.Relay=!lab.Relay;uiDirty=true;},false,OaSymbols.Upload,lab.Relay,"Передавать новые записи при первой возможности");
             if(instrument==K.Sampler)
                 ui.CaptionAt(p,"Для каждой новой пробы нужен свободный K1",28,h-54,514,17,Secondary);
             else

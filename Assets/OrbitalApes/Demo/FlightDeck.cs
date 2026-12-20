@@ -41,7 +41,7 @@ namespace OrbitalApes.Demo
                 string number=order.Number(index).ToString("00");
                 ui.CaptionAt(strip,number,10,21,32,18,hot?OaTheme.Focus:Secondary,700,Middle);
                 ui.Image(strip,null,45,7,1,28,Line);
-                ui.Icon(strip,SequenceIcon(group[0]),66,21,20,hot?OaTheme.Text:Secondary);
+                ui.Icon(strip,OaSymbols.Step(group),66,21,20,hot?OaTheme.Text:Secondary);
                 string action=StageSummary(group).Replace("   ·   авто","").Replace("Кабина и автоматика купола","Кабина и купол");
                 if(group.Count>1 && group.All(p=>p.kind==group[0].kind))action+=" ×"+group.Count;
                 ui.CaptionAt(strip,action,85,21,more?145:167,15,hot?OaTheme.Text:Secondary,hot?700:500);
@@ -77,7 +77,7 @@ namespace OrbitalApes.Demo
             if(canSeparate)
                 ui.Button(p,"Аварийное отделение",16,356,326,44,stagingLocked?null:()=>{
                     if(tool.Window?.Visible==true && s==ContactFlight && !stagingLocked)TriggerStage(true);
-                },false,"Umbrella",false,stagingLocked?"Включена защита ступеней":"Аварийное отделение   ·   Shift + J");
+                },false,OaSymbols.Separation,false,stagingLocked?"Включена защита ступеней":"Аварийное отделение   ·   Shift + J");
             tool.Window.SetHeight(canSeparate?416:364);
             tool.Update=()=>{
                 var m=s.Motor;
@@ -156,7 +156,7 @@ namespace OrbitalApes.Demo
                 dv=ui.Value(p,"Запас Δv",253,332);
                 if(showEscape)
                     ui.Button(p,"Отделить кабину",12,275,308,46,locked?null:()=>TriggerStage(true),
-                        false,"Umbrella",false,"Аварийное отделение   ·   Shift + J");
+                        false,OaSymbols.Separation,false,"Аварийное отделение   ·   Shift + J");
             }
             onTelemetry+=()=>{
                 var m=s.Motor;
@@ -200,7 +200,7 @@ namespace OrbitalApes.Demo
                         ignite?"Зажигание":fairing?"Сброс створок":side?"Сброс ускорителей":"Сброс ступени";
                 }
                 bool immediate=!locked && (!released || waiting);
-                string icon=!released || !cut?"Flame":"Icons/Flight/Decouple";
+                string icon=locked?"Lock":released?OaSymbols.Step(queue[next]):OaSymbols.Engine;
                 var trigger=ui.Button(page,locked?"Защищено":title,x,H-86,waiting?332:192,54,
                     locked?null:modular?AdvanceSequence:LaunchSingle,immediate,icon,false,!released?
                     "Ручной старт. Управляй тягой и направлением"+(modular?"   ·   Пробел":"   ·   Z"):
@@ -229,7 +229,7 @@ namespace OrbitalApes.Demo
                 if(!active && orders.Throttle==0)orders.Throttle=1;
                 s.Command(Snapshot,orders);
                 Clock.SetRate(1);
-            },false,hasStep?null:"Flame",false,"Перейти на ручное управление. Пуск   Z, отсечка   X");
+            },false,hasStep?null:OaSymbols.Engine,false,"Перейти на ручное управление. Пуск   Z, отсечка   X");
             var toggle=control.GetComponentInChildren<Label>();
             onTelemetry+=()=>toggle.text=s.Motor.Spool>.001 || s.Motor.Phase==LaunchPhase.Hand && s.Orders.Ignition?"Отсечка":"Зажигание";
 
@@ -269,7 +269,7 @@ namespace OrbitalApes.Demo
             };
             if(s.Recovery.Success || s.Recovery.Phase==ReturnPhase.Failed)
             {
-                ui.Button(page,Center!=null?"Вернуться в космодром":"Меню полёта",x,H-86,332,54,Center!=null?ReturnToPort:FlightMenu,false,"House");
+                ui.Button(page,Center!=null?"Вернуться в космодром":"Меню полёта",x,H-86,332,54,Center!=null?ReturnToPort:FlightMenu,false,Center!=null?"LaunchPad":"Menu");
                 return;
             }
             if(s.Recovery.PackMissing)
@@ -285,10 +285,10 @@ namespace OrbitalApes.Demo
             if(s.NextEvent>=0)
             {
                 ui.Button(page,stagingLocked?"Снять защиту":"Включить автоматику купола",x,H-86,332,54,
-                    stagingLocked?ToggleStagingLock:AdvanceSequence,!stagingLocked,"Umbrella");
+                    stagingLocked?ToggleStagingLock:AdvanceSequence,!stagingLocked,stagingLocked?"Lock":OaSymbols.Chute);
                 return;
             }
-            var open=ui.Button(page,"Раскрыть купол",x,H-86,192,54,()=>s.ChuteCommand(true,true),false,"Umbrella",
+            var open=ui.Button(page,"Раскрыть купол",x,H-86,192,54,()=>s.ChuteCommand(true,true),false,OaSymbols.Chute,
                 false,"Запросить открытие, как только условия позволят   ·   P");
             var request=open.GetComponentInChildren<Label>();
             var auto=ui.Button(page,"Автоспуск",x+200,H-86,132,54,()=>s.ChuteCommand(false,false),

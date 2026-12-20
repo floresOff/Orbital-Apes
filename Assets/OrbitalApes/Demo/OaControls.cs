@@ -109,9 +109,11 @@ namespace OrbitalApes.Demo
             return t;
         }
 
-        public Label Value(Transform p,string key,float y,float w=340)
+        public Label Value(Transform p,string key,float y,float w=340,string glyph=null)
         {
-            CaptionAt(p,key,21,y,w*.43f,15,Secondary,500);
+            float start=glyph==null?21:46;
+            if(glyph!=null)Icon(p,glyph,29,y,18,Secondary);
+            CaptionAt(p,key,start,y,w*.43f-(start-21),15,Secondary,500);
             return CaptionAt(p,"",w*.49f,y,w*.51f-21,16,null,700,TextAnchor.MiddleRight);
         }
 
@@ -214,9 +216,9 @@ namespace OrbitalApes.Demo
             return b;
         }
 
-        public void Tool(Transform p,string key,float x,float y,Action action,string tip)
+        public void Tool(Transform p,string key,float x,float y,Action action,string tip,string glyph=null)
         {
-            Icon(p,key,x,y,23,Quiet?Secondary:OaTheme.Text);
+            Icon(p,glyph??key,x,y,23,Quiet?Secondary:OaTheme.Text);
             Hit(p,key,x-24,y-23,48,46,action,null,tip);
         }
 

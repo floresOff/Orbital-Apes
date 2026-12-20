@@ -18,7 +18,7 @@ namespace OrbitalApes.Demo
             ui.CaptionAt(panel,"Программы измерений",39,50,510,25,null,700);
             ui.CaptionAt(panel,"Запуск заменит текущие серии. Неустановленные приборы пропускаются.",40,90,985,18,Secondary);
             ui.Button(panel,planTransmit?"Новые замеры в эфир":"Хранить на борту",1186,31,335,59,
-                ()=>{planTransmit=!planTransmit;uiDirty=true;},false,planTransmit?"RadioTower":"Save",planTransmit);
+                ()=>{planTransmit=!planTransmit;uiDirty=true;},false,planTransmit?OaSymbols.Upload:OaSymbols.Memory,planTransmit);
             for(int i=0;i<programs.Length;i++)
             {
                 var job=programs[i];

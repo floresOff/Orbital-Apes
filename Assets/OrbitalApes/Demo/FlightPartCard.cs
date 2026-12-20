@@ -217,7 +217,8 @@ namespace OrbitalApes.Demo
         {
             card.Build();
             var parent=card.Body;
-            ui.CaptionAt(parent,PartNumber(p),18,card.Y,195,14,Secondary,500);
+            ui.Icon(parent,p.kind==K.SolarWing && Payload?.Bus.Extended(p.id)==true?OaSymbols.Solar:OaSymbols.Part(p.kind),26,card.Y,19);
+            ui.CaptionAt(parent,PartNumber(p),44,card.Y,169,14,Secondary,500);
             ui.CaptionAt(parent,$"{p.Spec.Dry:N1} кг",217,card.Y,119,15,Secondary,600,TextAnchor.MiddleRight);
             card.Y+=27;
             ModuleContent(card,p);

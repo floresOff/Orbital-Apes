@@ -272,7 +272,7 @@ namespace OrbitalApes.Demo
                 int group=i;
                 chosen[i]=ui.Image(panel,"Panels/Slot_Selection",18,origin+i*58,54,52);
                 symbols[i]=ui.Icon(panel,groupArt[i],45,origin+26+i*58,24);
-                ui.Hit(panel,groupArt[i],18,origin+i*58,54,54,()=>Choose(group),null,WorkshopEntry.Groups[i]);
+                ui.Hit(panel,categoryCommands[i],18,origin+i*58,54,54,()=>Choose(group),null,WorkshopEntry.Groups[i]);
             }
             if(showSizes)
             {

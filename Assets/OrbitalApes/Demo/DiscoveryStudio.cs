@@ -23,7 +23,7 @@ namespace OrbitalApes.Demo
         Filter selectionFilter;
         int studioPage,studioZoom=1,studioSize=1,worldPage;
         string studioId;
-        static readonly string[] FieldIcons={"Layers","Map","Orbit","FlaskConical","Wind","Magnet","Globe2","Settings","ListTree"};
+        static readonly string[] FieldIcons={"Layers","Mountain","Telescope","FlaskConical","Dna","Atom","Globe2","Wrench","Binary"};
         static readonly string[] PhaseNames={"Все состояния","Сбор данных","К проверке","Подтверждено","Опровергнуто"};
 
         DiscoveryIndex IndexBook
@@ -167,11 +167,11 @@ namespace OrbitalApes.Demo
             ui.Tool(tools,"Search",33,32,()=>ShowPopup(StudioPopup.Search),"Поиск внутри выборки    /");
             ui.Tool(tools,"SlidersHorizontal",85,32,()=>ShowPopup(StudioPopup.Filters),"Мир, дисциплина и состояние");
             if(selectionFilter.Active)ui.Image(tools,null,72,53,26,2,Success);
-            ui.Tool(tools,"Menu",137,32,()=>ShowPopup(StudioPopup.Help),"Как вести исследование");
+            ui.Tool(tools,"Menu",137,32,()=>ShowPopup(StudioPopup.Help),"Как вести исследование","CircleHelp");
             var modes=ui.Panel(root,1154,140,461,64,TileArt);
             ScienceLink(modes,"Доска","LayoutGrid",9,8,134,()=>Studio(StudioTab.Board),studioTab==StudioTab.Board);
-            ScienceLink(modes,"План","Rocket",149,8,126,()=>Studio(StudioTab.Plan),studioTab==StudioTab.Plan);
-            ScienceLink(modes,"Журнал","FolderOpen",281,8,171,()=>Studio(StudioTab.Journal),studioTab==StudioTab.Journal);
+            ScienceLink(modes,"План","ClipboardCheck",149,8,126,()=>Studio(StudioTab.Plan),studioTab==StudioTab.Plan);
+            ScienceLink(modes,"Журнал",OaSymbols.Archive,281,8,171,()=>Studio(StudioTab.Journal),studioTab==StudioTab.Journal);
             string title=studioTab switch
             {
                 StudioTab.Lab=>"Карта открытий",StudioTab.Board=>"Доска наблюдений",
@@ -219,9 +219,9 @@ namespace OrbitalApes.Demo
                 ui.Hit(desk,"LocateFixed",65,8,98,46,()=>{studioZoom=1;Studio(StudioTab.Lab,d);},null,"Вернуться к находке и масштабу 100%");
                 ui.Tool(desk,"Plus",191,31,()=>Zoom(1),"Увеличить карту");
                 ui.Image(desk,null,222,16,1,30,Line);
-                ScienceLink(desk,"Миры","ListTree",239,7,142,()=>Studio(StudioTab.Worlds),studioTab==StudioTab.Worlds);
-                ScienceLink(desk,"Связи","Layers",392,7,141,()=>InspectProgram(d));
-                if(active!=null)ui.Tool(desk,"Crosshair",585,31,()=>StudioItem(active,StudioTab.Plan),"Текущий план сборочного цеха");
+                ScienceLink(desk,"Миры","Globe2",239,7,142,()=>Studio(StudioTab.Worlds),studioTab==StudioTab.Worlds);
+                ScienceLink(desk,"Связи","Network",392,7,141,()=>InspectProgram(d));
+                if(active!=null)ui.Tool(desk,"Crosshair",585,31,()=>StudioItem(active,StudioTab.Plan),"Текущий план сборочного цеха","ClipboardCheck");
             }
             if(!IncomingReading(root))
                 ui.CaptionAt(root,$"Замеров    {Research.Items.Count:N0}        Исследований    {rows.Count:N0}",1350,1021,530,18,Secondary,600,TextAnchor.MiddleRight);
@@ -236,7 +236,7 @@ namespace OrbitalApes.Demo
             var spec=PartSpec.Get(r.kind);
             var arrival=ui.Panel(root,1310,990,578,62,TileArt);
             ui.CaptionAt(arrival,"Ждёт анализа    ·    "+spec.Name,20,31,331,17,OaTheme.Focus,600);
-            ui.Button(arrival,"Открыть "+spec.Code,361,8,206,46,()=>ChangeSciencePage(LabPage.Archive,r),false,"FolderOpen");
+            ui.Button(arrival,"Открыть "+spec.Code,361,8,206,46,()=>ChangeSciencePage(LabPage.Archive,r),false,OaSymbols.Part(r.kind));
             return true;
         }
     }

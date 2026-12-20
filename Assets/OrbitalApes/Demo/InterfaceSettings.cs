@@ -17,11 +17,11 @@ namespace OrbitalApes.Demo
             }
             Destination(0,"Система Аурелис    Home","Orbit",()=>Approach(0,true));
             Destination(1,"Система Элирии","Globe",()=>Approach(earth,true));
-            Destination(2,"Исследование Элирии    F6","Scan",Explore,!LabOpen);
-            Destination(3,"Орбитальная лаборатория    F9","FlaskConical",()=>RunTrial(Trial.Circle));
-            Destination(4,"Контакты с поверхностью    F10","ArrowUpFromDot",()=>RunLanding(LandingTest.Drop));
+            Destination(2,"Исследование Элирии    F6","Terrain",Explore,!LabOpen);
+            Destination(3,"Орбитальная лаборатория    F9","Satellite",()=>RunTrial(Trial.Circle));
+            Destination(4,"Контакты с поверхностью    F10","LandingGear",()=>RunLanding(LandingTest.Drop));
             Destination(5,"Атмосферная лаборатория    F11","Wind",()=>RunAir(AirTrial.Fall));
-            Destination(6,"Пусковая площадка   /   OA-R1    F12","Rocket",RunLaunch);
+            Destination(6,"Пусковая площадка   /   OA-R1    F12","LaunchPad",RunLaunch);
             ui.Button(p,"Настройки",28,593,306,56,SettingsMenu,false,"Settings");
             ui.Button(p,"Главное меню    F1",350,593,312,56,MainMenu,false,"House");
         }

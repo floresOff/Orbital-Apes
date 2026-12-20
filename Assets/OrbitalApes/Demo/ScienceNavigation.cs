@@ -36,15 +36,15 @@ namespace OrbitalApes.Demo
 
         void FlightScienceLinks(RectTransform bar)
         {
-            ScienceLink(bar,"Приборы","Scan",327,17,147,()=>ChangeSciencePage(LabPage.Sensors),
+            ScienceLink(bar,"Приборы","Gauge",327,17,147,()=>ChangeSciencePage(LabPage.Sensors),
                 labPage is LabPage.Sensors or LabPage.Programs);
-            var held=ScienceLink(bar,"На борту","Layers",480,17,180,()=>ChangeSciencePage(LabPage.Cargo),
+            var held=ScienceLink(bar,"На борту",OaSymbols.Memory,480,17,180,()=>ChangeSciencePage(LabPage.Cargo),
                 labPage==LabPage.Cargo,count:true);
-            var stored=ScienceLink(bar,"Архив","FolderOpen",666,17,165,()=>ChangeSciencePage(LabPage.Archive),
+            var stored=ScienceLink(bar,"Архив",OaSymbols.Archive,666,17,165,()=>ChangeSciencePage(LabPage.Archive),
                 labPage is LabPage.Archive or LabPage.Locations,count:true);
-            ScienceLink(bar,"Открытия","FlaskConical",837,17,164,()=>ChangeSciencePage(LabPage.Knowledge),
+            ScienceLink(bar,"Открытия","Network",837,17,164,()=>ChangeSciencePage(LabPage.Knowledge),
                 labPage==LabPage.Knowledge);
-            ScienceLink(bar,"Ещё","Menu",1007,17,112,ShowScienceTools,extraScience || labPage==LabPage.Projects);
+            ScienceLink(bar,"Ещё","Ellipsis",1007,17,112,ShowScienceTools,extraScience || labPage==LabPage.Projects);
             int records=-1,archive=-1;
             string Count(int n)=>n>999?"999+":n.ToString();
             onTelemetry+=()=>
@@ -65,14 +65,14 @@ namespace OrbitalApes.Demo
                     selectedReading==null?null:Research.Graph.Relevant(selectedReading,studioId);
                 if(d!=null)StudioItem(d);else Studio(StudioTab.Lab);
             }
-            ScienceLink(bar,"Лаборатория","FlaskConical",x,y,201,OpenLab,studio);
+            ScienceLink(bar,"Лаборатория","Atom",x,y,201,OpenLab,studio);
             ScienceLink(bar,"Глобус","Globe",x+207,y,137,OpenPlanetSurvey,id:studio?"Глобус":"Съёмка");
-            ScienceLink(bar,"Снимки",CameraGlyph,x+350,y,145,()=>ShowPictures(),id:studio?"Снимки":"Галерея");
-            ScienceLink(bar,"Архив","FolderOpen",x+501,y,138,()=>
+            ScienceLink(bar,"Снимки",OaSymbols.Gallery,x+350,y,145,()=>ShowPictures(),id:studio?"Снимки":"Галерея");
+            ScienceLink(bar,"Архив",OaSymbols.Archive,x+501,y,138,()=>
                 ChangeSciencePage(LabPage.Archive,labPage is LabPage.Archive or LabPage.Locations?selectedReading:null),
                 labPage is LabPage.Archive or LabPage.Locations);
-            ScienceLink(bar,"Блокнот","Pencil",x+645,y,151,()=>OpenNotebook());
-            ScienceLink(bar,"Ещё","Menu",x+805,y,119,ShowScienceTools,
+            ScienceLink(bar,"Блокнот",OaSymbols.Notebook,x+645,y,151,()=>OpenNotebook());
+            ScienceLink(bar,"Ещё","Ellipsis",x+805,y,119,ShowScienceTools,
                 extraScience || labPage is LabPage.Projects or LabPage.Knowledge);
         }
 
@@ -121,12 +121,12 @@ namespace OrbitalApes.Demo
             }
             if(!atLaboratory)
             {
-                Option("Блокнот","Pencil","Мой вопрос, приборы и записи",()=>OpenNotebook());
-                Option("Снимки",CameraGlyph,"Галерея, объекты и спектры",()=>ShowPictures());
+                Option("Блокнот",OaSymbols.Notebook,"Мой вопрос, приборы и записи",()=>OpenNotebook());
+                Option("Снимки",OaSymbols.Gallery,"Галерея, объекты и спектры",()=>ShowPictures());
                 if(labPage!=LabPage.Sensors)Option("Съёмка","Globe","Карта измерений и съёмка по пути",OpenPlanetSurvey);
             }
-            else Option("Открытия","ListTree","Все связи между наблюдениями",()=>ChangeSciencePage(LabPage.Knowledge));
-            Option("Идеи","Target","Что можно сравнить в своих данных",()=>ChangeSciencePage(LabPage.Projects));
+            else Option("Открытия","Network","Все связи между наблюдениями",()=>ChangeSciencePage(LabPage.Knowledge));
+            Option("Идеи","MessageCircleQuestion","Что можно сравнить в своих данных",()=>ChangeSciencePage(LabPage.Projects));
         }
     }
 }

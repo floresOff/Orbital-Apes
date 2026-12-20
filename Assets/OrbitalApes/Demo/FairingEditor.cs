@@ -181,7 +181,7 @@ namespace OrbitalApes.Demo
             var left=ui.Panel(page,32,110,370,716);
             ui.CaptionAt(left,"Контур",21,31,135,21,null,700);
             ui.Button(left,"По грузу",180,13,170,42,()=>{AdjustShell(null);FrameFairing();},
-                false,"Scan",skin.Automatic,"Подогнать под всё оборудование над основанием");
+                false,"Expand",skin.Automatic,"Подогнать под всё оборудование над основанием");
             ui.CaptionAt(left,"Потяни точку или задай размер",21,77,327,16,Secondary);
             var surface=ui.Panel(left,18,102,334,370,Cell);
             ProfilePlot(surface,edit);
@@ -241,7 +241,7 @@ namespace OrbitalApes.Demo
                 string label=j==0?"Собрано":j==1?"Раздвинуть":"Груз";
                 ui.Button(options,label,10+j*146,10,140,46,()=>{edit.View=selected;uiDirty=true;},false,null,j==edit.View);
             }
-            ui.Tool(options,"Scan",474,33,FrameFairing,"В кадр    F");
+            ui.Tool(options,"Scan",474,33,FrameFairing,"В кадр    F",OaSymbols.Focus);
             var accept=ui.Panel(page,W-352,H-98,320,72,BarArt);
             ui.Button(accept,"Отмена",10,10,108,52,()=>CommitFairing(false),false,null,false,"Esc");
             ui.Button(accept,"Применить",126,10,184,52,()=>CommitFairing(true),true,"Check",false,"Enter");

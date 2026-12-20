@@ -258,7 +258,7 @@ namespace OrbitalApes.Demo
                         if(IsMap && (!LabOpen || LaunchLab)) BuildChart();
                         else if(Observation)BuildObservation();
                         if(LaunchLab && !legacyFlight) BuildFlight();
-                        if(Center!=null && IsMap) ui.Button(page,"Назад в «Венец»",W/2-110,H-(FocusInterface?88:157),220,48,ReturnToPort,false,"House");
+                        if(Center!=null && IsMap) ui.Button(page,"Назад в «Венец»",W/2-110,H-(FocusInterface?88:157),220,48,ReturnToPort,false,"LaunchPad");
                     }
                 }
                 LayoutUs=(Watch.GetTimestamp()-t)*1e6/Watch.Frequency;
@@ -330,7 +330,7 @@ namespace OrbitalApes.Demo
             {
                 ui.CaptionAt(sheet,Career?.Name??"Свободная программа",30,146,606,22,Lavender);
                 ui.CaptionAt(sheet,"Собери аппарат или исследуй систему с карты.",30,190,618);
-                ui.Button(sheet,"Космодром «Венец»",30,244,630,58,LabOpen&&!LaunchLab?null:OpenCenter,true,"House");
+                ui.Button(sheet,"Космодром «Венец»",30,244,630,58,LabOpen&&!LaunchLab?null:OpenCenter,true,"LaunchPad");
                 ui.Button(sheet,"Открыть карту",30,322,290,58,()=>{
                     if(LabOpen)OpenWindow(Window.Replace);
                     else if(Center!=null){PlayWorld();PortMap();}
@@ -392,14 +392,14 @@ namespace OrbitalApes.Demo
             Item(2,"Настройки","Settings",Window.Settings);
             Item(3,"Выйти из игры","LogOut",Window.Exit);
             if(Career!=null)ui.Button(rail,"Счёт и сохранение",130,860,500,58,OpenBudget,false,"Save");
-            else ui.Button(rail,"Космодром «Венец»",130,860,500,58,LabOpen&&!LaunchLab?null:OpenCenter,false,"House");
+            else ui.Button(rail,"Космодром «Венец»",130,860,500,58,LabOpen&&!LaunchLab?null:OpenCenter,false,"LaunchPad");
             var footer=OaControls.Node(rail,"Footer",0,FooterOffset(H),650,1080);
             ui.Panel(footer,130,946,228,55,Strip);
             ui.Icon(footer,"Globe",160,973);
             ui.CaptionAt(footer,"Русский",184,973,94,17);
             ui.Hit(footer,"Language",130,946,167,55,null,null,"Доступен русский язык");
             ui.Image(footer,null,299,961,1,24,Line);
-            ui.Icon(footer,"Volume2",328,973,22,deviceProfile.muted?Disabled:OaTheme.Text);
+            ui.Icon(footer,deviceProfile.muted?"VolumeX":"Volume2",328,973,22,deviceProfile.muted?Disabled:OaTheme.Text);
             ui.Hit(footer,"Audio",301,946,55,55,ToggleMute,null,"Включить или отключить звук");
             ui.Hit(footer,"Licenses",130,1014,240,40,()=>OpenWindow(Window.Notices));
             ui.CaptionAt(footer,"v"+Application.version+"    /    Лицензии",136,1034,350,14,Secondary);

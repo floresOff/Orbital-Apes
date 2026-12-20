@@ -76,7 +76,7 @@ namespace OrbitalApes.Demo
 
             var chip=ui.Hit(p,"Исходный замер",225,771,371,96,
                 ()=>ChangeSciencePage(LabPage.Archive,sample),TileArt,"Исходная запись и график").transform;
-            ui.Icon(chip,"Scan",43,48,30,teal);
+            ui.Icon(chip,OaSymbols.Part(sample.kind),43,48,30,teal);
             ui.CaptionAt(chip,"Первый замер    /    "+sensor.Code,84,31,242,19,null,700);
             ui.CaptionAt(chip,FieldNotes.Value(sample)+"    ·    "+d.Source.Received+" в архиве",84,65,247,16,teal);
             ui.Icon(chip,"ChevronRight",344,48,18);
@@ -85,7 +85,7 @@ namespace OrbitalApes.Demo
             Wires(p).Outline(new Rect(705,346,401,352),Hue(d));
             PrintArt(card,Illustration(d),9,9,383,230);
             var badge=ui.Panel(card,23,23,209,42,Strip);
-            ui.Icon(badge,"ScanFace",24,21,19,Hue(d));
+            ui.Icon(badge,d.Result==Verdict.Refuted?"X":d.Resolved?"CircleCheck":d.Ready?"FlaskConical":"MessageCircleQuestion",24,21,19,Hue(d));
             ui.CaptionAt(badge,StatusOf(d),44,21,155,16,Hue(d),700);
             ui.CaptionAt(card,d.Title,24,271,353,25,null,700);
             ui.CaptionAt(card,d.Subject,24,315,212,17,Secondary);
@@ -121,7 +121,7 @@ namespace OrbitalApes.Demo
                 wires.Link(new Vector2(1109,from),new Vector2(1268,y),color,true);
                 var node=ui.Hit(p,"Связь "+IndexBook.Code(target),1268,y-h*.5f,346,h,
                     ()=>StudioItem(target),TileArt,target.Question).transform;
-                ui.Icon(node,target.Result==Verdict.Refuted?"X":target.Resolved?"CircleCheck":target.Ready?"FlaskConical":"ListTree",42,45,25,color);
+                ui.Icon(node,target.Result==Verdict.Refuted?"X":target.Resolved?"CircleCheck":target.Ready?"FlaskConical":"MessageCircleQuestion",42,45,25,color);
                 ui.CaptionAt(node,target.Title,77,34,252,20,null,700);
                 ui.CaptionAt(node,label+"   /   "+IndexBook.Code(target),77,68,252,16,color);
                 if(h>115)Paragraph(node,target.Question,19,88,309,53,16);
@@ -130,7 +130,7 @@ namespace OrbitalApes.Demo
                 string code=target.Grants!=0?"Стенд":target.Partner.HasValue?"D3 + T1":k.Code;
                 wires.Link(new Vector2(1614,y),new Vector2(1722,y),teal,true);
                 wires.Loop(new Vector2(1778,y),49,49,teal);
-                ui.Icon(p,target.Grants!=0?"RadioTower":"FlaskConical",1778,y-11,23,teal);
+                ui.Icon(p,target.Grants!=0?"BadgeCheck":"FlaskConical",1778,y-11,23,teal);
                 ui.CaptionAt(p,code,1736,y+19,84,16,null,700,Middle);
                 ui.Hit(p,"План "+IndexBook.Code(target),1729,y-49,98,98,()=>StudioItem(target,StudioTab.Plan),
                     null,target.Grants!=0?"Стендовое испытание":k.Name);
@@ -167,7 +167,7 @@ namespace OrbitalApes.Demo
                 ui.Button(p,world.First().Subject+"     "+world.Count(),x-112,y+78,224,45,Open);
             }
             var disk=ui.Panel(p,848,476,224,166,CardArt);
-            ui.Icon(disk,"ListTree",112,35,34);
+            ui.Icon(disk,"Globe2",112,35,34);
             ui.CaptionAt(disk,rows.Count.ToString("N0"),10,83,204,36,null,700,Middle);
             ui.CaptionAt(disk,"в выборке",10,128,204,18,Secondary,600,Middle);
             if(pages>1)PageStepper(root,960,925,worldPage,pages,next=>{worldPage=next;uiDirty=true;});

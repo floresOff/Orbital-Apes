@@ -270,7 +270,7 @@ namespace OrbitalApes.Demo
                 PlayerPrefs.Save();
                 shelved?.Invoke();
                 BuildComparison(p,paper);
-            }),false,"Tags",saved);
+            }),false,"Bookmark",saved);
             save.name="Подборка "+p.Code;
             ui.Button(body,"Взять",183,y,152,43,()=>Command(()=>{
                 if(!paper.Pinned)paper.Close();

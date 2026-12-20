@@ -27,7 +27,7 @@ namespace OrbitalApes.Demo
                     if(stagingLocked || !s.EjectFairing(Snapshot,p.id,out card.Notice))return;
                     SyncPayload();
                     uiDirty=true;
-                },true,"Unplug","Отделить только эту оболочку. Остальные команды сохранят порядок.");
+                },true,OaSymbols.FairingRelease,"Отделить только эту оболочку. Остальные команды сохранят порядок.");
                 card.Button("Очередь ступеней",()=>OpenStageDesk(true),false,"ListTree");
                 return;
             }
@@ -52,7 +52,7 @@ namespace OrbitalApes.Demo
                     {
                         if(s.Recovery.Main.Stage==Fabric.Packed && !s.Recovery.Request &&
                             (!s.Recovery.NoMain || s.Recovery.Drogue.Stage==Fabric.Packed))
-                            card.Button("Запросить раскрытие",()=>s.ChuteCommand(true,true),true,"Umbrella");
+                            card.Button("Запросить раскрытие",()=>s.ChuteCommand(true,true),true,OaSymbols.Chute);
                         if(s.Recovery.Manual)card.Button("Вернуть автоматику",()=>s.ChuteCommand(false,false));
                     }
                 }
@@ -70,7 +70,7 @@ namespace OrbitalApes.Demo
                 card.Reading("Управление",()=>p.kind==K.Cabin?$"{p.Spec.Seats} мест":"Автономное");
                 card.Reading("Стабилизация",()=>s.Motor.Phase==LaunchPhase.Hand?AssistName(s.Orders.Assist):"Автопилот",summary:true);
                 if(s.Recovery.Phase==ReturnPhase.None)
-                    card.Button("Сменить режим",CycleSteering,false,"Orbit","Следующая кнопка на блоке направлений   ·   Tab");
+                    card.Button("Сменить режим",CycleSteering,false,OaSymbols.Steering,"Следующая кнопка на блоке направлений   ·   Tab");
             }
             if(lab==null || lab.Broken || lab.Bus.Find(p.id)==null)
             {
@@ -92,7 +92,7 @@ namespace OrbitalApes.Demo
                 {
                     if(!OpenOptics(lens.id,true))
                         card.Notice=lab.SpectrumBlock(lens.id)??"Открой видоискатель";
-                },true,"Scan");
+                },true,OaSymbols.Spectrum);
                 return;
             }
             if(spec.Area>0)
@@ -117,7 +117,7 @@ namespace OrbitalApes.Demo
                     card.Reading("Привод",State);
                     card.Meter(()=>lab.Bus.Wing(p.id)?.Progress??0);
                     card.Button(deployed?"Сложить панель":"Раскрыть панель",
-                        ()=>card.Order(lab.Extend(p.id,!deployed)),true,"Sun","Привод 26 Вт, ход 4,8 с. Можно развернуть обратно. Защита при напоре выше 240 Па");
+                        ()=>card.Order(lab.Extend(p.id,!deployed)),true,deployed?"SolarFolded":OaSymbols.Solar,"Привод 26 Вт, ход 4,8 с. Можно развернуть обратно. Защита при напоре выше 240 Па");
                 }
             }
             if(spec.Antenna)
@@ -129,7 +129,7 @@ namespace OrbitalApes.Demo
                     lab.Bus.Link.Distance>spec.Range?"Вне дальности":
                     lab.Bus.Link.State==LinkState.Occulted?"Нет видимости":Sending()?$"{lab.Bus.Link.Rate:N1} КиБ/с":"Резерв",summary:true);
                 card.Reading("Потребление",()=>$"{(Sending()?lab.RadioLoad:0):N1} Вт");
-                card.Button(on?"Отключить антенну":"Включить антенну",()=>card.Order(lab.ConnectRadio(p.id,!on)),!on,"RadioTower");
+                card.Button(on?"Отключить антенну":"Включить антенну",()=>card.Order(lab.ConnectRadio(p.id,!on)),!on,OaSymbols.Part(p.kind));
                 card.Button("Связь с Венцом",OpenContact,true,"RadioTower","Прогноз и очередь всего аппарата");
                 card.Button("Передать все записи",()=>lab.QueueAll(),false,null,"Выбор канала автоматический. Образцы остаются на борту");
             }
@@ -155,15 +155,15 @@ namespace OrbitalApes.Demo
                     lab.Bus.Charge<=1e-8 && lab.Bus.Generation<=0?"Нет энергии":"В движении":bay.Working?"Готов":bay.Stowed?"Уложен":"Открыто",OaTheme.Focus,true);
                 card.Meter(()=>bay.Progress);
                 if(bay.Target==BayStop.Stowed)
-                    card.Button("Открыть створки",()=>card.Order(lab.MoveBay(p.id,BayStop.Open)),true,"ChevronRight");
+                    card.Button("Открыть створки",()=>card.Order(lab.MoveBay(p.id,BayStop.Open)),true,"UnfoldHorizontal");
                 if(bay.Target!=BayStop.Working)
                     card.Button(bay.Target==BayStop.Stowed?"Развернуть за один шаг":"Выдвинуть телескоп",
-                        ()=>card.Order(lab.MoveBay(p.id,BayStop.Working)),bay.Target!=BayStop.Stowed,"Scan");
+                        ()=>card.Order(lab.MoveBay(p.id,BayStop.Working)),bay.Target!=BayStop.Stowed,"Telescope");
                 if(bay.Working && !bay.Moving)CameraCommand(card,p);
                 if(bay.Target==BayStop.Working)
-                    card.Button("Убрать телескоп",()=>card.Order(lab.MoveBay(p.id,BayStop.Open)));
+                    card.Button("Убрать телескоп",()=>card.Order(lab.MoveBay(p.id,BayStop.Open)),false,"Telescope");
                 if(bay.Target!=BayStop.Stowed)
-                    card.Button("Закрыть створки",()=>card.Order(lab.MoveBay(p.id,BayStop.Stowed)),false,null,
+                    card.Button("Закрыть створки",()=>card.Order(lab.MoveBay(p.id,BayStop.Stowed)),false,"Combine",
                         "Привод сначала уберёт телескоп внутрь отсека");
             }
             else if(p.Spec.Instrument)InstrumentButtons(card,p);
@@ -171,7 +171,7 @@ namespace OrbitalApes.Demo
 
         void CameraCommand(PartCard card,VehiclePart p)
         {
-            card.Button("Видоискатель",()=>OpenOptics(p.id),true,"Scan");
+            card.Button("Видоискатель",()=>OpenOptics(p.id),true,"Aperture");
         }
 
         void InstrumentButtons(PartCard card,VehiclePart p)
@@ -191,8 +191,8 @@ namespace OrbitalApes.Demo
             {
                 if(!lab.Capture(k)){card.Order(false);return;}
                 card.Notice=lab.Message;
-            },!OpticalTrain.Fits(k),"FlaskConical");
-            card.Button("Подробные данные",()=>{OpenScience(false);instrument=k;},false,"Layers");
+            },!OpticalTrain.Fits(k),OaSymbols.Part(k));
+            card.Button("Подробные данные",()=>{OpenScience(false);instrument=k;},false,"FileChartLine");
         }
 
         void StageButtons(PartCard card,VehiclePart p)
@@ -207,7 +207,7 @@ namespace OrbitalApes.Demo
             {
                 var group=sequence[row];
                 card.Button(group.Count>1?$"Выполнить ступень   ·   {group.Count} ком.":p.kind==K.Chute?"Автоматика купола":"Отделить",
-                    stagingLocked?null:AdvanceSequence,false,"Unplug",string.Join(" + ",group.Select(a=>a.Spec.Code)));
+                    stagingLocked?null:AdvanceSequence,false,OaSymbols.Step(group),string.Join(" + ",group.Select(a=>a.Spec.Code)));
             }
             card.Button("Изменить очередь",()=>OpenStageDesk(true),false,"ListTree");
         }
@@ -230,7 +230,7 @@ namespace OrbitalApes.Demo
                 if(s.Recovery.Phase!=ReturnPhase.None || !s.Motor.Released && !cmd.Ignition && !AllowStageInput())return;
                 cmd.Ignition=!cmd.Ignition;
                 s.Command(Snapshot,cmd);
-            },false,"Flame","Действует на весь работающий контур ступени");
+            },false,OaSymbols.Engine,"Действует на весь работающий контур ступени");
         }
     }
 }

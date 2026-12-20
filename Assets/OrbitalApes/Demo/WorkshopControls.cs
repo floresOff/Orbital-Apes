@@ -148,7 +148,7 @@ namespace OrbitalApes.Demo
             }
             ActionRow(0,"Copy","Копировать ветвь","Копия с дочерними деталями    Ctrl + D",()=>TakeBundle(Workbench.CaptureBranch()));
             ActionRow(1,"Target","Сделать корневой","Назначить началом сборки",node?()=>EditBranch(Workbench.Root):null);
-            ActionRow(2,"Unplug","Отсоединить ветвь","Оставить рядом без соединения",node?()=>EditBranch(
+            ActionRow(2,"Unlink","Отсоединить ветвь","Оставить рядом без соединения",node?()=>EditBranch(
                 ()=>Workbench.Edit(p=>{p.parent=0;p.bank=0;})):null);
             ActionRow(3,"Minus","Извлечь из стыка","Сомкнуть секции сверху и снизу",
                 node && Drawing.parts.Exists(p=>p.parent==part.id)?ExtractModule:null);
@@ -160,7 +160,7 @@ namespace OrbitalApes.Demo
         void CameraControls(OaToolWindow paper)
         {
             var box=paper.Rebuild();
-            ui.Button(box,"Весь аппарат",16,65,161,46,()=>FrameVehicle(),false,"Scan");
+            ui.Button(box,"Весь аппарат",16,65,161,46,()=>FrameVehicle(),false,OaSymbols.Focus);
             var detail=ui.Button(box,"К детали",184,65,169,46,()=>FrameVehicle(true),false,"LocateFixed");
             ui.Button(box,"Спереди",16,117,108,44,()=>AimBay(0,0));
             ui.Button(box,"Сбоку",131,117,108,44,()=>AimBay(90,0));
@@ -301,7 +301,7 @@ namespace OrbitalApes.Demo
             ui.Hit(lens,"Камера",94,6,46,50,ToggleCameraPaper,null,
                 "Правая кнопка — обзор, средняя — сдвиг, колесо — масштаб");
             var cameraLine=ui.Image(lens,null,99,53,36,3,Accent);
-            ui.Icon(lens,"Scan",163,31,23,OaTheme.Text);
+            ui.Icon(lens,OaSymbols.Focus,163,31,23,OaTheme.Text);
             ui.Hit(lens,"В кадр",140,6,46,50,()=>FrameVehicle(),null,"Показать весь аппарат    F");
             var idle=ui.Panel(page,W*.5f-238,62,476,46,TileArt);
             var info=ui.CaptionAt(idle,"",15,23,446,16,Secondary,600,TextAnchor.MiddleCenter);
