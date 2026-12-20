@@ -56,7 +56,7 @@ namespace OrbitalApes.Demo
         void RequestTool(FlightTool tool)
         {
             if(transientTool!=null && transientTool!=tool && !transientTool.Pinned)transientTool.Close();
-            transientTool=tool;
+            transientTool=tool.Pinned?null:tool;
             tool.Requested=true;
             tool.Window?.Focus();
             toolTick=0;
@@ -110,6 +110,10 @@ namespace OrbitalApes.Demo
         {
             if(!CanSeeFlightTools)
             {
+                // An unpinned readout is a temporary inspection. Keep the default
+                // instruments of the expanded layout and every explicitly pinned window.
+                if((IsMap || scienceOpen || stageDesk || WatchingSection || planningScience) &&
+                    transientTool is {Pinned:false} t && (t!=instruments || FocusInterface))t.Close();
                 flightDesk?.Display(false,page);
                 SuspendPartCards();
                 return;

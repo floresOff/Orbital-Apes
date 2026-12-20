@@ -105,8 +105,11 @@ namespace OrbitalApes.PlayTests
                 UseTool(energy,"Свернуть");yield return null;
                 Assert.True(FlightLabel("Баланс"));
                 UseTool(info,"X");
+                Tap("Камера");yield return null;yield return null;
+                var loose=ToolFrame("Камера");
                 Tap("Наука    N");yield return null;yield return null;
                 Assert.True(view.ScienceOpen);
+                Assert.False(loose,"temporary readout closes outside flight");
                 Assert.False(energy.gameObject.activeInHierarchy);
                 Tap("X");yield return null;yield return null;
                 Assert.True(energy.gameObject.activeInHierarchy);
@@ -193,12 +196,14 @@ namespace OrbitalApes.PlayTests
                 Tap("Батарея");yield return InterfaceReview("DockWings",3);
                 var power=ToolFrame("Энергия борта");
                 CheckPointerAccess(power);
+                UseTool(power,"Закрепить");
                 CheckPointerAccess(panels[0]);CheckPointerAccess(panels[1]);
                 Tap("Map");yield return null;yield return null;
                 Assert.False(panels[0].gameObject.activeInHierarchy);
                 Assert.False(panels[1].gameObject.activeInHierarchy);
                 Tap("К ракете    M");yield return null;yield return null;
                 Assert.AreSame(panels[1],ToolFrame(panels[1].name));
+                Assert.AreSame(power,ToolFrame("Энергия борта"));
                 UseTool(panels[1],"Раскрыть панель");yield return null;
                 Assert.True(bus.Extended(first));Assert.True(bus.Extended(second));
                 UseTool(panels[0],"Сложить панель");yield return null;
