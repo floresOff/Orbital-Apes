@@ -79,6 +79,7 @@ MonoBehaviour:
   - {fileID: 21300000, guid: 3becd2fcb848154195ff22575c12baa4, type: 3}
   - {fileID: 21300000, guid: ceddcff9b9cad1bf48a309a0a3987b06, type: 3}
   - {fileID: 21300000, guid: c3de560c522b23ba75d419f6dd181f94, type: 3}
+  - {fileID: 21300000, guid: c450ef0b81d5465e3e4d0417666442a8, type: 3}
   - {fileID: 21300000, guid: 742eee5447c7c6d9da544217bffe6d97, type: 3}
   - {fileID: 21300000, guid: 5bb9d8f7af77df67f2e938ae78d8be9b, type: 3}
   - {fileID: 21300000, guid: 73448d259c0b9a1a52289ae027d29159, type: 3}
@@ -87,6 +88,7 @@ MonoBehaviour:
   - {fileID: 21300000, guid: a8fad54a6a532a708fbd453ea5c171e4, type: 3}
   - {fileID: 21300000, guid: 2b6a14bb604a05ed5d2fa427ee8bd832, type: 3}
   - {fileID: 21300000, guid: 96761e22a28718f01706f7a1444fbb3e, type: 3}
+  - {fileID: 21300000, guid: d02f620f9582558d09ccdde1e1ce7c06, type: 3}
   - {fileID: 21300000, guid: 39e99044dccf129d2411a773cc01041e, type: 3}
   - {fileID: 21300000, guid: c8e955c09c32c176f17f2d7bc1383e45, type: 3}
   - {fileID: 21300000, guid: e64bc9318eb4ead2653087f094744aaf, type: 3}
@@ -104,6 +106,7 @@ MonoBehaviour:
   - {fileID: 21300000, guid: 36eb6762ef8d945224bff25c63222e7a, type: 3}
   - {fileID: 21300000, guid: 83c3163eacaa2d9ae972a6a737e913d7, type: 3}
   - {fileID: 21300000, guid: 0f19039d6c6abebb2a662c695a317992, type: 3}
+  - {fileID: 21300000, guid: 00c09cfc6507a1a9d1b42f16600e293a, type: 3}
   - {fileID: 21300000, guid: 468f3009cb58f65ee120de73a575bc89, type: 3}
   - {fileID: 21300000, guid: 9d8d2e961cc3746d96888e05142e0619, type: 3}
   - {fileID: 21300000, guid: e377e40177acd98b0e57747bd6724a88, type: 3}
@@ -137,6 +140,7 @@ MonoBehaviour:
   - {fileID: 21300000, guid: cb25727ded15219fc0aa0e11f5fc987b, type: 3}
   - {fileID: 21300000, guid: 870ba0770ec72bab393c875162b4e391, type: 3}
   - {fileID: 21300000, guid: 8948a1abc230b2efac5cd2f237ea942c, type: 3}
+  - {fileID: 21300000, guid: 69c6cdd631d57679439f58c76f466f09, type: 3}
   - {fileID: 21300000, guid: 26088a63992aa1a5b542e289f6f97c53, type: 3}
   - {fileID: 21300000, guid: 6af717d6f7f9c3d0ee3e0ebd4afa2ee0, type: 3}
   - {fileID: 21300000, guid: 115a03ab1900b5b9398036b208e01ad7, type: 3}
@@ -148,6 +152,8 @@ MonoBehaviour:
   - {fileID: 21300000, guid: b1f392bdc9f22fb1d3368639c87b5a3f, type: 3}
   - {fileID: 21300000, guid: 6266d6dd8cd95407dc38f1561a424e26, type: 3}
   - {fileID: 21300000, guid: 7af74c5b6b3fefdd3bd2fcc48a42fea4, type: 3}
+  - {fileID: 21300000, guid: 0a3f7e8e762d4cf29e21fd086e31e46e, type: 3}
+  - {fileID: 21300000, guid: 17c9f60390ca4b0fd73239bc51c22a17, type: 3}
   - {fileID: 21300000, guid: 39b79de270fc142f6fa248a423fa2d01, type: 3}
   - {fileID: 21300000, guid: 155b963b366cea1ad89892986c386660, type: 3}
   - {fileID: 21300000, guid: 2ab099ec7778da7dc6443255fa2e461f, type: 3}
@@ -156,19 +162,24 @@ MonoBehaviour:
   - {fileID: 21300000, guid: e61394c7448aa165f058001af9f75e04, type: 3}
   - {fileID: 21300000, guid: ae4bd55a225860d48931963fee70e782, type: 3}
   - {fileID: 21300000, guid: 1b3d4088ad421460b0619ef7f4ba69f1, type: 3}
+  - {fileID: 21300000, guid: cbb60b748d07804a88cb3c637459cba3, type: 3}
   - {fileID: 21300000, guid: 95a2ee75b83b2907c16f16d42d5d147a, type: 3}
   - {fileID: 21300000, guid: 018393327dff9f03a0a01637625a2947, type: 3}
   - {fileID: 21300000, guid: a01f54888555230e8b521b1e38128b02, type: 3}
   - {fileID: 21300000, guid: da73f8cbb26641d8eeb78b3bad02db78, type: 3}
   - {fileID: 21300000, guid: 04ce17b0f1163dc44afc67ea4e00d70e, type: 3}
   - {fileID: 21300000, guid: a99b35d44b90d0ac71276297da06c15c, type: 3}
+  - {fileID: 21300000, guid: a580504095da29e16e4d57e0d09c18cf, type: 3}
   - {fileID: 21300000, guid: 3d551484591003ccc232f34499f7378c, type: 3}
   - {fileID: 21300000, guid: ed51334ea5b66db0f8861a423c5d2505, type: 3}
+  - {fileID: 21300000, guid: ad521bf7edc57e8665f811dd26486541, type: 3}
   - {fileID: 21300000, guid: a1094f17c6c67b959d7d8bb5f59addaa, type: 3}
+  - {fileID: 21300000, guid: d8fdc25cc147cb7542ecd1508491cda8, type: 3}
   - {fileID: 21300000, guid: d5ec7f8ffa867b9c08def5b1635bea1a, type: 3}
   - {fileID: 21300000, guid: 5bad1fead48c15ed9e7117aa7d42fc2d, type: 3}
   - {fileID: 21300000, guid: e307d2b0e91cffefd234c67af7ba824b, type: 3}
   - {fileID: 21300000, guid: bc6779a73099cac30aa629a95693a9b2, type: 3}
+  - {fileID: 21300000, guid: d56db736aa645ebf7abd4483c52bfeaa, type: 3}
   - {fileID: 21300000, guid: 38e9ea2ab8a7433ccd7c4fd865301259, type: 3}
   - {fileID: 21300000, guid: 45af6dc437fc5ab725ad75d54e92f538, type: 3}
   - {fileID: 21300000, guid: 194d39349c9e7dd1b366a4734972615e, type: 3}
@@ -209,11 +220,17 @@ MonoBehaviour:
   - {fileID: 21300000, guid: 11375a8aa1484e3c2182a6e9215e1665, type: 3}
   - {fileID: 21300000, guid: 793caac29a64342ac2ba77c58c7d70d5, type: 3}
   - {fileID: 21300000, guid: 22f93b133aafe0b412f9666f9f0cf34e, type: 3}
+  - {fileID: 21300000, guid: ca6c3aeb8f8e0e99813b05d86e6b8ed1, type: 3}
+  - {fileID: 21300000, guid: bc5808a935191e8c77ba4065526ebbe9, type: 3}
   - {fileID: 21300000, guid: 9130b92ddb3e6b755aecd0a66a8e1b68, type: 3}
+  - {fileID: 21300000, guid: 3ffc8af538df5ad2eb0b460ea2fd1f20, type: 3}
+  - {fileID: 21300000, guid: 95a8f329248ff17f3390445c3db7b473, type: 3}
   - {fileID: 21300000, guid: 6bcfef1d0abea7bea403053ce81e95a5, type: 3}
   - {fileID: 21300000, guid: d03586f9857a8b0c6352825527a82c38, type: 3}
   - {fileID: 21300000, guid: 08bfbd76d9951037006272fae03ddba6, type: 3}
+  - {fileID: 21300000, guid: df120317dd40083be9b6c52f18ea5b5a, type: 3}
   - {fileID: 21300000, guid: cdd3c7dc40400c29972df22dcd626601, type: 3}
+  - {fileID: 21300000, guid: 184eb07b06735f69a2a504e9b7219c79, type: 3}
   - {fileID: 21300000, guid: ffbde44c707cf2df81e2304d04a10a89, type: 3}
   - {fileID: 21300000, guid: 540f8909f9d865c376eee547034467b3, type: 3}
   - {fileID: 21300000, guid: b2b6b2c972ac93f5d5742fb8a7c275fa, type: 3}
@@ -224,6 +241,8 @@ MonoBehaviour:
   - {fileID: 21300000, guid: 76b35421eaee07f3634343e41ed2b2d4, type: 3}
   - {fileID: 21300000, guid: 9e869807d0e5c74f20863d683ee5b2a1, type: 3}
   - {fileID: 21300000, guid: 448f05e88c211237141b4a4a5120a1b8, type: 3}
+  - {fileID: 21300000, guid: bc1a51c47291ac7904df0002cade95b3, type: 3}
+  - {fileID: 21300000, guid: 5fc6f6e348ea2c1b24ef4c8b0f3866bb, type: 3}
   - {fileID: 21300000, guid: 52598d73b46564a4dd8d5ca789c0f7b2, type: 3}
   - {fileID: 21300000, guid: a370b3be3be45310dafedc70131a8b9e, type: 3}
   - {fileID: 21300000, guid: 8c83c4aa577da04fef7fb425edf8d3cd, type: 3}
@@ -243,7 +262,10 @@ MonoBehaviour:
   - {fileID: 21300000, guid: 798e0538b84bdbd5b8abaccee8020e6f, type: 3}
   - {fileID: 21300000, guid: 930763ca769a2ea7e0b961af91ff5376, type: 3}
   - {fileID: 21300000, guid: 074bd277f6b204ed3dd41c98b64aae75, type: 3}
+  - {fileID: 21300000, guid: e2a8eb8f630459621c2afdfd9ef3906e, type: 3}
+  - {fileID: 21300000, guid: f1445bcd491f438b30c20e0f7204d741, type: 3}
   - {fileID: 21300000, guid: ad03c77d11149ba53b54c725b271506b, type: 3}
+  - {fileID: 21300000, guid: 9c7e5cf6c5822d9f96f8efefd066e0e8, type: 3}
   - {fileID: 21300000, guid: d86beca32789088a9d676b235c5f9eaf, type: 3}
   - {fileID: 21300000, guid: f4662e2e211182b87934e7c4812de5b4, type: 3}
   - {fileID: 21300000, guid: 4c5c60c8bd70a05edba452eb77b0ffd6, type: 3}
@@ -255,6 +277,7 @@ MonoBehaviour:
   - {fileID: 21300000, guid: c93fd46c04ee7d49be3e3670b1918e8d, type: 3}
   - {fileID: 21300000, guid: 51b59bfcf50d7c4fd6e1f69f95c5c4e0, type: 3}
   - {fileID: 21300000, guid: f3e87a0f5c06669524b6bcee26a1692b, type: 3}
+  - {fileID: 21300000, guid: 3bf67d15cc16c1a4e9d13cd99e7a9407, type: 3}
   - {fileID: 21300000, guid: 380633447158b6d51091c6938892e5dc, type: 3}
   - {fileID: 21300000, guid: 0d2426e52475ae9e1ad6de57e92c81d0, type: 3}
   - {fileID: 21300000, guid: fc022daec56f7dda5442ecdca77da30c, type: 3}
@@ -433,6 +456,7 @@ MonoBehaviour:
   - Icons/Activity
   - Icons/AntiNormal
   - Icons/Aperture
+  - Icons/Apoapsis
   - Icons/ArrowDown
   - Icons/ArrowDownRight
   - Icons/ArrowLeft
@@ -441,6 +465,7 @@ MonoBehaviour:
   - Icons/ArrowUp
   - Icons/ArrowUpFromDot
   - Icons/ArrowUpRight
+  - Icons/AscendingNode
   - Icons/Atom
   - Icons/AudioWaveform
   - Icons/BadgeCheck
@@ -458,6 +483,7 @@ MonoBehaviour:
   - Icons/Cable
   - Icons/CalendarDays
   - Icons/Camera
+  - Icons/Capsule
   - Icons/ChartNoAxesCombined
   - Icons/ChartScatter
   - Icons/ChartSpline
@@ -491,6 +517,7 @@ MonoBehaviour:
   - Icons/Database
   - Icons/Decouple
   - Icons/Descend
+  - Icons/DescendingNode
   - Icons/Diamond
   - Icons/Dna
   - Icons/Dock
@@ -502,6 +529,8 @@ MonoBehaviour:
   - Icons/Expand
   - Icons/Eye
   - Icons/EyeOff
+  - Icons/Fairing
+  - Icons/FairingJettison
   - Icons/FileChartLine
   - Icons/FileSearch
   - Icons/Flag
@@ -510,19 +539,24 @@ MonoBehaviour:
   - Icons/FlaskRound
   - Icons/Focus
   - Icons/FolderOpen
+  - Icons/FuelTank
   - Icons/Gauge
   - Icons/Gem
   - Icons/GitFork
   - Icons/GitMerge
   - Icons/Globe
   - Icons/Globe2
+  - Icons/Gravimeter
   - Icons/GripVertical
   - Icons/Hand
+  - Icons/Hangar
   - Icons/Haze
+  - Icons/HeatShield
   - Icons/Hexagon
   - Icons/Hourglass
   - Icons/House
   - Icons/LandingGear
+  - Icons/LaunchPad
   - Icons/Layers
   - Icons/Layers3
   - Icons/LayoutGrid
@@ -563,11 +597,17 @@ MonoBehaviour:
   - Icons/Parts
   - Icons/Pause
   - Icons/Pencil
+  - Icons/Periapsis
+  - Icons/PhotoGallery
   - Icons/Pickaxe
+  - Icons/Pin
+  - Icons/PinOff
   - Icons/Plane
   - Icons/Play-Bold
   - Icons/Plus
+  - Icons/Pressure
   - Icons/Prograde
+  - Icons/RadialDecoupler
   - Icons/RadialIn
   - Icons/RadialOut
   - Icons/Radio
@@ -578,6 +618,8 @@ MonoBehaviour:
   - Icons/Rocket
   - Icons/Rotate3D
   - Icons/RotateCcw
+  - Icons/SAS
+  - Icons/SampleCanister
   - Icons/Satellite
   - Icons/SatelliteDish
   - Icons/Save
@@ -597,7 +639,10 @@ MonoBehaviour:
   - Icons/Signal
   - Icons/SlidersHorizontal
   - Icons/SlidersVertical
+  - Icons/SolarDeployed
+  - Icons/SolarFolded
   - Icons/Sparkles
+  - Icons/Spectrometer
   - Icons/Speed
   - Icons/SquareDashedMousePointer
   - Icons/SquareStack
@@ -609,6 +654,7 @@ MonoBehaviour:
   - Icons/TestTubeDiagonal
   - Icons/Thermometer
   - Icons/Tornado
+  - Icons/Transmit
   - Icons/Umbrella
   - Icons/Undo2
   - Icons/UnfoldHorizontal
