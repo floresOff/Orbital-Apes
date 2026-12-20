@@ -1,0 +1,142 @@
+{
+  "results": [
+    {
+      "name": "HudJourneyPad",
+      "frame": 42,
+      "width": 1920,
+      "height": 1080,
+      "missingMaterials": 0,
+      "clipped": 0,
+      "passed": 38,
+      "missed": 0,
+      "small": 0
+    },
+    {
+      "name": "HudJourneyClose",
+      "frame": 52,
+      "width": 1920,
+      "height": 1080,
+      "missingMaterials": 0,
+      "clipped": 0,
+      "passed": 38,
+      "missed": 0,
+      "small": 0
+    },
+    {
+      "name": "HudJourneyFull",
+      "frame": 61,
+      "width": 1920,
+      "height": 1080,
+      "missingMaterials": 0,
+      "clipped": 0,
+      "passed": 42,
+      "missed": 0,
+      "small": 0
+    },
+    {
+      "name": "HudJourneyLift",
+      "frame": 99,
+      "width": 1920,
+      "height": 1080,
+      "missingMaterials": 0,
+      "clipped": 0,
+      "passed": 41,
+      "missed": 0,
+      "small": 0
+    },
+    {
+      "name": "HudJourneyRoute",
+      "frame": 106,
+      "width": 1920,
+      "height": 1080,
+      "missingMaterials": 0,
+      "clipped": 0,
+      "passed": 19,
+      "missed": 0,
+      "small": 0
+    },
+    {
+      "name": "HudBoardLarge",
+      "frame": 42,
+      "width": 1920,
+      "height": 1080,
+      "missingMaterials": 0,
+      "clipped": 0,
+      "passed": 41,
+      "missed": 0,
+      "small": 0
+    },
+    {
+      "name": "HudBoardWing",
+      "frame": 51,
+      "width": 1920,
+      "height": 1080,
+      "missingMaterials": 0,
+      "clipped": 0,
+      "passed": 41,
+      "missed": 0,
+      "small": 0
+    },
+    {
+      "name": "HudBoardOptics",
+      "frame": 62,
+      "width": 1920,
+      "height": 1080,
+      "missingMaterials": 0,
+      "clipped": 0,
+      "passed": 48,
+      "missed": 0,
+      "small": 0
+    },
+    {
+      "name": "HudBoardDrive",
+      "frame": 71,
+      "width": 1920,
+      "height": 1080,
+      "missingMaterials": 0,
+      "clipped": 0,
+      "passed": 41,
+      "missed": 0,
+      "small": 0
+    },
+    {
+      "name": "HudRecoverCoast",
+      "frame": 36,
+      "width": 1920,
+      "height": 1080,
+      "missingMaterials": 0,
+      "clipped": 0,
+      "passed": 24,
+      "missed": 0,
+      "small": 0
+    },
+    {
+      "name": "HudRecoverEntry",
+      "frame": 46,
+      "width": 1920,
+      "height": 1080,
+      "missingMaterials": 0,
+      "clipped": 0,
+      "passed": 20,
+      "missed": 0,
+      "small": 0
+    },
+    {
+      "name": "HudRecoverGlide",
+      "frame": 56,
+      "width": 1920,
+      "height": 1080,
+      "missingMaterials": 0,
+      "clipped": 0,
+      "passed": 20,
+      "missed": 0,
+      "small": 0
+    }
+  ],
+  "totals": {
+    "passed": 413,
+    "missed": 0,
+    "clipped": 0,
+    "small": 0
+  }
+}
