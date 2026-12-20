@@ -13,7 +13,7 @@ using UnityEngine.Video;
 
 namespace OrbitalApes.PlayTests
 {
-    public sealed class MenuFilmTests
+    public sealed partial class MenuFilmTests
     {
         const string Motion="OA.UI.motion",Comfort="OA.FlightFeel.1";
         bool hadMotion,hadComfort;
@@ -55,6 +55,8 @@ namespace OrbitalApes.PlayTests
                 yield return Open(reduce,reduce);
                 var panel=Background();
                 Assert.IsFalse(panel.raycastTarget);
+                Assert.False(Object.FindAnyObjectByType<AurelisView>().Parade.Mounted);
+                Assert.IsNull(GameObject.Find("Камера • попутчики"));
                 Assert.IsEmpty(Players());
                 Assert.NotNull(panel.texture);
                 Assert.AreEqual("SelenaGate",panel.texture.name);

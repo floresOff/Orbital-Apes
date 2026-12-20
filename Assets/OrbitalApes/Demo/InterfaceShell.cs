@@ -15,6 +15,8 @@ namespace OrbitalApes.Demo
         enum Window { Play, Menu, Settings, Programs, Exit, Load, Time, Launcher, Replace, Notices, Careers, Budget, FlightMenu, Retry, Workshop }
         OaControls ui;
         readonly OaMenuMovie homeMovie=new();
+        internal readonly OaMenuParade Parade=new();
+        bool GuestsEnabled=>window==Window.Menu && ui.Motion && !options.Reduced && !Application.isBatchMode;
         bool HomeBackground=>window==Window.Menu || backWindow==Window.Menu &&
             window is not (Window.Play or Window.Launcher or Window.Time or Window.Workshop or Window.FlightMenu or Window.Retry);
         Window window,backWindow;
@@ -229,6 +231,7 @@ namespace OrbitalApes.Demo
             if(uiDirty || previousState!=state)
             {
                 if(!HomeBackground)homeMovie.Stop();
+                if(!GuestsEnabled)Parade.Stop();
                 previousState=state;
                 uiDirty=false;
                 ui.HideTip();
@@ -275,6 +278,7 @@ namespace OrbitalApes.Demo
                 pageFade.alpha=Mathf.SmoothStep(overlay?.48f:.85f,1,fadeAge);
             }
             if(HomeBackground)homeMovie.Tick();
+            if(GuestsEnabled)Parade.Tick(Mathf.Min(Time.unscaledDeltaTime,.16f));
             onInstrument?.Invoke();
             if(Time.unscaledTimeAsDouble>=refreshAt)
             {
@@ -293,7 +297,11 @@ namespace OrbitalApes.Demo
                 var photo=OaControls.Node(page,"Аурелис",(W-w)/2,(H-h)/2,w,h).gameObject.AddComponent<RawImage>();
                 homeMovie.Present(photo,ui.Motion && !options.Reduced,ui.Kit.background);
             }
-            if(window==Window.Menu){BuildHome();return;}
+            if(window==Window.Menu)
+            {
+                if(GuestsEnabled)Parade.Present(lens,ui,page);
+                BuildHome();return;
+            }
             ui.Image(page,null,0,0,W,H,new Color(Ink.r,Ink.g,Ink.b,.68f)).raycastTarget=true;
             if(window==Window.Workshop){WorkshopMenu();return;}
             var sheet=ui.Panel(page,(W-690)/2,(H-712)/2,690,712);
