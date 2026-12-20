@@ -46,6 +46,7 @@ namespace OrbitalApes.Demo
             for(int i=0;i<rig.Length;i++){Free(rig[i]);rig[i]=null;}
             System.Array.Clear(returnMeshes,0,returnMeshes.Length);
             recoveryGlow=0;
+            aimedVersion=0;
             ReleasePayload();
             ClearDiscard();
             flightKit?.Dispose();flightKit=null;
@@ -116,7 +117,7 @@ namespace OrbitalApes.Demo
             {
                 displayedStage=sim.StageIndex;
                 flightKit=new VehicleAssets(false);
-                hardware=flightKit.Combine(sim.Stack.Installed,sim.Stack.AxisOrigin,flight:true);
+                hardware=flightKit.Combine(sim.Stack.Installed,sim.Stack.AxisOrigin,flight:true,controls:Payload);
                 hull=new Material(flightKit.Paint);
             }
             satellite=Model(sim.Launch.Id,hardware,hull);
@@ -303,6 +304,7 @@ namespace OrbitalApes.Demo
             var s=ContactFlight;
             if(flightKit!=null)
             {
+                AimFixtures(s);
                 PresentStages(s);
                 if(!s.Wrecked)RenderPanels(s.Stack);
             }

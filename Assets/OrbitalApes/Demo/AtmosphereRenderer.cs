@@ -184,7 +184,7 @@ namespace OrbitalApes.Demo
         {
             var frame=view.Snapshot;
             litParts=null;
-            mat.SetVector("_FootLight",Vector4.zero);
+
             var body=frame[target];
             var profile=AtmosphereProfile.For(body.Body.Id);
             PreparedAt=frame.Instant;

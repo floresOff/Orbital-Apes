@@ -29,12 +29,7 @@ namespace OrbitalApes.Demo
             float phase=(float)(ContactFlight.Elapsed%3.2)*(2*Mathf.PI/3.2f);
             float pulse=options.Reduced?.8f:Mathf.Pow(.5f+.5f*Mathf.Cos(phase),4);
             sky.LightRecovery(returnMeshes,pod.position,pod.up,strength,pulse);
-            if(ContactFlight.Clearance<25)
-            {
-                var toFixed=math.transpose(Snapshot[earth].Rotation.Axes);
-                var offset=(double3)(float3)(pod.position-camera.transform.position);
-                sky.LightFeet(math.mul(toFixed,offset),strength);
-            }
+
         }
 
         public static float RecoveryLightWeight(float sunElevationSine,double altitude)
@@ -60,8 +55,7 @@ namespace OrbitalApes.Demo
         Material lamp;
         MeshRenderer[] litParts;
 
-        internal void LightFeet(double3 offset,float strength) =>
-            mat.SetVector("_FootLight",V(Vec(offset),strength));
+
 
         internal void ResetRecovery()=>litParts=null;
         public bool ReturnLampActive=>litParts!=null && lamp;

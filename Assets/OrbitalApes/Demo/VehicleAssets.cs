@@ -126,9 +126,10 @@ namespace OrbitalApes.Demo
             p.kind==ModuleKind.Reflector?TelescopeHardware.Source():
             p.kind==ModuleKind.SolarWing?SolarHardware.Source():Fitted(p,assembly);
 
-        public Mesh Combine(IEnumerable<VehiclePart> parts,V origin,IEnumerable<VehiclePart> original=null,bool flight=false)
+        public Mesh Combine(IEnumerable<VehiclePart> parts,V origin,IEnumerable<VehiclePart> original=null,bool flight=false,SciencePayload controls=null)
         {
-            var set=parts.Select(p=>new CombineInstance{mesh=flight?InFlight(p,original??parts):Fitted(p,original??parts),
+            var set=parts.Select(p=>new CombineInstance{mesh=p.Spec.Lamp && controls?.Lamp(p.id) is { } lamp?
+                AimLamp(p.kind,lamp.Pitch):flight?InFlight(p,original??parts):Fitted(p,original??parts),
                 transform=Matrix4x4.TRS(p.position-origin,p.rotation,V.one)}).ToArray();
             var mesh=new Mesh{name="Венец • сборка",indexFormat=IndexFormat.UInt32};
             mesh.CombineMeshes(set);
@@ -173,6 +174,7 @@ namespace OrbitalApes.Demo
         public void Dispose()
         {
             RetainSkins(null);
+            foreach(var mesh in aimed.Values)Object.Destroy(mesh);
             foreach(var mesh in adapters.Values)Object.Destroy(mesh);
             foreach(var mesh in meshes.Values)Object.Destroy(mesh);
             foreach(var img in icons.Values){img.Release();Object.Destroy(img);}

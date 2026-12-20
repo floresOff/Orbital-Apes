@@ -185,7 +185,7 @@ namespace OrbitalApes.Demo
                 float margin=top+height>engineTop-6?390:top+height>firstCommandTop-6?170:20;
                 return new Vector2(W-width-margin,top);
             }
-            Refresh(energyTool,"Энергия борта",414,Right(414,292,220),0);
+            Refresh(energyTool,"Энергия борта",414,Right(414,Payload?.Lamps.Count>0?374:292,220),Payload?.Lamps.Count??0);
             Refresh(returnTool,"План спуска",360,Right(360,362,279),shape);
             Refresh(propulsionTool,"Двигатель",358,Right(358,416,220),shape);
             Refresh(crewTool,"Кабина",356,Right(356,430,220),0);

@@ -3,6 +3,7 @@
 #include "VenetsShadow.hlsl"
 #include "LivingShade.hlsl"
 #include "PlantPigments.hlsl"
+#include "LandingLight.hlsl"
 TEXTURE2D_ARRAY(_GroundPigment); SAMPLER(sampler_GroundPigment);
 TEXTURE2D_ARRAY(_GroundShape);
 float _GroundControl; // Development measurements only: 1 single projection, 2 single stratum.
@@ -494,6 +495,7 @@ float3 GroundRadiance(float3 ray,float3 normalWS,float3 world,float3 p,float2 xy
             // the canopy, or it draws a bright circle at the survey border.
             extra+=PortAerialTint(range)*PortDay()*lerp(portMaterial,1,sea);
     }
-    return direct*lerp(1,ao,.37)+flux*window*openness*(base*ao*(sky+bounce)+spec)+extra*portWeight;
+    float3 localLamps=_Chunk>.5?NearbyRadiance(world,N,base,sea)*lerp(1,ao,.37):0;
+    return localLamps+direct*lerp(1,ao,.37)+flux*window*openness*(base*ao*(sky+bounce)+spec)+extra*portWeight;
 }
 #endif

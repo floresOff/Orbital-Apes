@@ -33,7 +33,7 @@ namespace OrbitalApes.Demo
             ui.CaptionAt(summary,vessel,50,26,238,16,Warning,700);
             var phase=ui.CaptionAt(summary,"",21,64,273,23,OaTheme.Text,700);
             onTelemetry+=()=>phase.text=FlightPhase(s);
-            var tools=ui.Panel(page,16,81,62,12+50*(2+(separated?1:0)+(bus?2:0)+(Payload?.Bus.HasWing==true?1:0)),Strip);
+            var tools=ui.Panel(page,16,81,62,12+50*(2+(separated?1:0)+(bus?2:0)+(Payload?.Bus.HasWing==true?1:0)+(Payload?.Lamps.Count>0?1:0)),Strip);
             tools.name="Действия полёта";
             FlightKey(tools,"Приборы","Gauge",31,31,()=>ToggleTool(instruments),
                 "Приборы   ·   Орбита, запас по ступеням и воздух",instruments);

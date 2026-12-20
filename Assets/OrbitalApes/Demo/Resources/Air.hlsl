@@ -13,6 +13,7 @@ TEXTURE2D(_WeatherShadow);
 TEXTURE2D(_Cloud);
 TEXTURE2D(_History);
 float4 _EyeKm, _World, _Ray, _Haze, _Sun, _Light, _Settings, _Grid;
+float4 _OAAfterdark;
 float4 _Right, _Up, _Forward;
 #define R (_EyeKm.w)
 #define TOP (_World.x)
@@ -132,7 +133,10 @@ AirResult skyView(Varyings i)
     {
         float z=dot(normalize(ground),_Sun.xyz);
         float3 light=optical(max(0,h),z).rgb;
-        T*=light+float3(.053,.081,.12)*smoothstep(-.08,.14,z);
+        // LUT is the stellar path. A nearby landing light has already reached
+        // the surface, and loses energy only along the observer ray (T).
+        float nearby=_OAAfterdark.w*(1-smoothstep(12,28,stop));
+        T*=max(nearby,light+float3(.053,.081,.12)*smoothstep(-.08,.14,z));
         o.through.a=1;
     }
     // Daylight veiling of the distant stellar background, preserving the disc.
@@ -142,6 +146,10 @@ AirResult skyView(Varyings i)
         float mask=1-smoothstep(_Sun.w,3*_Sun.w,length(cross(d,_Sun.xyz)));
         T*=lerp(1,.018,smoothstep(-.075,.13,elevation)*(1-mask)*exp(-max(0,length(p)-R)/15));
     }
+    // Short-range photographic lift of the night horizon, in atmosphere only.
+    float limb=1-saturate(abs(dot(normalize(p),d)));
+    float haze=_OAAfterdark.w*smoothstep(.15,7,stop);
+    o.scatter.rgb+=float3(.009,.021,.048)*(.26+.74*limb*limb)*haze;
     o.through.rgb=T;
     return o;
 }

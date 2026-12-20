@@ -8,6 +8,7 @@ Shader "Orbital Apes/Living"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
         #include "../VenetsShadow.hlsl"
         #include "../LivingShade.hlsl"
+        #include "../LandingLight.hlsl"
         #include "../PlantPigments.hlsl"
         #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Color.hlsl"
         struct Plant {float4 root;float4 traits;};
@@ -292,7 +293,7 @@ Shader "Orbital Apes/Living"
             float rough=leaf?.66:.87;
             float spec=(leaf?.016:.046)*pow(saturate(dot(n,SafeNormalize(l+v))),10/(rough*rough));
             float3 direct=i.tint*(saturate(dot(n,l))+float3(.96,.88,.62)*through)+spec;
-            return half4(ambient*i.tint+direct*flux*visibility*2.52,1);
+            return half4(NearbyRadiance(i.world,n,i.tint,0)+ambient*i.tint+direct*flux*visibility*2.52,1);
         }
         ENDHLSL
         Pass

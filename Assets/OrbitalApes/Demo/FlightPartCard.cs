@@ -194,6 +194,8 @@ namespace OrbitalApes.Demo
                 int ship=HashCode.Combine(s.Motor.Waiting,s.Orders.Ignition,stagingLocked,s.NextEvent,
                     s.Recovery.Main.Stage,s.Recovery.Drogue.Stage,s.Recovery.Manual,HashCode.Combine(s.Mode,s.Recovery.Request));
                 int key=HashCode.Combine(ui.TextBoost,FocusInterface,s.StageIndex,s.Recovery.Detached,local,ship);
+                if(p.Spec.Lamp && Payload?.Lamp(p.id) is { } lamp)
+                    key=HashCode.Combine(key,lamp.Mode,lamp.Tint,lamp.Low,lamp.Pitch,lamp.Enabled(Payload.Site.SolarElevation));
                 bool rebuild=c.Dirty || c.Signature!=key;
                 if(rebuild)
                 {

@@ -81,6 +81,7 @@ namespace OrbitalApes.Demo
                 }
                 return;
             }
+            if(p.Spec.Lamp){LightCard(card,p,lab);return;}
             var spec=ScienceSpec.For(p.kind);
             if(p.kind==K.Spectrograph)
             {
@@ -137,7 +138,7 @@ namespace OrbitalApes.Demo
             {
                 card.Reading("Заряд",()=>$"{lab.Bus.Stored(p.id)/3600:N1} / {spec.BatteryJ/3600:N0} Вт·ч");
                 card.Meter(()=>lab.Bus.Stored(p.id)/spec.BatteryJ);
-                card.Reading("Баланс борта",()=>$"{lab.Bus.Generation-lab.RadioLoad-lab.DriveLoad:+0.0;-0.0;0} Вт");
+                card.Reading("Баланс борта",()=>$"{lab.Bus.Generation-lab.RadioLoad-lab.DriveLoad-lab.LightingWatts:+0.0;-0.0;0} Вт");
             }
             if(spec.Slots>0 && !p.Spec.Instrument)
             {

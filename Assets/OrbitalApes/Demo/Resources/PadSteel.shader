@@ -19,6 +19,7 @@ Shader "Orbital Apes/Pad steel"
             #pragma fragment Frag
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Color.hlsl"
+            #include "../LandingLight.hlsl"
 
             CBUFFER_START(UnityPerMaterial)
                 float4 _LightDir, _Motor, _Rig, _Arms;
@@ -160,6 +161,7 @@ Shader "Orbital Apes/Pad steel"
                     (saturate(1-yardDistance/4)+pool);
                 float3 heat=fire*pool*float3(3.41,1.09,.182)/(1+.059*p.y*p.y);
                 color+=(lamp*float3(1,.7,.34)+heat)*(.14+paint);
+                color+=NearbyRadiance(TransformObjectToWorld(p),TransformObjectToWorldNormal(n),paint,0);
                 return half4(color,1);
             }
             ENDHLSL

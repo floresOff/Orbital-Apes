@@ -49,7 +49,7 @@ namespace OrbitalApes.Celestial
     // not identify a particular switch or motor. The accepted spacecraft
     // state, not the renderer, owns the switches.
     [Serializable]
-    sealed class ModuleSwitches
+    sealed partial class ModuleSwitches
     {
         public List<int> wings=new();
         public List<WingDrive> hinges=new();
@@ -68,6 +68,7 @@ namespace OrbitalApes.Celestial
 
         internal void Attach(ScienceBus bus,bool existing,bool migrate=false)
         {
+            AttachLights(bus,existing);
             if(migrate)
             {
                 hinges=new List<WingDrive>();
@@ -196,6 +197,8 @@ namespace OrbitalApes.Celestial
         void SupplyDevices(double dt,double boundary,in Downlink prior)
         {
             DriveLoad=0;
+            LightingLoad=0;
+            double lights=LightingDemand;
             foreach(var b in log.devices.bays)
                 if(site.DynamicPressure>OpticalBay.PressureLimit && b.Target!=BayStop.Stowed)
                 {
@@ -208,7 +211,7 @@ namespace OrbitalApes.Celestial
             {
                 double earlier=boundary-(dt-remaining);
                 bool usePrior=earlier>1e-9;
-                double demand=0,next=double.PositiveInfinity,slice=usePrior?math.min(earlier,remaining):remaining;
+                double demand=lights,next=double.PositiveInfinity,slice=usePrior?math.min(earlier,remaining):remaining;
                 foreach(var b in log.devices.bays)if(b.Moving)
                 {
                     demand+=OpticalBay.Watts;
@@ -247,9 +250,12 @@ namespace OrbitalApes.Celestial
                     connect|=w.Ready;
                     Notify(w.Ready?"S8   ·   Крыло работает":"S8   ·   Крыло сложено",true);
                 }
+                DriveLoad+=cost/dt;
+                double watts=lights*speed;
+                LightingLoad+=watts*slice/dt;
+                cost+=watts*slice;
                 double input=solar*slice;
                 Bus.Flow(-math.max(0,cost-input));
-                DriveLoad+=cost/dt;
                 Radio(slice,math.max(0,input-cost)/slice,usePrior?prior:Bus.Link);
                 radioJ+=RadioLoad*slice;
                 if(connect)Bus.Sample(site,station,Archive.Graph.Capabilities);

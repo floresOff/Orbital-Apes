@@ -91,7 +91,9 @@ namespace OrbitalApes.Demo
             {
                 if(ContactFlight.Recovery.Detached && !stage.IsReturned(p))continue;
                 var m=Matrix4x4.TRS(p.position-origin,p.rotation,V.one);
-                hit.Try(p.Leaf==null?p.id:p.parent,flightKit.InFlight(p,stage.Installed),m.inverse*root);
+                var mesh=p.Spec.Lamp && Payload?.Lamp(p.id) is { } lamp?
+                    flightKit.AimLamp(p.kind,lamp.Pitch):flightKit.InFlight(p,stage.Installed);
+                hit.Try(p.Leaf==null?p.id:p.parent,mesh,m.inverse*root);
             }
             foreach(var sail in sails)sail.Pick(hit);
             foreach(var bay in bayModels)

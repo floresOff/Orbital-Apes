@@ -116,7 +116,7 @@ namespace OrbitalApes.Demo
             {
                 displayedStage=sim.StageIndex;
                 Destroy(hardware);
-                hardware=flightKit.Combine(sim.Stack.Installed,sim.Stack.AxisOrigin,flight:true);
+                hardware=flightKit.Combine(sim.Stack.Installed,sim.Stack.AxisOrigin,flight:true,controls:Payload);
                 satellite.GetComponent<MeshFilter>().sharedMesh=hardware;
                 uiDirty=true;
             }
@@ -125,6 +125,6 @@ namespace OrbitalApes.Demo
 
         Mesh PodMesh(VehicleStage stage)=>flightKit.Combine(
             stage.Parts.Where(stage.IsReturned),
-            stage.AxisOrigin+Vector3.up*(float)stage.PodCentre);
+            stage.AxisOrigin+Vector3.up*(float)stage.PodCentre,controls:Payload);
     }
 }

@@ -360,6 +360,7 @@ namespace OrbitalApes.Celestial
             }
             if(Bus.First(K.Recorder)==null)PreferRecorder=false;
             RadioLoad=0;
+            LightingLoad=0;
             log.programs.RemoveAll(p=>Bus.First(p.sensor)==null);
             Notify(Broken?"Разрушение   ·   груз утрачен":"Состав борта изменился");
         }
@@ -465,7 +466,7 @@ namespace OrbitalApes.Celestial
             using var pass=Archive.Delivery();
             decimal start=site.Frame.Instant.Total,span=now.Frame.Instant.Total-start;
             if(span<0)throw new InvalidOperationException("Restore science and physics together");
-            if(rails && span>2 && Bus.Capacity>0 && (Bus.Charge<Bus.Capacity || Automatic || Active!=null))
+            if(rails && span>2 && Bus.Capacity>0 && (Bus.Charge<Bus.Capacity || Automatic || Active!=null || log.devices.lamps.Count>0))
             {
                 // Coast at high warp. Reconstruct actual positions on the accepted two-body arc.
                 // Bound the integration cost after an unusually long frame.

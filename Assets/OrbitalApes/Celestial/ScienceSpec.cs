@@ -14,7 +14,7 @@ namespace OrbitalApes.Celestial
         public double Throughput(double distance)=>!Antenna || distance>Range?0:
             Rate/(1+3*(distance/Range)*(distance/Range));
 
-        ScienceSpec(string brief,string mounting,double wh=0,double area=0,double efficiency=0,
+        internal ScienceSpec(string brief,string mounting,double wh=0,double area=0,double efficiency=0,
             double watts=0,double range=0,double rate=0,int slots=0)
         {
             Brief=brief;Mounting=mounting;BatteryJ=3600*wh;Area=area;Efficiency=efficiency;
@@ -23,6 +23,7 @@ namespace OrbitalApes.Celestial
 
         public static ScienceSpec For(K kind)=>kind switch
         {
+            K.WorkLamp or K.Floodlight or K.Beacon or K.Searchlight=>LampSpec.For(kind).Electrical(),
             K.Spectrograph=>new("65 каналов   ·   0,28–28 мкм","Вплотную под O4 или O5   ·   +620 Дж"),
             K.Observatory=>new("Осевой   ·   Ø 1,16 м","Над C0 или фермой   ·   3–36 м"),
             K.FlightComputer=>new("Без экипажа   ·   24 записи","Носитель снизу   ·   72 Вт·ч",wh:72,slots:24),

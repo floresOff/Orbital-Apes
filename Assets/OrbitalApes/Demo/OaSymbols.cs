@@ -31,6 +31,7 @@ namespace OrbitalApes.Demo
             K.Truss=>"Parts",
             K.Rack=>"Box",
             K.Battery or K.PowerBank=>"Battery",
+            K.WorkLamp or K.Floodlight or K.Beacon or K.Searchlight=>"Light",
             K.SolarTile or K.SolarStrip=>Solar,
             K.SolarWing=>"SolarFolded",
             K.Whip=>"Radio",

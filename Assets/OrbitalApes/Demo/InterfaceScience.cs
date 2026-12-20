@@ -99,6 +99,7 @@ namespace OrbitalApes.Demo
                     state.color=bus.Deployed?Success:Secondary;
                 };
             }
+            LightKey(tools,lab);
             var connection=ui.Panel(row,195,0,243,48,Strip);
             var signal=ui.CaptionAt(connection,"",47,24,183,16,Secondary);
             ui.Icon(connection,"RadioTower",24,24,19,Lavender);
@@ -140,17 +141,25 @@ namespace OrbitalApes.Demo
             var generation=ui.Value(card,"Панели",115,414);
             var comms=ui.Value(card,"Передатчик",148,414);
             var motors=ui.Value(card,"Приводы",181,414);
-            ui.Rule(card,20,205,374);
-            var balance=ui.Value(card,"Баланс",229,414);
-            var note=ui.CaptionAt(card,"",20,264,374,15,Secondary,500);
-            tool.Window.SetHeight(292);
+            bool show=lab.Lamps.Count!=0;
+            int extra=show?33:0;
+            var lighting=show?ui.Value(card,"Освещение",214,414):null;
+            ui.Rule(card,20,205+extra,374);
+            var balance=ui.Value(card,"Баланс",229+extra,414);
+            var note=ui.CaptionAt(card,"",20,264+extra,374,15,Secondary,500);
+            if(show)
+                ui.Button(card,"Авто по сумеркам",20,319,374,40,()=>{
+                    if(Payload==lab && lab.SetLights(LampMode.Automatic))FlightMessage(lab.Message);
+                },false,"Light",false,"Все фонари включатся при высоте звезды меньше 1°");
+            tool.Window.SetHeight(show?374:292);
             tool.Update=()=>{
                 var bus=lab.Bus;
                 storage.text=bus.Capacity>0?$"{bus.Charge/3600:N1} / {bus.Capacity/3600:N1} Вт·ч":"Нет батареи";
                 generation.text=$"{bus.Generation:N1} Вт";
                 comms.text=$"{lab.RadioLoad:N1} Вт";
                 motors.text=$"{lab.DriveLoad:N1} Вт";
-                double net=bus.Generation-lab.RadioLoad-lab.DriveLoad;
+                if(lighting)lighting.text=$"{lab.LightingWatts:N1} Вт";
+                double net=bus.Generation-lab.RadioLoad-lab.DriveLoad-lab.LightingWatts;
                 balance.text=$"{net:+0.0;-0.0;0} Вт";
                 balance.color=net<-.05?Warning:net>.05?Success:OaTheme.Text;
                 if(tool.Window.Folded)tool.Window.Summary(bus.Capacity<=0?"Нет АКБ":$"АКБ   {bus.Charge/bus.Capacity:P0}   ·   {balance.text}");

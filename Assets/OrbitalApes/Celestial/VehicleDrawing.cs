@@ -11,7 +11,8 @@ namespace OrbitalApes.Celestial
         Truss, Rack, Battery, PowerBank, SolarTile, SolarStrip, SolarWing,
         Whip, Dish, DeepDish, Recorder, Gravimeter, Barometer, Thermometer,
         Densimeter, Anemometer, VacuumGauge, Radiometer, Radar, ImpactProbe, Sampler, Telescope, Pyrometer, Magnetometer,
-        PanCamera, SurveyCamera, Reflector, Observatory, FlightComputer, Fairing, Spectrograph }
+        PanCamera, SurveyCamera, Reflector, Observatory, FlightComputer, Fairing, Spectrograph,
+        WorkLamp, Floodlight, Beacon, Searchlight }
     public enum Mount { Top, Bottom, Side, Free }
     public enum PartSize { XS, S, M, L, XL }
 
@@ -34,11 +35,12 @@ namespace OrbitalApes.Celestial
         public readonly double Dry,Capacity;
         public readonly int Seats;
         public readonly RocketEngine Engine;
-        public bool Equipment=>Kind>=ModuleKind.Battery && Kind<=ModuleKind.FlightComputer || Kind==ModuleKind.Spectrograph;
+        public bool Lamp=>Kind is ModuleKind.WorkLamp or ModuleKind.Floodlight or ModuleKind.Beacon or ModuleKind.Searchlight;
+        public bool Equipment=>Kind>=ModuleKind.Battery && Kind<=ModuleKind.FlightComputer || Kind==ModuleKind.Spectrograph || Lamp;
         public bool Control=>Kind is ModuleKind.Cabin or ModuleKind.FlightComputer;
         public bool SkinMount=>Equipment && Kind is not (ModuleKind.PowerBank or ModuleKind.Sampler or
             ModuleKind.Reflector or ModuleKind.Observatory or ModuleKind.FlightComputer or ModuleKind.Spectrograph);
-        public bool Instrument=>Equipment && Kind>=ModuleKind.Gravimeter && !Control && Kind!=ModuleKind.Spectrograph;
+        public bool Instrument=>Equipment && Kind>=ModuleKind.Gravimeter && !Control && !Lamp && Kind!=ModuleKind.Spectrograph;
         public bool RailHost=>Capacity>0 || Kind is ModuleKind.Truss or ModuleKind.Rack or ModuleKind.Sampler or ModuleKind.FlightComputer;
         public bool Accepts(PartSpec device)=>RailHost && device.SkinMount &&
             (Kind!=ModuleKind.Sampler || device.Height<=Height && device.Radius<=.22f);
@@ -96,7 +98,11 @@ namespace OrbitalApes.Celestial
             new PartSpec(ModuleKind.Observatory,"O5","Телескоп «Взор»",3.64f,.72f,318),
             new PartSpec(ModuleKind.FlightComputer,"C0","Бортовой компьютер",.92f,.72f,104),
             new PartSpec(ModuleKind.Fairing,"N2","Сбросной обтекатель",.4f,1,69),
-            new PartSpec(ModuleKind.Spectrograph,"L6","Спектрометр «Призма»",.354f,.72f,28)
+            new PartSpec(ModuleKind.Spectrograph,"L6","Спектрометр «Призма»",.354f,.72f,28),
+            new PartSpec(ModuleKind.WorkLamp,"L2","Лампа «Искра»",.268f,.135f,1.1),
+            new PartSpec(ModuleKind.Floodlight,"L3","Прожектор «Веер»",.44f,.22f,4.2),
+            new PartSpec(ModuleKind.Beacon,"L4","Маяк «Миг»",.31f,.111f,.86),
+            new PartSpec(ModuleKind.Searchlight,"L5","Дальний свет «Луч»",.48f,.212f,6.8)
         });
         public static PartSpec Get(ModuleKind k)=>All[(int)k];
     }

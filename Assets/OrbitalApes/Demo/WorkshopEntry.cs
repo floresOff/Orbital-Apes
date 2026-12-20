@@ -75,7 +75,7 @@ namespace OrbitalApes.Demo
             };
             // Search useful quantities and purposes, not mounting tips (e.g. a search
             // for a tank shouldn't suggest every component installed on one).
-            string quantity=p.Instrument?Detail:"";
+            string quantity=p.Instrument || p.Lamp?Detail:"";
             words=Terms($"{p.Code} {p.Name} {Title} {Groups[Group]} {quantity} {Purpose(p.Kind)}");
         }
 
@@ -131,6 +131,8 @@ namespace OrbitalApes.Demo
             K.Truss=>"рама каркас",
             K.Rack=>"пояс крепление приборов",
             K.Battery or K.PowerBank=>"заряд аккумулятор батарея питание электричество",
+            K.WorkLamp or K.Floodlight or K.Beacon or K.Searchlight=>
+                "освещение свет фара фонарь прожектор подсветка лампа маяк light led",
             K.SolarStrip or K.SolarTile or K.SolarWing=>"солнечные панели панель генератор питание электричество",
             K.Whip or K.Dish or K.DeepDish=>"радио передача данных антенна",
             K.Recorder=>"данные записи память хранилище",

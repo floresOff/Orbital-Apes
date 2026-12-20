@@ -7,7 +7,7 @@ Shader "Orbital Apes/Air and weather"
         HLSLINCLUDE
         #include "Air.hlsl"
         #include "Volume.hlsl"
-        float4 _FootLight;
+
         float4 composite(Varyings i):SV_Target
         {
             float2 uv=i.texcoord;
@@ -41,20 +41,7 @@ Shader "Orbital Apes/Air and weather"
                 total+=w;
             }
             float3 resolved=color/max(1e-7,total);
-            // Ray distance and lamp offset use the same camera-relative
-            // metres. Restrict reflected light to the flood under C1.
-            [branch] if(_FootLight.w>0 && opaque<.51)
-            {
-                float3 rel=ray*(opaque*1000)-_FootLight.xyz;
-                float down=-dot(rel,normalize(_EyeKm.xyz));
-                float r2=max(0,dot(rel,rel)-down*down);
-                float height=max(.3,down+.75);
-                float ring=smoothstep(.35,2.1,r2)*smoothstep(-.4,.9,down);
-                float pool=ring*(1-smoothstep(3,8,r2/(height*height)));
-                float power=pool*_FootLight.w*(1-smoothstep(12,24,down));
-                float3 albedo=saturate(scene*float3(2.4,6,9));
-                resolved+=float3(.26,.41,.61)*(.23+.77*albedo)*power/(1+.24*r2+.12*height*height);
-            }
+
             return float4(resolved,1);
         }
         ENDHLSL

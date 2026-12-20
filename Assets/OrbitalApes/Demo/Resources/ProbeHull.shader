@@ -11,6 +11,7 @@ Shader "Orbital Apes/Probe hull"
             #pragma vertex Vert
             #pragma fragment Frag
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "../LandingLight.hlsl"
             CBUFFER_START(UnityPerMaterial)
                 float4 _LightDir;
                 float _Heat;
@@ -48,7 +49,9 @@ Shader "Orbital Apes/Probe hull"
                 float range=(_Motor.y>0)?length(i.local)+_Motor.z:abs(i.local.y);
                 glow+=float3(1,.32,.055)*_Motor.x*5/(1+range*range*.32);
                 if (_Motor.y>0 && paint.g>.8 && paint.r<.2) glow+=float3(.26,1.15,.84);
-                return half4(glow+paint*(.18+bounce+1.6*key)+key*spec*2+rim*float3(.24,.38,.54),1);
+                float3 indirect=paint*(.18+bounce)+rim*float3(.24,.38,.54);
+                float3 nearby=NearbyRadiance(TransformObjectToWorld(i.local),TransformObjectToWorldNormal(n),paint,0);
+                return half4(glow+indirect*lerp(1,.115,_OAAfterdark.w)+nearby+key*(paint*1.6+spec*2),1);
             }
             ENDHLSL
         }

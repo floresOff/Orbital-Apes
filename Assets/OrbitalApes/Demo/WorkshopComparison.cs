@@ -175,6 +175,7 @@ namespace OrbitalApes.Demo
                 ModuleKind.Reflector=>"Выдвижная оптика",
                 ModuleKind.Observatory=>"Дальние объекты",
                 ModuleKind.Sampler=>"Грунт для возврата",
+                _ when p.Lamp=>"Бортовое освещение",
                 _ when spec.Area>0=>"Питание от звезды",
                 _ when spec.Antenna=>"Передача данных",
                 _ when p.Motor=>"Запуск по ступени",
@@ -209,6 +210,13 @@ namespace OrbitalApes.Demo
             else
             {
                 if(spec.BatteryJ>0)Row("Заряд",headline=$"{spec.BatteryJ/3600:N0} Вт·ч",ref y);
+                if(p.Lamp)
+                {
+                    var beam=LampSpec.For(p.Kind);
+                    Row("Световой конус",$"{beam.Spread*2}°",ref y);
+                    Row("Дальность",$"{beam.Reach} м",ref y);
+                    Row("Потребление",headline=$"{beam.Watts:0} Вт",ref y);
+                }
                 if(spec.Slots>0)Row("Записей",spec.Slots.ToString(),ref y);
                 if(p.Control)Row("Экипаж",p.Seats>0?"Один пилот":"Автоматика",ref y);
                 if(spec.Area>0)

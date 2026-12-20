@@ -22,6 +22,7 @@ Shader "Orbital Apes/Vehicle"
             #pragma fragment Frag
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Color.hlsl"
+            #include "../LandingLight.hlsl"
             TEXTURE2D(_ToolFinish);
             SAMPLER(sampler_ToolFinish);
             CBUFFER_START(UnityPerMaterial)
@@ -108,6 +109,12 @@ Shader "Orbital Apes/Vehicle"
                 float3 indirect=base*(1-metal)*(.13+.36*environment+studio*(.043+.33*fill));
                 float3 reflection=(f0+(1-f0)*edge*.52)*(environment+studio*(panels+fill*.23));
                 float3 c=indirect+reflection+direct*float3(3.21,3.04,2.85)*_LightDir.w;
+                if(studio<.5 && _Preview<.5)
+                {
+                    c*=lerp(1,.35,_OAAfterdark.w);
+                    c+=NearbyRadiance(_WorldSpaceCameraPos-i.v,n,base,0);
+                    if(abs(i.paint.a-101./255)<.0017)c+=LensGlow(-i.v);
+                }
                 c+=float3(1,.21,.03)*(_Motor.x*exp(-abs(i.local.y)*1.6)*.46+_Heat);
                 float3 accent=_Selected>2.5?float3(1,.21,.05):
                     _Selected>1.5?float3(.19,1,.48):float3(.24,.56,1);
