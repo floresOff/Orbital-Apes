@@ -228,7 +228,8 @@ namespace OrbitalApes.Demo
 
         void AssistPanel()
         {
-            var p=ui.Panel(page,560,H-448,417,270,CardArt);
+            // Open over the left instruments, keeping the vehicle and its exhaust visible.
+            var p=ui.Panel(page,32,H-650,417,270,CardArt);
             ui.CaptionAt(p,"Стабилизация",20,32,245,20,null,700);
             ui.Tool(p,"X",385,32,()=>ShowFlightPanel(FlightPanel.None),"Закрыть");
             void Choice(int i,Sas mode,string tooltip)

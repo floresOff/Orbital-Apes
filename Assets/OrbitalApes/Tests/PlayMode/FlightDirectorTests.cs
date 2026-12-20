@@ -106,6 +106,30 @@ namespace OrbitalApes.PlayTests
             ValidateCockpit();
         }
 
+        [UnityTest] public IEnumerator FlightAssistKeepsRocketAndSteeringVisible()
+        {
+            yield return BoardSpectrum();
+            foreach(bool brief in new[]{true,false})
+            {
+                view.FocusInterface=brief;yield return null;
+                Tap("SAS");yield return null;yield return null;
+                var panel=Object.FindObjectsByType<Text>().Single(t=>t.text=="Стабилизация").transform.parent;
+                var instrument=GameObject.Find("Блок ориентации").GetComponent<RectTransform>();
+                var corners=new Vector3[4];
+                ((RectTransform)panel).GetWorldCorners(corners);
+                Assert.Less(corners[2].x,Screen.width*.35f,"Keep the middle of the view open");
+                float bottom=corners[0].y;
+                instrument.GetWorldCorners(corners);
+                Assert.Greater(bottom,corners[1].y,"SAS must not cover the flight director");
+                Assert.False(FlightLabel("Напор"));
+                ValidateCockpit();
+                Tap("X");yield return null;yield return null;
+                Assert.AreEqual(!brief,FlightLabel("Напор"));
+            }
+            Assert.False(view.ContactFlight.Motor.Released);
+            Assert.True(view.Clock.Paused);
+        }
+
         [UnityTest] public IEnumerator FlightRateControlsRespectActiveLimits()
         {
             yield return BoardSpectrum();

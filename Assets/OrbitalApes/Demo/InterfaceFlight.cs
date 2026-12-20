@@ -206,6 +206,7 @@ namespace OrbitalApes.Demo
             ui.Button(page,"Камера",202,108,162,48,()=>ShowFlightPanel(FlightPanel.Camera),false,
                 "Icons/Flight/Camera",flightPanel==FlightPanel.Camera,"Масштаб, ракурс и центрирование   ·   C");
             if(flightPanel==FlightPanel.Camera)FlightCameraPanel(168);
+            else if(flightPanel==FlightPanel.Assist && !returning)AssistPanel();
             else
             {
                 if(!brief){OrbitReadouts();AirReadouts(s);}
@@ -221,7 +222,6 @@ namespace OrbitalApes.Demo
             FlightClock();
             FlightDirector(s,returning,passive,capsule);
             FlightLocator(s);
-            if(flightPanel==FlightPanel.Assist && !returning)AssistPanel();
             FlightBanner(s);
             onTelemetry+=()=>phase.text=FlightPhase(s);
         }
@@ -361,7 +361,7 @@ namespace OrbitalApes.Demo
         {
             // Reserve room for the open diagnostics column on small, large-type layouts.
             const float size=338;
-            float factor=IsMap?.81f:!FocusInterface && flightPanel!=FlightPanel.Camera?
+            float factor=IsMap?.81f:!FocusInterface && flightPanel is not (FlightPanel.Camera or FlightPanel.Assist)?
                 Mathf.Clamp((H-730)/size,.74f,1):1;
             var nav=OaControls.Node(page,"Блок ориентации",24,H-(IsMap?68:24)-size*factor,520,size);
             nav.localScale=new Vector3(factor,factor,1);
