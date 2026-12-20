@@ -31,7 +31,7 @@ namespace OrbitalApes.Demo
         readonly FlightTool instruments=new(),cameraTool=new(),energyTool=new(),returnTool=new(),propulsionTool=new();
         FlightTool transientTool;
         double toolTick;
-        float firstCommandTop;
+        float firstCommandTop,engineTop;
 
         bool CanSeeFlightTools=>LaunchLab && CloseProbe && !IsMap && !overlay && !hide && !scienceOpen &&
             !stageDesk && !WatchingSection && !AtCenter && !legacyFlight && !ProbeFilm && !planningScience;
@@ -42,11 +42,17 @@ namespace OrbitalApes.Demo
             if(box.xMin<W*.5f+74 && box.xMax>W*.5f-74)cost+=1600;
             // A deployed instrument fills roughly the middle third in close view.
             if(box.xMin<W*.66f && box.xMax>W*.34f)cost+=1100;
-            if(box.yMin<164 && (box.xMin<370 || box.xMax>W-454))cost+=4000;
-            if(box.yMax>H-366 && box.xMin<760)cost+=4000;
-            if(box.yMax>firstCommandTop-6 && box.xMax>W-370)cost+=6000;
+            if(box.yMin<190 && box.xMin<412 || box.yMin<158 && box.xMax>W-460)cost+=4000;
+            if(box.xMin<84 && box.yMin<403)cost+=6000;
+            if(box.yMin<214 && box.xMax>W-460 && Payload!=null)cost+=4500;
+            if(box.yMax>H-472 && box.xMin<358 || box.yMax>H-446 && box.xMin<500 ||
+                box.yMax>H-291 && box.xMin<702)cost+=6000;
+            // The step strip uses only the last 158 px. Preserve the space
+            // beside it for power and engine windows, even with large type.
+            if(box.yMax>firstCommandTop-6 && box.xMax>W-164 ||
+                box.yMax>engineTop-6 && box.xMax>W-384)cost+=12000;
             if(box.yMax>H-108)cost+=6000;
-            if(box.yMin<229 && box.xMax>W-370 && OfferReturn)cost+=3000;
+            if(box.yMin<274 && box.xMax>W-370 && OfferReturn)cost+=3000;
             return cost;
         }
 
@@ -168,11 +174,16 @@ namespace OrbitalApes.Demo
             }
             int shape=HashCode.Combine(s.StageIndex,s.Motor.Released,s.Recovery.Detached,
                 s.Recovery.Phase!=ReturnPhase.None,s.NextEvent,stagingLocked);
-            Refresh(instruments,s.Motor.Released?"Орбита и воздух":"Перед стартом",332,new Vector2(32,168),shape);
-            Refresh(cameraTool,"Камера",332,new Vector2(32,168),(int)shot);
-            Refresh(energyTool,"Энергия борта",414,new Vector2(W-446,168),0);
-            Refresh(returnTool,"План спуска",360,new Vector2(W-392,234),shape);
-            Refresh(propulsionTool,"Двигатель",358,new Vector2(W-390,168),shape);
+            Refresh(instruments,s.Motor.Released?"Орбита и воздух":"Перед стартом",332,new Vector2(418,81),shape);
+            Refresh(cameraTool,"Камера",332,H>=1052?new Vector2(94,193):new Vector2(418,81),(int)shot);
+            Vector2 Right(float width,float height,float top)
+            {
+                float margin=top+height>engineTop-6?390:top+height>firstCommandTop-6?170:20;
+                return new Vector2(W-width-margin,top);
+            }
+            Refresh(energyTool,"Энергия борта",414,Right(414,292,220),0);
+            Refresh(returnTool,"План спуска",360,Right(360,362,279),shape);
+            Refresh(propulsionTool,"Двигатель",358,Right(358,416,220),shape);
             RefreshPartCard();
             FlightDesk.Display(true,page);
         }

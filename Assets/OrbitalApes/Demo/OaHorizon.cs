@@ -13,8 +13,8 @@ namespace OrbitalApes.Demo
         static readonly Vector2[] Ring=Circle();
         // Cyan sky, warm ground. These are derivatives of the UI palette,
         // with a darker edge for white steering marks in front of the glass.
-        static readonly Color32 SkyTop=Color.Lerp(OaTheme.Selected,OaTheme.Focus,.39f),
-            SkyLow=Color.Lerp(OaTheme.Selected,OaTheme.Focus,.65f),
+        static readonly Color32 SkyTop=Color.Lerp(OaTheme.Plate,OaTheme.Focus,.33f),
+            SkyLow=Color.Lerp(OaTheme.Plate,OaTheme.Focus,.61f),
             GroundTop=Color.Lerp(OaTheme.Ink,OaTheme.Warning,.55f),
             GroundLow=Color.Lerp(OaTheme.Ink,OaTheme.Warning,.18f);
         Vector3 zenith=Vector3.up,north=Vector3.forward;

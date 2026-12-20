@@ -144,7 +144,7 @@ namespace OrbitalApes.Demo
 
         void SteeringShortcuts(RectTransform nav,ProbeFlight s)
         {
-            var parent=OaControls.Node(nav,"Направления SAS",531,3,OaDirectionDial.Diameter,OaDirectionDial.Diameter);
+            var parent=OaControls.Node(nav,"Направления SAS",484,187,OaDirectionDial.Diameter,OaDirectionDial.Diameter);
             var wheel=parent.gameObject.AddComponent<OaDirectionDial>();
             var labels=new Text[OaDirectionDial.Count];
             var symbols=new Image[labels.Length];
@@ -161,7 +161,7 @@ namespace OrbitalApes.Demo
                     ()=>SetSteering(DirectionKey(slot)),liveHelp:()=>DirectionHint(DirectionKey(slot))+
                         (s.Motor.Phase==LaunchPhase.Hand?"":"   ·   отключит автопилот"));
             }
-            var control=ui.Button(nav,"SAS",160,240,200,44,()=>
+            var control=ui.Button(nav,"SAS",125,329,218,45,()=>
                 SetSteering(s.Motor.Phase==LaunchPhase.Hand && s.Orders.Assist==Sas.Manual?Sas.Hold:Sas.Manual),
                 false,OaSymbols.Steering,false,"Включить удержание или перейти на ручное управление");
             var status=control.GetComponentInChildren<Text>();

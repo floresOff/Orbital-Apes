@@ -222,6 +222,26 @@ namespace OrbitalApes.Demo
             Hit(p,key,x-24,y-23,48,46,action,null,tip);
         }
 
+        // Keep the pitch of the segments constant. Scaling a partially
+        // filled texture to the live width would move every division.
+        public Action<double> Segments(Transform parent,float x,float y,float width,float height,
+            string paint="Green",bool vertical=false)
+        {
+            Picture Row(string name)
+            {
+                var a=Image(parent,"Gauges/Segments_"+name,x,y,width,height);
+                if(vertical)a.rectTransform.localRotation=Quaternion.Euler(0,0,90);
+                return a;
+            }
+            Row("Track");
+            var fill=Row(paint);
+            fill.type=Picture.Type.Filled;
+            fill.fillMethod=Picture.FillMethod.Horizontal;
+            fill.fillOrigin=(int)Picture.OriginHorizontal.Left;
+            fill.fillAmount=0;
+            return fraction=>fill.fillAmount=Mathf.Clamp01((float)fraction);
+        }
+
         public Action<double> Meter(Transform parent,float x,float y,float width,float height,Color tint,
             Func<double,Color> color=null)
         {
