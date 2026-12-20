@@ -18,7 +18,7 @@ namespace OrbitalApes.Demo
         internal Action Feedback;
         internal readonly RectTransform Frame;
         internal float Width,Height;
-        internal bool Motion=true,Tips=true,Quiet,Instruments;
+        internal bool Motion=true,Tips=true,Quiet;
         internal int TextBoost;
         internal readonly GameObject Events;
         RectTransform tooltip;
@@ -67,20 +67,9 @@ namespace OrbitalApes.Demo
         public Picture Image(Transform parent,string key,float x,float y,float w,float h,Color? tint=null)
         {
             var node=Node(parent,key??"Fill",x,y,w,h).gameObject;
-            bool framed=Instruments && key!=null && (key.StartsWith("Panels/",StringComparison.Ordinal) ||
-                key==Primary || key==Active || key==SecondaryButton || key==Cell);
-            Picture pic;
-            if(framed)
-            {
-                var face=node.AddComponent<OaInstrumentFace>();
-                face.Style=key==Primary?OaInstrumentFace.Finish.Command:
-                    key==Active?OaInstrumentFace.Finish.Chosen:
-                    key==SecondaryButton || key==Cell?OaInstrumentFace.Finish.Key:OaInstrumentFace.Finish.Case;
-                pic=face;
-            }
-            else pic=node.AddComponent<Picture>();
+            var pic=node.AddComponent<Picture>();
             pic.raycastTarget=false;
-            if(!framed && key!=null)
+            if(key!=null)
             {
                 pic.sprite=Kit.Art(key);
                 if(pic.sprite.border.sqrMagnitude>0) pic.type=Picture.Type.Sliced;
@@ -127,7 +116,28 @@ namespace OrbitalApes.Demo
         }
 
         public Picture Icon(Transform p,string key,float x,float y,float size=22,Color? color=null)=>
-            Image(p,key.Contains("/")?key:"Icons/Common/"+key,x-size*.5f,y-size*.5f,size,size,color??Lavender);
+            Image(p,key.Contains("/")?key:"Icons/"+key,x-size*.5f,y-size*.5f,size,size,color??Lavender);
+
+        public void Wordmark(Transform parent,float x,float y,float scale=1)
+        {
+            Image(parent,"Brand/OrbitalApes",x,y-15*scale,42*scale,30*scale);
+            CaptionAt(parent,"ORBITAL APES",x+48*scale,y,144*scale,Mathf.RoundToInt(17*scale),
+                OaTheme.Text,700);
+        }
+
+        // A common origin for scene navigation. The caller owns the action and current scene.
+        public void Breadcrumb(Transform parent,string section,string glyph,Action open,string tooltip,
+            float width=510)
+        {
+            var strip=Panel(parent,-5,-5,width+5,51,Strip);
+            Icon(strip,"Menu",32,28,23,OaTheme.Text);
+            Image(strip,null,61,14,1,25,Line);
+            Wordmark(strip,70,28);
+            Icon(strip,"ChevronRight",251,28,16,Secondary);
+            Icon(strip,glyph,279,28,19,Lavender);
+            CaptionAt(strip,section,299,28,width-313,16,Secondary,700);
+            Hit(strip,tooltip,5,5,width,46,open,null,tooltip);
+        }
 
         public void Photo(Transform p,string id,float x,float y,float size)
         {
@@ -156,11 +166,22 @@ namespace OrbitalApes.Demo
                 b.colors=colors;
                 skin.CrossFadeColor(Color.clear,0,true,true);
             }
+            else if(background.EndsWith("_Normal",StringComparison.Ordinal))
+            {
+                string family=background.Substring(0,background.Length-6);
+                b.spriteState=new SpriteState{
+                    highlightedSprite=Kit.Art(family+"Hover"),
+                    pressedSprite=Kit.Art(family+"Pressed"),
+                    disabledSprite=Kit.Art(family+"Disabled")
+                };
+                b.transition=Selectable.Transition.SpriteSwap;
+            }
             else
             {
                 var colors=b.colors;
-                colors.highlightedColor=colors.selectedColor=new Color(.91f,.93f,1);
-                colors.pressedColor=Lavender;
+                // Keep the frame bright on hover, including at the user's reduced-motion setting.
+                colors.highlightedColor=colors.selectedColor=new Color(1.3f,1.35f,1.4f);
+                colors.pressedColor=new Color(.8f,.86f,.95f);
                 colors.fadeDuration=Motion?.1f:0;
                 b.colors=colors;
             }
@@ -181,13 +202,13 @@ namespace OrbitalApes.Demo
         }
 
         public ActionButton Button(Transform p,string title,float x,float y,float w,float h,Action action,
-            bool primary=false,string icon=null,bool selected=false,string tip=null)
+            bool primary=false,string icon=null,bool selected=false,string tip=null,string commandArt=null)
         {
-            string key=primary?Primary:selected?Active:SecondaryButton;
+            string key=primary?(commandArt??Primary):selected?Active:SecondaryButton;
             var b=Hit(p,title,x,y,w,h,action,key,tip);
             bool low=Quiet && !selected && !primary;
-            Color fg=action==null?Disabled:primary?Ink:OaTheme.Text;
-            if(icon!=null) Icon(b.transform,icon,25,h/2,20,primary?Ink:low?Secondary:Lavender);
+            Color fg=action==null?Disabled:primary?Ink:selected?Accent:OaTheme.Text;
+            if(icon!=null) Icon(b.transform,icon,25,h/2,20,primary?Ink:selected?Accent:low?Secondary:Lavender);
             float inset=icon==null?8:42;
             CaptionAt(b.transform,title,inset,h/2,w-inset-8,primary?18:16,fg,low?600:700,TextAnchor.MiddleCenter);
             return b;
@@ -213,8 +234,7 @@ namespace OrbitalApes.Demo
 
         public void Check(Transform parent,string title,float x,float y,bool value,Action toggle)
         {
-            Image(parent,Cell,x,y,34,34);
-            if(value) Icon(parent,"Check",x+17,y+17);
+            Image(parent,value?"Controls/Toggle_On":"Controls/Toggle_Off",x+3,y+3,28,28);
             CaptionAt(parent,title,x+48,y+17,312);
             Hit(parent,title,x,y-4,350,42,toggle);
         }
@@ -222,7 +242,7 @@ namespace OrbitalApes.Demo
         public void Switch(Transform p,string title,float y,float width,bool value,Action toggle)
         {
             CaptionAt(p,title,22,y,width-110);
-            Image(p,value?"Controls/Switch-On":"Controls/Switch-Off",width-73,y-14,50,28);
+            Image(p,value?"Controls/Switch_On":"Controls/Switch_Off",width-76,y-13,54,26);
             Hit(p,title,12,y-21,width-24,42,toggle);
         }
 
@@ -241,7 +261,7 @@ namespace OrbitalApes.Demo
             var back=Image(track,null,0,0,width,34,Color.clear);
             if(drawLine)Image(track,null,0,14,width,6,Line);
             back.raycastTarget=true;
-            var handle=Image(track,"Controls/Active-50x28-r14",0,3,23,28);
+            var handle=Image(track,"Controls/Dot_Amber",0,3,24,24);
             handle.rectTransform.pivot=new Vector2(.5f,.5f);
             handle.rectTransform.anchoredPosition=Vector2.zero;
             handle.raycastTarget=true;

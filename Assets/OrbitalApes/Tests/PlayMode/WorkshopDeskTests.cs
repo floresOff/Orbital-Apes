@@ -147,7 +147,10 @@ namespace OrbitalApes.PlayTests
             scroll.verticalNormalizedPosition=0;
             yield return null;yield return null;
             CheckBayTarget("Осмотреть L6");
+            CheckBayTarget("Сравнить L6");
+            Tap("Сравнить L6");yield return null;
             Assert.IsTrue(FlightLabel("Спектрометр «Призма»"));
+            UseTool(Paper("L6"),"X");yield return null;
             Tap("Flame");yield return null;
             Assert.IsTrue(FlightLabel("Двигатели"));
             void Search(string query,params string[] codes)

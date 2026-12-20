@@ -78,10 +78,21 @@ namespace OrbitalApes.Demo
                     {name=spec.Name+" • каталог",useMipMap=true,autoGenerateMips=false};
             output.Create();
             var mesh=MeshFor(spec.Kind);
-            var angle=Quaternion.Euler(spec.Kind==ModuleKind.Shield?-38:18,33,-24);
+            // A stable, almost frontal elevation makes the actual mating diameter
+            // readable. Project the mesh bounds once, including offset rail hardware.
             bool cover=spec.Kind==ModuleKind.Fairing;
-            float scale=cover?2.36f:Mathf.Max(spec.Radius*1.35f,spec.Height*.56f+spec.Radius*.34f);
-            if(cover)angle=Quaternion.Euler(12,9,-18);
+            bool small=spec.SkinMount;
+            float pitch=spec.Kind==ModuleKind.Shield?-27:spec.Motor?6:small?15:spec.Height<spec.Radius?18:6;
+            var angle=Quaternion.Euler(pitch,small?29:7,0);
+            var bounds=mesh.bounds;
+            var inverse=Quaternion.Inverse(angle);
+            float Project(V axis)
+            {
+                V q=inverse*axis;
+                return V.Dot(bounds.extents,new V(Mathf.Abs(q.x),Mathf.Abs(q.y),Mathf.Abs(q.z)));
+            }
+            float scale=Mathf.Max(.01f,Mathf.Max(Project(V.right),Project(V.up))*1.035f);
+            if(cover){scale=2.36f;angle=Quaternion.Euler(12,9,0);}
             var projection=GL.GetGPUProjectionMatrix(Matrix4x4.Ortho(-scale,scale,-scale,scale,.1f,38),true);
             using var cmd=new CommandBuffer{name="Образец • "+spec.Code};
             cmd.SetRenderTarget(output);
@@ -105,7 +116,7 @@ namespace OrbitalApes.Demo
                     cmd.DrawMesh(Skin(leaf.Leaf),Matrix4x4.TRS(angle*t,angle*q,V.one),Paint,0,0,block);
                 }
             }
-            else cmd.DrawMesh(mesh,Matrix4x4.TRS(V.zero,angle,V.one),Paint,0,0,block);
+            else cmd.DrawMesh(mesh,Matrix4x4.TRS(angle*(-bounds.center),angle,V.one),Paint,0,0,block);
             cmd.GenerateMips(output);
             Graphics.ExecuteCommandBuffer(cmd);
             return output;

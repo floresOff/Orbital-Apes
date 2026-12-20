@@ -46,7 +46,7 @@ namespace OrbitalApes.Demo
             StartDraft();
             draftName="Носитель-01";
             showFiles=false;nextMount=Mount.Bottom;copies=1;
-            listOffset=0;partGroup=4;search="";
+            listOffset=0;partGroup=4;search="";sizeFilter=null;
             RefreshDrawing("N2  ·  Сбрось створки перед отделением O5",true);
         }
 
@@ -259,7 +259,7 @@ namespace OrbitalApes.Demo
                 height.text=$"{point.y:N2} м";
                 diameter.text=$"{point.x*2:N2} м";
                 size.text=$"{s.Height:N2} м";
-                width.text=$"{s.Radius*2:N2} м";
+                width.text=$"{PartSpec.SizeForDiameter(2*s.Radius)}    {s.Radius*2:N2} м";
                 mass.text=$"{s.Mass:N1} кг";
                 status.text=s.Cargo.Count==0?"Нет груза над основанием":
                     s.Tight?"Проверь пересечение с грузом":$"Минимум   ·   {s.MinClearance*100:N1} см";

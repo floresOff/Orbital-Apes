@@ -7,9 +7,9 @@ namespace OrbitalApes.Demo
 {
     public sealed partial class AurelisView
     {
-        const string BarArt="Panels/Panel-418x64-r32-747481-1";
-        const string CardArt="Panels/Panel-414x212-r28-747481-1";
-        const string TileArt="Panels/Panel-302x56-r18-747481-1";
+        const string BarArt=Strip;
+        const string CardArt=Sheet;
+        const string TileArt=Strip;
         string MissionStatus=>LaunchLab?FlightVessel(ContactFlight)+"   ·   "+FlightPhase(ContactFlight):
             "Нет активных полётов";
 

@@ -24,8 +24,8 @@ namespace OrbitalApes.Demo
 
         void SystemClockPanel()
         {
-            var time=ui.Panel(page,32,28,345,69,"Panels/Panel-345x69-r22-717180-1");
-            ui.Image(time,"Controls/Key-45x45-r15",13,12,45,45);
+            var time=ui.Panel(page,32,28,345,69,Strip);
+            ui.Image(time,Cell,13,12,45,45);
             var icon=ui.Icon(time,"Pause",35,34);
             ui.Hit(time,"Pause",8,8,54,54,ToggleClockControl,null,"Пауза  /  продолжить");
             var day=ui.CaptionAt(time,"",72,20,104,14,Secondary);
@@ -51,20 +51,20 @@ namespace OrbitalApes.Demo
         void BuildChart()
         {
             SystemClockPanel();
-            var tab=ui.Panel(page,W/2-163,0,326,72,"Panels/Panel-326x72-Dock-r32-717180-1");
+            var tab=ui.Panel(page,W/2-163,0,326,72,Strip);
             ui.Icon(tab,"Orbit",35,34,26);
             ui.CaptionAt(tab,Catalogue[MapParent].Name,60,34,112,20,null,700);
             ui.Image(tab,null,178,22,1,25,Line);
             ui.CaptionAt(tab,MapParent==0?Catalogue.Count+" тел":"Луны "+SatellitesOf(MapParent),198,34,80,17,Secondary);
             ui.Icon(tab,"ChevronDown",292,34,19,Secondary);
             ui.Hit(tab,"Navigation",5,0,316,68,()=>OpenWindow(Window.Launcher),null,"Навигация и лаборатории");
-            var tools=ui.Panel(page,W-318,28,286,62,"Panels/Panel-286x62-r20-717180-1");
+            var tools=ui.Panel(page,W-318,28,286,62,Strip);
             for(int j=0;j<3;j++) ui.Image(tools,null,73+j*69,19,1,24,Line);
             ui.Tool(tools,"House",39,31,()=>Approach(0,true),"Вся система   Home");
             ui.Tool(tools,"Scan",108,31,()=>{if(LabOpen && probeSelected) ChooseProbe(choice,true);else Approach(Selected);},"Фокус   F");
             ui.Tool(tools,"ListTree",177,31,()=>Toggle(Popup.Objects),"Небесные тела");
             ui.Tool(tools,"SlidersHorizontal",246,31,()=>Toggle(Popup.Options),"Слои и единицы");
-            var zoom=ui.Panel(page,32,H-95,382,63,"Panels/Panel-382x63-r20-717180-1");
+            var zoom=ui.Panel(page,32,H-95,382,63,Strip);
             ui.Tool(zoom,"Minus",34,31,()=>ScrollMap(1.35),"Отдалить");
             var range=ui.CaptionAt(zoom,"",54,31,106,16,null,700,Middle);
             ui.Tool(zoom,"Plus",179,31,()=>ScrollMap(1/1.35),"Приблизить");
@@ -74,12 +74,12 @@ namespace OrbitalApes.Demo
             ui.Hit(zoom,"Layers",211,4,162,55,()=>Toggle(Popup.Options));
             if(!FocusInterface)
             {
-                var help=ui.Panel(page,W/2-273,H-93,546,61,"Panels/Panel-546x61-r20-717180-1");
+                var help=ui.Panel(page,W/2-273,H-93,546,61,Strip);
                 ui.Icon(help,"Mouse",31,30,20,Secondary);
                 ui.CaptionAt(help,LaunchLab?"F   Следить     /     M   К аппарату     /     F1   Меню":
                     "ПКМ   Обзор     /     Колесо   Масштаб     /     F1   Меню",54,30,477,16,Secondary);
             }
-            var exit=ui.Panel(page,W-250,H-94,218,62,"Panels/Panel-218x62-r20-717180-1");
+            var exit=ui.Panel(page,W-250,H-94,218,62,Strip);
             ui.Icon(exit,"Menu",30,31,22);
             ui.Hit(exit,"Home",3,6,54,50,MainMenu,null,"Главное меню   F1");
             string back=LaunchLab?ContactFlight.Recovery.Detached?"К капсуле":"К ракете":"К миру";
@@ -98,7 +98,7 @@ namespace OrbitalApes.Demo
         {
             EnsureOrder();
             float height=TreeHeight(H);
-            var tree=ui.Panel(page,W-372,111,340,height,"Panels/Panel-340x772-r24-717180-1");
+            var tree=ui.Panel(page,W-372,111,340,height,Sheet);
             ui.CaptionAt(tree,"Небесные тела",22,37,248,22,null,700);
             ui.Tool(tree,"X",307,37,ClosePopups,"Закрыть");
             ui.Rule(tree,21,71,298);
@@ -108,7 +108,7 @@ namespace OrbitalApes.Demo
                 var body=Catalogue[index];
                 int x=22+depth*23;
                 float y=101+row++*(height-97)/15;
-                if(index==Selected) ui.Image(tree,"Controls/Highlight-314x42-r12",13,y-21,314,42);
+                if(index==Selected) ui.Image(tree,Active,13,y-21,314,42);
                 ui.Photo(tree,body.Id,x,y-17,34);
                 ui.CaptionAt(tree,body.Name,x+46,y,170,17,index==Selected?Lavender:OaTheme.Text);
                 if(index==Selected) ui.Icon(tree,"Crosshair",300,y,18);

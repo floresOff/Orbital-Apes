@@ -12,7 +12,7 @@ namespace OrbitalApes.Demo
 {
     public sealed partial class AurelisView
     {
-        enum Window { Play, Menu, Settings, Programs, Exit, Load, Time, Launcher, Replace, Notices, Careers, Budget, FlightMenu, Retry }
+        enum Window { Play, Menu, Settings, Programs, Exit, Load, Time, Launcher, Replace, Notices, Careers, Budget, FlightMenu, Retry, Workshop }
         OaControls ui;
         Window window,backWindow;
         RectTransform page;
@@ -118,7 +118,7 @@ namespace OrbitalApes.Demo
                 else OpenWindow(Window.Exit);
             }
             else if(window==Window.Replace) OpenWindow(Window.Menu);
-            else if(window is Window.Launcher or Window.Time or Window.FlightMenu or Window.Retry)PlayWorld();
+            else if(window is Window.Launcher or Window.Time or Window.FlightMenu or Window.Retry or Window.Workshop)PlayWorld();
             else
             {
                 var old=backWindow;
@@ -138,7 +138,7 @@ namespace OrbitalApes.Demo
                 return true;
             }
             if(!overlay) return false;
-            if(k.escapeKey.wasPressedThisFrame){Back();return true;}
+            if(k.escapeKey.wasPressedThisFrame || window==Window.Workshop && k.tabKey.wasPressedThisFrame){Back();return true;}
             if(window is Window.FlightMenu or Window.Retry)return true;
             if(window==Window.Menu && EventSystem.current && !EventSystem.current.currentSelectedGameObject &&
                 (k.tabKey.wasPressedThisFrame || k.downArrowKey.wasPressedThisFrame))
@@ -228,8 +228,6 @@ namespace OrbitalApes.Demo
                 uiDirty=false;
                 ui.HideTip();
                 if(InRoom && Center.RoomId==0)Center.Workshop?.EndCommandHover();
-                ui.Instruments=!overlay && !scienceOpen && !planningScience &&
-                    (LaunchLab && !AtCenter || InRoom && Center.RoomId==0);
                 if(!SwapLabHud(state))
                 {
                     PageBuilds++;
@@ -286,11 +284,12 @@ namespace OrbitalApes.Demo
             if(window==Window.Menu || backWindow==Window.Menu && window!=Window.Launcher && window!=Window.Time)
             {
                 float w=Math.Max(W,H*16/9),h=w*9/16;
-                var photo=OaControls.Node(page,"04-Menu",(W-w)/2,(H-h)/2,w,h).gameObject.AddComponent<RawImage>();
+                var photo=OaControls.Node(page,"Аурелис",(W-w)/2,(H-h)/2,w,h).gameObject.AddComponent<RawImage>();
                 photo.texture=ui.Kit.background;
             }
             if(window==Window.Menu){BuildHome();return;}
             ui.Image(page,null,0,0,W,H,new Color(Ink.r,Ink.g,Ink.b,.68f)).raycastTarget=true;
+            if(window==Window.Workshop){WorkshopMenu();return;}
             var sheet=ui.Panel(page,(W-690)/2,(H-712)/2,690,712);
             string title=window switch {
                 Window.Careers=>"Космические программы",Window.Budget=>InRoom && Center.RoomId==0?"Смета аппарата":"Счёт программы",
@@ -364,21 +363,21 @@ namespace OrbitalApes.Demo
         void BuildHome()
         {
             float left=Mathf.Max(0,(W-1920)/2),top=(H-1080)/2;
-            var rail=OaControls.Node(page,"04-Menu · Программа",left,top,650,1080);
+            var rail=OaControls.Node(page,"Программа",left,top,650,1080);
+            ui.Image(rail,"Brand/OrbitalApes",476,255,140,102);
             ui.CaptionAt(rail,"ORBITAL",130,194,510,85,null,900);
-            ui.CaptionAt(rail,"APES",120,309,530,143,Accent,900);
+            ui.CaptionAt(rail,"APES",124,300,357,95,Accent,900);
             bool slot=HasFlightSave;
-            ui.Image(rail,"Buttons/Primary-500x104-r23",130,450,500,104);
-            ui.Icon(rail,"Play-Bold",175,502,31,Ink);
-            ui.CaptionAt(rail,resumeSession||slot?"Продолжить":"Начать",212,485,342,28,Ink,700);
-            ui.CaptionAt(rail,resumeSession?(Career?.Name??"Текущий сеанс"):slot?"Последний полёт":"Аурелис   ·   Песочница",212,522,346,17,new Color32(31,61,29,255));
-            ui.Icon(rail,"ChevronRight-Bold",590,502,27,Ink);
             var first=ui.Hit(rail,"Continue",130,450,500,104,()=>{
                 if(resumeSession) PlayWorld();
                 else if(slot){if(LoadFlight()){ReleasePort();savedRate=0;PlayWorld();}else OpenWindow(Window.Load);}
                 else OpenCenter();
-            });
-            ui.Panel(rail,130,572,500,274,"Panels/Panel-500x274-r24-747481-1");
+            },Primary);
+            ui.Icon(first.transform,"Play-Bold",45,52,31,Ink);
+            ui.CaptionAt(first.transform,resumeSession||slot?"Продолжить":"Начать",82,35,342,28,Ink,700);
+            ui.CaptionAt(first.transform,resumeSession?(Career?.Name??"Текущий сеанс"):slot?"Последний полёт":"Аурелис   ·   Песочница",82,72,346,17,Ink);
+            ui.Icon(first.transform,"ChevronRight-Bold",460,52,27,Ink);
+            ui.Panel(rail,130,572,500,274);
             void Item(int index,string name,string icon,Window target)
             {
                 int y=608+index*67;
@@ -395,7 +394,7 @@ namespace OrbitalApes.Demo
             if(Career!=null)ui.Button(rail,"Счёт и сохранение",130,860,500,58,OpenBudget,false,"Save");
             else ui.Button(rail,"Космодром «Венец»",130,860,500,58,LabOpen&&!LaunchLab?null:OpenCenter,false,"House");
             var footer=OaControls.Node(rail,"Footer",0,FooterOffset(H),650,1080);
-            ui.Panel(footer,130,946,228,55,"Panels/Panel-228x55-r18-747481-1");
+            ui.Panel(footer,130,946,228,55,Strip);
             ui.Icon(footer,"Globe",160,973);
             ui.CaptionAt(footer,"Русский",184,973,94,17);
             ui.Hit(footer,"Language",130,946,167,55,null,null,"Доступен русский язык");

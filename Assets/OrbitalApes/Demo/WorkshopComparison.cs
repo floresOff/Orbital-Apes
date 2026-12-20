@@ -28,8 +28,9 @@ namespace OrbitalApes.Demo
 
         static bool Favourite(PartSpec p)=>PlayerPrefs.GetInt(FavouriteKey+p.Code,0)==1;
 
-        bool MatchesShelf(WorkshopEntry item,string[] terms)=>partGroup<0 && terms.Length==0?
-            Favourite(item.Part):item.Matches(terms,partGroup);
+        bool MatchesShelf(WorkshopEntry item,string[] terms)=>
+            (!sizeFilter.HasValue || item.Part.Size==sizeFilter) &&
+            (partGroup<0 && terms.Length==0?Favourite(item.Part):item.Matches(terms,partGroup));
 
         bool BayWindowInput(Keyboard keys,Mouse mouse)
         {
@@ -44,7 +45,8 @@ namespace OrbitalApes.Demo
             if(bayDesk==null)return;
             bayDesk.Dispose();
             bayDesk=null;
-            loosePaper=lensTool=turnTool=selectionTool=null;
+            loosePaper=lensTool=turnTool=selectionTool=orderTool=null;
+            inspectedOrder=null;
             inspectedDrawing=null;benchSelection=null;
             readLens=readTurns=null;
             specifications.Clear();
@@ -54,6 +56,7 @@ namespace OrbitalApes.Demo
         {
             if(bayDesk==null)return;
             if(!InRoom || Center.RoomId!=0){ReleaseBayPapers();return;}
+            if(orderTool!=null && inspectedOrder!=Drawing)orderTool.Close();
             if(!CanCompare || draggingEvent)
             {
                 bayDesk.Display(false,page);
@@ -66,6 +69,7 @@ namespace OrbitalApes.Demo
             if(turnTool!=null && turnTool.Visible!=turn)turnTool.Root.gameObject.SetActive(turn);
             foreach(var pair in specifications)
                 if(pair.Value.Visible==InHand)pair.Value.Root.gameObject.SetActive(!InHand);
+            if(orderTool!=null && orderTool.Visible==InHand)orderTool.Root.gameObject.SetActive(!InHand);
             bayDesk.Display(true,page);
             RefreshSelectionTool();
             if(paperScale!=ui.TextBoost)
@@ -74,6 +78,7 @@ namespace OrbitalApes.Demo
                 foreach(var pair in specifications)BuildComparison(PartSpec.Get(pair.Key),pair.Value);
                 if(lensTool!=null)CameraControls(lensTool);
                 if(turnTool!=null)OrientationControls(turnTool);
+                if(orderTool!=null && !orderTool.Folded)StageControls(inspectedStep);
             }
             readLens?.Invoke();
             if(turn)readTurns?.Invoke();
@@ -82,7 +87,7 @@ namespace OrbitalApes.Demo
         float BayReserved(Rect r)
         {
             float cost=0;
-            if(r.xMin<443 || r.xMax>W-385)cost+=6000;
+            if(r.xMin<470 || r.xMax>W-385)cost+=6000;
             if(r.yMin<106 || r.yMax>H-111)cost+=3500;
             if(r.xMin<W*.5f+86 && r.xMax>W*.5f-86)cost+=2000;
             return cost;
@@ -130,7 +135,7 @@ namespace OrbitalApes.Demo
                 return;
             }
             // On large-text layouts the right gap is wider than the left tool shelf.
-            float x=W<1810?W-389-BayPaperWidth:448;
+            float x=W<1810?W-389-BayPaperWidth:475;
             var paper=BenchPaper("Сравнение","Паспорт "+p.Code,p.Code,BayPaperWidth,new Vector2(x,128));
             specifications.Add(p.Kind,paper);
             paper.Closed+=()=>specifications.Remove(p.Kind);
@@ -139,7 +144,7 @@ namespace OrbitalApes.Demo
 
         void BuildComparison(PartSpec p,OaToolWindow paper)
         {
-            var body=paper.Rebuild(p.Code+"   /   Параметры");
+            var body=paper.Rebuild(p.Code+"    /    "+p.Size+"    /    Параметры");
             const int w=(int)BayPaperWidth;
             void Row(string caption,string value,ref float at)
             {

@@ -22,7 +22,7 @@ namespace OrbitalApes.Demo
 
         void OrbitReadouts(FlightTool tool=null)
         {
-            var orbit=tool?.Body??ui.Panel(page,32,121,332,184,"Panels/Panel-332x184-r20-9191FF-1.5");
+            var orbit=tool?.Body??ui.Panel(page,32,121,332,184,Sheet);
             var sim=ContactFlight;
             if(tool==null)
             {
@@ -207,11 +207,11 @@ namespace OrbitalApes.Demo
             FlightServices();
             if(s.Vehicle!=null)FieldBearing();
             bool separated=s.Debris.Count!=0;
-            var mission=ui.Panel(page,32,28,332,68,"Panels/Panel-256x68-r34-747481-1");
+            var mission=ui.Panel(page,32,28,332,68,Strip);
             if(separated)
                 ui.Tool(mission,"Unplug",252,34,()=>NextSection(1),"Проследить за отделёнными частями");
             if(s.Vehicle?.Crewed==false)ui.Icon(mission,"Orbit",34,34,32,Lavender);
-            else ui.Image(mission,"Characters/Pilot",10,9,50,50);
+            else ui.Image(mission,"Pictures/chip",10,9,50,50);
             ui.CaptionAt(mission,vessel,72,23,separated?152:206,19,null,700);
             var phase=ui.CaptionAt(mission,"",72,47,separated?152:206,15,Secondary);
             ui.Tool(mission,"ChevronDown",300,34,MainMenu,"Главное меню   ·   F1");

@@ -14,7 +14,7 @@ namespace OrbitalApes.Demo
         {
             if(!QuietObservation)return;
             SystemClockPanel();
-            var tab=ui.Panel(page,W*.5f-178,0,356,78,"Panels/Panel-326x72-Dock-r32-717180-1");
+            var tab=ui.Panel(page,W*.5f-178,0,356,78,Strip);
             ui.Photo(tab,SelectedId,24,11,50);
             ui.CaptionAt(tab,Catalogue[Selected].Name,94,26,202,20,null,700);
             string mode=Mode switch

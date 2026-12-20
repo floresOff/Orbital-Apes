@@ -69,7 +69,7 @@ namespace OrbitalApes.Demo
             if(!CanCompare)return;
             if(selectionTool==null)
             {
-                float x=fromCard?W-734:catalogFolded?96:447;
+                float x=fromCard?W-734:catalogFolded?96:475;
                 selectionTool=BenchPaper("Выбор","Инспектор сборки","Выбор",340,new Vector2(x,fromCard?H-614:255));
                 selectionTool.Closed+=()=>{selectionTool=null;benchSelection=null;inspectedDrawing=null;};
             }
@@ -292,27 +292,20 @@ namespace OrbitalApes.Demo
 
         void WorkshopStrip()
         {
-            var idle=ui.Panel(page,W*.5f-376,H-90,752,66,TileArt);
-            var legend=OaControls.Node(idle,"Работа с каталогом",0,0,427,66);
-            void Hint(string icon,string action,float x,float size)
-            {
-                ui.Icon(legend,icon,x,33,18,Secondary);
-                ui.CaptionAt(legend,action,x+19,33,size,16,Secondary);
-            }
-            Hint("Search","Осмотр",25,78);
-            Hint("MousePointer2","Взять",141,71);
-            Hint("Plus","Прикрепить",242,118);
-            var info=ui.CaptionAt(idle,"",20,33,349,16,Secondary);
-            ui.Icon(idle,"Minus",397,33,23,Secondary);
-            ui.Hit(idle,"Обзор дальше",373,10,48,46,()=>ZoomBay(-1),null,"Отдалить камеру");
-            ui.Icon(idle,"Plus",447,33,23,Secondary);
-            ui.Hit(idle,"Обзор ближе",423,10,48,46,()=>ZoomBay(1),null,"Приблизить камеру");
-            ui.Button(idle,"Камера",474,10,131,46,ToggleCameraPaper,
-                false,"Icons/Flight/Camera",false,"Правая кнопка — обзор, средняя — сдвиг, колесо — масштаб");
-            var cameraLine=ui.Image(idle,null,482,52,115,3,OaTheme.Focus);
-            ui.Button(idle,"В кадр",610,10,131,46,()=>FrameVehicle(),false,"Scan",false,"Показать весь аппарат    F");
-
-            var carry=ui.Panel(page,W*.5f-417,H-101,834,77,TileArt);
+            var lens=ui.Panel(page,BenchLeft+598,H-78,188,62,TileArt);
+            ui.Icon(lens,"Minus",25,31,21,Secondary);
+            ui.Hit(lens,"Обзор дальше",2,6,46,50,()=>ZoomBay(-1),null,"Отдалить камеру");
+            ui.Icon(lens,"Plus",71,31,21,Secondary);
+            ui.Hit(lens,"Обзор ближе",48,6,46,50,()=>ZoomBay(1),null,"Приблизить камеру");
+            ui.Icon(lens,"Camera",117,31,23,OaTheme.Text);
+            ui.Hit(lens,"Камера",94,6,46,50,ToggleCameraPaper,null,
+                "Правая кнопка — обзор, средняя — сдвиг, колесо — масштаб");
+            var cameraLine=ui.Image(lens,null,99,53,36,3,Accent);
+            ui.Icon(lens,"Scan",163,31,23,OaTheme.Text);
+            ui.Hit(lens,"В кадр",140,6,46,50,()=>FrameVehicle(),null,"Показать весь аппарат    F");
+            var idle=ui.Panel(page,W*.5f-238,62,476,46,TileArt);
+            var info=ui.CaptionAt(idle,"",15,23,446,16,Secondary,600,TextAnchor.MiddleCenter);
+            var carry=ui.Panel(page,W*.5f-417,H-168,834,77,TileArt);
             var caption=ui.CaptionAt(carry,"",21,24,372,17,null,700);
             var detail=ui.CaptionAt(carry,"",21,52,372,16,Secondary);
             var place=ui.Button(carry,"Свободно",401,14,125,49,()=>{
@@ -322,13 +315,14 @@ namespace OrbitalApes.Demo
             var turn=ui.Button(carry,"Поворот",532,14,127,49,ToggleTurnPaper,
                 false,"Rotate3D",false,"Повернуть деталь в руке");
             var turnLine=ui.Image(carry,null,540,59,111,3,OaTheme.Focus);
-            ui.Tool(carry,"Icons/Flight/Camera",689,38,ToggleCameraPaper,"Управление камерой");
+            ui.Icon(carry,"Icons/Flight/Camera",689,38,22);
+            ui.Hit(carry,"Вид в руке",665,14,48,49,ToggleCameraPaper,null,"Управление камерой");
             ui.Button(carry,"Отмена",718,14,103,49,CancelDrag,false,null,false,"Вернуть деталь    Esc");
             onInstrument+=()=>{
                 bool held=InHand;
                 cameraLine.enabled=lensTool!=null;
                 turnLine.enabled=turnTool!=null;
-                if(idle.gameObject.activeSelf==held)idle.gameObject.SetActive(!held);
+                if(held && idle.gameObject.activeSelf)idle.gameObject.SetActive(false);
                 if(carry.gameObject.activeSelf!=held)carry.gameObject.SetActive(held);
                 if(!held)
                 {
@@ -337,7 +331,7 @@ namespace OrbitalApes.Demo
                         lensTool!=null?"Правая кнопка — обзор    ·    Колесо — зум":
                         buildTool!=BuildTool.Select?"Тяни за ось или используй кнопки у детали":
                         catalogFolded || library?"Открой каталог, чтобы взять деталь":null;
-                    if(legend.gameObject.activeSelf!=(body==null))legend.gameObject.SetActive(body==null);
+                    if(idle.gameObject.activeSelf!=(body!=null))idle.gameObject.SetActive(body!=null);
                     info.text=body??"";
                     info.color=message?OaTheme.Focus:Secondary;
                     return;
@@ -354,7 +348,7 @@ namespace OrbitalApes.Demo
                     return;
                 }
                 var item=draggingPart.HasValue?PartSpec.Get(draggingPart.Value):Drawing.Find(sourceId)?.Spec;
-                caption.text=item==null?"Стыковка":item.Code+"   "+item.Name;
+                caption.text=item==null?"Стыковка":item.Code+"   "+item.Name+"    /    "+item.Size;
                 if(hintReason!=null)
                 {
                     detail.color=Warning;detail.text=hintReason;return;

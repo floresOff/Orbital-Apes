@@ -22,7 +22,7 @@ namespace OrbitalApes.Demo
             ui.CaptionAt(header,"Осмотр детали",67,23,245,21,null,700);
             ui.CaptionAt(header,"Венец     /     Каталог сборки",67,47,260,15,Secondary);
             var stats=ui.Panel(page,34,H-367,363,329);
-            ui.CaptionAt(stats,p.Code+"    /    "+p.Name,24,39,317,23,null,700);
+            ui.CaptionAt(stats,p.Code+"    /    "+p.Size+"    /    "+p.Name,24,39,317,23,null,700);
             ui.Rule(stats,22,72,318);
             ui.Value(stats,"Масса без топлива",101,363).text=$"{p.Dry:N0} кг";
             ui.Value(stats,"Длина",133,363).text=$"{p.Height:F2} м";
@@ -86,64 +86,7 @@ namespace OrbitalApes.Demo
             if(inspection!=null){InspectionPanel();return;}
             var w=Workbench;
             var parts=Drawing.parts;
-            int seats=parts.Sum(p=>p.Spec.Seats);
-            var title=ui.Panel(page,32,28,385,68,BarArt);
-            ui.Tool(title,"ArrowLeft",36,34,PortBack,"Космодром «Венец»    Esc");
-            ui.CaptionAt(title,"Сборочный цех",71,23,193,20,null,700);
-            if(Career!=null)
-            {
-                ui.CaptionAt(title,Coins(Career.Balance),71,47,211,15,Lavender);
-                ui.Hit(title,"Бюджет",62,3,200,62,OpenBudget,null,"Бюджет и стоимость сборки");
-            }
-            else ui.CaptionAt(title,FocusInterface?"Венец   /   Монтаж":"Венец   /   Полный вид",71,47,211,15,Secondary);
-            ui.Tool(title,"Layers",299,34,ToggleDetail,FocusInterface?"Все панели    Ё":"Только главное    Ё");
-            ui.Tool(title,"Map",350,34,PortMap,"Орбитальная карта    M");
-
-            bool equipped=parts.Any(p=>p.Spec.Equipment) || research?.Notebook.Pinned!=null;
-            float fileX=Mathf.Min(W*.5f-340,W-(equipped?1268:1100));
-            var file=ui.Panel(page,fileX,28,680,68,BarArt);
-            ui.Button(file,"Чертежи",10,9,147,50,()=>Files(true),false,"FolderOpen",false,
-                "Новый аппарат, свои чертежи и готовые примеры").name="FolderOpen";
-            bool saved=OwnsSlot && currentDraft.Written==Drawing.Encode() && currentDraft.WrittenName==draftName;
-            ui.CaptionAt(file,draftName,176,23,200,18,null,700);
-            ui.Icon(file,saved?"Check":"CircleDashed",185,47,16,saved?Success:Secondary);
-            ui.CaptionAt(file,saved?"Сохранено":"Черновик",201,47,163,15,Secondary);
-            ui.Icon(file,"Pencil",397,34,19,Secondary);
-            ui.Hit(file,"Pencil",163,6,257,56,()=>Files(true),null,"Изменить название");
-            ui.Button(file,"Сохранить",430,9,168,50,StoreDrawing,false,"Save",false,
-                $"Сохранить в ячейку {slot+1:00}    Ctrl + S").name="Save";
-            ui.Image(file,null,612,18,1,32,Line);
-            ui.Tool(file,"ListTree",645,34,()=>{CancelDrag();OpenNotebook(direct:true);},"Блокнот экспедиций");
-            if(equipped)
-            {
-                var payload=BuildPlan?.Stages[0].Parts??parts;
-                double capacity=payload.Sum(p=>ScienceSpec.For(p.kind).BatteryJ)/3600;
-                var cell=ui.Hit(page,"Расчёт",W-573,29,153,66,()=>SciencePlan(true),BarArt,
-                    "Проверить питание, приборы и передачу");
-                bool unpowered=capacity==0 && payload.Any(p=>p.Spec.Equipment);
-                ui.Icon(cell.transform,"Icons/Flight/Battery",26,33,22,unpowered?Warning:Secondary);
-                ui.CaptionAt(cell.transform,"Питание",48,21,77,15,Secondary);
-                ui.Icon(cell.transform,"ChevronRight",131,21,16,Secondary);
-                ui.CaptionAt(cell.transform,$"{capacity:N0} Вт·ч",48,44,98,17,unpowered?Warning:OaTheme.Text,700);
-            }
-            var go=ui.Panel(page,W-408,28,376,68,BarArt);
-            if(Career==null)
-            {
-                ui.Icon(go,"UsersRound",35,34,24);
-                string crew=seats==1?"1 место":seats>=2 && seats<=4?seats+" места":seats+" мест";
-                ui.CaptionAt(go,parts.Any(p=>p.kind==ModuleKind.FlightComputer)?"Авто":crew,57,35,69,17);
-            }
-            else
-            {
-                long cost=new LaunchQuote(Drawing).Total;
-                ui.CaptionAt(go,"Смета",13,21,111,14,Secondary,600,TextAnchor.MiddleCenter);
-                ui.CaptionAt(go,Coins(cost),8,45,117,16,cost>Career.Balance?Warning:OaTheme.Focus,700,TextAnchor.MiddleCenter);
-                ui.Hit(go,"Смета",4,2,121,64,OpenBudget);
-            }
-            bool ready=BuildPlan!=null;
-            ui.Button(go,confirmPad?"Заменить полёт":"На стартовую А",126,8,240,52,
-                ready?()=>RollOut():null,ready,"Rocket",false,BuildIssue??"Доставить на стартовый стол");
-
+            WorkshopHeader(parts);
             onPartSelection=null;
             int lastPart=w.Selected;
             onInstrument+=()=>{
@@ -152,20 +95,7 @@ namespace OrbitalApes.Demo
                 onPartSelection?.Invoke(w.Active);
             };
             CatalogPanel();
-            var tools=ui.Panel(page,catalogFolded?24:374,catalogFolded?186:112,60,339);
-            void Tool(int i,string icon,Action click,string help,bool active=false)
-            {
-                if(active)ui.Image(tools,Active,6,i*54+10,48,48);
-                ui.Tool(tools,icon,30,i*54+34,click,help);
-            }
-            Tool(0,"MousePointer2",()=>SetBuildTool(BuildTool.Select),"Выбор и стыковка    1",buildTool==BuildTool.Select);
-            Tool(1,"Move",()=>SetBuildTool(BuildTool.Translate),"Сместить группу    2",buildTool==BuildTool.Translate);
-            Tool(2,"Rotate3D",()=>SetBuildTool(BuildTool.Rotate),"Вращать группу    3",buildTool==BuildTool.Rotate);
-            Tool(3,"Undo2",w.CanUndo?()=>EditBranch(()=>w.History(false)):null,"Отменить    Ctrl + Z");
-            Tool(4,"Redo2",w.CanRedo?()=>EditBranch(()=>w.History(true)):null,"Повторить    Ctrl + Y");
-            Tool(5,"Menu",Picked==null?null:()=>TogglePartCommands(false),"Действия с выбранной деталью    ПКМ");
-            var selectionLine=ui.Image(tools,null,7,324,46,3,OaTheme.Focus);
-            onInstrument+=()=>selectionLine.enabled=selectionTool!=null;
+            AssemblyTools();
             AssemblyStats();
             AssemblyMarkers();
             Handles();
@@ -180,29 +110,42 @@ namespace OrbitalApes.Demo
         bool snapMenu;
         void MountBar()
         {
-            float x=24;
-            var settings=ui.Panel(page,x,H-124,338,100,CardArt);
-            ui.CaptionAt(settings,"Симметрия",18,24,145,16,Secondary);
-            ui.CaptionAt(settings,"Крепление",190,24,132,16,Secondary);
-            ui.Image(settings,Cell,12,41,160,46);
-            ui.Tool(settings,"ChevronLeft",36,64,()=>ChangeCopies(NextValue(symmetries,copies,-1)),"Назад    Shift + X");
-            ui.Tool(settings,"ChevronRight",148,64,()=>ChangeCopies(NextValue(symmetries,copies)),"Следующий вариант    X");
-            var sym=ui.CaptionAt(settings,"",58,64,70,17,Lavender,700,TextAnchor.MiddleCenter);
-            ui.Icon(settings,"Magnet",207,64,20);
-            var mode=ui.CaptionAt(settings,"",222,64,94,17,null,700,TextAnchor.MiddleCenter);
-            ui.Hit(settings,"Крепление",184,41,141,46,()=>{snapMenu=!snapMenu;HidePartCommands();uiDirty=true;},null,"Настроить привязку и сетку");
-            int prev=0,last=-1;
+            float x=BenchLeft+288;
+            var settings=ui.Panel(page,x,H-78,142,62,Strip);
+            ui.Icon(settings,"ChevronLeft",17,31,16,Secondary);
+            ui.Hit(settings,"ChevronLeft",1,5,32,52,()=>ChangeCopies(NextValue(symmetries,copies,-1)),null,"Предыдущая симметрия    Shift + X");
+            var symmetry=ui.Image(settings,"Workshop/Symmetry_1",33,15,32,32,Accent);
+            var sym=ui.CaptionAt(settings,"",64,31,45,20,Accent,700,TextAnchor.MiddleCenter);
+            ui.Icon(settings,"ChevronRight",123,31,16,Secondary);
+            ui.Hit(settings,"ChevronRight",33,5,108,52,()=>ChangeCopies(NextValue(symmetries,copies)),null,
+                "Следующая симметрия    X    ·    Зеркало    R");
+            var dock=ui.Panel(page,x+151,H-78,150,62,Strip);
+            var snap=ui.Icon(dock,"Magnet",31,30,27,Accent);
+            var mode=ui.CaptionAt(dock,"",51,22,72,18,Accent,700,TextAnchor.MiddleCenter);
+            var faceLabel=ui.CaptionAt(dock,"",43,43,86,14,Secondary,600,TextAnchor.MiddleCenter);
+            ui.Icon(dock,"ChevronUp",132,29,15,Secondary);
+            ui.Hit(dock,"Крепление",2,4,146,54,()=>{snapMenu=!snapMenu;HidePartCommands();uiDirty=true;},null,
+                "Режим крепления, привязка и шаг перемещения");
+            int prev=0,last=-1;float lastAngle=-1;
             onInstrument+=()=>{
-                if(prev!=copies){sym.text=copies<0?"Зеркало":"× "+copies;prev=copies;}
-                int state=(int)nextMount+(angleLock?4:0);
-                if(last!=state)
+                if(prev!=copies)
                 {
-                    mode.text=freeMode?"Свободно":nextMount==Mount.Side?"Сбоку":nextMount==Mount.Top?"Сверху":"Авто";
-                    mode.color=angleLock?Success:OaTheme.Text;last=state;
+                    sym.text=copies<0?"Зерк.":"×"+copies;prev=copies;
+                    symmetry.sprite=ui.Kit.Art("Workshop/Symmetry_"+(copies<0?"Mirror":copies.ToString()));
+                }
+                int state=(int)nextMount+(angleLock?4:0);
+                if(last!=state || lastAngle!=bayAngle)
+                {
+                    int angle=angleLock?(int)bayAngle:0;
+                    faceLabel.text=freeMode?"Свободно":nextMount==Mount.Side?"Сбоку":nextMount==Mount.Top?"Сверху":"Авто";
+                    mode.text=angleLock?angle+"°":"Выкл";
+                    mode.color=snap.color=angleLock?Accent:Secondary;
+                    snap.sprite=ui.Kit.Art(angle==1?"Icons/Magnet":"Workshop/Snap_"+angle);
+                    last=state;lastAngle=bayAngle;
                 }
             };
             if(!snapMenu)return;
-            var box=ui.Panel(page,x+344,H-408,314,294);
+            var box=ui.Panel(page,x,H-394,314,294);
             ui.CaptionAt(box,"Крепление",18,31,228,20,null,700);
             ui.Tool(box,"X",281,31,()=>{snapMenu=false;uiDirty=true;},"Закрыть");
             for(int i=0;i<4;i++)
@@ -221,31 +164,11 @@ namespace OrbitalApes.Demo
         }
         void AssemblyStats()
         {
-            float x=W-376;
-            EventStack(x,H-483);
+            EventStack(W-376,H-483);
             var parts=Drawing.parts;
             var plan=BuildPlan;
-            var panel=ui.Panel(page,x,H-169,352,145);
-            bool good=plan!=null && BuildIssue==null;
-            string reason=BuildIssue??"К запуску готово";
-            var tint=good?(FocusInterface?Secondary:Success):Warning;
-            ui.Icon(panel,good?"CircleCheck":"CircleDashed",27,29,22,tint);
-            var status=ui.CaptionAt(panel,reason,48,29,248,17,tint,600);
-            status.resizeTextForBestFit=true;status.resizeTextMinSize=13;status.resizeTextMaxSize=17;
-            ui.Tool(panel,"SlidersHorizontal",321,29,()=>{HidePartCommands();detailStats=!detailStats;uiDirty=true;},"Характеристики и центры");
-            ui.Hit(panel,"Характеристики",10,5,281,46,()=>{HidePartCommands();detailStats=!detailStats;uiDirty=true;},null,reason);
-            ui.Rule(panel,18,57,316);
-            void Stat(float left,string label,string value,float width,string tip,bool warn=false)
-            {
-                ui.CaptionAt(panel,label,left,79,width,15,Secondary);
-                ui.CaptionAt(panel,value,left,110,width,19,warn?Warning:OaTheme.Text,700);
-                ui.Hit(panel,label,left-4,63,width,68,()=>{HidePartCommands();detailStats=!detailStats;uiDirty=true;},null,tip);
-            }
-            Stat(18,"Масса, т",$"{Drawing.InitialMass*.001:N2}",103,"Аппарат вместе с топливом");
-            Stat(127,"Тяга / вес",plan==null?"—":$"{plan.LaunchTwr:F2}",101,
-                "Для взлёта тяга должна превышать вес",plan!=null && plan.LaunchTwr<=1);
-            Stat(234,"Δv, м/с",plan==null?"—":$"{plan.DeltaV:N0}",107,"Запас изменения скорости в вакууме");
-
+            WorkshopLaunch();
+            float x=ShortStack?W-552:W-376;
             RectTransform card=null;
             void Inspector(VehiclePart p)
             {
@@ -256,7 +179,7 @@ namespace OrbitalApes.Demo
                 }
                 if(detailStats)
                 {
-                    card=ui.Panel(page,x,H-364,352,183);
+                    card=ui.Panel(page,x,H-362,352,183);
                     ui.Value(card,"Топливо",26,352).text=$"{parts.Sum(q=>q.Fuel):N0} кг";
                     ui.Value(card,"Тяга у моря",56,352).text=plan==null?"—":$"{(plan.InitialFeed.Engines.Count==0?0:plan.InitialFeed.Engine.Thrust(101325,1)/1000):N1} кН";
                     ui.Value(card,"Высота",86,352).text=$"{Drawing.Bounds().size.y:F2} м";
@@ -273,17 +196,17 @@ namespace OrbitalApes.Demo
                 bool link=Workbench.Partners>1;
                 bool shell=FairingProfile.IsBase(p);
                 float height=gizmo?175:stage || fill || link || shell?130:78;
-                card=ui.Panel(page,x,H-181-height,352,height);
+                card=ui.Panel(page,x,H-179-height,352,height);
                 ui.CaptionAt(card,p.Spec.Code+"   "+p.Spec.Name,17,25,226,18,null,700);
                 ui.Icon(card,"ChevronDown",268,25,18,Secondary);
                 ui.Hit(card,"Действия детали",7,4,284,64,()=>TogglePartCommands(true),null,"Копировать, отсоединить или удалить");
                 ui.Tool(card,"LocateFixed",318,28,()=>FrameVehicle(true),"Приблизить деталь    Shift+F");
                 string joint=link?"Группа × "+Workbench.Partners:p.parent==0?"Корень":"Связь   "+Drawing.Find(p.parent).Spec.Code;
-                string detail=$"№ {p.id}     ·     {joint}     ·     {p.Spec.Dry:N0} кг";
+                string detail=$"{p.Spec.Size}    ·    № {p.id}    ·    {joint}    ·    {p.Spec.Dry:N0} кг";
                 if(shell)
                 {
                     var skin=new FairingProfile(p,Drawing.parts);
-                    detail=$"Ø {skin.Radius*2:N2} м   ·   {skin.Count} ств.   ·   {skin.Mass+p.Spec.Dry:N0} кг";
+                    detail=$"{PartSpec.SizeForDiameter(2*skin.Radius)}  Ø {skin.Radius*2:N2} м   ·   {skin.Count} ств.   ·   {skin.Mass+p.Spec.Dry:N0} кг";
                 }
                 ui.CaptionAt(card,detail,17,53,314,15,Secondary);
                 if(gizmo)
@@ -350,7 +273,7 @@ namespace OrbitalApes.Demo
                     }
                     var point=lens.WorldToScreenPoint(Center.Workshop.Root.TransformPoint(where));
                     float x=point.x*W/Screen.width,y=H-point.y*H/Screen.height;
-                    bool available=point.z>0 && x>(catalogFolded?98:371) && x<W-419 && y>100 && y<H-110 &&
+                    bool available=point.z>0 && x>(catalogFolded?98:468) && x<W-419 && y>100 && y<H-110 &&
                         (module==0 || module==Workbench.Selected || draggingPart.HasValue || dragged) &&
                         !showFiles && !showTree;
                     if(node.gameObject.activeSelf!=available)node.gameObject.SetActive(available);

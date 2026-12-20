@@ -185,7 +185,7 @@ namespace OrbitalApes.Demo
             StartDraft();
             draftName=compass?"Компас-01":"Спектр-03";
             showFiles=false;nextMount=Mount.Bottom;copies=1;
-            listOffset=0;partGroup=7;search="";
+            listOffset=0;partGroup=7;search="";sizeFilter=null;
             RefreshDrawing(compass?"Сканер готов к съёмке с орбиты":"Приборы можно проверить до запуска",true);
         }
 
@@ -196,7 +196,7 @@ namespace OrbitalApes.Demo
             StartDraft();
             draftName=heavy?"Стрела-02":"Вектор-01";
             showFiles=false;nextMount=Mount.Bottom;copies=1;
-            listOffset=partGroup=0;search="";
+            listOffset=partGroup=0;search="";sizeFilter=null;
             RefreshDrawing(null,true);
         }
 
@@ -870,6 +870,7 @@ namespace OrbitalApes.Demo
                 return;
             }
             if(onHandle || showFiles || showTree)return;
+            if(k.tabKey.wasPressedThisFrame && !dragged){BayNavigation();return;}
             if(k.tKey.wasPressedThisFrame && !dragged){OpenStageDesk(false);return;}
             if(k.mKey.wasPressedThisFrame){CancelDrag();PortMap();return;}
             if(k.hKey.wasPressedThisFrame && !dragged){hide=!hide;uiDirty=true;}

@@ -13,12 +13,24 @@ namespace OrbitalApes.Celestial
         Densimeter, Anemometer, VacuumGauge, Radiometer, Radar, ImpactProbe, Sampler, Telescope, Pyrometer, Magnetometer,
         PanCamera, SurveyCamera, Reflector, Observatory, FlightComputer, Fairing, Spectrograph }
     public enum Mount { Top, Bottom, Side, Free }
+    public enum PartSize { XS, S, M, L, XL }
 
     public sealed class PartSpec
     {
         public readonly ModuleKind Kind;
         public readonly string Name,Code;
         public readonly float Height,Radius;
+        // Workshop labels describe the nominal cross-section in metres. They never
+        // change joint acceptance, a saved module ID, or a deployable's simulation.
+        public PartSize Size=>SizeForDiameter(2*Radius);
+        public static PartSize SizeForDiameter(float metres)
+        {
+            if(!float.IsFinite(metres) || metres<=0)throw new ArgumentOutOfRangeException(nameof(metres));
+            if(metres<=.625f)return PartSize.XS;
+            if(metres<=1.5f)return PartSize.S;
+            if(metres<=2.5f)return PartSize.M;
+            return metres<=3.75f?PartSize.L:PartSize.XL;
+        }
         public readonly double Dry,Capacity;
         public readonly int Seats;
         public readonly RocketEngine Engine;

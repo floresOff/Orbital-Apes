@@ -131,7 +131,7 @@ namespace OrbitalApes.Demo
             ui.CaptionAt(p,$"Замер    {rule.Joules} Дж     /     {rule.KiB} КиБ",28,h-219,317,17);
             var destination=ui.CaptionAt(p,"",335,h-219,202,17,Lavender,700,TextAnchor.MiddleRight);
             var status=ui.CaptionAt(p,"",28,h-183,516,17,Secondary);
-            var capture=ui.Button(p,instrument==K.Sampler?"Взять пробу":"Снять показания",28,h-148,284,56,Acquire,true,"FlaskConical",false,"Разовый замер    Enter");
+            var capture=ui.Button(p,instrument==K.Sampler?"Взять пробу":"Снять показания",28,h-148,284,56,Acquire,true,"FlaskConical",false,"Разовый замер    Enter",ScienceKey);
             ui.Button(p,lab.Relay?"Автосвязь   вкл":"Автосвязь   выкл",322,h-148,219,56,
                 ()=>{lab.Relay=!lab.Relay;uiDirty=true;},false,"RadioTower",lab.Relay,"Передавать новые записи при первой возможности");
             if(instrument==K.Sampler)
@@ -168,8 +168,7 @@ namespace OrbitalApes.Demo
                 if(capture.interactable!=ready)
                 {
                     capture.interactable=ready;
-                    capture.image.sprite=ui.Kit.Art(ready?Primary:SecondaryButton);
-                    icon.color=caption.color=ready?Ink:Disabled;
+                    icon.color=caption.color=ready?Ink:Secondary;
                 }
             };
         }

@@ -68,7 +68,7 @@ namespace OrbitalApes.Demo
             StartDraft();
             draftName=satellite?"Обсерватория":"Меридиан-04";
             showFiles=false;nextMount=Mount.Bottom;copies=1;
-            listOffset=0;partGroup=7;search="";
+            listOffset=0;partGroup=7;search="";sizeFilter=null;
             RefreshDrawing(satellite?"D1   ·   Отдели спутник на орбите":"N   ·   Приборы и съёмка",true);
         }
     }
