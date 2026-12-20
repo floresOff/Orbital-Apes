@@ -1,5 +1,5 @@
-result: 337 OK sliced=67 texture bytes=25087010 bad=0  original=185
-result: OaKit 353 sprites, 15 live bodies, clean True
+result: 360 OK sliced=67 texture bytes=26061426 bad=0  original=353
+result: OaKit 376 sprites, 15 live bodies, clean True
 Note,Title,masked by viewport: 0, blocked:
 Buttons,Title,8,0,0,0
 Small Title
