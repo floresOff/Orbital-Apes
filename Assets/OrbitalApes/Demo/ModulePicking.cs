@@ -91,10 +91,13 @@ namespace OrbitalApes.Demo
             {
                 if(ContactFlight.Recovery.Detached && !stage.IsReturned(p))continue;
                 var m=Matrix4x4.TRS(p.position-origin,p.rotation,V.one);
-                var mesh=p.Spec.Lamp && Payload?.Lamp(p.id) is { } lamp?
+                var mesh=activeCabin==p?ZaryaHardware.Source("C1"):
+                    p.kind==K.LandingLeg && stage.Landing.Index(p.id)>=0?ZaryaHardware.Source("G2"):
+                    p.Spec.Lamp && Payload?.Lamp(p.id) is { } lamp?
                     flightKit.AimLamp(p.kind,lamp.Pitch):flightKit.InFlight(p,stage.Installed);
                 hit.Try(p.Leaf==null?p.id:p.parent,mesh,m.inverse*root);
             }
+            PickCabin(hit);
             foreach(var sail in sails)sail.Pick(hit);
             foreach(var bay in bayModels)
                 if(bay.Root.gameObject.activeInHierarchy)
@@ -194,6 +197,8 @@ namespace OrbitalApes.Demo
             nearAzimuth=skin==null?.63f:(float)math.radians(skin.Deck.seam+180.0/skin.Count-10);
             nearAltitude=skin==null?.21f:.14f;
             if(p.kind==K.SolarWing){nearAzimuth=-1.24f;nearAltitude=.23f;}
+            if(p.kind==K.Cabin){nearAzimuth=-.39f;nearAltitude=.115f;}
+            if(p.kind==K.LandingLeg){nearAzimuth=.88f;nearAltitude=.11f;}
             nearDolly=1;
         }
 
@@ -336,6 +341,8 @@ namespace OrbitalApes.Demo
             point=s.Local.Position+Body(p.position-origin);
             if(p.kind==K.Reflector && Payload?.Bus.Bay(p.id) is { } b)point+=normal*(.42*b.Rail);
             range=nearDolly*math.max(2.4,math.max(p.Spec.Height,2*p.Spec.Radius)*2.1);
+            if(p.kind==K.Cabin && ContactFlight.GearCount>0){point-=top*.61;range=nearDolly*8.15;}
+            if(p.kind==K.LandingLeg){point+=normal*.32-top*.51;range=nearDolly*3.1;}
             if(drive!=null)
             {
                 // Centre the actual projected span, including the first 32 mm pack.

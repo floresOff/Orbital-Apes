@@ -59,43 +59,7 @@ namespace OrbitalApes.Demo
                 var red=new Color(.9f,.082f,.025f,1);
                 var mint=new Color(.12f,.84f,.72f,1);
                 void Ring(float lo,float hi,float r,float s,Color paint)=>Barrel(y*lo,y*hi,r,s,paint,48);
-                if(launch==3)
-                {
-                    Ring(-.96f,-.89f,.002f,.76f,dark);
-                    Ring(-.89f,-.73f,.76f,1,dark);
-                    Ring(-.73f,-.62f,1,1,silver);
-                    Ring(-.62f,-.57f,1,1.015f,red);
-                    Ring(-.57f,-.3f,1,.98f,ceramic);
-                    Ring(-.3f,-.22f,.98f,.95f,dark);
-                    Ring(-.22f,.46f,.95f,.71f,ceramic);
-                    Ring(.46f,.7f,.71f,.55f,silver);
-                    Ring(.7f,.76f,.55f,.52f,red);
-                    Ring(.76f,.9f,.52f,.42f,dark);
-                    Ring(.9f,.96f,.42f,.005f,ceramic);
-                    for(int i=0;i<12;i++)
-                    {
-                        var arm=Quaternion.Euler(0,i*30,0)*Vector3.forward;
-                        Barrel(arm*.97f-y*.48f,arm*1.013f-y*.48f,.042f,.04f,silver,10);
-                        if(i%3!=0) continue;
-                        Barrel(arm*.78f+y*.19f,arm*.91f+y*.19f,.204f,.17f,dark);
-                        Barrel(arm*.91f+y*.19f,arm*.926f+y*.19f,.151f,.002f,glass);
-                        // Four small recessed lenses just above the pressure shell.
-                        var joint=arm*.56f+y*.665f;
-                        Barrel(joint-arm*.027f,joint+arm*.031f,.076f,.068f,dark,12);
-                        Barrel(joint+arm*.031f,joint+arm*.044f,.054f,.052f,silver,12);
-                        Barrel(joint+arm*.044f,joint+arm*.053f,.052f,.002f,new Color(.076f,.91f,.83f,.1f),12);
-                    }
-                    string[] label={"111101101101111","010101111101101","111100100100111","010110010010111"};
-                    for(int sign=-1;sign<=1;sign+=2)
-                    for(int letter=0;letter<4;letter++)
-                    for(int j=0;j<15;j++) if(label[letter][j]=='1')
-                    {
-                        float a=(letter*4+j%3-7)*.039f;
-                        Box(new Vector3(-sign*Mathf.Sin(a),-.355f-j/3*.038f,sign*Mathf.Cos(a)*.997f),
-                            .038f,.04f,.04f,letter<2?dark:red);
-                    }
-                }
-                else if(launch==4)
+                if(launch==4)
                 {
                     Barrel(Vector3.zero,y*.8f,.065f,.051f,silver,12);
                     Barrel(y*.8f,y,.045f,.055f,red,12);
@@ -178,9 +142,9 @@ namespace OrbitalApes.Demo
                     Ring(1.51f,3,1,1,dark);
                     Ring(3,14.4f,1,1,ceramic);
                     Ring(14.4f,15.38f,1,.93f,dark);
-                    Ring(15.38f,16.3f,.93f,.69f,ceramic);
-                    Ring(16.3f,17.92f,.69f,.08f,silver);
-                    Ring(17.92f,18,.08f,.006f,red);
+                // C1 and its moving door use the same material as the workshop.
+                Ring(17.869f,17.955f,.53f,.43f,ceramic);
+                Ring(17.955f,18,.43f,.004f,silver);
                     foreach(float a in new[]{2.8f,3.4f,8.2f,9f,13.7f,14.35f})
                     {
                         Ring(a,a+.12f,1.03f,1.03f,dark);

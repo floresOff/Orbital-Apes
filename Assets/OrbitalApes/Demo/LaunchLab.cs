@@ -31,6 +31,7 @@ namespace OrbitalApes.Demo
         void ReleaseLaunch()
         {
             ReleaseFlightTools();
+            ReleaseCabin();
             void Free(Transform item)
             {
                 if(!item) return;
@@ -117,10 +118,11 @@ namespace OrbitalApes.Demo
             {
                 displayedStage=sim.StageIndex;
                 flightKit=new VehicleAssets(false);
-                hardware=flightKit.Combine(sim.Stack.Installed,sim.Stack.AxisOrigin,flight:true,controls:Payload);
+                hardware=flightKit.Combine(sim.Stack.Installed,sim.Stack.AxisOrigin,flight:true,controls:Payload,mechanisms:sim.Stack);
                 hull=new Material(flightKit.Paint);
             }
             satellite=Model(sim.Launch.Id,hardware,hull);
+            PrepareCabin(sim);
             var stand=new Material(Resources.Load<Shader>("PadSteel"));
             var rigging=new LaunchGantry(hardware.bounds,flightKit,sim.Stack);
             deck=Model("East platform",rigging.Build(stand),stand);
@@ -301,6 +303,7 @@ namespace OrbitalApes.Demo
         void RenderRocket()
         {
             RocketTrack();
+            UpdateHatch(ContactFlight);
             var s=ContactFlight;
             if(flightKit!=null)
             {
@@ -341,6 +344,8 @@ namespace OrbitalApes.Demo
                 hull.SetVector("_LightDir",new Vector4(worldLight.x,worldLight.y,worldLight.z,(float)sun.Visibility));
                 flightKit.Light(worldLight,(float)sun.Visibility);
             }
+            else stockKit.Light(Float(sun.Direction),(float)sun.Visibility);
+            PlaceCabin(s,stockKit?.Paint??hull);
             if(math.distance(site,basePoint)<5000)
             {
                 deck.gameObject.SetActive(true);

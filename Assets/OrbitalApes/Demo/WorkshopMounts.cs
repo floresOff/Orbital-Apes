@@ -102,6 +102,7 @@ namespace OrbitalApes.Demo
             ModuleKind.Observatory=>"Сверху на C0, ферму или приборную секцию",
             ModuleKind.FlightComputer=>"Сверху приборы, снизу ракета",
             ModuleKind.Sampler=>"Наведи K1 на стык кабины и парашюта",
+            ModuleKind.LandingLeg=>"Наведи на C1, опора встанет на нижний пояс",
             _ when PartSpec.Get(kind).SkinMount=>"Наведи на стенку бака, фермы или приборной секции",
             ModuleKind.Nose=>"Наведи N1 на верхний торец бокового бака",
             ModuleKind.Shield=>"Наведи H1 на нижний торец кабины",
@@ -181,7 +182,7 @@ namespace OrbitalApes.Demo
             }
             if(host==null || joinHost!=0 && (joinFace==Mount.Side || best<Capture*.72f))return;
             joinHost=host.id;joinFace=Mount.Side;
-            joinHeight=touch.Offset(host,fine?0:bayStep);
+            joinHeight=kind==ModuleKind.LandingLeg?LandingKit.Band:touch.Offset(host,fine?0:bayStep);
             joinAzimuth=touch.Bearing(fine || !angleLock?0:bayAngle);
             joinPoint=Side(host,joinAzimuth)+host.Axis*joinHeight;
         }

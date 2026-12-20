@@ -86,7 +86,8 @@ namespace OrbitalApes.Demo
                 if(!accepted)Notice=view.Payload?.Message??"Команда недоступна";
             }
 
-            internal void Button(string text,Action action,bool prominent=false,string icon=null,string tip=null)
+            internal void Button(string text,Action action,bool prominent=false,string icon=null,string tip=null,
+                float x=14,float width=326,bool stay=false,bool lit=false)
             {
                 var owner=Part;
                 int source=build;
@@ -98,8 +99,8 @@ namespace OrbitalApes.Demo
                     action();
                     Dirty=true;
                 }
-                view.ui.Button(Body,text,14,Y,326,39,action==null?null:Run,prominent,icon,false,tip);
-                Y+=45;
+                view.ui.Button(Body,text,x,Y,width,39,action==null?null:Run,prominent,icon,lit,tip);
+                if(!stay)Y+=45;
             }
         }
 
@@ -157,6 +158,8 @@ namespace OrbitalApes.Demo
             var point=new Vector2(screen.x,Screen.height-screen.y)/ui.Root.scaleFactor;
             float gap=Mathf.Min(116,W*.057f);
             var home=new Vector2(point.x+gap+CardWidth<W-24?point.x+gap:point.x-CardWidth-gap,point.y-47);
+            if(item.kind is K.Cabin or K.LandingLeg)
+                home=new Vector2(W-CardWidth-178,OfferReturn?276:Payload!=null?218:164);
             selectedModule=new PartCard(this,item,home);
             partCards.Add(selectedModule);
             if(!partMarker)
@@ -196,6 +199,17 @@ namespace OrbitalApes.Demo
                 int key=HashCode.Combine(ui.TextBoost,FocusInterface,s.StageIndex,s.Recovery.Detached,local,ship);
                 if(p.Spec.Lamp && Payload?.Lamp(p.id) is { } lamp)
                     key=HashCode.Combine(key,lamp.Mode,lamp.Tint,lamp.Low,lamp.Pitch,lamp.Enabled(Payload.Site.SolarElevation));
+                int gear=p.kind==K.LandingLeg?s.Stack.Landing.Index(p.id):-1;
+                if(gear>=0)
+                {
+                    var leg=s.Recovery.Support(gear);
+                    key=HashCode.Combine(key,leg.Mode,leg.Out,leg.Condition.Failed,s.GearLocked);
+                }
+                if(p.kind==K.Cabin)
+                {
+                    key=HashCode.Combine(key,CanUnseal(s),s.GearLocked,hatchOpen);
+                    for(int j=0;j<s.Stack.Landing.Parts.Count;j++)key=HashCode.Combine(key,(int)s.Recovery.Support(j).Mode);
+                }
                 bool rebuild=c.Dirty || c.Signature!=key;
                 if(rebuild)
                 {

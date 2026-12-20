@@ -14,6 +14,7 @@ namespace OrbitalApes.Demo
         readonly Dictionary<ModuleKind,Mesh> meshes=new(),adapters=new();
         readonly Dictionary<ModuleKind,RenderTexture> icons=new();
         readonly Texture2D grain;
+        Mesh legIcon;
         public readonly Material Paint;
         readonly MaterialPropertyBlock block=new();
         static readonly int Highlight=Shader.PropertyToID("_Selected");
@@ -24,6 +25,7 @@ namespace OrbitalApes.Demo
             Paint=new Material(Resources.Load<Shader>("Vehicle")){name=studio?"Цех • покрытие":"Полёт • покрытие"};
             grain=Finish();
             Paint.SetTexture("_ToolFinish",grain);
+            Paint.SetTexture("_Monogram",OaKit.Shared.Art("Brand/OrbitalApes").texture);
             Paint.SetFloat("_Studio",studio?1:0);
         }
 
@@ -78,12 +80,13 @@ namespace OrbitalApes.Demo
                     {name=spec.Name+" • каталог",useMipMap=true,autoGenerateMips=false};
             output.Create();
             var mesh=MeshFor(spec.Kind);
+            if(spec.Kind==ModuleKind.LandingLeg)mesh=legIcon?legIcon:legIcon=ZaryaHardware.Folded(true);
             // A stable, almost frontal elevation makes the actual mating diameter
             // readable. Project the mesh bounds once, including offset rail hardware.
             bool cover=spec.Kind==ModuleKind.Fairing;
             bool small=spec.SkinMount;
             float pitch=spec.Kind==ModuleKind.Shield?-27:spec.Motor?6:small?15:spec.Height<spec.Radius?18:6;
-            var angle=Quaternion.Euler(pitch,small?29:7,0);
+            var angle=Quaternion.Euler(pitch,spec.Kind==ModuleKind.Cabin?63:small?29:7,0);
             var bounds=mesh.bounds;
             var inverse=Quaternion.Inverse(angle);
             float Project(V axis)
@@ -126,9 +129,13 @@ namespace OrbitalApes.Demo
             p.kind==ModuleKind.Reflector?TelescopeHardware.Source():
             p.kind==ModuleKind.SolarWing?SolarHardware.Source():Fitted(p,assembly);
 
-        public Mesh Combine(IEnumerable<VehiclePart> parts,V origin,IEnumerable<VehiclePart> original=null,bool flight=false,SciencePayload controls=null)
+        public Mesh Combine(IEnumerable<VehiclePart> parts,V origin,IEnumerable<VehiclePart> original=null,bool flight=false,SciencePayload controls=null,VehicleStage mechanisms=null)
         {
-            var set=parts.Select(p=>new CombineInstance{mesh=p.Spec.Lamp && controls?.Lamp(p.id) is { } lamp?
+            int crew=mechanisms?.Parts.FirstOrDefault(v=>v.kind==ModuleKind.Cabin)?.id??0;
+            var cabin=crew==0?null:ZaryaHardware.Source("C1");
+            var shoe=mechanisms?.Landing.Parts.Count>0?ZaryaHardware.Source("G2"):null;
+            var set=parts.Select(p=>new CombineInstance{mesh=p.id==crew && cabin?cabin:
+                shoe && p.kind==ModuleKind.LandingLeg && mechanisms.Landing.Index(p.id)>=0?shoe:p.Spec.Lamp && controls?.Lamp(p.id) is { } lamp?
                 AimLamp(p.kind,lamp.Pitch):flight?InFlight(p,original??parts):Fitted(p,original??parts),
                 transform=Matrix4x4.TRS(p.position-origin,p.rotation,V.one)}).ToArray();
             var mesh=new Mesh{name="Венец • сборка",indexFormat=IndexFormat.UInt32};
@@ -178,6 +185,7 @@ namespace OrbitalApes.Demo
             foreach(var mesh in adapters.Values)Object.Destroy(mesh);
             foreach(var mesh in meshes.Values)Object.Destroy(mesh);
             foreach(var img in icons.Values){img.Release();Object.Destroy(img);}
+            if(legIcon)Object.Destroy(legIcon);
             Object.Destroy(grain);Object.Destroy(Paint);
         }
 

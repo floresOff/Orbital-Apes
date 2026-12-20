@@ -12,7 +12,7 @@ namespace OrbitalApes.Celestial
         Whip, Dish, DeepDish, Recorder, Gravimeter, Barometer, Thermometer,
         Densimeter, Anemometer, VacuumGauge, Radiometer, Radar, ImpactProbe, Sampler, Telescope, Pyrometer, Magnetometer,
         PanCamera, SurveyCamera, Reflector, Observatory, FlightComputer, Fairing, Spectrograph,
-        WorkLamp, Floodlight, Beacon, Searchlight }
+        WorkLamp, Floodlight, Beacon, Searchlight, LandingLeg }
     public enum Mount { Top, Bottom, Side, Free }
     public enum PartSize { XS, S, M, L, XL }
 
@@ -38,13 +38,13 @@ namespace OrbitalApes.Celestial
         public bool Lamp=>Kind is ModuleKind.WorkLamp or ModuleKind.Floodlight or ModuleKind.Beacon or ModuleKind.Searchlight;
         public bool Equipment=>Kind>=ModuleKind.Battery && Kind<=ModuleKind.FlightComputer || Kind==ModuleKind.Spectrograph || Lamp;
         public bool Control=>Kind is ModuleKind.Cabin or ModuleKind.FlightComputer;
-        public bool SkinMount=>Equipment && Kind is not (ModuleKind.PowerBank or ModuleKind.Sampler or
+        public bool SkinMount=>Kind==ModuleKind.LandingLeg || Equipment && Kind is not (ModuleKind.PowerBank or ModuleKind.Sampler or
             ModuleKind.Reflector or ModuleKind.Observatory or ModuleKind.FlightComputer or ModuleKind.Spectrograph);
         public bool Instrument=>Equipment && Kind>=ModuleKind.Gravimeter && !Control && !Lamp && Kind!=ModuleKind.Spectrograph;
         public bool RailHost=>Capacity>0 || Kind is ModuleKind.Truss or ModuleKind.Rack or ModuleKind.Sampler or ModuleKind.FlightComputer;
-        public bool Accepts(PartSpec device)=>RailHost && device.SkinMount &&
+        public bool Accepts(PartSpec device)=>device.Kind==ModuleKind.LandingLeg?Kind==ModuleKind.Cabin:RailHost && device.SkinMount &&
             (Kind!=ModuleKind.Sampler || device.Height<=Height && device.Radius<=.22f);
-        public bool Returns=>Kind is ModuleKind.Cabin or ModuleKind.Chute or ModuleKind.Shield or ModuleKind.Sampler;
+        public bool Returns=>Kind is ModuleKind.Cabin or ModuleKind.Chute or ModuleKind.Shield or ModuleKind.Sampler or ModuleKind.LandingLeg;
         public bool Motor=>Engine.Flow>0;
         public float CentreOffset=>Kind==ModuleKind.Cabin?-.82f:0;
         internal PartSpec(ModuleKind kind,string code,string name,float height,float radius,double dry,
@@ -102,7 +102,8 @@ namespace OrbitalApes.Celestial
             new PartSpec(ModuleKind.WorkLamp,"L2","Лампа «Искра»",.268f,.135f,1.1),
             new PartSpec(ModuleKind.Floodlight,"L3","Прожектор «Веер»",.44f,.22f,4.2),
             new PartSpec(ModuleKind.Beacon,"L4","Маяк «Миг»",.31f,.111f,.86),
-            new PartSpec(ModuleKind.Searchlight,"L5","Дальний свет «Луч»",.48f,.212f,6.8)
+            new PartSpec(ModuleKind.Searchlight,"L5","Дальний свет «Луч»",.48f,.212f,6.8),
+            new PartSpec(ModuleKind.LandingLeg,"G2","Опора «Шаг»",.60f,.218f,12)
         });
         public static PartSpec Get(ModuleKind k)=>All[(int)k];
     }
@@ -117,6 +118,8 @@ namespace OrbitalApes.Celestial
         public Quaternion rotation=Quaternion.identity;
         public float fill=1;
         public bool automatic,isolated;
+        // Absent on the old integral four-leg C1. Once fitted with G2 it stays modular.
+        public bool modularGear;
         // Zero is the legacy setting (full thrust). Store integer percent
         // to keep older blueprints and exact JSON round trips.
         public int limiter;
@@ -258,6 +261,9 @@ namespace OrbitalApes.Celestial
 
         public void Replace(VehicleDrawing next,int id=0)
         {
+            foreach(var p in next.parts)
+                if(p.kind==ModuleKind.LandingLeg && next.Find(p.parent) is {kind:ModuleKind.Cabin} cabin)
+                    cabin.modularGear=true;
             undo.Add(Drawing);if(undo.Count>80)undo.RemoveAt(0);
             redo.Clear();Drawing=next;Selected=id;
         }
@@ -271,6 +277,7 @@ namespace OrbitalApes.Celestial
         }
         public static Vector3 Snap(VehiclePart p,PartSpec child,Mount mount,float angle,float height=0)
         {
+            if(child.Kind==ModuleKind.LandingLeg && p.kind==ModuleKind.Cabin)height=LandingKit.Band;
             var offset=Vector3.up*((p.Spec.Height+child.Height)*.5f);
             if(mount==Mount.Side)offset=Quaternion.AngleAxis(angle,Vector3.up)*Vector3.right*(p.Spec.Radius+child.Radius)+Vector3.up*height;
             return p.position+p.rotation*(mount==Mount.Bottom?-offset:offset);
@@ -284,14 +291,16 @@ namespace OrbitalApes.Celestial
             var host=Active;
             if(host==null || !kit.SkinMount || !host.Spec.Accepts(kit))return false;
             int n=symmetry==-1?2:Mathf.Clamp(symmetry,1,12);
+            bool gear=kit.Kind==ModuleKind.LandingLeg;
+            if(gear && Drawing.parts.Count(p=>p.kind==ModuleKind.LandingLeg && p.parent==host.id)+n>LandingKit.Limit)return false;
             float max=Mathf.Max(0,(host.Spec.Height-kit.Height)*.5f);
             float step=Mathf.Max(.12f,kit.Height*.5f+.01f);
-            int rows=2*Mathf.CeilToInt(max/step);
+            int rows=gear?0:2*Mathf.CeilToInt(max/step);
             Span<Vector3> offsets=stackalloc Vector3[n];
             var cabin=Drawing.parts.Find(p=>p.kind==ModuleKind.Cabin);
             for(int j=0;j<=rows;j++)
             {
-                float y=Mathf.Min(max,((j+1)/2)*step)*(j%2==0?-1:1);
+                float y=gear?LandingKit.Band:Mathf.Min(max,((j+1)/2)*step)*(j%2==0?-1:1);
                 for(int trial=0;trial<24;trial++)
                 {
                     float test=bearing+15*trial;
@@ -300,7 +309,7 @@ namespace OrbitalApes.Celestial
                     {
                         float a=symmetry==-1 && i==1?180-test:test+i*360f/n;
                         var point=Snap(host,kit,Mount.Side,a,y);
-                        if(cabin!=null && host.kind!=ModuleKind.Sampler && point.y+kit.Height*.5f>cabin.Bottom.y+.005f)
+                        if(!gear && cabin!=null && host.kind!=ModuleKind.Sampler && point.y+kit.Height*.5f>cabin.Bottom.y+.005f)
                         { clear=false;break; }
                         for(int k=0;k<i;k++)
                         {
@@ -425,7 +434,7 @@ namespace OrbitalApes.Celestial
             {
                 float a=onRail?0:symmetry==-1 && i==1?180-angle:angle+i*360f/count;
                 var parent=linked?parents[i]:host;
-                var node=new VehiclePart{id=checked(first+i),kind=kind,parent=attached?parent.id:0,
+                var node=new VehiclePart{id=checked(first+i),kind=kind,modularGear=kind==ModuleKind.Cabin,parent=attached?parent.id:0,
                     bank=count>1?first:0,
                     position=attached?Snap(parent,spec,mount,a,height):free,
                     rotation=attached?parent.rotation*(side?Quaternion.AngleAxis(a,Vector3.up):Quaternion.identity):Quaternion.identity};
@@ -500,7 +509,7 @@ namespace OrbitalApes.Celestial
             var rail=Active;
             if(rail==null || rail.kind!=ModuleKind.Radial && !rail.Spec.SkinMount)return false;
             var host=Drawing.Find(rail.parent);
-            if(host==null || !host.Spec.RailHost || Vector3.Dot(turn*host.Axis,host.Axis)<.999999f)return false;
+            if(host==null || !host.Spec.RailHost && !host.Spec.Accepts(rail.Spec) || Vector3.Dot(turn*host.Axis,host.Axis)<.999999f)return false;
             var offset=rail.position-host.position;
             float theta=SurfaceMount.Angle(Quaternion.Inverse(host.rotation)*(turn*offset));
             return SlideBank(host.id,theta,Vector3.Dot(offset,host.Axis));
@@ -539,6 +548,7 @@ namespace OrbitalApes.Celestial
             var rot=host.rotation*(mount==Mount.Side?Quaternion.AngleAxis(angle,Vector3.up):Quaternion.identity);
             Move(Snap(host,Active.Spec,mount,angle,height)-Active.position,rot*Quaternion.Inverse(Active.rotation));
             Active.parent=hostId;
+            if(Active.kind==ModuleKind.LandingLeg && host.kind==ModuleKind.Cabin)Drawing.Find(hostId).modularGear=true;
             return true;
         }
         public void Edit(Action<VehiclePart> change)

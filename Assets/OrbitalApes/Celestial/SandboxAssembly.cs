@@ -54,6 +54,8 @@ namespace OrbitalApes.Celestial
                 (chute==null || chute.parent==top.id && order.At(chute.id)>=order.At(main.id)) &&
                 (kit==null || kit.parent==main.id) &&
                 all.TrueForAll(p=>p.kind!=K.Shield || p.parent==main.id) &&
+                all.Count(p=>p.kind==K.LandingLeg)<=LandingKit.Limit &&
+                all.TrueForAll(p=>p.kind!=K.LandingLeg || p.parent==main.id) &&
                 pod.TrueForAll(p=>p.Spec.Returns || p.Spec.SkinMount);
             int cabin=recover?order.At(main.id):-1;
             int canopy=recover && chute!=null?order.At(chute.id):-1;

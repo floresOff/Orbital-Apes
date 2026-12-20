@@ -351,7 +351,7 @@ namespace OrbitalApes.Demo
             ui.CaptionAt(sheet,description,30,166,630,16,Secondary);
             var note=ui.CaptionAt(sheet,"",30,235,628,16,Warning);
             if(window==Window.Load) ui.Button(sheet,"Загрузить",30,320,630,58,canLoad?()=>{
-                if(LoadFlight()){ReleasePort();savedRate=0;PlayWorld();}
+                if(LoadFlight()){ResumeFlightView();}
                 else note.text="Версия записи несовместима или данные повреждены.";
             }:null,true,"FolderOpen");
             else ui.Button(sheet,window==Window.Exit?"Выйти":"Начать",30,320,630,58,()=>{
@@ -366,6 +366,13 @@ namespace OrbitalApes.Demo
             ui.Button(sheet,"Назад",30,395,630,54,Back);
         }
 
+        void ResumeFlightView()
+        {
+            if(!LaunchLab || !Venets.IsPad(ContactFlight.Stand))ReleasePort();
+            savedRate=0;
+            PlayWorld();
+        }
+
         void BuildHome()
         {
             float left=Mathf.Max(0,(W-1920)/2),top=(H-1080)/2;
@@ -376,7 +383,7 @@ namespace OrbitalApes.Demo
             bool slot=HasFlightSave;
             var first=ui.Hit(rail,"Continue",130,450,500,104,()=>{
                 if(resumeSession) PlayWorld();
-                else if(slot){if(LoadFlight()){ReleasePort();savedRate=0;PlayWorld();}else OpenWindow(Window.Load);}
+                else if(slot){if(LoadFlight()){ResumeFlightView();}else OpenWindow(Window.Load);}
                 else OpenCenter();
             },Primary);
             ui.Icon(first.transform,"Play-Bold",45,52,31,Ink);

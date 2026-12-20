@@ -269,7 +269,7 @@ namespace OrbitalApes.Demo
                 shield.text=installed>0?$"{r.Shield:F2} кг":"Нет щита";
                 reserve(installed>0?r.Shield/installed:0);
                 flux.text=$"{s.Loads.Flux/1000:F1} кВт/м²";
-                feet.text=r.Depth>0?(s.Vehicle!=null?"На воде":$"Вода  {r.Depth:F2} м"):$"{r.Feet} / 4";
+                feet.text=r.Depth>0?(s.Vehicle!=null?"На воде":$"Вода  {r.Depth:F2} м"):r.Skid?"На днище":s.GearCount==0?"Без опор":$"{r.Feet} / {s.GearCount}";
                 hull.text=$"{1-r.Hull.Damage:P1}";
                 hull.color=r.Hull.Damage>.5?Danger:r.Hull.Damage>.1?Warning:OaTheme.Text;
                 drogue.color=r.Drogue.Stage==Fabric.Open?Success:r.Drogue.Stage is Fabric.Lost or Fabric.Torn?Warning:OaTheme.Text;

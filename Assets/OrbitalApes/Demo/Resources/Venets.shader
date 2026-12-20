@@ -50,10 +50,12 @@ Shader "Orbital Apes/Venets"
             CBUFFER_END
             #include "../HighBayLight.hlsl"
             #include "../LandingLight.hlsl"
+            #include "../ObserverSight.hlsl"
             // Development probes change global state without touching shared material layouts.
             float _LegacyGroves,_GroveControl;
-            float3 PlantWorld(float3 p,float tag,out float3 litPosition)
+            float3 PlantWorld(float3 p,float tag,out float3 litPosition,out float screened)
             {
+                screened=0;
                 float3 q=TransformObjectToWorld(p);
                 if(_Grove<.5){litPosition=q;return q;}
                 if(abs(tag-8)<.2 || tag>10.5)
@@ -62,6 +64,8 @@ Shader "Orbital Apes/Venets"
                 // in the local metre frame. The camera may rotate, pan or rebase.
                 float3 foot=TransformObjectToWorld(float3(0,0,0));
                 float3 delta=foot-mul(_PortLocal,float4(_WorldSpaceCameraPos,1)).xyz;
+                [branch] if(_OAObserver.w>0)
+                    screened=HideNearStem(delta,mul((float3x3)_PortLocal,_OAObserver.xyz),abs(GetObjectToWorldMatrix()._m11));
                 // The solar field is cached at full tree size. Sample the
                 // corresponding point, not the shaded interior of that canopy.
                 litPosition=mul(_PortModel,float4(q,1)).xyz;
@@ -69,7 +73,7 @@ Shader "Orbital Apes/Venets"
                 return mul(_PortModel,float4(q,1)).xyz;
             }
             struct Input { float3 pos:POSITION;float3 normal:NORMAL;float4 tint:COLOR;float2 uv:TEXCOORD0;UNITY_VERTEX_INPUT_INSTANCE_ID };
-            struct Data {float4 pos:SV_POSITION;float3 n:TEXCOORD0;float4 tint:COLOR;float3 world:TEXCOORD1;float3 local:TEXCOORD2;float2 uv:TEXCOORD3;};
+            struct Data {float4 pos:SV_POSITION;float3 n:TEXCOORD0;float4 tint:COLOR;float3 world:TEXCOORD1;float3 local:TEXCOORD2;float2 uv:TEXCOORD3;nointerpolation float screened:TEXCOORD4;};
             Data Vert(Input i)
             {
                 UNITY_SETUP_INSTANCE_ID(i);
@@ -78,8 +82,9 @@ Shader "Orbital Apes/Venets"
                 float3 windPosition=i.pos;
                 if(i.tint.g>i.tint.r && i.tint.g>i.tint.b && i.tint.a==0 && windPosition.y>4)
                     windPosition.x+=.23*_Anim.w*sin(windPosition.x*.31+windPosition.z*.1+_Anim.x*2);
-                float3 position=PlantWorld(windPosition,i.tint.a*255,o.world);
+                float3 position=PlantWorld(windPosition,i.tint.a*255,o.world,o.screened);
                 o.pos=TransformWorldToHClip(position);
+                if(o.screened>=.9999)o.pos=float4(2,2,2,1);
                 o.n=TransformObjectToWorldNormal(i.normal);
                 if(_Grove>.5)o.n=mul((float3x3)_PortModel,o.n);
                 o.local=i.pos;o.tint=i.tint;o.uv=i.uv;
@@ -89,6 +94,7 @@ Shader "Orbital Apes/Venets"
             }
             half4 Frag(Data i):SV_Target
             {
+                ApplyNearCut(i.screened,i.pos.xy);
                 float kind=round(i.tint.a*255);
                 bool assembly=_Anim.z>.5 && _PortConditions.w==0;
                 if(_Anim.z<.5 && kind>=16 && kind<144)

@@ -360,6 +360,9 @@ namespace OrbitalApes.Demo
         public void PlaceModule(ModuleKind kind)
         {
             CancelDrag();
+            if(kind==ModuleKind.LandingLeg && nextMount!=Mount.Free && Picked?.kind!=ModuleKind.Cabin &&
+                Drawing.parts.Count(q=>q.kind==ModuleKind.Cabin)==1)
+                Workbench.Selected=Drawing.parts.Find(q=>q.kind==ModuleKind.Cabin).id;
             var mode=nextMount;
             if(Picked!=null && nextMount!=Mount.Free)
             {
@@ -396,11 +399,11 @@ namespace OrbitalApes.Demo
             {
                 if(Picked==null || !Picked.Spec.Accepts(PartSpec.Get(kind)))
                 {
-                    RefreshDrawing(Picked?.kind==ModuleKind.Sampler?"На K1 помещаются только малые приборы":"Выбери C0, бак, раму или секцию");return;
+                    RefreshDrawing(kind==ModuleKind.LandingLeg?"Сначала выбери кабину C1":Picked?.kind==ModuleKind.Sampler?"На K1 помещаются только малые приборы":"Выбери C0, бак, раму или секцию");return;
                 }
                 if(!Workbench.FindEquipmentSeat(PartSpec.Get(kind),copies,sideAngle,out bearing,out lift))
                 {
-                    RefreshDrawing("Перетащи на свободное место");return;
+                    RefreshDrawing(kind==ModuleKind.LandingLeg?"На поясе C1 нет места. Уменьши симметрию":"Перетащи на свободное место");return;
                 }
             }
             if(mode!=Mount.Free && kind==ModuleKind.Sampler && (Picked?.kind!=ModuleKind.Cabin ||

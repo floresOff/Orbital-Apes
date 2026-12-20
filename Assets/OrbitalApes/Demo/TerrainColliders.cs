@@ -45,9 +45,9 @@ namespace OrbitalApes.Demo
         public double CookingMs {get;private set;}
         public double LodMs {get;private set;}
 
-        public TerrainColliders(PlanetAtlas source)
+        public TerrainColliders(PlanetAtlas source,bool includeVenets=false)
         {
-            Atlas=source.WithDetail(DetailMode.Full,style:TerrainStyle.R2Balanced);
+            Atlas=source.WithDetail(DetailMode.Full,style:TerrainStyle.R2Balanced,includeVenets:includeVenets);
             scene=SceneManager.CreateScene("Terrain queries "+Atlas.GetEntityId(),new CreateSceneParameters(LocalPhysicsMode.Physics3D));
             physics=scene.GetPhysicsScene();
         }

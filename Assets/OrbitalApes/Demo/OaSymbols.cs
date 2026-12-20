@@ -20,6 +20,7 @@ namespace OrbitalApes.Demo
             K.Cabin=>"Capsule",
             K.FlightComputer=>"Cpu",
             K.Chute=>Chute,
+            K.LandingLeg=>"LandingGear",
             K.Shield=>HeatShield,
             K.TankS or K.TankL=>Tank,
             K.MotorS or K.MotorL=>Engine,

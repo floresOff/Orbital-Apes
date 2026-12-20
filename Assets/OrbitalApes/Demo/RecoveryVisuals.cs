@@ -31,16 +31,17 @@ namespace OrbitalApes.Demo
             {
                 for(int i=0;i<rig.Length;i++)
                 {
-                    if(i==0 && flightKit!=null)
+                    if(i==0)
                     {
-                        rig[0]=Model("Заря • возвращение",PodMesh(sim.Stack),new Material(flightKit.Paint));
+                        rig[0]=flightKit==null?Model("OA-C1 / 0",ZaryaHardware.StockReturn(),new Material(stockKit.Paint)):
+                            Model("Заря • возвращение",PodMesh(sim.Stack),new Material(flightKit.Paint));
                         returnMeshes[0]=rig[0].GetComponent<MeshRenderer>();
                         returnMeshes[0].sharedMaterial.SetVector("_Motor",Vector4.zero);
                         continue;
                     }
                     var mat=new Material(Resources.Load<Shader>(i==8?"ReturnSpray":i==7?"AirWake":"ProbeHull"));
                     rig[i]=Model("OA-C1 / "+i,i==8?Spray():i==7?WakeMesh():
-                        ProbeHull.Build(launch:i==0?3:i<=4?4:5),mat);
+                        ProbeHull.Build(launch:i<=4?4:5),mat);
                     if(i<7)returnMeshes[i]=rig[i].GetComponent<MeshRenderer>();
                 }
             }
@@ -80,7 +81,7 @@ namespace OrbitalApes.Demo
                     item.localPosition+=pose*root;
                     item.localRotation=pose*Quaternion.FromToRotation(Vector3.up,link);
                     item.localScale=new Vector3(1,link.magnitude,1);
-                    show=!leg.Condition.Failed;
+                    show=(sim.Stack==null || sim.Stack.Landing.Legacy) && !leg.Condition.Failed;
                 }
                 else if(i<=6)
                 {
@@ -108,11 +109,12 @@ namespace OrbitalApes.Demo
                 }
                 if(i<=6)
                 {
-                    var l=i==0 && flightKit!=null?Float(sun.Direction):Quaternion.Inverse(item.localRotation)*light;
+                    var l=i==0?Float(sun.Direction):Quaternion.Inverse(item.localRotation)*light;
                     mat.SetVector("_LightDir",new Vector4(l.x,l.y,l.z,(float)sun.Visibility));
                 }
                 item.gameObject.SetActive(show);
             }
+            PlaceCabin(sim,returnMeshes[0].sharedMaterial);
             RigUs=(Watch.GetTimestamp()-start)*1e6/Watch.Frequency;
         }
     }

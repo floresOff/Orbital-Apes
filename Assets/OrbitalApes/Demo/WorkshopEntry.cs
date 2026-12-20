@@ -47,7 +47,7 @@ namespace OrbitalApes.Demo
         }
 
         public static int Category(PartSpec p)=>p.Control?1:p.Instrument || p.Kind==K.Spectrograph?7:p.Equipment?6:
-            p.Motor?3:p.Capacity>0?2:p.Kind is K.Chute or K.Shield?5:4;
+            p.Motor?3:p.Capacity>0?2:p.Kind is K.Chute or K.Shield or K.LandingLeg?5:4;
 
         WorkshopEntry(PartSpec p)
         {
@@ -69,6 +69,7 @@ namespace OrbitalApes.Demo
                 K.Cabin=>"1 место",
                 K.Decoupler=>"между блоками",
                 K.Chute=>"над кабиной",
+                K.LandingLeg=>"на пояс C1",
                 _ when p.Motor=>$"{p.Engine.Thrust(101325,1)/1000:0} кН",
                 _ when p.Capacity>0=>$"{p.Capacity:N0} кг топлива",
                 _=>ScienceSpec.For(p.Kind).Brief
@@ -121,6 +122,7 @@ namespace OrbitalApes.Demo
             K.Cabin=>"пилот капсула экипаж",
             K.FlightComputer=>"беспилотный спутник зонд автомат",
             K.Chute=>"посадка спасение",
+                K.LandingLeg=>"опоры ножки посадочная шасси лапы стойка амортизатор заря C1",
             K.TankS or K.TankL=>"топливо горючее",
             K.MotorS or K.MotorL=>"мотор тяга",
             K.Decoupler=>"осевой отделение ступени сброс",

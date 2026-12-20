@@ -155,6 +155,25 @@ namespace OrbitalApes.Demo
             tracks[index].SetTime(t<0?t+c.length:t);
         }
 
+        internal void Mirror(ChipRig performer)
+        {
+            if(active>=0)mixer.SetInputWeight(active,0);
+            if(previous>=0)mixer.SetInputWeight(previous,0);
+            active=performer.active;
+            previous=performer.previous;
+            void Copy(int index,double time)
+            {
+                if(index<0)return;
+                Sample(index,time);
+                mixer.SetInputWeight(index,performer.mixer.GetInputWeight(index));
+            }
+            Copy(previous,performer.previousSeconds);
+            Copy(active,performer.seconds);
+            Cloth.SetVector(LookId,performer.Cloth.GetVector(LookId));
+            Cloth.SetVector(MoodId,performer.Cloth.GetVector(MoodId));
+            graph.Evaluate(0);
+        }
+
         internal void Expression(float blink,float alert,float cheer,float effort,Vector2 gaze)
         {
             Cloth.SetVector(LookId,new Vector4(gaze.x,gaze.y,0,0));

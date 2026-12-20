@@ -164,6 +164,27 @@ namespace OrbitalApes.Demo
             ui.Button(box,bayAngle+"°",162,231,132,44,()=>{
                 bayAngle=NextValue(angles,bayAngle);angleLock=true;previewValid=false;uiDirty=true;});
         }
+        void CabinFeet(VehiclePart p,RectTransform card)
+        {
+            int number=Drawing.parts.Count(q=>q.parent==p.id && q.kind==ModuleKind.LandingLeg);
+            if(number>0)
+            {
+                ui.Button(card,$"Опоры   × {number}    ·    {number*12} кг",13,73,325,42,
+                    ()=>PickModule(Drawing.parts.Find(q=>q.parent==p.id && q.kind==ModuleKind.LandingLeg).id),
+                    false,"LandingGear",false,"Выбрать первую опору. Измени положение или сними группу.");
+                return;
+            }
+            ui.Button(card,p.modularGear?"Установить 4 опоры":"Заменить опоры на G2",13,73,325,42,()=>{
+                if(Workbench.Selected!=p.id)return;
+                if(!Workbench.FindEquipmentSeat(PartSpec.Get(ModuleKind.LandingLeg),4,45,out var angle,out var band))
+                {RefreshDrawing("Освободи нижний пояс C1");return;}
+                Workbench.Add(ModuleKind.LandingLeg,Mount.Side,4,angle,height:band);
+                Workbench.Selected=p.id;
+                RefreshDrawing("G2  × 4   ·   +48 кг   ·   Можно снять через отмену");
+            },false,"LandingGear",false,p.modularGear?"По нижнему поясу под углом 45°. Можно ставить по одной из раздела спасения.":
+                "У старой кабины 4 штатные опоры. При замене вернутся отдельные детали массой 48 кг.");
+        }
+
         void AssemblyStats()
         {
             EventStack(W-376,H-483);
@@ -197,7 +218,7 @@ namespace OrbitalApes.Demo
                 bool fill=p.Spec.Capacity>0;
                 bool link=Workbench.Partners>1;
                 bool shell=FairingProfile.IsBase(p);
-                float height=gizmo?175:stage || fill || link || shell?130:78;
+                float height=gizmo?175:stage || fill || link || shell || p.kind==ModuleKind.Cabin?130:78;
                 card=ui.Panel(page,x,H-179-height,352,height);
                 ui.CaptionAt(card,p.Spec.Code+"   "+p.Spec.Name,17,25,226,18,null,700);
                 ui.Icon(card,"ChevronDown",268,25,18,Secondary);
@@ -231,6 +252,7 @@ namespace OrbitalApes.Demo
                     ui.Button(card,localAxes?"Локально":"По цеху",14,121,148,41,()=>{localAxes=!localAxes;uiDirty=true;},false,null,localAxes,"Система координат");
                     ui.Button(card,"Готово",171,121,165,41,()=>SetBuildTool(BuildTool.Select),false,"Check");
                 }
+                else if(p.kind==ModuleKind.Cabin)CabinFeet(p,card);
                 else if(shell)
                     ui.Button(card,"Форма и раскрытие",13,73,link?258:325,42,EditFairing,false,"SlidersHorizontal");
                 else if(fill)

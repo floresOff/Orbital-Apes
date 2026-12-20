@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using OrbitalApes.Celestial;
 using OrbitalApes.Planets;
 using Unity.Mathematics;
 using UnityEngine;
@@ -18,6 +19,16 @@ namespace OrbitalApes.Demo
         public readonly double3 Origin;
         public double3 Planet(V p)=>Origin+math.mul(Basis,(double3)(float3)p);
         public double3 Pad=>Planet(Sites[5].At+V.up*2.45f);
+
+        // Stand is a body-fixed displacement, not a unit vector. The deck's x/z
+        // fingerprint survives the binary64 saves that predate a district flag.
+        internal static bool IsPad(double3 stand)
+        {
+            var local=math.mul(math.transpose(Basis),stand);
+            var expected=Sites[5].At;
+            return math.distance(local.xz,new double2(expected.x,expected.z))<.001 &&
+                math.abs(local.y-PlanetAtlas.ReferenceRadius)<150;
+        }
 
         public readonly struct Building
         {
@@ -300,6 +311,7 @@ namespace OrbitalApes.Demo
         // snapped near terrain. Keep the entrance, pad and planet untouched.
         internal static V InteriorOrigin(int id)=>Sites[id].At+(id==0?V.up*16:V.zero);
 
+        VehicleAssets hallKit;
         public void Enter(int id,bool capsule)
         {
             Exit();
@@ -312,8 +324,11 @@ namespace OrbitalApes.Demo
             if(id==0) Workshop=new VehicleDisplay(room,interior);
             else if(id==3)
             {
-                model=Part(room,capsule?"OA-C1":"OA-R1",ProbeHull.Build(launch:capsule?3:1),vehicle,transient,
-                    V.up*(capsule?1.69f:.53f)).transform;
+                hallKit=new VehicleAssets(true);
+                if(!capsule)model=Part(room,"OA-R1",ProbeHull.Build(launch:1),vehicle,transient,V.up*.53f).transform;
+                var pod=Part(room,"OA-C1",hallKit.MeshFor(ModuleKind.Cabin),hallKit.Paint,null,
+                    V.up*(capsule?1.69f:.53f+ZaryaHardware.StackHeight)).transform;
+                if(capsule)model=pod;
             }
             else screen=Sign(room,"",new V(0,5,10.18f),.086f,Color.white);
         }
@@ -322,6 +337,7 @@ namespace OrbitalApes.Demo
         {
             if(room){room.gameObject.SetActive(false);Object.Destroy(room.gameObject);}
             Workshop?.Dispose();Workshop=null;
+            hallKit?.Dispose();hallKit=null;
             room=model=null;screen=null;
             foreach(var asset in transient) Object.Destroy(asset);
             transient.Clear();RoomId=-1;
@@ -351,6 +367,7 @@ namespace OrbitalApes.Demo
             Workshop?.Kit.Light(Root.TransformDirection(new V(-.52f,.54f,-.67f)));
             V l=model?new V(.45f,.8f,-.5f):local;
             vehicle.SetVector("_LightDir",new Vector4(l.x,l.y,l.z,model?1:Mathf.Clamp01(local.y*5)));
+            hallKit?.Light(l.normalized);
             launchSteel.SetVector("_LightDir",new Vector4(local.x,local.y,local.z,1));
             pad.gameObject.SetActive(!activePad);
             Gate=Mathf.MoveTowards(Gate,opening?1:0,Venets.Delta*2.7f);

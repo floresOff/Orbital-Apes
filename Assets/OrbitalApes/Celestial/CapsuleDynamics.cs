@@ -11,7 +11,7 @@ namespace OrbitalApes.Celestial
             {
                 var s=Recovery;
                 if(!s.Detached) return 5;
-                if(s.Hull.Damage>.1 || s.G>5 || s.Feet>0 || s.Depth>0 ||
+                if(s.Hull.Damage>.1 || s.G>5 || s.Touching ||
                     s.Main.Active && s.Main.Fill<1 || s.Drogue.Active && s.Drogue.Fill<1) return 1;
                 double down=math.max(1,-math.dot(Local.Velocity,math.normalize(Local.Position)));
                 double threshold=s.Drogue.Stage==0?6500:s.Main.Stage==0?1700:0;
@@ -88,7 +88,7 @@ namespace OrbitalApes.Celestial
             trialMotor=motorKnot;
             var x=airKnot.WithMotion(cursor);
             trialNode=x;result=x.Motion;impact=default;
-            phase=s.Success?ContactPhase.Resting:s.Depth>0 || s.Feet>0?ContactPhase.Contact:ContactPhase.Free;
+            phase=s.Success?ContactPhase.Resting:s.Touching?ContactPhase.Contact:ContactPhase.Free;
             if(h==0) return true;
             var frame=Rotating(time);
             var p=x.Motion.In(frame);
@@ -96,6 +96,7 @@ namespace OrbitalApes.Celestial
             bool water=Terrain is ISeaLevel sea && sea.Ocean(up);
             double clearance=water?math.length(p.Position)-primary.Radius:Terrain.SurfaceDistance(p.Position);
             bool near=clearance<9+math.length(p.Velocity)*h;
+            bool modular=Stack!=null && !Stack.Landing.Legacy;
             if(!water && clearance<1200 && (near || Steps%25==0))
             {
                 var next=p.Position+p.Velocity*(near?h:1);
@@ -155,6 +156,10 @@ namespace OrbitalApes.Celestial
                 torque-=x.Spin*(s.Drogue.Active || s.Main.Active?2300:math.min(2300,1.5*f.Dynamic));
                 double3 support=default;
                 s.Feet=0;
+                s.Skid=false;
+                double elapsed=(double)(t.Total-Launch.Instant.Total);
+                if(modular && !s.AutoLower && down && clearance<550 && f.Speed<85)
+                    s.BeginLanding(GearCount,elapsed);
                 s.Depth=0;
                 s.Water=water;
                 if(near)
@@ -166,44 +171,73 @@ namespace OrbitalApes.Celestial
                     double3 normal=up;
                     if(water && Vehicle!=null)
                         force=FloatContact(axes,up,w,local,primary.Radius,math.length(gravity),ref s,out moment);
-                    else for(int i=0;i<5;i++)
+                    else
                     {
-                        var arm=math.mul(axes,i==4?new double3(0,0,-.7):Foot(i));
-                        double3 v=local.Velocity+math.cross(w,arm);
-                        double3 reaction;
-                        if(water)
+                        int legs=water?4:GearCount;
+                        // Old flights keep the single skid and original four stations. G2 aircraft
+                        // can rest on the real heat shield even when no supports are installed.
+                        int pads=water?0:modular?4:1;
+                        for(int i=0;i<legs+pads;i++)
                         {
-                            if(i==4) break;
-                            arm=math.mul(axes,Foot(i)*new double3(.64,.64,.59));
-                            v=local.Velocity+math.cross(w,arm);
-                            double depth=math.clamp(primary.Radius-math.length(local.Position+arm),0,1.1);
-                            s.Depth+=depth*.25;
-                            double wet=math.saturate(depth/.33);
-                            reaction=up*(1000*math.length(gravity)*depth*.70)-
-                                v*(wet*(520*math.length(v)+420));
-                        }
-                        else
-                        {
-                            if(!Terrain.Raycast(local.Position+arm+up*6,-up,32,out var hit)) return false;
-                            double depth=(6-hit.Distance)*math.dot(up,hit.Normal);
-                            if(i<4)
+                            var leg=i<legs?s.Support(i):default;
+                            double3 probe;
+                            if(water) probe=Foot(i)*new double3(.64,.64,.59);
+                            else if(i<legs)
                             {
-                                ref var leg=ref (i==0?ref s.A:ref (i==1?ref s.B:ref (i==2?ref s.C:ref s.D)));
-                                reaction=leg.Reaction(depth,hit.Normal,v,dt);
-                                if(leg.Load>0) s.Feet++;
+                                if(modular && (!leg.Out || leg.Extension(elapsed)<1 || leg.Condition.Failed))
+                                {
+                                    leg.Compression=leg.Load=0;
+                                    s.Put(i,leg);
+                                    continue;
+                                }
+                                probe=modular?Stack.Landing.Tip(i,1):Foot(i);
                             }
                             else
                             {
-                                // Hull skid when the gear bottoms out or tips over.
-                                depth+=.28+.65*(1-math.dot(axes.c2,up));
-                                reaction=depth<=0?default:hit.Normal*math.max(0,420000*depth-31000*math.dot(v,hit.Normal))-3200*v;
+                                int pad=i-legs;
+                                probe=modular?new double3((pad&1)==0?.53:-.53,(pad&2)==0?.53:-.53,
+                                    Stack.Landing.Floor-(Vehicle.Ablator>0?.16:0)):new double3(0,0,-.7);
                             }
-                            if(math.lengthsq(reaction)>0) normal=hit.Normal;
+                            double3 arm=math.mul(axes,probe);
+                            double3 v=local.Velocity+math.cross(w,arm);
+                            double3 reaction;
+                            if(water)
+                            {
+                                double depth=math.clamp(primary.Radius-math.length(local.Position+arm),0,1.1);
+                                s.Depth+=depth*.25;
+                                double wet=math.saturate(depth/.33);
+                                reaction=up*(1000*math.length(gravity)*depth*.70)-
+                                    v*(wet*(520*math.length(v)+420));
+                            }
+                            else
+                            {
+                                if(!Terrain.Raycast(local.Position+arm+up*6,-up,32,out var hit))return false;
+                                double depth=(6-hit.Distance)*math.dot(up,hit.Normal);
+                                if(i<legs)
+                                {
+                                    reaction=leg.Reaction(depth,hit.Normal,v,dt);
+                                    s.Put(i,leg);
+                                    if(leg.Load>0)s.Feet++;
+                                }
+                                else if(modular)
+                                {
+                                    double normalSpeed=math.dot(v,hit.Normal);
+                                    double load=depth>0?math.max(0,105000*depth-8650*normalSpeed):0;
+                                    var slide=v-hit.Normal*normalSpeed;
+                                    reaction=hit.Normal*load-slide*math.min(10800,.78*load/math.max(.0001,math.length(slide)));
+                                    s.Skid|=load>0;
+                                }
+                                else
+                                {
+                                    depth+=.28+.65*(1-math.dot(axes.c2,up));
+                                    reaction=depth<=0?default:hit.Normal*math.max(0,420000*depth-31000*math.dot(v,hit.Normal))-3200*v;
+                                }
+                                if(math.lengthsq(reaction)>0)normal=hit.Normal;
+                            }
+                            force+=reaction;
+                            moment+=water?math.cross(arm,up*math.dot(reaction,up))-.25*w*math.min(1,s.Depth*5)*2500:
+                                math.cross(arm,reaction);
                         }
-                        force+=reaction;
-                        // Column pressure acts at the submerged centroid. Drag acts closer to the centre.
-                        moment+=water?math.cross(arm,up*math.dot(reaction,up))-.25*w*math.min(1,s.Depth*5)*2500:
-                            math.cross(arm,reaction);
                     }
                     if(Vehicle!=null)
                     {
@@ -239,12 +273,12 @@ namespace OrbitalApes.Celestial
                 if(s.G>5) s.Overload+=dt;
                 s.Hull.Load(s.G,10,0,1,dt);
                 s.Hull.Load(f.Dynamic,57000,0,1,dt);
-                if(s.Feet>0 || s.Depth>0)
+                if(s.Touching)
                 {
                     s.Phase=ReturnPhase.Contact;
                     phase=ContactPhase.Contact;
                     bool quiet=math.length(local.Velocity)<.18 && math.length(x.Spin)<.08 && math.dot(radial,z)>.78;
-                    s.Stable=quiet && (s.Feet>=3 || s.Depth>.1)?s.Stable+dt:0;
+                    s.Stable=quiet && (s.Feet>=3 || s.Skid || s.Depth>.1)?s.Stable+dt:0;
                     if(s.Stable>3 && s.Hull.Damage<.5)
                     {
                         phase=ContactPhase.Resting;

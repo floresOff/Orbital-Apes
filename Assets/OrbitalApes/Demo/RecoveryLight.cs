@@ -1,3 +1,4 @@
+using OrbitalApes.Celestial;
 using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -9,9 +10,9 @@ namespace OrbitalApes.Demo
     // are never used as mass, contact points or equipment by the simulator.
     public sealed partial class AurelisView
     {
-        // C1, four feet, two canopies and the optional flotation collar.
+        // C1, legacy feet, canopies, collar, moving door and up to twelve modular legs.
         // Never draw the plasma trail or spray in the local-light pass.
-        readonly MeshRenderer[] returnMeshes=new MeshRenderer[8];
+        readonly MeshRenderer[] returnMeshes=new MeshRenderer[9+4*LandingKit.Limit];
         float recoveryGlow;
         public bool ReturnLampActive=>Atmosphere?.ReturnLampActive==true;
 

@@ -1,3 +1,4 @@
+using OrbitalApes.Celestial;
 using Unity.Mathematics;
 using UnityEngine;
 
@@ -14,6 +15,7 @@ namespace OrbitalApes.Demo
             BeamStart=Shader.PropertyToID("_OABeamStart"),BeamAxis=Shader.PropertyToID("_OABeamAxis"),
             BeamTint=Shader.PropertyToID("_OABeamTint"),Beams=Shader.PropertyToID("_OABeamCount"),
             TouchLight=Shader.PropertyToID("_OATouch");
+        static readonly int VistaSegment=Shader.PropertyToID("_OAObserver");
 
         public int VisibleLamps=>lampCount;
         public float NightAdaptation {get;private set;}
@@ -25,6 +27,7 @@ namespace OrbitalApes.Demo
             Shader.SetGlobalFloat(Beams,0);
             Shader.SetGlobalVector(NightKey,Vector4.zero);
             Shader.SetGlobalVector(TouchLight,Vector4.zero);
+            Shader.SetGlobalVector(VistaSegment,Vector4.zero);
         }
 
         // Stabilised landing optics, rated for the last few hundred metres.
@@ -61,6 +64,23 @@ namespace OrbitalApes.Demo
             direction=Float(key);
         }
 
+        // The same observer segment can serve the astronaut camera. Vector in
+        // camera-relative Unity world axes. Never edit the deterministic biome.
+        void ScreenNearPlants(Camera camera,ProbeFlight ship)
+        {
+            if(!ship.Recovery.Detached || !rig[0] || !rig[0].gameObject.activeInHierarchy)return;
+            var target=rig[0].position+rig[0].up*.40f;
+            float radius=1.46f;
+            if(InspectClose && closeModule?.Part is { } p)
+            {
+                target=rig[0].TransformPoint(p.position-PartOrigin);
+                radius=p.kind==ModuleKind.Cabin?1.46f:.87f;
+            }
+            Vector3 line=target-camera.transform.position;
+            if(line.sqrMagnitude<=65*65)
+                Shader.SetGlobalVector(VistaSegment,Four(line,radius));
+        }
+
         void FlightLights(Camera camera)
         {
             ClearFlightLights();
@@ -87,6 +107,7 @@ namespace OrbitalApes.Demo
 
             if(ship.Recovery.Detached && rig[0] && rig[0].gameObject.activeInHierarchy)
             {
+                ScreenNearPlants(camera,ship);
                 var centre=rig[0].position-camera.transform.position;
                 float low=1-Mathf.InverseLerp(.2f,3.8f,(float)ship.Clearance);
                 Shader.SetGlobalVector(TouchLight,Four(centre,low));

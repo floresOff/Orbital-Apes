@@ -57,6 +57,8 @@ namespace OrbitalApes.Demo
             public VectorBits bore;
             public LaunchPhase program;
             public RecoveryState recovery;
+            public float hatchFraction;
+            public bool hatchOpen;
             public VectorBits stand,motor,shape,stick,engine;
             public BasisBits hold;
             public AirTrial scenario;
@@ -110,6 +112,7 @@ namespace OrbitalApes.Demo
                     record.waiting=m.Waiting;
                     record.stageLock=sim.Vehicle!=null && stagingLocked;
                     record.recovery=sim.RecoveryKnot;
+                record.hatchFraction=hatchFraction;record.hatchOpen=hatchOpen;
                     record.stand=sim.Stand;
                     record.lit=cmd.Ignition;record.clamp=cmd.Clamp;record.assist=cmd.Assist;
                     record.hold=cmd.Hold;record.stick=cmd.Stick;
@@ -189,7 +192,10 @@ namespace OrbitalApes.Demo
             var instant=new SimulationInstant(r.instant,r.fraction);
             var date=CelestialEphemeris.EvaluateAll(Catalogue,instant);
             var origin=CelestialEphemeris.EvaluateAll(Catalogue,epoch);
-            var ground=new TerrainColliders(elyria.Atlas);
+            // Build the same surface the saved flight touched, even on a cold load.
+            // Only commit that district to the visible scene once validation succeeds.
+            bool district=Venets.IsPad(r.stand);
+            var ground=new TerrainColliders(elyria.Atlas,district);
             try
             {
                 var vehicle=modular?VehiclePlan.Prepare(VehicleDrawing.Decode(r.blueprint)):null;
@@ -213,22 +219,31 @@ namespace OrbitalApes.Demo
                     return false;
                 var a=sim.Motor.Mass;
                 // A freshly cooked PhysX island may occupy a different float slot.
-                double tolerance=r.recovery.Feet>0?.001:0;
+                double tolerance=r.recovery.Feet>0 || r.recovery.Skid?.001:0;
                 if(!new double3(a.Centre,a.Side,a.Roll).Equals((double3)r.shape) || math.abs(sim.State.Kilograms-q.mass)>.0001 ||
                     !(math.distance(sim.State.Barycentric.Position,(double3)q.position)<=tolerance) ||
                     !(math.distance(sim.State.Barycentric.Velocity,(double3)q.velocity)<=tolerance)) return false;
                 if((r.rocketVersion==4)!=SciencePayload.Installed(vehicle?.Stages[0]) ||
                    (r.rocketVersion==4)!=!string.IsNullOrEmpty(r.science))return false;
+                if(!(r.hatchFraction>=0 && r.hatchFraction<=1) || r.hatchOpen &&
+                    (!CanUnseal(sim) || vehicle?.Crewed==false))return false;
                 sim.RestoreSections(r.looseSections);
                 var payload=CreatePayload(sim,date,ground,r.science);
                 if(payload!=null && !payload.KnownHardware(vehicle.Stages[0]))return false;
                 ReleaseProbes();
+                if(district)
+                {
+                    CreatePort();
+                    if(InRoom)Center.Exit();
+                    PortState.mode=Place.Flight;
+                }
                 Ground=ground;
                 ground=null;
                 Clock.SetRate(0);
                 Clock.Seek(instant);
                 Snapshot=date;
                 StartRocket(sim,payload,r.displayName);
+                hatchFraction=hatchStart=r.hatchFraction;hatchOpen=r.hatchOpen;hatchTime=sim.Elapsed;
                 stagingLocked=modular && r.stageLock;
                 StepProbes();
                 return true;

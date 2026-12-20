@@ -29,6 +29,7 @@ namespace OrbitalApes.Celestial
         }
         public readonly IReadOnlyList<VehiclePart> Engines;
         public readonly int ReturnRack;
+        public readonly LandingKit Landing;
         internal IReadOnlyList<VehiclePart> FinalBus;
         // A probe never "returns" a Q1 automatically. Data on the surviving
         // satellite is secure across staging but still needs a downlink.
@@ -77,10 +78,11 @@ namespace OrbitalApes.Celestial
                 Height=math.max(Height,skin.Deck.Top.y+skin.Height*skin.Deck.Axis.y-Base);
             AxisOrigin=new Vector3(cabin.position.x,(float)Base,cabin.position.z);
             // The one-seat C1 carries its stores low in the service floor.
-            // Keep the 0.16 m shield above the existing four 1.34 m legs.
+            // Return geometry and contact points share this mass datum.
             ReturnRack=retained.Find(p=>p.kind==ModuleKind.Sampler)?.id??0;
             var pod=retained.FindAll(IsReturned);
             PodCentre=pod.Count==0?cabin.position.y-Base:pod.Sum(p=>p.Spec.Dry*(p.position.y-Base+p.Spec.CentreOffset))/pod.Sum(p=>p.Spec.Dry);
+            Landing=new LandingKit(cabin,retained,AxisOrigin+Vector3.up*(float)PodCentre);
             double flow=0,vacuum=0,sea=0;
             Vector3 thrust=default;
             foreach(var p in engines)
@@ -236,7 +238,7 @@ namespace OrbitalApes.Celestial
             InitialFeed=PropellantInterval.Begin(this,0,stages[0].EnterRow);
             Budgets=Forecast(0,default);
             DeltaV=Budgets.Sum(b=>b.Vacuum);
-            ReturnKit=stages[0].Parts.Where(p=>stages[0].IsReturned(p) && p.Spec.Equipment).Sum(p=>p.Spec.Dry);
+            ReturnKit=stages[0].Parts.Where(p=>stages[0].IsReturned(p) && (p.Spec.Equipment || p.kind==ModuleKind.LandingLeg)).Sum(p=>p.Spec.Dry);
             Ablator=stages[0].Parts.FirstOrDefault(p=>p.kind==ModuleKind.Shield)?.Spec.Dry??0;
         }
 
@@ -297,13 +299,14 @@ namespace OrbitalApes.Celestial
                 shield.parent!=cabin.id || (shield.Top-cabin.Bottom).magnitude>.005f ||
                 all.Exists(p=>p.parent==shield.id && (p.Top-shield.Bottom).magnitude>.005f)))
                 throw new FormatException("H1 ставится под кабиной");
+            if(all.Count(p=>p.kind==ModuleKind.LandingLeg)>LandingKit.Limit)throw new FormatException("На C1 до 12 опор G2");
             if(d.Bounds().size.y>110)throw new FormatException("Высота больше 110 м");
             for(int i=0;i<all.Count;i++)
             {
                 var p=all[i];
                 if(p.Axis.y<.999999f)throw new FormatException("Для старта выровняй оси вертикально");
                 if(Distance(p,cabin)+p.Spec.Radius>5.5)throw new FormatException("Выход за край стола");
-                if(p!=chute && p!=cabin && p!=kit && p.parent!=kit?.id && p.Top.y>cabin.Bottom.y+.005f)
+                if(p!=chute && p!=cabin && p!=kit && p.kind!=ModuleKind.LandingLeg && p.parent!=kit?.id && p.Top.y>cabin.Bottom.y+.005f)
                     throw new FormatException("Освободи зону отделения кабины");
                 if(p.parent!=0)
                 {
@@ -313,6 +316,8 @@ namespace OrbitalApes.Celestial
                         math.min(p.Top.y,q.Top.y)-math.max(p.Bottom.y,q.Bottom.y)>.05;
                     if(p.Spec.SkinMount)
                     {
+                        if(p.kind==ModuleKind.LandingLeg && (q!=cabin || Math.Abs(p.position.y-cabin.position.y-LandingKit.Band)>.005))
+                            throw new FormatException("Поставь G2 на нижний пояс C1");
                         if(q==kit && (p.Top.y>kit.Top.y+.005 || p.Bottom.y<kit.Bottom.y-.005))
                             throw new FormatException("Сдвинь прибор к середине K1");
                         if(!lateral || !q.Spec.Accepts(p.Spec) || all.Exists(v=>v.parent==p.id) ||

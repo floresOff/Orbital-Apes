@@ -77,6 +77,8 @@ namespace OrbitalApes.Demo
             rig.Lighting(new Vector3(-.6f,.63f,.58f).normalized,1);
         }
 
+        internal void MatchSeat(ChipRig body)=>body.Mirror(rig);
+
         public void Suspend()
         {
             cam.enabled=false;
@@ -131,7 +133,7 @@ namespace OrbitalApes.Demo
             var requested=CrewMotion.InSeat;
             if(landed)
             {
-                Caption=s.Recovery.Water?"Приводнение":"На опорах";
+                Caption=s.Recovery.Water?"Приводнение":s.Recovery.Skid?"На днище":"На опорах";
                 if(joy>.51f)requested=CrewMotion.Touchdown;
             }
             else if(alarm){Caption="Высокая нагрузка";requested=CrewMotion.Alarm;}

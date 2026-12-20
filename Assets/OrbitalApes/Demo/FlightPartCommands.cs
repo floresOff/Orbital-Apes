@@ -10,6 +10,59 @@ namespace OrbitalApes.Demo
 {
     public sealed partial class AurelisView
     {
+        void GearCard(PartCard card,VehiclePart p,ProbeFlight s)
+        {
+            int index=s.Stack.Landing.Index(p.id);
+            if(index<0)
+            {
+                card.Reading("Крепление",()=>"Нужен пояс C1",Warning);
+                return;
+            }
+            Strut Read()=>s.Recovery.Support(index);
+            var leg=Read();
+            card.Reading("Опора "+(index+1),()=>{
+                var g=Read();
+                return g.Condition.Failed?"Сломана":g.Load>0?"На грунте":g.Extension(s.Elapsed)>=1?"Выпущена":
+                    g.Extension(s.Elapsed)<=0?"Убрана":g.Out?"Выпуск":"Уборка";
+            },leg.Condition.Failed?Danger:OaTheme.Focus,true);
+            card.Meter(()=>Read().Extension(s.Elapsed));
+            card.Reading("Нагрузка",()=>$"{Read().Load/1000:N2} кН");
+            card.Reading("Сжатие",()=>$"{Read().Compression*1000:N0} мм");
+            card.Reading("Выпуск",()=>Read().Mode==GearMode.Automatic?"Авто  ·  550 м":"Вручную");
+            if(s.GearLocked || leg.Condition.Failed)return;
+            GearMode mode=leg.Out?GearMode.Raise:GearMode.Lower;
+            card.Button(leg.Out?"Убрать опору":"Выпустить опору",()=>s.SetGear(p.id,mode),true,"LandingGear");
+            if(leg.Mode!=GearMode.Automatic)
+                card.Button("Вернуть автовыпуск",()=>s.SetGear(p.id,GearMode.Automatic),false,"LandingGear");
+        }
+
+        void ControlCabin(PartCard card,ProbeFlight s)
+        {
+            if(CanUnseal(s))
+                card.Button(hatchOpen?"Закрыть люк":"Открыть люк",()=>SetHatch(!hatchOpen),false,"Capsule");
+            if(s.Stack.Landing.Legacy)
+            {
+                card.Reading("Опоры",()=>"4 штатные");
+                return;
+            }
+            if(s.GearCount==0){card.Reading("Посадка",()=>"Без опор",Warning);return;}
+            card.Reading("Опоры",()=>{
+                if(s.Recovery.Touching)return s.Recovery.Skid?"На днище":s.Recovery.Water?"Приводнение":$"На грунте  {s.Recovery.Feet} / {s.GearCount}";
+                int lowered=0;
+                for(int i=0;i<s.GearCount;i++)if(s.Recovery.Support(i).Extension(s.Elapsed)>=1)lowered++;
+                return $"Выпущено  {lowered} / {s.GearCount}";
+            });
+            if(s.GearLocked)return;
+            GearMode? all=s.Recovery.A.Mode;
+            for(int i=1;i<s.GearCount;i++)if(s.Recovery.Support(i).Mode!=all)all=null;
+            card.Button("Выпустить",()=>s.SetGear(GearMode.Lower),tip:"Выпустить все опоры",
+                x:14,width:119,stay:true,lit:all==GearMode.Lower);
+            card.Button("Убрать",()=>s.SetGear(GearMode.Raise),tip:"Убрать все опоры",
+                x:137,width:99,stay:true,lit:all==GearMode.Raise);
+            card.Button("Авто",()=>s.SetGear(GearMode.Automatic),tip:"При снижении после отделения C1 ниже 550 м и медленнее 85 м/с",
+                x:240,width:100,lit:all==GearMode.Automatic);
+        }
+
         void ModuleContent(PartCard card,VehiclePart p)
         {
             var s=ContactFlight;
@@ -65,12 +118,14 @@ namespace OrbitalApes.Demo
                 card.Reading("Нагрев корпуса",()=>$"{s.AirState.Heat.Surface:N0} K");
                 return;
             }
+            if(p.kind==K.LandingLeg){GearCard(card,p,s);return;}
             if(p.Spec.Control)
             {
                 card.Reading("Управление",()=>p.kind==K.Cabin?$"{p.Spec.Seats} мест":"Автономное");
                 card.Reading("Стабилизация",()=>s.Motor.Phase==LaunchPhase.Hand?AssistName(s.Orders.Assist):"Автопилот",summary:true);
                 if(s.Recovery.Phase==ReturnPhase.None)
                     card.Button("Сменить режим",CycleSteering,false,OaSymbols.Steering,"Следующая кнопка на блоке направлений   ·   Tab");
+                if(p.kind==K.Cabin)ControlCabin(card,s);
             }
             if(lab==null || lab.Broken || lab.Bus.Find(p.id)==null)
             {

@@ -3,6 +3,7 @@ Shader "Orbital Apes/Vehicle"
     Properties
     {
         _ToolFinish("Machining normal",2D)="gray" {}
+        _Monogram("Hull marking",2D)="black" {}
         _LightDir("Star",Vector)=(0,1,0,1)
         _Studio("High bay",Float)=0
         _Selected("Highlight",Float)=0
@@ -25,6 +26,8 @@ Shader "Orbital Apes/Vehicle"
             #include "../LandingLight.hlsl"
             TEXTURE2D(_ToolFinish);
             SAMPLER(sampler_ToolFinish);
+            TEXTURE2D(_Monogram);
+            SAMPLER(sampler_Monogram);
             CBUFFER_START(UnityPerMaterial)
                 float4 _LightDir,_Motor,_SectionWater;
                 float _Studio,_Selected,_Heat,_Preview,_Damage;
@@ -63,6 +66,13 @@ Shader "Orbital Apes/Vehicle"
                 float4 detail=SAMPLE_TEXTURE2D(_ToolFinish,sampler_ToolFinish,i.uv*1.35);
                 float3 base=SRGBToLinear(i.paint.rgb)*(.93+.14*detail.b);
                 float metal=i.paint.a;
+                if(i.uv.x>=3.999 && i.uv.x<=5.001 && abs(i.paint.a-102./255.)<.0017)
+                {
+                    float2 badge=float2(5.-i.uv.x,i.uv.y);
+                    float ink=SAMPLE_TEXTURE2D(_Monogram,sampler_Monogram,badge).a;
+                    base=lerp(base,float3(.92,.95,1),ink);
+                    metal=lerp(metal,.08,ink);
+                }
                 float rough=clamp(lerp(.42,.245,metal)+.11*(detail.b-.5),.18,.54);
                 if(_Damage>0)
                 {

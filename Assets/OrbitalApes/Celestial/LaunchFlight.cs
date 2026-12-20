@@ -112,6 +112,9 @@ namespace OrbitalApes.Celestial
             if(!(math.abs(recovery.ReturnKit-kit)<=1e-10))
                 throw new ArgumentException("Состав возвращаемой капсулы изменён");
             recovery.ReturnKit=kit;
+            double elapsed=(double)(date.Instant.Total-Launch.Instant.Total);
+            for(int i=0;i<LandingKit.Limit;i++)
+                if(!recovery.Support(i).Valid(elapsed))throw new ArgumentException("Неверное состояние опоры");
             if(recovery.AwaitingCanopy && (Vehicle?.SeparateCanopy!=true || !recovery.Detached ||
                 !recovery.Manual || recovery.Request || stageIndex!=Vehicle.Stages.Count-1))
                 throw new ArgumentException("Неверная команда парашюта");

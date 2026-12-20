@@ -58,7 +58,7 @@ namespace OrbitalApes.Celestial
         }
     }
 
-    [Serializable] public struct Strut
+    [Serializable] public partial struct Strut
     {
         public Integrity Condition;
         public double Compression,Load;
@@ -75,7 +75,7 @@ namespace OrbitalApes.Celestial
         }
     }
 
-    [Serializable] public struct RecoveryState
+    [Serializable] public partial struct RecoveryState
     {
         public ReturnPhase Phase;
         public RecoveryCue Cues;
@@ -153,7 +153,9 @@ namespace OrbitalApes.Celestial
         RecoveryState PrepareRecovery(double fuel,bool bare=false)
         {
             double shield=bare?0:Vehicle?.Ablator??18;
-            return new RecoveryState{FuelAtStart=fuel,ReturnKit=Vehicle?.ReturnKit??0,Shield=shield,Bare=shield==0,PackMissing=Vehicle?.HasCanopy==false};
+            var state=new RecoveryState{FuelAtStart=fuel,ReturnKit=Vehicle?.ReturnKit??0,Shield=shield,Bare=shield==0,PackMissing=Vehicle?.HasCanopy==false};
+            state.TakeGear(recoveryKnot,Stack?.Landing.Parts.Count??0);
+            return state;
         }
 
         public bool BeginReturn(CelestialSnapshot date,double peri=20000,bool bare=false,bool noMain=false)
