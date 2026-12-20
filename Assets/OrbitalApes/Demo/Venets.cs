@@ -42,7 +42,7 @@ namespace OrbitalApes.Demo
         readonly Material[] paint=new Material[Sites.Length];
         readonly List<UnityEngine.Object> owned=new();
         readonly List<UnityEngine.Object> transient=new();
-        readonly Material exterior,grove,interior,vehicle;
+        readonly Material exterior,grove,interior,vehicle,launchSteel;
 
         Transform room,model;
         TextMesh screen;
@@ -192,7 +192,8 @@ namespace OrbitalApes.Demo
             dish=Part(buildings[1],"Канал связи",antenna.Finish("Dish"),exterior,owned,new V(3,17,-10)).transform;
             var car=new VenetsMesh();car.Shuttle();
             truck=Part(grounds,"Транспорт",car.Finish("Van"),exterior,owned).transform;
-            pad=Part(buildings[5],"Стол А",ProbeHull.Build(launch:2),vehicle,owned,V.up*2.45f).transform;
+            launchSteel=Finish("PadSteel");
+            pad=Part(buildings[5],"Стол А",new LaunchGantry(null).Build(launchSteel),launchSteel,owned,V.up*2.45f).transform;
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             Mark("architecture");
 #endif
@@ -288,6 +289,7 @@ namespace OrbitalApes.Demo
             Workshop?.Kit.Light(Root.TransformDirection(new V(-.52f,.54f,-.67f)));
             V l=model?new V(.45f,.8f,-.5f):local;
             vehicle.SetVector("_LightDir",new Vector4(l.x,l.y,l.z,model?1:Mathf.Clamp01(local.y*5)));
+            launchSteel.SetVector("_LightDir",new Vector4(local.x,local.y,local.z,1));
             pad.gameObject.SetActive(!activePad);
             Gate=Mathf.MoveTowards(Gate,opening?1:0,Venets.Delta*2.7f);
             gateLeft.localPosition=new V(-5.73f-Gate*10,28,-25.5f);

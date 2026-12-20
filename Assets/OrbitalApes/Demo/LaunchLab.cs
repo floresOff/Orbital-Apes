@@ -118,7 +118,9 @@ namespace OrbitalApes.Demo
                 hull=new Material(flightKit.Paint);
             }
             satellite=Model(sim.Launch.Id,hardware,hull);
-            deck=Model("East platform",ProbeHull.Build(launch:2),new Material(shader));
+            var stand=new Material(Resources.Load<Shader>("PadSteel"));
+            var rigging=new LaunchGantry(hardware.bounds,flightKit,sim.Stack);
+            deck=Model("East platform",rigging.Build(stand),stand);
             PrepareEffects();
             forecastTime=-1;
             heading=0;tilt=72;routeRange=4300000;
@@ -324,7 +326,9 @@ namespace OrbitalApes.Demo
                 var paint=item.GetComponent<MeshRenderer>().sharedMaterial;
                 var l=Quaternion.Inverse(rotation)*Float(sun.Direction);
                 paint.SetVector("_LightDir",new Vector4(l.x,l.y,l.z,(float)sun.Visibility));
-                paint.SetVector("_Motor",new Vector4(fire,pad?1:0,(float)math.distance(site,basePoint),(float)s.Elapsed));
+                float offset=(float)math.distance(site,basePoint);
+                paint.SetVector("_Motor",new Vector4(fire,pad?1:0,offset,(float)s.Elapsed));
+                if(pad)paint.SetVector("_Arms",LaunchGantry.Arms((float)s.Motor.Spool,offset));
             }
             Place(satellite,basePoint,Orient(s.State.Attitude)*aligned,false);
             if(flightKit!=null)

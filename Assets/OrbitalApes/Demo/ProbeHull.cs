@@ -6,7 +6,8 @@ namespace OrbitalApes.Demo
     // One static mesh in metres. The aperture faces local -Z.
     internal static class ProbeHull
     {
-        public static Mesh Build(LandingTest? land=null,bool glider=false,bool cone=false,int launch=0)
+        public static Mesh Build(LandingTest? land=null,bool glider=false,bool cone=false,int launch=0,
+            LaunchGantry? gantry=null)
         {
             var points=new List<Vector3>();
             var colors=new List<Color>();
@@ -25,15 +26,18 @@ namespace OrbitalApes.Demo
             void Box(Vector3 centre,float x,float y,float z,Color color)
             {
                 Vector3 u=Vector3.right*(x/2),v=Vector3.up*(y/2),w=Vector3.forward*(z/2);
-                for(int side=0;side<2;side++)
+                void Face(Vector3 d,Vector3 r,Vector3 t)
                 {
-                    var p=centre+w;
-                    Quad(p-u-v,p+u-v,p+u+v,p-u+v,color);
-                    p=centre+u;
-                    Quad(p-v-w,p+v-w,p+v+w,p-v+w,color);
-                    p=centre+v;
-                    Quad(p-u-w,p+u-w,p+u+w,p-u+w,color);
-                    u=-u;v=-v;w=-w;
+                    Vector3 p=centre+d;
+                    Quad(p-r-t,p+r-t,p+r+t,p-r+t,color);
+                }
+                // Right-handed tangents on both sides, including the upper
+                // deck. Single-sided materials must show all exterior faces.
+                for(int sign=-1;sign<=1;sign+=2)
+                {
+                    Face(w*sign,u*sign,v);
+                    Face(u*sign,v*sign,w);
+                    Face(v*sign,w*sign,u);
                 }
             }
             void Barrel(Vector3 a,Vector3 b,float ra,float rb,Color color,int count=24)
@@ -189,7 +193,7 @@ namespace OrbitalApes.Demo
                     Box(new Vector3(0,-2.09f,-8.6f),6.4f,.14f,21.6f,dark);
                     for(int j=0;j<20;j++)
                         Box(new Vector3(0,-1.99f,-j),6.1f,.075f,.13f,silver);
-                    Quad(new Vector3(-3,-2,-1),new Vector3(3,-2,-1),new Vector3(3,-.48f,1.8f),new Vector3(-3,-.48f,1.8f),silver);
+                    Quad(new Vector3(-3,-2,-1),new Vector3(-3,-.48f,1.8f),new Vector3(3,-.48f,1.8f),new Vector3(3,-2,-1),silver);
                 }
             }
             else if(glider)
@@ -303,6 +307,7 @@ namespace OrbitalApes.Demo
             var mesh=new Mesh{name=land.HasValue?"Contact test":"OA • Scout"};
             mesh.SetVertices(points);mesh.SetColors(colors);mesh.SetTriangles(tris,0);
             mesh.RecalculateNormals();
+            if(gantry.HasValue)gantry.Value.Complete(mesh,points,colors,tris);
             mesh.UploadMeshData(true);
             return mesh;
         }
