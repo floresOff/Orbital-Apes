@@ -110,6 +110,40 @@ namespace OrbitalApes.PlayTests
             yield return null;
         }
 
+        [UnityTest] public IEnumerator PortServiceKeepsTheSpectrometerInView()
+        {
+            yield return EnterBay();
+            Tap("FolderOpen");yield return null;Tap("Спектр");yield return null;
+            Tap("На стартовую А");yield return null;yield return null;
+            view.Clock.SetRate(0);
+            var equipment=view.Center.Root.GetComponentsInChildren<MeshFilter>()
+                .Single(x=>x.sharedMesh==Resources.Load<Mesh>("PortService"));
+            var mat=equipment.GetComponent<MeshRenderer>().sharedMaterial;
+            var expected=new Vector4(0,0,1,0);
+            Assert.AreEqual(expected,mat.GetVector("_YardFar"),"South-east light platform in the opening view");
+            Assert.AreEqual(Vector4.zero,mat.GetVector("_YardNear"),"Preserve the tanks");
+            var flight=view.ContactFlight;
+            var mass=flight.Motor.Fuel;
+            var angle=view.ArcTilt;
+            view.ArcTilt=angle+Mathf.PI;
+            yield return null;yield return null;
+            Assert.AreEqual(new Vector4(0,1,0,0),mat.GetVector("_YardFar"));
+            view.ArcTilt=angle;
+            view.Dolly=.52f;
+            yield return null;yield return null;
+            Assert.AreEqual(Vector4.zero,mat.GetVector("_YardFar"),"Tower behind the observer");
+            Assert.AreEqual(mass,flight.Motor.Fuel);
+            Assert.IsFalse(flight.Motor.Released);
+            view.Dolly=1;
+            yield return null;yield return null;
+            Assert.AreEqual(expected,mat.GetVector("_YardFar"));
+            view.ReturnToPort();view.Overview();
+            yield return null;yield return null;
+            Assert.AreEqual(Vector4.zero,mat.GetVector("_YardNear"));
+            Assert.AreEqual(Vector4.zero,mat.GetVector("_YardFar"));
+            view.EndTrial();
+        }
+
         [UnityTest] public IEnumerator PortStartsOnlyAfterConfirmationAndRejoinsActiveFlight()
         {
             view.Overview();yield return null;

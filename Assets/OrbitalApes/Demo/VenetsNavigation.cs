@@ -406,6 +406,19 @@ namespace OrbitalApes.Demo
             var inv=Quaternion.Inverse(transform.rotation);
             root.localPosition=inv*Float(position);
             root.localRotation=inv*Orient(math.mul(world.Rotation.Axes,Venets.Basis));
+            bool onPad=activity && !AtCenter && !WatchingSection && !ContactFlight.Wrecked &&
+                !ContactFlight.Recovery.Detached && math.distancesq(ContactFlight.Local.Position,Center.Pad)<300*300;
+            V foot=default,tip=default;
+            if(onPad)
+            {
+                var flight=ContactFlight;
+                var axis=math.mul(math.transpose(world.Rotation.Axes),flight.State.Attitude.c2);
+                var nozzle=flight.Local.Position-axis*flight.Motor.Mass.Centre;
+                var toPort=math.transpose(Venets.Basis);
+                foot=Float(math.mul(toPort,nozzle-Center.Origin));
+                tip=foot+Float(math.mul(toPort,axis)*(flight.Stack?.Height??16.8));
+            }
+            Center.ClearPadView(onPad,root.InverseTransformPoint(lens.transform.position),foot,tip);
             var sun=new StellarLight(Snapshot,world.Position+p);
             float wind=(float)math.saturate(math.length(PhysicalAir.Wind(Venets.Up,0,Snapshot.Instant))/12);
             Center.SyncForest(elyria.Scheduler);

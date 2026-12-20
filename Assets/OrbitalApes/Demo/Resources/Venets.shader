@@ -8,6 +8,8 @@ Shader "Orbital Apes/Venets"
         _Grain("Finish",2DArray)="" {}
         _Day("Direction to Aurelis and altitude",Vector)=(0,1,0,1)
         _Anim("Time, selection, interior, humidity",Vector)=(0,0,0,0)
+        _YardNear("Tank farm and pumps",Vector)=(0,0,0,0)
+        _YardFar("Pad light towers",Vector)=(0,0,0,0)
     }
     SubShader
     {
@@ -43,7 +45,7 @@ Shader "Orbital Apes/Venets"
             float _PortBounce;
             TEXTURE2D_ARRAY(_Grain); SAMPLER(sampler_Grain);
             CBUFFER_START(UnityPerMaterial)
-                float4 _Day,_Anim,_BayFoot,_BayLift;
+                float4 _Day,_Anim,_BayFoot,_BayLift,_YardNear,_YardFar;
                 float _Grove;
             CBUFFER_END
             #include "../HighBayLight.hlsl"
@@ -88,6 +90,15 @@ Shader "Orbital Apes/Venets"
             {
                 float kind=round(i.tint.a*255);
                 bool assembly=_Anim.z>.5 && _PortConditions.w==0;
+                if(_Anim.z<.5 && kind>=16 && kind<144)
+                {
+                    // Only the forward camera looks past service equipment.
+                    // Ground contact shadows and bounce stay anchored to the site.
+                    int group=(int)floor(kind/16)-1;
+                    kind-=(group+1)*16;
+                    float cut=group<4?_YardNear[group&3]:_YardFar[group&3];
+                    if(cut>0)clip(frac(52.982*frac(dot(i.pos.xy,float2(.06711056,.00583715))))-cut);
+                }
                 float3 bayEye=0;
                 if(assembly)
                 {
@@ -273,7 +284,7 @@ Shader "Orbital Apes/Venets"
             #include "../VenetsShadow.hlsl"
             #include "../PlantPigments.hlsl"
             CBUFFER_START(UnityPerMaterial)
-                float4 _Day,_Anim,_BayFoot,_BayLift;
+                float4 _Day,_Anim,_BayFoot,_BayLift,_YardNear,_YardFar;
                 float _Grove;
             CBUFFER_END
             float3 PlantWorld(float3 p,float tag)
@@ -321,7 +332,7 @@ Shader "Orbital Apes/Venets"
             #include "../PlantPigments.hlsl"
             #include "../VenetsShadow.hlsl"
             CBUFFER_START(UnityPerMaterial)
-                float4 _Day,_Anim,_BayFoot,_BayLift;
+                float4 _Day,_Anim,_BayFoot,_BayLift,_YardNear,_YardFar;
                 float _Grove;
             CBUFFER_END
             struct V {float3 p:POSITION;float3 n:NORMAL;float2 uv:TEXCOORD0;float4 tint:COLOR;UNITY_VERTEX_INPUT_INSTANCE_ID};
@@ -350,6 +361,7 @@ Shader "Orbital Apes/Venets"
             float4 PS(O i):SV_Target
             {
                 float kind=round(i.tint.a*255);
+                if(_Anim.z<.5 && kind>=16 && kind<144)kind-=16*floor(kind/16);
                 if(kind==8)clip(SAMPLE_TEXTURE2D(_PortLeaves,sampler_PortLeaves,i.uv).a-.29);
                 bool indoors=_PortConditions.w>=0;
                 if(indoors)clip(7-(i.local.y-_PortExtent.y));

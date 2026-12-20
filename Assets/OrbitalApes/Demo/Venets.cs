@@ -242,6 +242,43 @@ namespace OrbitalApes.Demo
             }
             return key;
         }
+        // Match the eight groups in Campus.py. Project the ship, not the
+        // origin of the apron, onto the depth of each obstacle. Whole groups
+        // fade to avoid cutting away a lamp but leaving its stairs in midair.
+        static readonly int YardNear=Shader.PropertyToID("_YardNear"),YardFar=Shader.PropertyToID("_YardFar");
+        internal void ClearPadView(bool active,V eye,V foot,V tip)
+        {
+            Vector4 stores=default,poles=default;
+            if(active)
+            {
+                V pad=Sites[5].At;
+                eye-=pad;
+                V centre=(foot+tip)*.5f-pad;
+                V span=(tip-foot)*.5f;
+                Vector2 eyeXZ=new(eye.x,eye.z);
+                Vector2 delta=new(centre.x-eye.x,centre.z-eye.z);
+                float spanXZ=new Vector2(span.x,span.z).magnitude+2.6f;
+                float distance=Mathf.Max(.01f,delta.magnitude);
+                float Cut(float x,float z,float radius,float height)
+                {
+                    Vector2 to=new Vector2(x,z)-eyeXZ;
+                    float t=Mathf.Clamp01(Vector2.Dot(delta,to)/(distance*distance));
+                    float side=(to-t*delta).magnitude-radius-spanXZ*t;
+                    // Bound the near and far faces, even looking steeply down.
+                    float depth=radius/distance;
+                    float low=centre.y-Mathf.Abs(span.y);
+                    float altitude=Mathf.Lerp(eye.y,low,low>eye.y?t-depth:t+depth);
+                    float gap=Mathf.Max(side,altitude-height);
+                    return 1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.6f,3.8f,gap));
+                }
+                stores=new Vector4(Cut(-40,20,7.6f,15),Cut(-38,-27,6,12),Cut(39,18,6.6f,13),Cut(37,-27,7.8f,11));
+                poles=new Vector4(Cut(-26.8f,-31.6f,3,36),Cut(-26.8f,31.6f,3,36),
+                    Cut(26.8f,-31.6f,3,36),Cut(26.8f,31.6f,3,36));
+            }
+            paint[5].SetVector(YardNear,stores);
+            paint[5].SetVector(YardFar,poles);
+        }
+
         public static float ClearCamera(V p)
         {
             float floor=(float)VenetsRelief.Local(p.x,p.z)+20;

@@ -532,11 +532,25 @@ def rangehouse():
 
 def fuelpark():
     g=Body("PortService")
+    # Bits 4..7 name the whole obstacle, bits 0..3 retain its surface.
+    # The camera can look past one mast without clipping the others or
+    # the apron. Order matches Venets.ClearPadView in the game.
+    count=0
+    def obstacle(start):
+        nonlocal count
+        count+=1
+        assert start<len(g.paint) and count<=8
+        for k in range(start,len(g.paint)):
+            r,gc,b,a=g.paint[k]
+            assert 0<=a*255<16
+            g.paint[k]=(r,gc,b,a+16*count/255)
+
     g.section("06 • perimeter reservoirs")
     for x,y,r in ((-40,20,6.11),(-38,-27,4.43),(39,18,4.85)):
         p=V((x,y,.17))
         g.box(p-Z*.49,(r*3.25,r*3.23,1.66),APRON,.394)
         g.plate(p+Z*.38,(r*3.03,r*3.025,.112),SHADOW)
+        first=len(g.paint)
         a=p+Z*(r+.708)
         for k in range(8):
             t=tau*k/8
@@ -562,10 +576,12 @@ def fuelpark():
             b=V((x+side*(r+1.2),y+j*.61,1.19))
             g.tube(b,V((b.x,b.y,a.z)),.206,ZINC,8)
             g.tube(b+Z*(a.z-b.z),a+.1*Z+Y*(j*.61),.22,STEEL,8)
+        obstacle(first)
     # Separate servicing and electrical plant, on the south-east service lot.
     g.section("06 • pump house and roll-up doors")
     x,y=37.42,-27.69
     g.plate((x,y,.41),(10.95,8.48,.67),APRON)
+    first=len(g.paint)
     g.plate((x,y,3.54),(10.56,8.15,5.74),BONE)
     g.plate((x,y,5.442),(10.67,8.26,.81),PUMPKIN)
     g.plate((x,y,6.42),(11.3,8.72,.24),SLATE)
@@ -585,6 +601,7 @@ def fuelpark():
                 g.plate((x+s*5.46,y+2.18*k-2.44,1.95+j*.691),(.138,1.44,.14),ALLOY)
         mech(g,(x+s*2.4,y+.63,6.731))
     weatherpole(g,(x+4.16,y-3.17,6.72),4.13)
+    obstacle(first)
     g.section("06 • launch enclosure")
     # Keep a clear front approach. Protection poles stay outside the channel.
     for i in AXES:
@@ -592,6 +609,7 @@ def fuelpark():
             x=i*27.74
             y=j*31.61
             g.plate((x,y,.73),(4.34,4.31,1.32),APRON)
+            first=len(g.paint)
             mast(g,(x,y,1.4),20.31)
             g.tube((x,y,21.6),(x,y,35.61),.137,ZINC,8)
             g.tube((x,y,35.37),(x,y,35.89),.292,BEACON,8)
@@ -599,6 +617,8 @@ def fuelpark():
             g.plate((x-i*2.67,y,18.95),(.41,2.89,1.25),NIGHT)
             for k in range(5):
                 g.plate((x-i*2.95,y+1.1-.55*k,18.94),(.28,.432,.987),LAMP,Matrix.Rotation(.66*i,3,'Y'))
+            obstacle(first)
+    assert count==8
     return complete(g)
 
 def shuttle():
