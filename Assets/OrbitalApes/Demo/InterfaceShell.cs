@@ -14,6 +14,9 @@ namespace OrbitalApes.Demo
     {
         enum Window { Play, Menu, Settings, Programs, Exit, Load, Time, Launcher, Replace, Notices, Careers, Budget, FlightMenu, Retry, Workshop }
         OaControls ui;
+        readonly OaMenuMovie homeMovie=new();
+        bool HomeBackground=>window==Window.Menu || backWindow==Window.Menu &&
+            window is not (Window.Play or Window.Launcher or Window.Time or Window.Workshop or Window.FlightMenu or Window.Retry);
         Window window,backWindow;
         RectTransform page;
         CanvasGroup pageFade;
@@ -224,6 +227,7 @@ namespace OrbitalApes.Demo
                 ContactFlight.Recovery.Phase==ReturnPhase.Failed,ContactFlight.Debris.Count!=0,Payload?.Broken,ContactFlight.Mode,ContactFlight.Wrecked);
             if(uiDirty || previousState!=state)
             {
+                if(!HomeBackground)homeMovie.Stop();
                 previousState=state;
                 uiDirty=false;
                 ui.HideTip();
@@ -269,6 +273,7 @@ namespace OrbitalApes.Demo
                 fadeAge=ui.Motion?Mathf.Min(1,fadeAge+Time.unscaledDeltaTime/Fade):1;
                 pageFade.alpha=Mathf.SmoothStep(overlay?.48f:.85f,1,fadeAge);
             }
+            if(HomeBackground)homeMovie.Tick();
             onInstrument?.Invoke();
             if(Time.unscaledTimeAsDouble>=refreshAt)
             {
@@ -281,11 +286,11 @@ namespace OrbitalApes.Demo
         void DrawWindow()
         {
             if(window is Window.FlightMenu or Window.Retry){FlightOverlay();return;}
-            if(window==Window.Menu || backWindow==Window.Menu && window!=Window.Launcher && window!=Window.Time)
+            if(HomeBackground)
             {
                 float w=Math.Max(W,H*16/9),h=w*9/16;
                 var photo=OaControls.Node(page,"Аурелис",(W-w)/2,(H-h)/2,w,h).gameObject.AddComponent<RawImage>();
-                photo.texture=ui.Kit.background;
+                homeMovie.Present(photo,ui.Motion && !options.Reduced,ui.Kit.background);
             }
             if(window==Window.Menu){BuildHome();return;}
             ui.Image(page,null,0,0,W,H,new Color(Ink.r,Ink.g,Ink.b,.68f)).raycastTarget=true;

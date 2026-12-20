@@ -578,6 +578,7 @@ namespace OrbitalApes.Demo
             loading?.Dispose();
             ReleasePort();
             StopVoice();
+            homeMovie.Stop();
             if(ui!=null && ui.Root) Destroy(ui.Root.gameObject);
             if (elyria && nearAtlas)
             {
