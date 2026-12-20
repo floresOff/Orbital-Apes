@@ -31,7 +31,19 @@ namespace OrbitalApes.PlayTests
             Assert.AreSame(kit.Art("Buttons/Launch_Pressed"),launch.spriteState.pressedSprite);
             Assert.AreSame(kit.Art("Buttons/Launch_Hover"),launch.spriteState.highlightedSprite);
             Assert.AreSame(kit.Art("Buttons/Launch_Disabled"),launch.spriteState.disabledSprite);
-            Assert.True(Object.FindObjectsByType<Image>().Any(im=>im.sprite==kit.Art("Brand/OrbitalApes")));
+            var mark=kit.Art("Brand/OrbitalApes");
+            Assert.AreEqual("Monogram03",mark.name);
+            Assert.AreEqual(mark.rect.width,mark.rect.height);
+            Assert.Greater(mark.texture.mipmapCount,1);
+            var symbols=Object.FindObjectsByType<Image>().Where(im=>im.sprite==mark).ToArray();
+            Assert.IsNotEmpty(symbols);
+            foreach(var im in symbols)
+            {
+                Assert.True(im.preserveAspect);
+                Assert.False(im.raycastTarget);
+                Assert.AreEqual(Color.white,im.color);
+                Assert.AreEqual(im.rectTransform.rect.width,im.rectTransform.rect.height,.01f);
+            }
             foreach(string id in new[]{"На стартовую А","Характеристики","Крепление","Камера","В кадр","Ступени"})
                 CheckBayTarget(id);
         }

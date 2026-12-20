@@ -122,7 +122,7 @@ namespace OrbitalApes.Demo
 
         public void Wordmark(Transform parent,float x,float y,float scale=1)
         {
-            Image(parent,"Brand/OrbitalApes",x,y-15*scale,42*scale,30*scale);
+            Image(parent,"Brand/OrbitalApes",x-3*scale,y-24*scale,48*scale,48*scale).preserveAspect=true;
             CaptionAt(parent,"ORBITAL APES",x+48*scale,y,144*scale,Mathf.RoundToInt(17*scale),
                 OaTheme.Text,700);
         }

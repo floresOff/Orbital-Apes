@@ -370,7 +370,7 @@ namespace OrbitalApes.Demo
         {
             float left=Mathf.Max(0,(W-1920)/2),top=(H-1080)/2;
             var rail=OaControls.Node(page,"Программа",left,top,650,1080);
-            ui.Image(rail,"Brand/OrbitalApes",476,255,140,102);
+            ui.Image(rail,"Brand/OrbitalApes",464,224,164,164).preserveAspect=true;
             ui.CaptionAt(rail,"ORBITAL",130,194,510,85,null,900);
             ui.CaptionAt(rail,"APES",124,300,357,95,Accent,900);
             bool slot=HasFlightSave;
