@@ -219,7 +219,9 @@ namespace OrbitalApes.Demo
                 {
                     CancelDrag();
                     var terms=WorkshopEntry.Terms(search);
-                    inspectSet=WorkshopEntry.All.Where(entry=>entry.Matches(terms,partGroup)).Select(entry=>entry.Part).ToArray();
+                    inspectSet=WorkshopEntry.All.Where(entry=>MatchesShelf(entry,terms) &&
+                        (terms.Length>0 || partGroup!=0 || !foldedGroups.Contains(entry.Group)))
+                        .OrderBy(entry=>entry.Group).Select(entry=>entry.Part).ToArray();
                     savedTarget=bayTarget;
                     savedAngles=new V(insideYaw,insidePitch,insideRange);
                 }

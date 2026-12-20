@@ -156,6 +156,7 @@ namespace OrbitalApes.Demo
             SyncPlacement();
             RefreshInterface();
             RefreshFlightTools();
+            RefreshBayPapers();
             if(InRoom && Center.RoomId==0 && !overlay && !hide && !scienceOpen && !planningScience)
                 Center.Workshop?.TraceCommand(lens);
             RefreshFilm();
@@ -235,6 +236,7 @@ namespace OrbitalApes.Demo
                     if(page){page.gameObject.SetActive(false);Destroy(page.gameObject);}
                     onTelemetry=onInstrument=null;
                     onPartSelection=null;
+                    shelved=null;
                     cancelEventDrag=null;
                     draggingEvent=false;
                     refreshAt=0;

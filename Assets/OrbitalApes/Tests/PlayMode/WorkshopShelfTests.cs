@@ -1,0 +1,184 @@
+#if UNITY_EDITOR
+using System.Collections;
+using System.Linq;
+using NUnit.Framework;
+using OrbitalApes.Celestial;
+using OrbitalApes.Demo;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
+using UnityEngine.TestTools;
+using UnityEngine.UI;
+
+namespace OrbitalApes.PlayTests
+{
+    public sealed partial class VenetsTests
+    {
+        static RectTransform Paper(string code)
+        {
+            var desk=GameObject.Find("Технические карточки");
+            Assert.True(desk);
+            var paper=desk.GetComponentsInChildren<RectTransform>().Single(x=>x.name=="Паспорт "+code);
+            InsideScreen(paper);
+            return paper;
+        }
+
+        [UnityTest] public IEnumerator WorkshopCardsMoveCompareAndTakeWithoutLeavingTheBay()
+        {
+            yield return EnterBay();
+            var mouse=InputSystem.AddDevice<Mouse>();
+            try
+            {
+                var before=view.Workbench.Drawing;
+                yield return BayClick(mouse,"Flame");
+                var pages=view.PageBuilds;
+                yield return BayClick(mouse,"Сравнить E9");
+                var small=Paper("E9");
+                UseTool(small,"Закрепить");
+                var grip=(RectTransform)ClickTarget(small,"Перенести").transform;
+                var origin=BayPoint(grip);
+                var rotation=view.GetComponent<Camera>().transform.rotation;
+                var shift=new Vector2(Screen.width*.016f,0);
+                yield return PointerDrag(mouse,origin,shift);
+                Assert.Less(Vector2.Distance(origin+shift,BayPoint(grip)),1.6f);
+                Assert.Less(Quaternion.Angle(rotation,view.GetComponent<Camera>().transform.rotation),.01f);
+                yield return BayClick(mouse,"Сравнить E46");
+                var large=Paper("E46");
+                Assert.AreSame(small,Paper("E9"));
+                CheckPointerAccess(large);CheckPointerAccess(small);
+                Assert.AreSame(before,view.Workbench.Drawing);
+                Assert.AreEqual(pages,view.PageBuilds,"changing filters and comparing must not rebuild the bay");
+                void CheckValues(RectTransform panel,ModuleKind kind)
+                {
+                    var m=PartSpec.Get(kind).Engine;
+                    var text=panel.GetComponentsInChildren<Text>().Select(x=>x.text).ToArray();
+                    CollectionAssert.Contains(text,$"{m.Thrust(101325,1)/1000:N1} кН");
+                    CollectionAssert.Contains(text,$"{m.Thrust(0,1)/1000:N1} кН");
+                    CollectionAssert.Contains(text,$"{m.Flow:N1} кг/с");
+                }
+                CheckValues(small,ModuleKind.MotorS);
+                CheckValues(large,ModuleKind.MotorL);
+                yield return InterfaceReview("RackCompare",3);
+                UseTool(small,"Свернуть");yield return null;
+                yield return BayClick(mouse,"Со стола E46");
+                Assert.True(BayButton("Отмена").IsInteractable());
+                Assert.False(small.gameObject.activeInHierarchy);
+                yield return BayClick(mouse,"Отмена");
+                Assert.AreSame(before,view.Workbench.Drawing);
+                Assert.AreSame(small,Paper("E9"));
+                Assert.False(large);
+                yield return BayClick(mouse,"Сравнить E9");
+                Assert.Greater(small.rect.height,200);
+                yield return BayClick(mouse,"Ступени");
+                Assert.False(small.gameObject.activeInHierarchy);
+                yield return BayClick(mouse,"К сборке");
+                Assert.AreSame(small,Paper("E9"));
+                Assert.AreSame(before,view.Workbench.Drawing);
+                view.PortBack();view.CompleteTransition();yield return null;yield return null;
+                Assert.False(small);
+                Assert.False(GameObject.Find("Технические карточки"));
+            }
+            finally{InputSystem.RemoveDevice(mouse);}
+        }
+
+        [UnityTest] public IEnumerator WorkshopFavouriteAndGroupsKeepTheSameDrawing()
+        {
+            yield return EnterBay();
+            var mouse=InputSystem.AddDevice<Mouse>();
+            const string key="OA.UI.workshop.favourite.E9";
+            bool existed=PlayerPrefs.HasKey(key);
+            int previous=PlayerPrefs.GetInt(key);
+            try
+            {
+                var before=view.Workbench.Drawing;
+                yield return BayClick(mouse,"LayoutGrid");
+                CheckBayTarget("Раздел 1");
+                CheckBayTarget("Взять C1");
+                yield return BayClick(mouse,"Раздел 1");
+                Assert.False(GameObject.Find("Взять C1"));
+                Assert.True(GameObject.Find("Взять E9"));
+                yield return BayClick(mouse,"Раздел 1");
+                CheckBayTarget("Взять C1");
+                yield return InterfaceReview("RackAll",2);
+                yield return BayClick(mouse,"Flame");
+                yield return BayClick(mouse,"Сравнить E9");
+                var paper=Paper("E9");
+                if(previous!=1)yield return BayClick(mouse,"Подборка E9");
+                Assert.AreEqual(1,PlayerPrefs.GetInt(key));
+                UseTool(paper,"X");yield return null;
+                yield return BayClick(mouse,"Мои");
+                Assert.True(GameObject.Find("Взять E9"));
+                Assert.True(FlightLabel("Мои детали"));
+                CatalogInput().text="щит";yield return null;yield return null;
+                CheckBayTarget("Взять H1");
+                CatalogInput().text="";yield return null;yield return null;
+                Assert.True(GameObject.Find("Взять E9"));
+                Assert.AreSame(before,view.Workbench.Drawing);
+                Tap("Сравнить E9");yield return null;
+                UseTool(Paper("E9"),"Подборка E9");yield return null;yield return null;
+                Assert.False(GameObject.Find("Взять E9"));
+                UseTool(Paper("E9"),"X");yield return null;
+                yield return BayClick(mouse,"Детали");
+                CheckBayTarget("Взять C1");
+                Assert.AreSame(before,view.Workbench.Drawing);
+            }
+            finally
+            {
+                if(existed)PlayerPrefs.SetInt(key,previous);else PlayerPrefs.DeleteKey(key);
+                PlayerPrefs.Save();
+                InputSystem.RemoveDevice(mouse);
+            }
+        }
+
+        [UnityTest] public IEnumerator WorkshopQuickStackHoverDropAndUndo()
+        {
+            yield return EnterBay();
+            var mouse=InputSystem.AddDevice<Mouse>();
+            try
+            {
+                var w=view.Workbench;
+                var before=w.Drawing;
+                var order=new StageSequence(before);
+                var group=order[order.At(5)];
+                Assert.Greater(group.Count,1);
+                var meshes=GameObject.Find("Сборка").GetComponentsInChildren<MeshRenderer>();
+                int Lit()
+                {
+                    var block=new MaterialPropertyBlock();
+                    int n=0;
+                    foreach(var r in meshes)
+                    {
+                        r.GetPropertyBlock(block);
+                        if(block.GetFloat("_Selected")==2)n++;
+                    }
+                    return n;
+                }
+                CheckBayTarget("Ступень 1");
+                CheckBayTarget("Действие 5");
+                void Hover(Vector2 screen)=>InputSystem.QueueStateEvent(mouse,new MouseState{position=screen});
+                Hover(BayPoint(BayButton("Ступень 1")));yield return null;yield return null;
+                Assert.AreEqual(group.Count,Lit());
+                Assert.True(Resources.FindObjectsOfTypeAll<Material>().Any(m=>m.name=="Цех • команда ступени"));
+                Hover(BayPoint(BayButton("Действие 5")));yield return null;yield return null;
+                Assert.AreEqual(1,Lit());
+                yield return InterfaceReview("RackMotorOnly",2);
+                Hover(Vector2.one);yield return null;yield return null;
+                Assert.Zero(Lit());
+                Assert.AreSame(before,w.Drawing);
+                var start=BayPoint(BayButton("Действие 5"));
+                var plus=BayPoint(BayButton("Вставить перед 0"));
+                yield return PointerDrag(mouse,start,plus-start);
+                Assert.AreEqual(4,w.Drawing.sequenceSize);
+                Assert.AreEqual(2,new StageSequence(w.Drawing).At(5));
+                Assert.True(view.BuildPlan.Stages[1].WaitForIgnition);
+                yield return BayClick(mouse,"Undo2");
+                Assert.AreSame(before,w.Drawing);
+                Assert.False(view.BuildPlan.Stages[1].WaitForIgnition);
+                view.PortBack();view.CompleteTransition();yield return null;yield return null;
+                Assert.False(Resources.FindObjectsOfTypeAll<Material>().Any(m=>m.name=="Цех • команда ступени"));
+            }
+            finally{InputSystem.RemoveDevice(mouse);}
+        }
+    }
+}
+#endif

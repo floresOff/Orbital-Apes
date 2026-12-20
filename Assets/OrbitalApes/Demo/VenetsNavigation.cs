@@ -52,6 +52,7 @@ namespace OrbitalApes.Demo
         }
         void ReleasePort()
         {
+            ReleaseBayPapers();
             Center?.Dispose();Center=null;
             Workbench=null;BuildPlan=null;currentDraft=new DraftHeader();
             transition=0;opening=false;ClosePortTools();

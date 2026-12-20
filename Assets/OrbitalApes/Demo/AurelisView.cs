@@ -415,7 +415,7 @@ namespace OrbitalApes.Demo
         void InputControls()
         {
             var k=Keyboard.current;
-            if(FlightToolInput(k,Mouse.current))return;
+            if(FlightToolInput(k,Mouse.current) || BayWindowInput(k,Mouse.current))return;
             if(k==null)
             {
                 if(!overlay && AtCenter && !stageDesk && !scienceOpen && !planningScience)
