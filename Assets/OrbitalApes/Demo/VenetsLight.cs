@@ -73,7 +73,13 @@ namespace OrbitalApes.Demo
                     pixels[index]=(Color)pixels[index]+hue*(a*a*.79f);
                 }
             }
-            foreach(var p in roads.Lamps)Pool(p,15,new Color(1,.63f,.28f));
+            foreach(var p in roads.Lamps)Pool(p,18,new Color(.89f,.63f,.36f));
+            foreach(var edge in roads.Edges)
+                Pool(edge.at,8,edge.threshold?new Color(.74f,.06f,.025f):new Color(.14f,.38f,.64f));
+            var hangar=Venets.Sites[3];
+            var front=Quaternion.Euler(0,Venets.Heading(3),0);
+            foreach(float x in new[]{-13f,0f,13f})
+                Pool(hangar.At+front*new V(x,0,-23),12,new Color(.28f,.51f,.82f));
             for(int j=0;j<Venets.Sites.Length;j++){
                 var site=Venets.Sites[j];
                 for(int i=0;i<10;i++){

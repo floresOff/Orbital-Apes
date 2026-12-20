@@ -31,6 +31,9 @@ Shader "Orbital Apes/Venets"
             #pragma fragment Frag
             #pragma target 4.5
             #pragma multi_compile_instancing
+            // A placeholder cannot apply the per-instance campus transform.
+            // Compile these two editor variants before the very first grove draw.
+            #pragma editor_sync_compilation
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Color.hlsl"
             #include "../PlantPigments.hlsl"
@@ -245,12 +248,15 @@ Shader "Orbital Apes/Venets"
                         // filtered ground. Leave the nearby park unaltered.
                         lit+=solar*PortAerialTint(distanceM)*smoothstep(670,1880,distanceM);
                     }else{
-                        float haze=1-exp(-distanceM*.000205);
+                        float haze=1-exp(-distanceM*lerp(.000058,.000205,smoothstep(520,1750,distanceM)));
                         lit=lerp(lit,float3(.24,.418,.63)*sun,haze);
                     }
                 }
                 if(assembly)lit=BayFinish(lit,i.local,bayEye,kind,ndv,stain);
-                return half4(lit+_Anim.y*float3(.09,.12,.19),1);
+                // Keep the material's black level. Selection catches grazing edges.
+                float rim=1-smoothstep(.04,.44,ndv);
+                float highlight=_Anim.y*(.006+.102*rim*rim)*(.42+.58*sun);
+                return half4(lit+highlight*float3(1,.54,.145),1);
             }
             ENDHLSL
         }

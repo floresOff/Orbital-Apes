@@ -12,8 +12,8 @@ namespace OrbitalApes.Demo
     public sealed partial class AurelisView
     {
         public enum Place { Exterior, Assembly, Control, Research, Hangar, Preparation, Flight, Chart }
-        const float OverviewBearing=5,OverviewPitch=16.7f,OverviewDistance=446;
-        static readonly V OverviewAim=new(15,2,6);
+        const float OverviewBearing=2.1f,OverviewPitch=16.9f,OverviewDistance=439;
+        static readonly V OverviewAim=new(14,3,7);
 
         [Serializable] public sealed class CenterState
         {
@@ -136,9 +136,10 @@ namespace OrbitalApes.Demo
             PortState.mode=Place.Exterior;
             PortState.selected=id;
             var site=Venets.Sites[id];
-            PortState.target=site.At+V.up*(site.Span.y*.42f);
-            PortState.heading=id==4?-43:id==2?-3:id==1?4:id==3?0:-9;PortState.elevation=id==4?29:21;
-            PortState.distance=id==4?83:Mathf.Max(94,site.Span.magnitude*1.14f);
+            PortState.target=site.At+V.up*(site.Span.y*(id==3?.34f:.42f));
+            PortState.heading=id switch{4=>-43,2=>-3,1=>4,3=>-3,_=>-9};
+            PortState.elevation=id switch{4=>29,3=>10,_=>21};
+            PortState.distance=id switch{4=>83,3=>80,_=>Mathf.Max(94,site.Span.magnitude*1.14f)};
             uiDirty=true;
         }
         public void Overview()
@@ -268,6 +269,7 @@ namespace OrbitalApes.Demo
             {
                 if(k.escapeKey.wasPressedThisFrame){PortBack();return;}
                 if(k.spaceKey.wasPressedThisFrame && transition>0){CompleteTransition();return;}
+                if(!InRoom && transition<=0 && k.tabKey.wasPressedThisFrame){ToggleBuildings();return;}
                 if(k.mKey.wasPressedThisFrame){PortMap();return;}
                 if(k.hKey.wasPressedThisFrame){PortState.tags=!PortState.tags;uiDirty=true;}
                 if(k.fKey.wasPressedThisFrame && !InRoom){Overview();return;}

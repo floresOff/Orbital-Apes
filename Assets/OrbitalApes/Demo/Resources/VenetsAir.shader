@@ -43,7 +43,7 @@ Shader "Orbital Apes/Venets Air"
                     loss+=horizon*saturate(1-r2/(radius*radius));
                     direction=float2(-.73737*direction.x-.67549*direction.y,.67549*direction.x-.73737*direction.y);
                 }
-                float contact=min(.34,loss*1.35/taps)*(1-smoothstep(1600,3100,distanceM));
+                float contact=min(.42,loss*lerp(1.81,1.35,step(0,_PortConditions.w))/taps)*(1-smoothstep(1600,3100,distanceM));
                 if(_PortOptions.y<6 || _PortConditions.w>=0)return half4(0,0,0,contact);
                 float facing=saturate(dot(ray,_PortSun));
                 float segment=min(distanceM,eye.y<60?136:630);

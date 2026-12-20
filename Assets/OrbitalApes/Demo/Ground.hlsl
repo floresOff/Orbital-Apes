@@ -297,7 +297,7 @@ float3 GroundRadiance(float3 ray,float3 normalWS,float3 world,float3 p,float2 xy
     // The survey bed controls the shore. Pigment and distant canopy can
     // fade over a wider interval on dry land without changing that shore.
     float portMaterial=portWeight,portTrees=0,crownAmount=1;
-    float bed=0;
+    float bed=0,shelfCover=0;
     if(portWeight>0)
     {
         bed=SAMPLE_TEXTURE2D_LOD(_PortBed,sampler_PortBed,.5+port.xz/5760,0).r;
@@ -306,6 +306,9 @@ float3 GroundRadiance(float3 ray,float3 normalWS,float3 world,float3 p,float2 xy
         float broadPatch=Field3(port,32);
         float fineWeight=1-smoothstep(.35,3.8,footprint);
         float noise=Field3(port,256)*.65+broadPatch*.26+Field3(port,2048)*(.72*fineWeight);
+        // Use the site's existing metres-space fields for the sand and dark
+        // bottom. Filter details with the surface footprint just as on land.
+        shelfCover=smoothstep(-.28,.27,noise+.43*broadPatch);
         float3 turf=lerp(float3(.058,.106,.031),float3(.211,.294,.099),saturate(.51+noise));
         float crag=Field3(port.yzx+17,1024)*fineWeight+.43*Field3(port,2048);
         float3 rockTone=float3(.12,.103,.08)*(.93+crag*.8);
@@ -333,8 +336,15 @@ float3 GroundRadiance(float3 ray,float3 normalWS,float3 world,float3 p,float2 xy
     }
     if(portWeight>0)
     {
-        float3 shoal=lerp(float3(.018,.58,.67),float3(.004,.084,.307),smoothstep(1,32,-bed));
-        shoal+=float3(.59,.62,.65)*(1-smoothstep(0,1.75,abs(bed+.75)));
+        // The graded survey has a shallow lagoon and drops to 55 m, unlike
+        // ocean data offshore. Blue survives longer than green on the way
+        // through the water. Substrate changes only the reflectance.
+        float depthM=max(0,-bed);
+        float3 bottom=lerp(float3(.024,.263,.335),float3(.118,.682,.659),shelfCover);
+        float3 through=exp(-depthM*float3(.218,.079,.049));
+        float3 shoal=lerp(float3(.003,.068,.216),bottom,through);
+        float breakers=(1-smoothstep(.23,1.42,abs(bed+.78+.46*mesa)))*(.54+.3*shelfCover);
+        shoal=lerp(shoal,float3(.82,.894,.899),breakers);
         water=lerp(water,shoal,portWeight*.97);
     }
     if(_PortActive>0)
@@ -477,7 +487,7 @@ float3 GroundRadiance(float3 ray,float3 normalWS,float3 world,float3 p,float2 xy
             float fresnel=.023+.18*pow(1-saturate(dot(N,V)),4);
             extra+=PortReflect(port+r*3,r,rough)*float3(.35,.76,.98)*fresnel*sea;
             spec*=lerp(1,.32,sea);
-            extra+=float3(.0,.075,.102)*PortDay()*sea*saturate(1+bed/26);
+            extra+=float3(.0,.045,.069)*PortDay()*sea*saturate(1+bed/26);
         }
         if(_PortOptions.y>=6)
             // The local aerial tint must follow the same dry-land fade as

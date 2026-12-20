@@ -106,6 +106,31 @@ namespace OrbitalApes.Demo
             if(changed)used=0;
             return changed;
         }
+        static readonly Quaternion LabRotation=Quaternion.Euler(0,-Venets.Heading(2),0);
+        // Keep the landing strip, reserve perimeter and tank farm clear of
+        // overhanging crowns as well as trunks. Check after both random draws
+        // so adding a service lane never replants the rest of the coast.
+        internal static bool ServiceZone(float x,float z,float radius)
+        {
+            V a=Venets.Sites[5].At,b=Venets.Sites[6].At;
+            if(Mathf.Abs(x-a.x)<61+radius && Mathf.Abs(z-a.z)<50+radius)return true;
+            if(Mathf.Abs(x-b.x)<44+radius && Mathf.Abs(z-b.z)<44+radius)return true;
+            // The optical drum's steps and the pedestrian path extend past
+            // the building bounds. Keep the view towards the gantry open.
+            var lab=Venets.Sites[2].At;
+            if(Mathf.Abs(x-lab.x)<46+radius && Mathf.Abs(z-lab.z)<46+radius)
+            {
+                var q=LabRotation*new V(x-lab.x,0,z-lab.z);
+                if(Mathf.Abs(q.x)<33+radius && q.z> -34-radius && q.z<25+radius)return true;
+            }
+            var strip=VenetsPlan.Roads[13];
+            var d=strip.Nodes[^1]-strip.Nodes[0];
+            float dx=x-strip.Nodes[0].x,dz=z-strip.Nodes[0].z;
+            float along=dx*d.x+dz*d.z;
+            float across=dz*d.x-dx*d.z;
+            return along>-(20+radius)*strip.Length && along<(strip.Length+20+radius)*strip.Length &&
+                Mathf.Abs(across)<(strip.Width*.5f+4+radius)*strip.Length;
+        }
         public VenetsForest(VenetsRoads roads,List<Object> owner,Camera camera)
         {
             lens=camera;
@@ -197,8 +222,9 @@ namespace OrbitalApes.Demo
                 // Keep openings between copses along the old maintenance trail.
                 float breakUp=Mathf.PerlinNoise(.063f*x,.056f*z);
                 if(kind<6 && (plaza || breakUp<.33f || x< -190 && x> -225 && z< -32 && z> -46 && breakUp<.6f))continue;
-                cell.members.Add((kind,model));
-                if(kind==2 && !park && p.sqrMagnitude<300*300 && AuditCrown==V.zero)
+                bool clear=ServiceZone(x,z,radius);
+                if(!clear)cell.members.Add((kind,model));
+                if(!clear && kind==2 && !park && p.sqrMagnitude<300*300 && AuditCrown==V.zero)
                     AuditCrown=model.MultiplyPoint3x4(V.up*15);
                 if(kind<5 && !park && extent<780 && x*x+z*z<345*345 && slope<.34f && Unit()<.43f){
                     // Seed small colonies in the shade of established stems.
@@ -210,11 +236,14 @@ namespace OrbitalApes.Demo
                         if(bed<2)continue;
                         var at=new V(px,(float)baseHeight-.055f,pz);
                         var child=j==0?Flora.Fern:j==1?Flora.Banana:Flora.Grass;
-                        cell.members.Add(((int)child,Matrix4x4.TRS(at,Quaternion.Euler(0,Unit()*360,0),V.one*(.47f+Unit()*.64f))));
+                        var undergrowth=Matrix4x4.TRS(at,Quaternion.Euler(0,Unit()*360,0),V.one*(.47f+Unit()*.64f));
+                        if(clear || ServiceZone(px,pz,2.4f))continue;
+                        cell.members.Add(((int)child,undergrowth));
                         Counts[(int)child]++;
                         Count++;
                     }
                 }
+                if(clear)continue;
                 Counts[kind]++;
                 MinClearance=Mathf.Min(MinClearance,margin-radius);
                 Count++;

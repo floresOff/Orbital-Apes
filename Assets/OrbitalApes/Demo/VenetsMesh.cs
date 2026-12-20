@@ -129,7 +129,13 @@ namespace OrbitalApes.Demo
 
         public void Exterior(int id)
         {
-            FinishShell(id);
+            if(id==5){StartYard();return;}
+            if(id<5)
+            {
+                Forecourt(id);
+                if(!low)return;
+            }
+            // In the far LOD keep only the silhouette of each landmark.
             switch(id)
             {
                 case 0:
@@ -205,18 +211,6 @@ namespace OrbitalApes.Demo
                     Ring(8,18,0,5,5,7,Glass,10);
                     Ring(8,23,0,1,7.8f,7.8f,White,10);
                     Tower(-8,1,5,2,Steel);
-                    break;
-                case 5:
-                    // Keep the apron, markings and utilities outside of the exhaust channel.
-                    Box(0,.1f,0,80,.2f,80,Pavement);
-                    for(int s=-1;s<=1;s+=2)
-                    {
-                        Box(0,.218f,s*34,68,.026f,.21f,White);
-                        Box(34*s,.218f,0,.21f,.026f,68,White);
-                        for(int i=-4;i<=4;i++)Box(32*s,.219f,4*i,.41f,.028f,2,Gold);
-                        Box(s*29,.64f,17,1.4f,.87f,4,Steel);
-                        Box(s*29,1.13f,17,1.55f,.13f,4.1f,White);
-                    }
                     break;
                 default:
                     Box(0,.15f,0,80,.3f,80,Pavement);

@@ -129,7 +129,7 @@ namespace OrbitalApes.Demo
 
         // A common origin for scene navigation. The caller owns the action and current scene.
         public void Breadcrumb(Transform parent,string section,string glyph,Action open,string tooltip,
-            float width=510)
+            float width=510,string command=null)
         {
             var strip=Panel(parent,-5,-5,width+5,51,Strip);
             Icon(strip,"Menu",32,28,23,OaTheme.Text);
@@ -138,7 +138,7 @@ namespace OrbitalApes.Demo
             Icon(strip,"ChevronRight",251,28,16,Secondary);
             Icon(strip,glyph,279,28,19,Lavender);
             CaptionAt(strip,section,299,28,width-313,16,Secondary,700);
-            Hit(strip,tooltip,5,5,width,46,open,null,tooltip);
+            Hit(strip,command??tooltip,5,5,width,46,open,null,tooltip);
         }
 
         public void Photo(Transform p,string id,float x,float y,float size)

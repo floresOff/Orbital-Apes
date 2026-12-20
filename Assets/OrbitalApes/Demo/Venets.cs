@@ -101,7 +101,7 @@ namespace OrbitalApes.Demo
         static MeshRenderer Part(Transform parent,string name,Mesh mesh,Material mat,List<Object> owner,V at=default)
         {
             var t=Group(parent,name,at);
-            owner.Add(mesh);
+            owner?.Add(mesh);
             t.gameObject.AddComponent<MeshFilter>().sharedMesh=mesh;
             var renderer=t.gameObject.AddComponent<MeshRenderer>();
             renderer.sharedMaterial=mat;
@@ -126,7 +126,20 @@ namespace OrbitalApes.Demo
             text.color=color;text.text=message;
             return text;
         }
-        void Batch(Transform root,Material mat,Action<VenetsMesh> draw)
+        // Survey anchors are shared with the navigation and picking code. The imported meshes
+        // live in Resources, so they never join the per-visit disposal list.
+        static readonly string[] BuildingAssets={
+            "PortHighBay","PortControl","PortScience","PortHangar","PortRange","PortService"
+        };
+
+        static Mesh Model(string key)
+        {
+            var mesh=Resources.Load<Mesh>(key);
+            if(!mesh || mesh.vertexCount==0 || mesh.subMeshCount!=1)throw new InvalidOperationException(key);
+            return mesh;
+        }
+
+        void Batch(Transform root,Material mat,Action<VenetsMesh> draw,Mesh structure=null)
         {
             var lod=root.gameObject.AddComponent<LODGroup>();
             Renderer Make(bool far)
@@ -135,7 +148,9 @@ namespace OrbitalApes.Demo
                 var name=far?"Distant":"Detailed";
                 return Part(root,name,b.Finish(name),mat,owned);
             }
-            lod.SetLODs(new[]{new LOD(.084f,new[]{Make(false)}),new LOD(.002f,new[]{Make(true)})});
+            var detail=structure==null?new Renderer[]{Make(false)}:
+                new Renderer[]{Make(false),Part(root,structure.name,structure,mat,null)};
+            lod.SetLODs(new[]{new LOD(structure==null?.084f:.028f,detail),new LOD(.002f,new[]{Make(true)})});
             lod.RecalculateBounds();
         }
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
@@ -173,12 +188,15 @@ namespace OrbitalApes.Demo
                 var site=Sites[i];
                 buildings[i]=Group(grounds,site.Name,site.At);
                 buildings[i].localRotation=Quaternion.Euler(0,Heading(i),0);
-                if(i==3) buildings[i].localScale=new V(.86f,.94f,.94f);
+                if(i==3) buildings[i].localScale=HangarScale;
                 boxes[i]=buildings[i].gameObject.AddComponent<BoxCollider>();
-                boxes[i].center=V.up*(site.Span.y*.5f);
-                boxes[i].size=site.Span;boxes[i].isTrigger=true;
+                var layout=new Bounds(V.up*(site.Span.y*.5f),site.Span);
+                var model=i<BuildingAssets.Length?Model(BuildingAssets[i]):null;
+                if(model)layout.Encapsulate(model.bounds);
+                boxes[i].center=layout.center;
+                boxes[i].size=layout.size;boxes[i].isTrigger=true;
                 paint[i]=Finish("Venets");
-                Batch(buildings[i],paint[i],b=>b.Exterior(i));
+                Batch(buildings[i],paint[i],b=>b.Exterior(i),model);
             }
             var doors=new VenetsMesh();doors.Gate();
             var mesh=doors.Finish("Bi-parting gate");
@@ -186,12 +204,11 @@ namespace OrbitalApes.Demo
             gateRight=Group(buildings[0],"Правая");
             gateRight.gameObject.AddComponent<MeshFilter>().sharedMesh=mesh;
             gateRight.gameObject.AddComponent<MeshRenderer>().sharedMaterial=exterior;
-            Sign(buildings[3],"03    /    VENETS",new V(0,14,-23),.24f,Color.white);
-            Sign(buildings[0],"ORBITAL APES",new V(0,61,-25),.34f,new Color(.03f,.11f,.2f));
+            Sign(buildings[3],"03    /    VENETS",new V(0,13.69f,-22.79f),.24f,Color.white);
+            Sign(buildings[0],"ORBITAL APES",new V(0,58.4f,-24.99f),.34f,new Color(.03f,.11f,.2f));
             var antenna=new VenetsMesh();antenna.Dish();
             dish=Part(buildings[1],"Канал связи",antenna.Finish("Dish"),exterior,owned,new V(3,17,-10)).transform;
-            var car=new VenetsMesh();car.Shuttle();
-            truck=Part(grounds,"Транспорт",car.Finish("Van"),exterior,owned).transform;
+            truck=Part(grounds,"Транспорт",Model("PortTug"),exterior,null).transform;
             launchSteel=Finish("PadSteel");
             pad=Part(buildings[5],"Стол А",new LaunchGantry(null).Build(launchSteel),launchSteel,owned,V.up*2.45f).transform;
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
@@ -209,8 +226,9 @@ namespace OrbitalApes.Demo
                 foreach(var m in markers)Debug.Log($"Venets step {m.name} {m.ms:F4}");
 #endif
         }
+        internal static readonly V HangarScale=new(.86f,.94f,.94f);
         internal static float Heading(int id)=>id switch{0=>18,1=>-24,2=>-28,3=>21,4=>-16,_=>0};
-        public Vector3 Label(int id)=>buildings[id].TransformPoint(V.up*Sites[id].Span.y);
+        public Vector3 Label(int id)=>buildings[id].TransformPoint(V.up*(Sites[id].Span.y*.8f));
         public int Pick(Ray ray)
         {
             var local=new Ray(Root.InverseTransformPoint(ray.origin),Root.InverseTransformDirection(ray.direction));
@@ -227,9 +245,16 @@ namespace OrbitalApes.Demo
         public static float ClearCamera(V p)
         {
             float floor=(float)VenetsRelief.Local(p.x,p.z)+20;
-            foreach(var s in Sites)
-                if(Mathf.Abs(p.x-s.At.x)<s.Span.x*.5f+6 && Mathf.Abs(p.z-s.At.z)<s.Span.z*.5f+6)
-                    floor=Mathf.Max(floor,s.At.y+s.Span.y+7);
+            for(int i=0;i<Sites.Length;i++)
+            {
+                var s=Sites[i];
+                var q=Quaternion.Euler(0,-Heading(i),0)*(p-s.At);
+                var half=(i==3?V.Scale(s.Span,HangarScale):s.Span)*.5f;
+                // Include lean-tos and the short overhang above the doors.
+                float gap=Mathf.Max(Mathf.Abs(q.x)-half.x,Mathf.Abs(q.z)-half.z);
+                float rise=1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(6,31,gap));
+                floor=Mathf.Lerp(floor,Mathf.Max(floor,s.At.y+2*half.y+7),rise);
+            }
             return floor;
         }
 
@@ -295,16 +320,42 @@ namespace OrbitalApes.Demo
             gateLeft.localPosition=new V(-5.73f-Gate*10,28,-25.5f);
             gateRight.localPosition=new V(5.73f+Gate*10,28,-25.5f);
             dish.localRotation=Quaternion.Euler(-28,Mathf.Sin(time*.04f)*30,39+wind*3);
-            var path=roads.Routes[1].path;
-            float t=Mathf.PingPong(time*3,path.Length-1);
-            int i0=Mathf.Min((int)t,path.Length-2);
-            truck.localPosition=V.Lerp(path[i0],path[i0+1],t-i0);
-            truck.localRotation=Quaternion.LookRotation(path[i0]-path[i0+1]);
+            Pose pose=Tender(roads.Routes[1].path,time);
+            truck.SetLocalPositionAndRotation(pose.position,pose.rotation);
             Shader.SetGlobalFloat("_PortMaps",MapsOn?1:0);
             bool outside=RoomId<0;
             light.Render(Root,local,PlantsOn && outside?forest:null,exterior,grove,ShadowsOn && outside,
                 Cinema,room?room.GetComponentInChildren<MeshFilter>():null,interior);
         }
+        // The cab points along -Z in the imported body. Drive in a closed loop
+        // using the same clock phase as the dish. No jump at the 86400 s wrap.
+        internal static Pose Tender(V[] path,float time)
+        {
+            const float lane=2.12f,arc=Mathf.PI*lane,seconds=86400;
+            int last=path.Length-1;
+            var east=path[last]-path[0];
+            east.y=0;
+            float length=east.magnitude,run=length-12;
+            east/=length;
+            var side=V.Cross(V.up,east);
+            float leg=run+arc;
+            int laps=Mathf.RoundToInt(seconds*5.1f/(2*leg));
+            double cycles=time*(double)laps/seconds;
+            float t=(float)((cycles-Math.Floor(cycles))*(2*leg));
+            bool back=t>=leg;
+            if(back)t-=leg;
+            float fraction=Mathf.Min(t/run,1);
+            float station=(6+run*(back?1-fraction:fraction))/length*last;
+            int i0=Mathf.Min((int)station,last-1);
+            var centre=V.Lerp(path[i0],path[i0+1],station-i0);
+            float angle=Mathf.Clamp01((t-run)/arc)*Mathf.PI;
+            float hand=back?-1:1;
+            var along=(path[i0+1]-path[i0]).normalized;
+            var target=centre+hand*lane*(Mathf.Cos(angle)*side+Mathf.Sin(angle)*along)-V.up*.026f;
+            var orientation=Quaternion.LookRotation(hand*(Mathf.Sin(angle)*side-Mathf.Cos(angle)*along),V.Cross(along,side));
+            return new Pose(target,orientation);
+        }
+
         public void Dispose()
         {
             Exit();
