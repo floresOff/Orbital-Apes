@@ -214,6 +214,92 @@ namespace OrbitalApes.PlayTests
             }
             finally{InputSystem.RemoveDevice(mouse);}
         }
+
+        [UnityTest] public IEnumerator WorkshopCanOrbitAndSetASideMountWithTwoPinnedTools()
+        {
+            yield return EnterBay();
+            var mouse=InputSystem.AddDevice<Mouse>();
+            try
+            {
+                var before=view.Workbench.Drawing;
+                var lens=view.GetComponent<Camera>();
+                var start=lens.transform.position;
+                int pages=view.PageBuilds;
+                yield return BayClick(mouse,"Plus");
+                Assert.Greater(Vector3.Distance(start,lens.transform.position),.1f);
+                yield return BayClick(mouse,"Minus");
+                Assert.Less(Vector3.Distance(start,lens.transform.position),.01f);
+                yield return BayClick(mouse,"Камера");
+                var cameraPanel=GameObject.Find("Камера сборки").GetComponent<RectTransform>();
+                InsideScreen(cameraPanel);
+                UseTool(cameraPanel,"Закрепить");
+                var bar=ClickTarget(cameraPanel,"Перенести");
+                var origin=BayPoint(bar);
+                var shift=Vector2.up*Screen.height*.04f;
+                yield return PointerDrag(mouse,origin,shift);
+                Assert.Less(Vector2.Distance(origin+shift,BayPoint(bar)),1.6f);
+                Assert.Less(Vector3.Distance(start,lens.transform.position),.01f);
+                CatalogInput().text="Д2";yield return null;yield return null;
+                yield return BayClick(mouse,"Взять D2");
+                yield return BayClick(mouse,"Поворот");
+                var turn=GameObject.Find("Ориентация детали").GetComponent<RectTransform>();
+                UseTool(turn,"Закрепить");
+                InsideScreen(turn);CheckPointerAccess(turn);CheckPointerAccess(cameraPanel);
+                yield return BayClick(mouse,"15°");
+                yield return BayClick(mouse,"Поворот Y +");
+                yield return BayClick(mouse,"Сбоку");
+                Assert.Greater(Vector3.Distance(start,lens.transform.position),.1f);
+                Assert.True(FlightLabel("X 0°      Y 15°      Z 0°"));
+                Assert.AreEqual(pages,view.PageBuilds);
+                Assert.AreSame(before,view.Workbench.Drawing);
+                yield return InterfaceReview("RackTools",3);
+                yield return BayClick(mouse,"Отмена");
+                Assert.False(turn.gameObject.activeInHierarchy);
+                Assert.True(cameraPanel.gameObject.activeInHierarchy);
+                yield return BayClick(mouse,"Взять D2");
+                Assert.True(turn.gameObject.activeInHierarchy);
+                Assert.True(FlightLabel("X 0°      Y 0°      Z 0°"));
+                yield return BayClick(mouse,"Отмена");
+                UseTool(cameraPanel,"X");yield return null;yield return null;
+                Assert.False(cameraPanel);
+                Assert.AreSame(before,view.Workbench.Drawing);
+                view.PortBack();view.CompleteTransition();yield return null;yield return null;
+                Assert.False(turn);
+            }
+            finally{InputSystem.RemoveDevice(mouse);}
+        }
+
+        [UnityTest] public IEnumerator WorkshopTanksShowFuelAndLensCardsFollowRealOptics()
+        {
+            yield return EnterBay();
+            var mouse=InputSystem.AddDevice<Mouse>();
+            try
+            {
+                var before=view.Workbench.Drawing;
+                yield return BayClick(mouse,"Cylinder");
+                foreach(var tank in PartSpec.All.Where(p=>p.Capacity>0))
+                    Assert.True(FlightLabel($"Топливо {tank.Capacity/1000:0.##} т"));
+                string Caption(int stop,OpticalTrain lens)=>(lens.WidthRad(stop)*180/System.Math.PI).ToString("0.###");
+                foreach(var part in PartSpec.All.Where(p=>OpticalTrain.Fits(p.Kind)))
+                {
+                    CatalogInput().text=part.Code;
+                    yield return null;yield return null;
+                    yield return BayClick(mouse,"Сравнить "+part.Code);
+                    var card=Paper(part.Code);
+                    CheckPointerAccess(card);
+                    var labels=card.GetComponentsInChildren<Text>().Select(t=>t.text).ToArray();
+                    var optic=OpticalTrain.For(part.Kind);
+                    CollectionAssert.Contains(labels,$"{optic.First}–{optic.Last} мм");
+                    CollectionAssert.Contains(labels,$"{Caption(0,optic)}–{Caption(OpticalTrain.Stops,optic)}°");
+                    CollectionAssert.Contains(labels,$"{optic.Width} × {optic.Height}");
+                    CollectionAssert.Contains(labels,$"{optic.Joules:N0} Дж");
+                    if(part.Kind==ModuleKind.PanCamera)UseTool(card,"Закрепить");
+                }
+                yield return InterfaceReview("RackOptics",2);
+                Assert.AreSame(before,view.Workbench.Drawing);
+            }
+            finally{InputSystem.RemoveDevice(mouse);}
+        }
     }
 }
 #endif

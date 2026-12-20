@@ -189,7 +189,7 @@ namespace OrbitalApes.Demo
             var sym=ui.CaptionAt(settings,"",58,64,70,17,Lavender,700,TextAnchor.MiddleCenter);
             ui.Icon(settings,"Magnet",207,64,20);
             var mode=ui.CaptionAt(settings,"",222,64,94,17,null,700,TextAnchor.MiddleCenter);
-            ui.Hit(settings,"Крепление",184,41,141,46,()=>{snapMenu=!snapMenu;HidePartCommands();bayFlyout=BayFlyout.None;uiDirty=true;},null,"Настроить привязку и сетку");
+            ui.Hit(settings,"Крепление",184,41,141,46,()=>{snapMenu=!snapMenu;HidePartCommands();uiDirty=true;},null,"Настроить привязку и сетку");
             int prev=0,last=-1;
             onInstrument+=()=>{
                 if(prev!=copies){sym.text=copies<0?"Зеркало":"× "+copies;prev=copies;}

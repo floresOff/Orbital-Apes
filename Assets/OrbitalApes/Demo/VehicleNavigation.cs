@@ -270,7 +270,7 @@ namespace OrbitalApes.Demo
         void EnterWorkshop(bool resume)
         {
             inspection=null;inspectSet=null;orbitHeld=panHeld=false;
-            HidePartCommands();snapMenu=false;bayFlyout=BayFlyout.None;
+            HidePartCommands();snapMenu=false;
             if(Workbench==null){Workbench=ExampleVehicle();StartDraft();}
             fairingEdit=null;Center.Workshop.OpenSkin(0);
             buildTool=BuildTool.Select;showFiles=showTree=confirmPad=false;
@@ -462,7 +462,7 @@ namespace OrbitalApes.Demo
         void Files(bool open)
         {
             CancelDrag();
-            HidePartCommands();snapMenu=false;bayFlyout=BayFlyout.None;
+            HidePartCommands();snapMenu=false;
             showFiles=open;replaceSlot=-1;uiDirty=true;
         }
         public void StoreDrawing()
@@ -593,7 +593,7 @@ namespace OrbitalApes.Demo
             onHandle=false;dragId=joinHost=sourceId=0;draggingPart=null;trial=null;dragged=false;
             previewValid=carrying=HintInvalid=false;inBundle=null;
             handRotation=Quaternion.identity;hintReason=null;handTarget=null;
-            if(bayFlyout==BayFlyout.Part){bayFlyout=BayFlyout.None;uiDirty=true;}
+            if(turnTool!=null && !turnTool.Pinned)turnTool.Close();
             draggedIds.Clear();
             if(Workbench!=null && InRoom && Center?.Workshop!=null)
                 Center.Workshop.Show(Drawing,Workbench.Selected);
@@ -862,8 +862,7 @@ namespace OrbitalApes.Demo
             }
             if(k.escapeKey.wasPressedThisFrame)
             {
-                if(bayFlyout!=BayFlyout.None)ToggleBay(bayFlyout);
-                else if(dragged || dragId!=0)CancelDrag();
+                if(dragged || dragId!=0)CancelDrag();
                 else if(snapMenu){snapMenu=false;uiDirty=true;}
                 else if(advancedTools)TogglePartCommands(false);
                 else if(showFiles || showTree){showTree=showFiles=false;uiDirty=true;}

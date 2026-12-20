@@ -8,15 +8,36 @@ namespace OrbitalApes.Demo
 {
     public sealed partial class AurelisView
     {
-        enum BayFlyout { None, Camera, Part }
-        BayFlyout bayFlyout;
         float turnIncrement=90;
 
-        void ToggleBay(BayFlyout next)
+        void ToggleCameraPaper()
         {
-            bayFlyout=bayFlyout==next?BayFlyout.None:next;
-            snapMenu=false;HidePartCommands();
-            uiDirty=true;
+            ClearBenchFlyouts();
+            if(lensTool!=null)
+            {
+                if(lensTool.Folded)lensTool.ToggleFold();
+                else lensTool.Close();
+                return;
+            }
+            if(!CanCompare)return;
+            lensTool=BenchPaper("Вид","Камера сборки","Камера",370,new Vector2(W*.5f+98,H-522));
+            lensTool.Closed+=()=>{lensTool=null;readLens=null;};
+            CameraControls(lensTool);
+        }
+
+        void ToggleTurnPaper()
+        {
+            ClearBenchFlyouts();
+            if(turnTool!=null)
+            {
+                if(turnTool.Folded)turnTool.ToggleFold();
+                else turnTool.Close();
+                return;
+            }
+            if(!CanCompare || !InHand || buildTool!=BuildTool.Select)return;
+            turnTool=BenchPaper("Стыковка","Ориентация детали","Поворот детали",370,new Vector2(W*.5f+98,H-432));
+            turnTool.Closed+=()=>{turnTool=null;readTurns=null;};
+            OrientationControls(turnTool);
         }
 
         bool commandsAtCard,removeTogether;
@@ -33,7 +54,6 @@ namespace OrbitalApes.Demo
             {
                 CancelDrag();
                 detailStats=snapMenu=showTree=false;
-                bayFlyout=BayFlyout.None;
                 commandsAtCard=fromCard;
                 advancedTools=true;
                 removeCount=0;
@@ -101,31 +121,31 @@ namespace OrbitalApes.Demo
             if(linked)ui.Button(panel,"Удалить всю группу",14,348,312,46,()=>Request(true),false,"X",false,"Вместе с симметричными копиями");
         }
 
-        void CameraControls()
+        void CameraControls(OaToolWindow paper)
         {
-            var box=ui.Panel(page,W*.5f+44,H-518,370,408);
-            ui.Icon(box,"Icons/Flight/Camera",33,33,23,Lavender);
-            ui.CaptionAt(box,"Камера",56,33,115,19,null,700);
-            var range=ui.CaptionAt(box,"",177,33,127,17,Secondary,600,TextAnchor.MiddleRight);
-            float last=-1;
-            onInstrument+=()=>{
-                if(insideRange==last)return;
-                last=insideRange;range.text=$"{last:N1} м";
-            };
-            ui.Tool(box,"X",335,33,()=>ToggleBay(BayFlyout.Camera),"Закрыть");
+            var box=paper.Rebuild();
             ui.Button(box,"Весь аппарат",16,65,161,46,()=>FrameVehicle(),false,"Scan");
-            ui.Button(box,"К детали",184,65,169,46,Picked==null?null:()=>FrameVehicle(true),false,"LocateFixed");
+            var detail=ui.Button(box,"К детали",184,65,169,46,()=>FrameVehicle(true),false,"LocateFixed");
             ui.Button(box,"Спереди",16,117,108,44,()=>AimBay(0,0));
             ui.Button(box,"Сбоку",131,117,108,44,()=>AimBay(90,0));
             ui.Button(box,"Сверху",246,117,107,44,()=>AimBay(0,88));
             ui.Rule(box,18,176,334);
-            void Pair(float y,string label,string back,string next,System.Action<int> act)
+            UnityEngine.UI.Text Pair(float y,string label,string back,string next,System.Action<int> act)
             {
-                ui.CaptionAt(box,label,20,y+21,103,16,Secondary);
+                var text=ui.CaptionAt(box,label,20,y+21,103,16,Secondary);
                 ui.Button(box,back,130,y,108,42,()=>act(-1));
                 ui.Button(box,next,245,y,108,42,()=>act(1));
+                return text;
             }
-            Pair(190,"Масштаб","Дальше","Ближе",n=>ZoomBay(n));
+            var range=Pair(190,"","Дальше","Ближе",n=>ZoomBay(n));
+            float last=-1;
+            readLens=()=>{
+                detail.interactable=Picked!=null;
+                if(insideRange==last)return;
+                last=insideRange;
+                range.text=$"{last:N1} м";
+                paper.Summary("Камера   "+range.text);
+            };
             Pair(238,"Обзор","Влево","Вправо",n=>AimBay(insideYaw+15*n,insidePitch));
             Pair(286,"Высота","Ниже","Выше",n=>AimBay(insideYaw,insidePitch+12*n));
             ui.CaptionAt(box,"Сдвиг",20,363,96,16,Secondary);
@@ -139,6 +159,7 @@ namespace OrbitalApes.Demo
             }
             Shift(155,"влево",0,-1,0);Shift(212,"вверх",-90,0,1);
             Shift(268,"вниз",90,0,-1);Shift(325,"вправо",180,1,0);
+            paper.SetHeight(399);
         }
 
         void TurnInHand(V axis,float angle)
@@ -147,16 +168,14 @@ namespace OrbitalApes.Demo
             previewValid=false;
         }
 
-        void OrientationControls()
+        void OrientationControls(OaToolWindow paper)
         {
-            var box=ui.Panel(page,W*.5f+44,H-430,370,320);
-            ui.CaptionAt(box,"Поворот детали",21,33,264,19,null,700);
-            ui.Tool(box,"X",335,33,()=>ToggleBay(BayFlyout.Part),"Закрыть");
+            var box=paper.Rebuild();
             ui.CaptionAt(box,"Шаг",20,87,85,16,Secondary);
             int i=0;
             foreach(int degrees in new[]{5,15,45,90})
             {
-                ui.Button(box,degrees+"°",101+64*i++,65,60,44,()=>{turnIncrement=degrees;uiDirty=true;},
+                ui.Button(box,degrees+"°",101+64*i++,65,60,44,()=>{turnIncrement=degrees;OrientationControls(paper);},
                     false,null,turnIncrement==degrees);
             }
             void AxisPair(string label,V axis,float x)
@@ -171,14 +190,16 @@ namespace OrbitalApes.Demo
             AxisPair("Z",V.forward,248);
             var angles=ui.CaptionAt(box,"",16,229,337,16,Lavender,600,TextAnchor.MiddleCenter);
             Quaternion seen=default;
-            onInstrument+=()=>{
+            readTurns=()=>{
                 if(seen==handRotation)return;
                 seen=handRotation;
                 var e=seen.eulerAngles;
+                paper.Summary("Поворот    "+turnIncrement+"°");
                 angles.text=$"X {Mathf.DeltaAngle(0,e.x):0}°      Y {Mathf.DeltaAngle(0,e.y):0}°      Z {Mathf.DeltaAngle(0,e.z):0}°";
             };
             ui.Button(box,"Сбросить",16,254,159,46,()=>{handRotation=Quaternion.identity;previewValid=false;});
-            ui.Button(box,"Готово",184,254,169,46,()=>ToggleBay(BayFlyout.Part),false,"Check");
+            ui.Button(box,"Готово",184,254,169,46,()=>{if(paper.Pinned)paper.ToggleFold();else paper.Close();},false,"Check");
+            paper.SetHeight(313);
         }
 
         // Use the same wheel units and angular travel as the flight camera.
@@ -242,13 +263,16 @@ namespace OrbitalApes.Demo
                 ui.Icon(legend,icon,x,33,18,Secondary);
                 ui.CaptionAt(legend,action,x+19,33,size,16,Secondary);
             }
-            Hint("Search","Осмотр",29,79);
-            Hint("MousePointer2","Перетащить",135,118);
-            Hint("Plus","Прикрепить",280,130);
-            var info=ui.CaptionAt(idle,"",20,33,411,16,Secondary);
-            ui.Button(idle,"Камера",445,10,151,46,()=>ToggleBay(BayFlyout.Camera),
-                false,"Icons/Flight/Camera",bayFlyout==BayFlyout.Camera,bayFlyout==BayFlyout.Camera?null:"Правая кнопка — обзор, средняя — сдвиг, колесо — масштаб");
-            ui.Button(idle,"В кадр",602,10,139,46,()=>FrameVehicle(),false,"Scan",false,"Показать весь аппарат    F");
+            Hint("Search","Осмотр",25,78);
+            Hint("MousePointer2","Взять",141,71);
+            Hint("Plus","Прикрепить",242,118);
+            var info=ui.CaptionAt(idle,"",20,33,349,16,Secondary);
+            ui.Tool(idle,"Minus",397,33,()=>ZoomBay(-1),"Отдалить камеру");
+            ui.Tool(idle,"Plus",447,33,()=>ZoomBay(1),"Приблизить камеру");
+            ui.Button(idle,"Камера",474,10,131,46,ToggleCameraPaper,
+                false,"Icons/Flight/Camera",false,"Правая кнопка — обзор, средняя — сдвиг, колесо — масштаб");
+            var cameraLine=ui.Image(idle,null,482,52,115,3,OaTheme.Focus);
+            ui.Button(idle,"В кадр",610,10,131,46,()=>FrameVehicle(),false,"Scan",false,"Показать весь аппарат    F");
 
             var carry=ui.Panel(page,W*.5f-417,H-101,834,77,TileArt);
             var caption=ui.CaptionAt(carry,"",21,24,372,17,null,700);
@@ -257,19 +281,22 @@ namespace OrbitalApes.Demo
                 nextMount=freeMode?Mount.Bottom:Mount.Free;previewValid=false;
             },false,null,false,"Переключить свободную установку и сборку по узлам");
             var mode=place.GetComponentInChildren<UnityEngine.UI.Text>(true);
-            var turn=ui.Button(carry,"Поворот",532,14,127,49,()=>ToggleBay(BayFlyout.Part),
-                false,"Rotate3D",bayFlyout==BayFlyout.Part,"Повернуть деталь в руке");
-            ui.Tool(carry,"Icons/Flight/Camera",689,38,()=>ToggleBay(BayFlyout.Camera),"Управление камерой");
+            var turn=ui.Button(carry,"Поворот",532,14,127,49,ToggleTurnPaper,
+                false,"Rotate3D",false,"Повернуть деталь в руке");
+            var turnLine=ui.Image(carry,null,540,59,111,3,OaTheme.Focus);
+            ui.Tool(carry,"Icons/Flight/Camera",689,38,ToggleCameraPaper,"Управление камерой");
             ui.Button(carry,"Отмена",718,14,103,49,CancelDrag,false,null,false,"Вернуть деталь    Esc");
             onInstrument+=()=>{
                 bool held=InHand;
+                cameraLine.enabled=lensTool!=null;
+                turnLine.enabled=turnTool!=null;
                 if(idle.gameObject.activeSelf==held)idle.gameObject.SetActive(!held);
                 if(carry.gameObject.activeSelf!=held)carry.gameObject.SetActive(held);
                 if(!held)
                 {
                     bool message=notice!=null && (confirmPad || Time.unscaledTime<messageUntil);
                     string body=message?notice:Drawing.parts.Count==0?"Выбери первую деталь в каталоге":
-                        bayFlyout==BayFlyout.Camera?"Правая кнопка — обзор    ·    Колесо — зум":
+                        lensTool!=null?"Правая кнопка — обзор    ·    Колесо — зум":
                         buildTool!=BuildTool.Select?"Тяни за ось или используй кнопки у детали":
                         catalogFolded || library?"Открой каталог, чтобы взять деталь":null;
                     if(legend.gameObject.activeSelf!=(body==null))legend.gameObject.SetActive(body==null);
@@ -307,8 +334,6 @@ namespace OrbitalApes.Demo
                 else if(trial!=null || item==null)detail.text="Перемести в нужное место";
                 else detail.text=MountAdvice(item.Kind);
             };
-            if(bayFlyout==BayFlyout.Camera)CameraControls();
-            if(bayFlyout==BayFlyout.Part)OrientationControls();
         }
     }
 }

@@ -76,6 +76,7 @@ namespace OrbitalApes.Demo
             var arrows=new RectTransform[chosen.Length];
             var empty=ui.CaptionAt(panel,"",18,252,302,18,Secondary,600,TextAnchor.MiddleCenter);
             var note=ui.CaptionAt(panel,"Код детали открывает её параметры",14,283,310,15,Secondary,500,TextAnchor.MiddleCenter);
+            // Choose calls Filter, which toggles this same empty-state button.
             Button reset=null;
             reset=ui.Button(panel,"Показать все детали",43,309,252,48,()=>Choose(0),false,"LayoutGrid");
 
@@ -221,9 +222,7 @@ namespace OrbitalApes.Demo
                 title.rectTransform.sizeDelta=new Vector2(139,40);
                 title.rectTransform.anchoredPosition=new Vector2(5,-85);
                 title.resizeTextMinSize=14;
-                string detail=tile.Entry.Detail;
-                if(detail.Length>15)detail=spec.SkinMount?"На корпус":$"{spec.Dry:0.##} кг";
-                ui.CaptionAt(row,detail,5,133,139,14,Secondary,500,TextAnchor.MiddleCenter);
+                ui.CaptionAt(row,tile.Entry.Readout,5,133,139,14,Secondary,500,TextAnchor.MiddleCenter);
             }
             if(tile.Thumb.texture is not RenderTexture image || !image || !image.IsCreated())
                 tile.Thumb.texture=Center.Workshop.Kit.Icon(spec);

@@ -17,13 +17,14 @@ namespace OrbitalApes.Demo
         const string FavouriteKey="OA.UI.workshop.favourite.";
         OaWindowDesk bayDesk;
         readonly Dictionary<ModuleKind,OaToolWindow> specifications=new();
-        OaToolWindow looseSpec;
+        OaToolWindow loosePaper,lensTool,turnTool;
+        Action readLens,readTurns;
         Action shelved;
         int paperScale;
 
         bool CanCompare=>InRoom && Center.RoomId==0 && !overlay && !hide && !scienceOpen && !stageDesk &&
             !planningScience && !FairingDeskOpen && inspection==null && !showFiles && !showTree &&
-            !advancedTools && !snapMenu && bayFlyout==BayFlyout.None;
+            !advancedTools && !snapMenu;
 
         static bool Favourite(PartSpec p)=>PlayerPrefs.GetInt(FavouriteKey+p.Code,0)==1;
 
@@ -32,7 +33,7 @@ namespace OrbitalApes.Demo
 
         bool BayWindowInput(Keyboard keys,Mouse mouse)
         {
-            if(bayDesk==null || !CanCompare || InHand || draggingEvent)return false;
+            if(bayDesk==null || !CanCompare || draggingEvent)return false;
             if(mouse!=null && mouse.leftButton.wasPressedThisFrame)bayDesk.RaiseAt(mouse.position.ReadValue());
             return keys!=null && keys.escapeKey.wasPressedThisFrame && !BayTyping() && bayDesk.DismissTransient();
         }
@@ -43,7 +44,8 @@ namespace OrbitalApes.Demo
             if(bayDesk==null)return;
             bayDesk.Dispose();
             bayDesk=null;
-            looseSpec=null;
+            loosePaper=lensTool=turnTool=null;
+            readLens=readTurns=null;
             specifications.Clear();
         }
 
@@ -51,15 +53,28 @@ namespace OrbitalApes.Demo
         {
             if(bayDesk==null)return;
             if(!InRoom || Center.RoomId!=0){ReleaseBayPapers();return;}
-            if(!CanCompare || InHand || draggingEvent)
+            if(!CanCompare || draggingEvent)
             {
                 bayDesk.Display(false,page);
                 return;
             }
+            // Keep the work area clear during a drop. Leave the lens and
+            // rotation controls reachable. Only pinned jigs survive a drop.
+            bool turn=InHand && buildTool==BuildTool.Select;
+            if(!turn && turnTool!=null && !turnTool.Pinned)turnTool.Close();
+            if(turnTool!=null && turnTool.Visible!=turn)turnTool.Root.gameObject.SetActive(turn);
+            foreach(var pair in specifications)
+                if(pair.Value.Visible==InHand)pair.Value.Root.gameObject.SetActive(!InHand);
             bayDesk.Display(true,page);
-            if(paperScale==ui.TextBoost)return;
-            paperScale=ui.TextBoost;
-            foreach(var pair in specifications)BuildComparison(PartSpec.Get(pair.Key),pair.Value);
+            if(paperScale!=ui.TextBoost)
+            {
+                paperScale=ui.TextBoost;
+                foreach(var pair in specifications)BuildComparison(PartSpec.Get(pair.Key),pair.Value);
+                if(lensTool!=null)CameraControls(lensTool);
+                if(turnTool!=null)OrientationControls(turnTool);
+            }
+            readLens?.Invoke();
+            if(turn)readTurns?.Invoke();
         }
 
         float BayReserved(Rect r)
@@ -71,12 +86,40 @@ namespace OrbitalApes.Demo
             return cost;
         }
 
+        OaToolWindow BenchPaper(string group,string name,string title,float width,Vector2 at)
+        {
+            if(bayDesk==null)
+            {
+                bayDesk=new OaWindowDesk(ui,"Технические карточки"){Reserved=BayReserved};
+                paperScale=ui.TextBoost;
+            }
+            loosePaper?.Close();
+            var paper=new OaToolWindow(bayDesk,group,name,title,width,at);
+            loosePaper=paper;
+            paper.Closed=()=>{
+                if(loosePaper==paper)loosePaper=null;
+            };
+            paper.PinChanged=pin=>{
+                if(!pin)
+                {
+                    if(loosePaper!=paper)loosePaper?.Close();
+                    loosePaper=paper;
+                }
+                else if(loosePaper==paper)loosePaper=null;
+            };
+            return paper;
+        }
+
+        void ClearBenchFlyouts()
+        {
+            if(advancedTools || snapMenu)uiDirty=true;
+            HidePartCommands();snapMenu=false;
+        }
+
         void ComparePart(PartSpec p)
         {
             CancelDrag();
-            if(advancedTools || snapMenu)uiDirty=true;
-            HidePartCommands();snapMenu=false;
-            if(bayFlyout!=BayFlyout.None){bayFlyout=BayFlyout.None;uiDirty=true;}
+            ClearBenchFlyouts();
             if(!CanCompare)return;
             if(specifications.TryGetValue(p.Kind,out var shown))
             {
@@ -84,27 +127,9 @@ namespace OrbitalApes.Demo
                 else shown.Focus();
                 return;
             }
-            if(bayDesk==null)
-            {
-                bayDesk=new OaWindowDesk(ui,"Технические карточки"){Reserved=BayReserved};
-                paperScale=ui.TextBoost;
-            }
-            looseSpec?.Close();
-            var paper=new OaToolWindow(bayDesk,"Сравнение","Паспорт "+p.Code,p.Code,BayPaperWidth,new Vector2(448,128));
+            var paper=BenchPaper("Сравнение","Паспорт "+p.Code,p.Code,BayPaperWidth,new Vector2(448,128));
             specifications.Add(p.Kind,paper);
-            looseSpec=paper;
-            paper.Closed=()=>{
-                specifications.Remove(p.Kind);
-                if(looseSpec==paper)looseSpec=null;
-            };
-            paper.PinChanged=pin=>{
-                if(!pin)
-                {
-                    if(looseSpec!=paper)looseSpec?.Close();
-                    looseSpec=paper;
-                }
-                else if(looseSpec==paper)looseSpec=null;
-            };
+            paper.Closed+=()=>specifications.Remove(p.Kind);
             BuildComparison(p,paper);
         }
 
@@ -172,10 +197,30 @@ namespace OrbitalApes.Demo
                     Row("Потребление",headline=$"{spec.Watts:N0} Вт",ref y);
                     Row("До",$"{spec.Rate:N0} КиБ/с",ref y);
                 }
+                if(p.Kind==ModuleKind.Spectrograph)
+                {
+                    Row("Каналов",SpectralTrace.Bins.ToString(),ref y);
+                    Row("Волны",$"{SpectralTrace.First:0.##}–{SpectralTrace.Last:0.##} мкм",ref y);
+                    Row("На спектр",headline=$"+{SpectralTrace.Joules} Дж",ref y);
+                }
                 if(p.Instrument)
                 {
                     var experiment=OrbitalApes.Celestial.Experiment.For(p.Kind);
-                    Row("Один замер",headline=$"{experiment.Joules:N0} Дж",ref y);
+                    if(OpticalTrain.Fits(p.Kind))
+                    {
+                        var lens=OpticalTrain.For(p.Kind);
+                        Row("Входной зрачок",$"Ø {lens.Aperture} мм",ref y);
+                        Row("Фокус",$"{lens.First}–{lens.Last} мм",ref y);
+                        string Degrees(int stop)=>(lens.WidthRad(stop)*180/Math.PI).ToString("0.###");
+                        Row("Угол по ширине",$"{Degrees(0)}–{Degrees(OpticalTrain.Stops)}°",ref y);
+                        Row("Размер кадра",headline=$"{lens.Width} × {lens.Height}",ref y);
+                        Row("На снимок",$"{lens.Joules:N0} Дж",ref y);
+                    }
+                    else
+                    {
+                        if(p.Kind!=ModuleKind.Sampler)Row("Единица замера",experiment.Unit,ref y);
+                        Row("Один замер",headline=$"{experiment.Joules:N0} Дж",ref y);
+                    }
                     Row("Пакет",$"{experiment.KiB:N0} КиБ",ref y);
                 }
                 string note=string.IsNullOrEmpty(spec.Mounting)?MountAdvice(p.Kind):spec.Mounting;

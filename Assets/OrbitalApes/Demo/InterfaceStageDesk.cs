@@ -32,7 +32,6 @@ namespace OrbitalApes.Demo
             {
                 CancelDrag();buildTool=BuildTool.Select;
                 detailStats=snapMenu=showFiles=showTree=advancedTools=false;
-                bayFlyout=BayFlyout.None;
             }
             ClearActionMarks();
             stageDesk=true;multiCommands=expandCommands=false;deskScroll=0;hide=false;uiDirty=true;

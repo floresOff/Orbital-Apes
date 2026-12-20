@@ -15,6 +15,37 @@ namespace OrbitalApes.Demo
         public readonly int Group;
         readonly string[] words;
 
+        // On a small tile show what the part contributes, never a fallback
+        // mass that could be mistaken for tank capacity or stored energy.
+        public string Readout
+        {
+            get
+            {
+                if(Part.Capacity>0)return $"Топливо {Part.Capacity/1000:0.##} т";
+                if(OpticalTrain.Fits(Part.Kind))
+                {
+                    var optic=OpticalTrain.For(Part.Kind);
+                    return $"{optic.First}–{optic.Last} мм";
+                }
+                var equipment=ScienceSpec.For(Part.Kind);
+                if(equipment.Antenna)
+                {
+                    double km=equipment.Range/1000;
+                    return km>=1e9?$"{km/1e9:0.##} млрд км":km>=1e6?$"{km/1e6:0.##} млн км":$"{km:N0} км";
+                }
+                if(equipment.Area>0)return $"{equipment.Area:0.##} м² · {equipment.Efficiency*100:0}%";
+                return Part.Kind switch
+                {
+                    K.Spectrograph=>$"{SpectralTrace.Bins} каналов",
+                    K.FlightComputer=>"Без экипажа",
+                    K.Sampler=>"Одна проба",
+                    K.Fairing=>"Под груз",
+                    K.ImpactProbe=>"Напор",
+                    _=>Detail
+                };
+            }
+        }
+
         public static int Category(PartSpec p)=>p.Control?1:p.Instrument || p.Kind==K.Spectrograph?7:p.Equipment?6:
             p.Motor?3:p.Capacity>0?2:p.Kind is K.Chute or K.Shield?5:4;
 
