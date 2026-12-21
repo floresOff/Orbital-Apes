@@ -176,8 +176,9 @@ namespace OrbitalApes.Demo
 
         static string FlightPhase(ProbeFlight s)
         {
+            if(s.Wrecked)return "Связь потеряна";
             if(s.Recovery.Phase!=ReturnPhase.None)return Stages[(int)s.Recovery.Phase];
-            if(s.Stack?.Passive==true)return s.Motor.Released?"Спутник":"Испытания";
+            if(s.Stack?.Passive==true)return !s.Motor.Released?"Испытания":s.CanDrift?"Спутник":"Свободный полёт";
             if(!s.Motor.Released)return "На старте";
             return s.Motor.Phase switch {
                 LaunchPhase.Hand=>"Ручной полёт",LaunchPhase.Climb=>"Набор высоты",LaunchPhase.Coast=>"Без тяги",

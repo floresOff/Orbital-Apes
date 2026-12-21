@@ -162,15 +162,24 @@ namespace OrbitalApes.Demo
                 fuel.text=$"{kg:N0} кг";
                 fuel.color=fraction<.1?Warning:OaTheme.Text;
                 bool dry=cut && !s.Stack.ShellOnly && m.Feed.Supply(s.StageIndex,m.Fuel)<=0;
+                // A light payload can brake faster than its discarded tank.
+                // Caution threshold from the T4 integration sweep, never a stage lock.
+                bool deploy=cut && m.Released && s.HasNextStage && !s.Stack.ShellOnly &&
+                    !s.Stack.Radial && s.Vehicle.Stages[s.StageIndex+1].Passive;
+                bool buffet=deploy && air.Dynamic>=8000;
+                bool orbit=deploy && s.CanDrift;
                 status.text=locked?"Ручной сброс защищён":
                     !m.Released?m.Phase!=LaunchPhase.Hand?"Автопилот запущен":s.Orders.Ignition?"Зажигание":
                         s.Orders.Throttle==0?"Регулятор тяги на нуле":modular?"К запуску    ·    "+parts:"Готов к запуску":
                     waiting?"Ожидание запуска двигателя":
-                    dry?"Бак пуст. Можно отделять ступень":
+                    buffet?$"Риск удара   ·   напор {air.Dynamic*.001:N1} кПа":
+                    orbit?"На орбите   ·   можно отделить зонд":
+                    deploy && !dry?$"Напор {air.Dynamic*.001:N1} кПа   ·   бак с топливом":
+                    dry?"Бак пуст   ·   проверь отделение":
                     cut && s.Stack.ShellOnly?$"Обтекатель    ·    {air.Dynamic:N0} Па":
                     rate>.0001?(cut && s.Stack.Automatic?"Автосброс через    ":"До выработки    ")+FlightDuration(kg/rate):
                     returning?"Автоматическое торможение":kg<=0?"Нет подачи топлива":"Двигатель выключен";
-                status.color=locked || waiting || dry || !m.Released && s.Orders.Throttle==0?Warning:Secondary;
+                status.color=locked || waiting || dry || buffet || !m.Released && s.Orders.Throttle==0?Warning:orbit?Success:Secondary;
                 if(brief)return;
                 flow.text=$"{rate:N1} кг/с";
                 mass.text=released && s.Weight>0?$"{m.Mass.Mass*.001:F2} т / {force/s.Weight:F2}":$"{m.Mass.Mass*.001:F2} т";
@@ -205,7 +214,8 @@ namespace OrbitalApes.Demo
                 {
                     var caption=trigger.GetComponentInChildren<Label>();
                     onTelemetry+=()=>{
-                        bool ready=s.Motor.Feed.Supply(s.StageIndex,s.Motor.Fuel)<=0;
+                        bool ready=!(s.HasNextStage && s.Vehicle.Stages[s.StageIndex+1].Passive && s.Loads.Dynamic>=8000) &&
+                            s.Motor.Feed.Supply(s.StageIndex,s.Motor.Fuel)<=0;
                         caption.color=ready?Success:OaTheme.Text;
                     };
                 }

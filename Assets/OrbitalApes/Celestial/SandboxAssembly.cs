@@ -137,7 +137,7 @@ namespace OrbitalApes.Celestial
             if(InitialFeed.Engines.Count==0)return "Нет подачи топлива";
             if(LaunchTwr<=1)return "Тяга меньше веса";
             if(Crewed && !HasCanopy)return "Парашют не установлен";
-            if(Crewed && Ablator==0)return "Нет теплового щита H1";
+            if(Crewed && Ablator==0)return "Без H1 опасен вход с орбиты";
             return null;
         }
     }

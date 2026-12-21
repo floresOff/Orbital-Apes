@@ -371,10 +371,21 @@ namespace OrbitalApes.Demo
 
         void EmptyWorkshop()
         {
-            var empty=ui.Panel(page,W-313,H-151,296,134,TileArt);
+            bool example=NewCatalogue;
+            float height=example?212:134;
+            var empty=ui.Panel(page,W-313,H-height-17,296,height,TileArt);
             ui.Icon(empty,"FolderOpen",29,30,20,Lavender);
-            ui.CaptionAt(empty,"Начать с чертежа",51,30,229,18,null,700);
-            ui.Button(empty,"Образцы и сохранения",14,61,268,56,()=>Files(true),false,"ChevronRight");
+            ui.CaptionAt(empty,example?"Пример для сборки":"Начать с чертежа",51,30,229,18,null,700);
+            if(example)
+            {
+                var suggestion=WorkshopSuggestion();
+                ui.Button(empty,"Пример «"+suggestion.title+"»",14,54,268,48,()=>{
+                    if(InBay && NewCatalogue && Drawing.parts.Count==0 && !InHand)suggestion.open();
+                },false,"Rocket",false,"Можно изменить любую деталь. Оплата при выкатке.");
+                ui.CaptionAt(empty,"Выкатка   ·   "+Coins(suggestion.price),16,122,264,16,
+                    suggestion.price>Career.Balance?Warning:Secondary,600,TextAnchor.MiddleCenter);
+            }
+            ui.Button(empty,"Образцы и сохранения",14,height-73,268,56,()=>Files(true),false,"ChevronRight");
             onInstrument+=()=>{
                 bool visible=!InHand;
                 if(empty.gameObject.activeSelf!=visible)empty.gameObject.SetActive(visible);

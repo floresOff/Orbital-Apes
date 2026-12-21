@@ -73,14 +73,18 @@ namespace OrbitalApes.PlayTests
                 string vector=view.Workbench.Drawing.Encode();
                 CheckBayTarget("FolderOpen");
                 Tap("FolderOpen");yield return null;
-                foreach(string id in new[]{"Новый чертёж","Вектор","Стрела","Спектр","Компас","Меридиан",
-                    "Обсерватория","Носитель","Сохранить","03     Свободно"})CheckBayTarget(id);
+                foreach(string id in new[]{"Новый чертёж","Вектор","Прыжок","Стриж","Воздух","Маяк",
+                    "Сохранить","03     Свободно","Экспедиции"})CheckBayTarget(id);
+                Tap("Экспедиции");yield return null;
+                foreach(string id in new[]{"Стрела","Спектр","Компас","Меридиан",
+                    "Обсерватория","Носитель","Первые полёты"})CheckBayTarget(id);
                 Tap("03     Свободно");yield return null;
                 Object.FindObjectsByType<InputField>().Single(t=>t.name=="Имя чертежа").text="На заре";
                 Tap("Сохранить");yield return null;
                 Assert.AreEqual(vector,PlayerPrefs.GetString(prefix+2));
                 Tap("FolderOpen");yield return null;
                 yield return InterfaceReview("HangarLibrary",3);
+                Tap("Экспедиции");yield return null;
                 Tap("Спектр");yield return null;
                 string spectr=view.Workbench.Drawing.Encode();
                 Assert.AreNotEqual(vector,spectr);

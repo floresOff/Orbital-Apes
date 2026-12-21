@@ -120,6 +120,7 @@ namespace OrbitalApes.Demo
                 Fit(ModuleKind.Densimeter,90);
                 Fit(ModuleKind.Battery,180);
                 Fit(ModuleKind.Whip,270);
+                InstrumentGroup(w,1,"Воздух и передача",ModuleKind.Densimeter,ModuleKind.Barometer);
             }
             return new VehicleWorkshop(w.Drawing,cab);
         }
@@ -131,7 +132,7 @@ namespace OrbitalApes.Demo
             StartDraft();draftName=sensors?"Воздух-02":"Прыжок-01";
             showFiles=false;nextMount=Mount.Bottom;copies=1;
             listOffset=partGroup=0;search="";sizeFilter=null;
-            RefreshDrawing(sensors?"M1 и M3 на баке. Передай данные до отделения кабины.":
+            RefreshDrawing(sensors?"Группа 1   ·   Отправь данные до отделения кабины":
                 "Короткий полёт   ·   на высоте от 100 м отдели кабину",true);
         }
 
@@ -525,6 +526,7 @@ namespace OrbitalApes.Demo
         {
             CancelDrag();
             HidePartCommands();snapMenu=false;
+            if(open && !showFiles)expeditionDesigns=false;
             showFiles=open;replaceSlot=-1;uiDirty=true;
         }
         public void StoreDrawing()

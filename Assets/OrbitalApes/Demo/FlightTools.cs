@@ -42,7 +42,7 @@ namespace OrbitalApes.Demo
             if(box.xMin<W*.5f+74 && box.xMax>W*.5f-74)cost+=1600;
             // A deployed instrument fills roughly the middle third in close view.
             if(box.xMin<W*.66f && box.xMax>W*.34f)cost+=1100;
-            if(box.yMin<190 && box.xMin<412 || box.yMin<158 && box.xMax>W-460)cost+=4000;
+            if(box.yMin<(TipArea?447:190) && box.xMin<412 || box.yMin<158 && box.xMax>W-460)cost+=4000;
             if(box.xMin<84 && box.yMin<403)cost+=6000;
             if(box.yMin<214 && box.xMax>W-460 && Payload!=null)cost+=4500;
             if(box.yMax>H-472 && box.xMin<358 || box.yMax>H-446 && box.xMin<500 ||
@@ -180,7 +180,7 @@ namespace OrbitalApes.Demo
             int shape=HashCode.Combine(s.StageIndex,s.Motor.Released,s.Recovery.Detached,
                 s.Recovery.Phase!=ReturnPhase.None,s.NextEvent,stagingLocked);
             Refresh(instruments,s.Motor.Released?"Орбита и воздух":"Перед стартом",332,new Vector2(418,81),shape);
-            Refresh(cameraTool,"Камера",332,H>=1052?new Vector2(94,193):new Vector2(418,81),(int)shot);
+            Refresh(cameraTool,"Камера",332,H>=1052 && !TipArea?new Vector2(94,193):new Vector2(418,81),(int)shot);
             Vector2 Right(float width,float height,float top)
             {
                 float margin=top+height>engineTop-6?390:top+height>firstCommandTop-6?170:20;

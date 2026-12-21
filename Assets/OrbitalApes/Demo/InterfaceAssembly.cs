@@ -455,20 +455,31 @@ namespace OrbitalApes.Demo
             ui.Button(panel,"Новый чертёж",30,612,241,56,()=>{showFiles=false;ClearVehicle();},false,"Plus");
             ui.Button(panel,confirm?"Заменить":"Сохранить",284,612,260,56,StoreDrawing,true,"Save");
 
-            ui.CaptionAt(panel,"Готовые примеры",605,118,443,18,null,700);
-            bool simple=Career!=null && !Career.InheritedCatalogue;
-            if(simple)ui.CaptionAt(panel,"Детали",955,118,92,16,Secondary,600,TextAnchor.MiddleCenter);
+            bool simple=NewCatalogue;
+            bool archive=simple && expeditionDesigns;
+            if(simple)
+            {
+                ui.Button(panel,"Первые полёты",600,96,226,46,()=>{expeditionDesigns=false;uiDirty=true;},
+                    false,"Rocket",!archive);
+                ui.Button(panel,"Экспедиции",838,96,234,46,()=>{expeditionDesigns=true;uiDirty=true;},
+                    false,"Telescope",archive);
+                ui.CaptionAt(panel,"Чертёж",609,169,193,15,Secondary);
+                ui.CaptionAt(panel,"Выкатка",871,169,88,15,Secondary,600,TextAnchor.MiddleRight);
+                ui.CaptionAt(panel,"Детали",960,169,92,15,Secondary,600,TextAnchor.MiddleCenter);
+            }
+            else ui.CaptionAt(panel,"Готовые примеры",605,118,443,18,null,700);
             int row=0;
-            int pitch=simple?59:75;
+            int pitch=simple?80:75;
             void Example(string title,string icon,string description,Action open,Func<VehicleWorkshop> create)
             {
-                float y=141+row++*pitch;
+                float y=(simple?188:141)+row++*pitch;
                 bool locked=false;
                 string hint=description,count=null;
+                long cost=0;
                 if(simple)
                 {
-                    if(!examplePrices.TryGetValue(title,out var invoice))
-                        examplePrices[title]=invoice=new LaunchQuote(create().Drawing);
+                    var invoice=DesignCost(title,create);
+                    cost=invoice.Total;
                     var plan=Career.Technology.Missing(invoice);
                     var works=Career.Needs(invoice);
                     locked=plan!=null || works!=GroundService.None;
@@ -484,27 +495,37 @@ namespace OrbitalApes.Demo
                     else if(locked)hint=NeedsMessage(works,invoice);
                 }
                 var item=ui.Hit(panel,title,600,y,473,pitch-4,open,null,hint);
+                if(simple)ui.CaptionAt(item.transform,Coins(cost),259,pitch*.5f,100,16,
+                    cost>Career.Balance?Warning:Secondary,600,TextAnchor.MiddleRight);
                 ui.Image(item.transform,Cell,6,pitch*.5f-22,44,44);
                 ui.Icon(item.transform,icon,28,pitch*.5f,22,Lavender);
-                ui.CaptionAt(item.transform,title,67,pitch*.5f-13,354,18,null,700);
-                ui.CaptionAt(item.transform,description,67,pitch*.5f+10,simple?291:354,15,Secondary,500);
+                ui.CaptionAt(item.transform,title,67,pitch*.5f-13,simple?190:354,18,null,700);
+                ui.CaptionAt(item.transform,description,67,pitch*.5f+10,simple?193:354,15,Secondary,500);
                 if(simple)ui.CaptionAt(item.transform,count,358,pitch*.5f,77,16,
                     locked?Secondary:Success,600,TextAnchor.MiddleCenter);
                 ui.Icon(item.transform,locked?"Lock":"ChevronRight",451,pitch*.5f-2,20,Secondary);
-                if(row<(simple?9:7))ui.Rule(panel,670,y+pitch-2,393);
+                if(row<(simple?archive?6:5:7))ui.Rule(panel,670,y+pitch-2,393);
             }
-            if(simple)
+            if(simple && !archive)
             {
-                Example("Прыжок","Rocket","Короткий полёт и возврат",()=>LoadStarter(false),()=>StarterVehicle());
-                Example("Воздух","Pressure","M1, M3 и связь с базой",()=>LoadStarter(true),()=>StarterVehicle(true));
+                Example("Прыжок","Rocket","Кабина с куполом",()=>LoadStarter(false),()=>StarterVehicle());
+                Example("Воздух","Pressure","M1 и M3 на баке",()=>LoadStarter(true),()=>StarterVehicle(true));
+                Example("Стриж","Radio","Зонд с отделением",()=>LoadScout(false),()=>ScoutVehicle(false));
+                Example("Вектор","Rocket","Две ступени и кабина",()=>LoadExample(false),ExampleVehicle);
+                Example("Маяк","Satellite","Спутник с G1 и связью",()=>LoadScout(true),()=>ScoutVehicle(true));
+                ui.Rule(panel,607,597,457);
+                ui.Icon(panel,"Undo2",626,635,21,Lavender);
+                ui.CaptionAt(panel,"Любой пример можно изменить или отменить.",652,622,410,16);
+                ui.CaptionAt(panel,"Оплата только при выкатке.",652,647,410,16,Secondary);
+                return;
             }
-            Example("Вектор","Rocket","Две ступени и кабина",()=>LoadExample(false),ExampleVehicle);
-            Example("Стрела",OaSymbols.Engine,"Два боковых ускорителя",()=>LoadExample(true),HeavyVehicle);
-            Example("Спектр","Microscope","Несколько приборов на борту",LoadResearch,ResearchVehicle);
-            Example("Компас","Magnet","Магнитная съёмка с орбиты",()=>LoadLab(true),CompassVehicle);
+            if(!simple)Example("Вектор","Rocket","Две ступени и кабина",()=>LoadExample(false),ExampleVehicle);
+            Example("Стрела",OaSymbols.Engine,simple?"Два ускорителя":"Два боковых ускорителя",()=>LoadExample(true),HeavyVehicle);
+            Example("Спектр","Microscope",simple?"Лаборатория":"Несколько приборов на борту",LoadResearch,ResearchVehicle);
+            Example("Компас","Magnet",simple?"Магнитная съёмка":"Магнитная съёмка с орбиты",()=>LoadLab(true),CompassVehicle);
             Example("Меридиан","Aperture","Четыре типа оптики",()=>LoadObservatory(false),()=>OpticalVehicle(false));
-            Example("Обсерватория","Telescope","Телескоп и спектрометр",()=>LoadObservatory(true),()=>OpticalVehicle(true));
-            Example("Носитель","Fairing","Телескоп под обтекателем",LoadCarrier,CarrierVehicle);
+            Example("Обсерватория","Telescope",simple?"Спектрометр и O5":"Телескоп и спектрометр",()=>LoadObservatory(true),()=>OpticalVehicle(true));
+            Example("Носитель","Fairing",simple?"O5 под обтекателем":"Телескоп под обтекателем",LoadCarrier,CarrierVehicle);
         }
     }
 }

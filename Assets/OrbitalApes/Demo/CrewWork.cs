@@ -84,6 +84,7 @@ namespace OrbitalApes.Demo
                 if(role==S.Scientist)flightReader=0;
             }
             crewTool.Dirty=true;
+            if(role==S.Pilot)uiDirty=true;
             return true;
         }
 
