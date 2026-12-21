@@ -19,6 +19,26 @@ namespace OrbitalApes.Demo
         double Ordinate(ScienceReading r)=>Forecast!=null || LogDensity?Math.Log10(r.value):ScienceTable.Value(r,channel);
         public Action<ScienceReading> Select;
         public double Low,High,Left,Right;
+        AscentLog trace;
+        bool pressure;
+        int marked;
+        public Action<int> InspectSample;
+        float Value(FlightSample s)=>pressure?s.pascals:s.metres;
+        Vector2 Sample(int i)=>At(trace[i].seconds,Value(trace[i]));
+
+        public void Plot(AscentLog log,bool dynamicPressure,int index)
+        {
+            trace=log;pressure=dynamicPressure;
+            Low=Left=0;High=Right=1;
+            for(int i=0;i<log.Count;i++)
+            {
+                Low=Math.Min(Low,Value(log[i]));
+                High=Math.Max(High,Value(log[i]));
+                Right=Math.Max(Right,log[i].seconds);
+            }
+            marked=Math.Clamp(index,0,log.Count-1);
+            SetVerticesDirty();
+        }
         public bool SameReadout {get;private set;}
         bool time;
         int channel;
@@ -64,8 +84,19 @@ namespace OrbitalApes.Demo
         }
         public void OnPointerClick(PointerEventData e)
         {
-            if(Select==null || !RectTransformUtility.ScreenPointToLocalPointInRectangle(
+            if(!RectTransformUtility.ScreenPointToLocalPointInRectangle(
                 rectTransform,e.position,e.pressEventCamera,out var q))return;
+            if(trace!=null)
+            {
+                int next=0;
+                for(int i=1;i<trace.Count;i++)
+                    if(Math.Abs(Sample(i).x-q.x)<Math.Abs(Sample(next).x-q.x))next=i;
+                marked=next;
+                InspectSample?.Invoke(next);
+                SetVerticesDirty();
+                return;
+            }
+            if(Select==null)return;
             float distance=32*32;
             ScienceReading closest=null;
             foreach(var r in Points)
@@ -105,6 +136,22 @@ namespace OrbitalApes.Demo
                 float y=rect.yMin+8+(rect.height-16)*i/4;
                 Bar(new Vector2(x,rect.yMin+8),new Vector2(x,rect.yMax-8),1,OaTheme.Line);
                 Bar(new Vector2(rect.xMin+8,y),new Vector2(rect.xMax-8,y),1,OaTheme.Line);
+            }
+            if(trace!=null)
+            {
+                for(int i=1;i<trace.Count;i++)
+                {
+                    var p0=Sample(i-1);var p1=Sample(i);
+                    Color shade=OaTheme.Focus;shade.a=.10f;
+                    Quad(new Vector2(p0.x,rect.yMin+8),p0,p1,new Vector2(p1.x,rect.yMin+8),shade);
+                    Bar(p0,p1,2.5f,OaTheme.Focus);
+                }
+                var cross=Sample(marked);
+                Bar(new Vector2(cross.x,rect.yMin+8),new Vector2(cross.x,rect.yMax-8),1.5f,OaTheme.Accent);
+                for(int i=0;i<trace.Count;i++)Dot(Sample(i),3,OaTheme.Focus);
+                Dot(cross,8,OaTheme.Accent);
+                Dot(cross,3,OaTheme.Ink);
+                return;
             }
             if(Forecast!=null)
             {

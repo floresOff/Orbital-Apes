@@ -40,6 +40,7 @@ namespace OrbitalApes.Demo
         {
             if(CanUnseal(s))
                 card.Button(hatchOpen?"Закрыть люк":"Открыть люк",()=>SetHatch(!hatchOpen),false,"Capsule");
+            if(LockReason(s)==null)card.Button("Выход через люк",()=>LeaveCabin(),false,"LogOut");
             if(s.Stack.Landing.Legacy)
             {
                 card.Reading("Опоры",()=>"4 штатные");
@@ -137,7 +138,7 @@ namespace OrbitalApes.Demo
                 return;
             }
             if(p.Spec.Lamp){LightCard(card,p,lab);return;}
-            var spec=ScienceSpec.For(p.kind);
+            var spec=ScienceSpec.For(p.Spec);
             if(p.kind==K.Spectrograph)
             {
                 var lens=lab.Bus.Parts.FirstOrDefault(q=>lab.Spectrometer(q.id)?.id==p.id);

@@ -39,6 +39,7 @@ namespace OrbitalApes.Demo
         static string Illustration(Discovery d)=>d.Kind switch
         {
             Q.Sample or Q.Transect=>d.Source.First.mode==SiteMode.Water?"lake":"ore",
+            Q.Sunlight=>"sky",
             Q.Gravity or Q.Disk or Q.Diameter=>"probe",
             Q.MaxLoads or Q.ThermalLag=>"sensor",
             Q.Field or Q.Polarity=>"aurora",

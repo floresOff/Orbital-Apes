@@ -8,7 +8,8 @@ namespace OrbitalApes.Celestial
         public void SetAutomation(bool enabled)
         {
             var d=Drawing.Copy();
-            foreach(var p in d.parts)if(StageSequence.IsCut(p))p.automatic=enabled;
+            var active=Drawing.LaunchStack();
+            foreach(var p in d.parts)if(StageSequence.IsCut(p) && active.Find(p.id)!=null)p.automatic=enabled;
             Replace(d,Selected);
         }
 
@@ -29,7 +30,7 @@ namespace OrbitalApes.Celestial
             var defaults=new StageSequence(Drawing,true);
             if(defaults.Count!=Drawing.sequenceSize)return Pattern.Custom;
             bool serial=true,parallel=true,open=true,closed=true;
-            foreach(var p in Drawing.parts)
+            foreach(var p in Drawing.LaunchStack().parts)
             {
                 if(!StageSequence.Commandable(p))continue;
                 serial&=p.command-1==defaults.At(p.id);
@@ -50,6 +51,7 @@ namespace OrbitalApes.Celestial
             foreach(var p in d.parts)
             {
                 if(!StageSequence.Commandable(p))continue;
+                if(defaults.At(p.id)<0){p.command=0;continue;}
                 int row=IgnitionRow(defaults,p,concurrent);
                 if(p.kind==ModuleKind.Radial)p.isolated=!transfer;
                 p.command=row+1;
@@ -66,6 +68,7 @@ namespace OrbitalApes.Celestial
             var host=Drawing.Find(a.parent);
             if(host==null)return 0;
             var sequence=new StageSequence(Drawing);
+            if(sequence.At(id)<0)return 0;
             var peers=sequence[sequence.At(id)].Where(p=>p.kind==a.kind && p.parent==a.parent).ToList();
             if(peers.Count<4)return 0;
             // The ring plane can be anywhere along the tank. Reflect about

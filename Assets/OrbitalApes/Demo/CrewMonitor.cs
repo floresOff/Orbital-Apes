@@ -21,26 +21,30 @@ namespace OrbitalApes.Demo
 
         void CockpitPortrait(RectTransform tile)
         {
-            cabin??=new CabinFeed(lens);
+            cabin??=new CabinFeed(lens,OnBoard.Portrait);
             pilotScreen=FeedImage(tile,"Портрет пилота",cabin.Image,62,10,112,101);
             var view=ui.Hit(tile,"Связь с пилотом",58,5,121,125,()=>ToggleTool(crewTool),
-                liveHelp:()=>"Чип   ·   "+cabin?.Caption+"\nОткрыть бортовую камеру");
+                liveHelp:()=>CrewName+"   ·   "+cabin?.Caption+"\nКамера и поручения экипажа");
             ToolIndicator(view.transform,crewTool);
         }
 
         void CrewDetails(FlightTool tool)
         {
+            if(showDuties){DutyPanel(tool);return;}
             var panel=tool.Body;
             FeedImage(panel,"Бортовая камера",cabin.Image,12,53,332,297);
-            ui.CaptionAt(panel,"ЧИП",18,377,86,19,OaTheme.Text,700);
-            var phase=ui.CaptionAt(panel,"",102,377,236,16,Success,600,TextAnchor.MiddleRight);
+            ui.CaptionAt(panel,CallSign.ToUpperInvariant(),18,377,112,17,OaTheme.Text,700);
+            var phase=ui.CaptionAt(panel,"",132,377,206,16,Success,600,TextAnchor.MiddleRight);
             var action=ui.CaptionAt(panel,"",18,406,320,16,Secondary,600);
-            tool.Window.SetHeight(430);
+            ui.Button(panel,"Поручения",15,428,158,47,CabinMode,false,"ClipboardCheck",duties.enabled!=0);
+            var exit=ui.Button(panel,"Выход из люка",177,428,164,47,()=>LeaveCabin(),false,"LogOut");
+            tool.Window.SetHeight(490);
             tool.Update=()=>{
                 if(cabin==null)return;
                 phase.text=cabin.Caption;
                 action.text=cabin.Hint;
-                tool.Window.Summary("Чип   ·   "+cabin.Caption);
+                exit.interactable=LockReason(ContactFlight)==null;
+                tool.Window.Summary(CallSign+"   ·   "+cabin.Caption);
             };
         }
 

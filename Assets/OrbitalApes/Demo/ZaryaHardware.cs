@@ -98,6 +98,7 @@ namespace OrbitalApes.Demo
         public bool SetHatch(bool open)
         {
             var s=ContactFlight;
+            if(Outside && Excursion.mode!=SuitMode.Close)return false;
             if(!LaunchLab || s==null || s.Vehicle?.Crewed==false || open && !CanUnseal(s))return false;
             if(hatchOpen==open)return true;
             hatchOpen=open;
@@ -125,7 +126,7 @@ namespace OrbitalApes.Demo
             }
             if(passenger==null)
             {
-                passenger=new ChipRig(parent.gameObject.layer,true);
+                passenger=new ChipRig(parent.gameObject.layer,true,OnBoard.Portrait);
                 passenger.Model.name="Заря • пилот";
             }
             var body=passenger.Model.transform;
@@ -135,7 +136,7 @@ namespace OrbitalApes.Demo
             passenger.Lighting(parent.rotation*axis*new V(.77f,.52f,.37f),.88f);
             cabin?.MatchSeat(passenger);
         }
-        bool PilotOnBoard=>true;
+        bool PilotOnBoard=>!Outside;
 
         void ReleaseCabin()
         {
@@ -206,9 +207,7 @@ namespace OrbitalApes.Demo
                 for(int i=count;i<mechanism.Count;i++)mechanism[i].Node.gameObject.SetActive(false);
             }
             if(stage!=null && activeCabin==null)return;
-            V origin=stage==null?default:stage.AxisOrigin+(detached?V.up*(float)stage.PodCentre:V.zero);
-            V cabin=stage==null?V.up*(detached?ZaryaHardware.ReleasedHeight:ZaryaHardware.StackHeight):activeCabin.position-origin;
-            var orientation=activeCabin?.rotation??Quaternion.identity;
+            var origin=CabinPivot(ship,activeCabin,out var cabin,out var orientation);
 
             ZaryaHardware.Hatch(hatchFraction,out var offset,out var opening);
             mechanism[0].Node.SetLocalPositionAndRotation(cabin+orientation*offset,orientation*opening);

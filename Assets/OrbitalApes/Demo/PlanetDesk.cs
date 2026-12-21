@@ -183,6 +183,7 @@ namespace OrbitalApes.Demo
             }
             Status();
             globe.Moved=()=>{globeFollow=false;Status();};
+            if(flight!=null && home)SurveyPassControls(root);
 
             SurveySidebar(root,channel,survey,flight,out var onSamplesChanged);
             if(globeLayers)LayerMenu(root,flight);

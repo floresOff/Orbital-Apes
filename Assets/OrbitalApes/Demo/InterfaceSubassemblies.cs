@@ -16,6 +16,10 @@ namespace OrbitalApes.Demo
 
         void TakeBundle(VehicleDrawing branch)
         {
+            // Experiments on a locked blueprint can still be copied inside
+            // that drawing. Pasting new hardware from another one needs proof.
+            var missing=branch.parts.Find(p=>!KnownPart(p.kind) && !Drawing.parts.Exists(q=>q.kind==p.kind));
+            if(missing!=null){FindTechnology(missing.kind);return;}
             BeginPart(branch.parts[0].kind,Mouse.current?.position.ReadValue()??default);
             inBundle=branch;
             pickupFrame=Time.frameCount;
@@ -53,6 +57,14 @@ namespace OrbitalApes.Demo
                 thumb.texture=Center.Workshop.Kit.Icon(first.Spec);
                 thumb.raycastTarget=false;
                 ui.CaptionAt(shelf,name,69,top+25,width-71,17,null,700);
+                var missing=parts.Find(q=>!KnownPart(q.kind));
+                if(missing!=null)
+                {
+                    ui.Icon(shelf,"Lock",77,top+47,15,Secondary);
+                    ui.CaptionAt(shelf,"Нужна деталь "+missing.Spec.Code,92,top+47,width-100,15,Secondary);
+                    ui.Hit(shelf,name,0,top,width,72,()=>FindTechnology(missing.kind),null,"Найти в дереве технологий");
+                    return;
+                }
                 var description=parts.Count<=4?string.Join(" + ",parts.ConvertAll(q=>q.Spec.Code)):
                     $"{first.Spec.Code}    ·    {parts.Count} дет.";
                 ui.CaptionAt(shelf,description,69,top+47,width-71,15,Secondary);
@@ -69,14 +81,18 @@ namespace OrbitalApes.Demo
             {
                 int index=i;
                 int top=262+75*i;
-                var key=AssemblyKey(i);
-                bool has=PlayerPrefs.HasKey(key);
+                var saved=SavedDesign(i,true);
+                bool has=saved.Present;
                 void Save()
                 {
                     if(Picked==null){note.text="Выбери деталь на ракете";return;}
                     if(has && overwriteBranch!=index){overwriteBranch=index;uiDirty=true;return;}
-                    PlayerPrefs.SetString(key,Workbench.CaptureBranch().Encode());
-                    PlayerPrefs.Save();
+                    if(!WriteDesign(index,"Сборка",Workbench.CaptureBranch().Encode(),true))
+                    {
+                        note.text="Не удалось сохранить сборку";
+                        overwriteBranch=-1;
+                        return;
+                    }
                     overwriteBranch=-1;
                     uiDirty=true;
                 }
@@ -89,7 +105,7 @@ namespace OrbitalApes.Demo
                 {
                     try
                     {
-                        var data=VehicleWorkshop.ReadBranch(PlayerPrefs.GetString(key));
+                        var data=VehicleWorkshop.ReadBranch(saved.Data);
                         Tile(data,$"{index+1:00}   {data.parts[0].Spec.Name}",top,258);
                     }
                     catch(Exception ex) when(ex is ArgumentException || ex is FormatException)

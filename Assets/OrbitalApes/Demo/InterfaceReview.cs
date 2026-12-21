@@ -196,3 +196,80 @@ namespace OrbitalApes.Demo
     }
 }
 #endif
+
+#if OA_LAPTOP_PREVIEW && !UNITY_EDITOR
+namespace OrbitalApes.Demo
+{
+    using System.Collections;
+    using System.IO;
+    using UnityEngine;
+    using UnityEngine.UI;
+
+    public sealed partial class AurelisView
+    {
+        // Explicit Windows smoke run. Normal launches do not start a tour or write captures.
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        static void CheckCrewBuild()
+        {
+            if(System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-checkCrewBuild")<0)return;
+            Application.runInBackground=true;
+            Application.targetFrameRate=10;
+            QualitySettings.vSyncCount=0;
+            Application.logMessageReceived+=(message,stack,kind)=>{
+                if(kind is LogType.Exception or LogType.Error or LogType.Assert)Application.Quit(2);
+            };
+            var view=FindAnyObjectByType<AurelisView>();
+            if(!view){Debug.LogError("Aurelis scene not loaded");return;}
+            view.StartCoroutine(view.CheckCrewRoute());
+        }
+
+        IEnumerator CheckCrewRoute()
+        {
+            void Press(string title)
+            {
+                foreach(var button in FindObjectsByType<Button>())
+                    if(button.name==title && button.IsInteractable()){button.onClick.Invoke();return;}
+                throw new System.InvalidOperationException("Unavailable control: "+title);
+            }
+            IEnumerator Shot(string name)
+            {
+                for(int n=0;n<5;n++)yield return null;
+                yield return new WaitForEndOfFrame();
+                var image=ScreenCapture.CaptureScreenshotAsTexture();
+                try
+                {
+                    var path=System.IO.Path.Combine(System.IO.Path.GetDirectoryName(Application.consoleLogPath),"Player"+name+".jpg");
+                    File.WriteAllBytes(path,image.EncodeToJPG(94));
+                }
+                finally{Destroy(image);}
+                Debug.Log($"OA-CR-003 {name} {Screen.width}x{Screen.height} cap={Application.targetFrameRate} quiet={QuietRendering} outside={Outside}");
+            }
+
+            yield return new WaitForSecondsRealtime(4);
+            if(!AtMenu)throw new System.InvalidOperationException("Expected home screen");
+            yield return Shot("Menu");
+            Press("Космодром «Венец»");
+            Clock.SetRate(0);
+            yield return null;yield return null;
+            SelectFacility(0);EnterFacility();CompleteTransition();
+            yield return null;yield return null;
+            Press("Образцы и сохранения");yield return null;yield return null;
+            Press("Вектор");yield return null;yield return null;
+            if(!RollOut())throw new System.InvalidOperationException("Rollout: "+BuildIssue);
+            Clock.SetRate(0);
+            yield return Shot("Pad");
+            Press("Выйти из кабины");
+            Clock.SetRate(1);
+            for(int i=0;i<240 && Outside && !Excursion.CanWalk;i++)yield return null;
+            if(!Outside || !Excursion.CanWalk)throw new System.InvalidOperationException("Could not descend");
+            yield return Shot("Walk");
+            Press("В кабину");
+            for(int i=0;i<240 && Outside;i++)yield return null;
+            if(Outside || HatchOpen || !LaunchLab)throw new System.InvalidOperationException("Could not board");
+            yield return Shot("Return");
+            Debug.Log("OA-CR-003 Windows check passed");
+            Application.Quit();
+        }
+    }
+}
+#endif

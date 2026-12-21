@@ -33,7 +33,7 @@ namespace OrbitalApes.Demo
         double toolTick;
         float firstCommandTop,engineTop;
 
-        bool CanSeeFlightTools=>LaunchLab && CloseProbe && !IsMap && !overlay && !hide && !scienceOpen &&
+        bool CanSeeFlightTools=>!Outside && LaunchLab && CloseProbe && !IsMap && !overlay && !hide && !scienceOpen &&
             !stageDesk && !WatchingSection && !AtCenter && !legacyFlight && !ProbeFilm && !planningScience;
 
         float AvoidFlightControls(Rect box)
@@ -42,7 +42,7 @@ namespace OrbitalApes.Demo
             if(box.xMin<W*.5f+74 && box.xMax>W*.5f-74)cost+=1600;
             // A deployed instrument fills roughly the middle third in close view.
             if(box.xMin<W*.66f && box.xMax>W*.34f)cost+=1100;
-            if(box.yMin<190 && box.xMin<412 || box.yMin<158 && box.xMax>W-460)cost+=4000;
+            if(box.yMin<(TipArea?447:190) && box.xMin<412 || box.yMin<158 && box.xMax>W-460)cost+=4000;
             if(box.xMin<84 && box.yMin<403)cost+=6000;
             if(box.yMin<214 && box.xMax>W-460 && Payload!=null)cost+=4500;
             if(box.yMax>H-472 && box.xMin<358 || box.yMax>H-446 && box.xMin<500 ||
@@ -52,6 +52,7 @@ namespace OrbitalApes.Demo
             if(box.yMax>firstCommandTop-6 && box.xMax>W-164 ||
                 box.yMax>engineTop-6 && box.xMax>W-384)cost+=12000;
             if(box.yMax>H-108)cost+=6000;
+            if(box.yMax>H-168 && box.xMax>708 && box.xMin<Mathf.Max(708,(W-RibbonWidth)*.5f)+RibbonWidth)cost+=6000;
             if(box.yMin<274 && box.xMax>W-370 && OfferReturn)cost+=3000;
             return cost;
         }
@@ -179,7 +180,7 @@ namespace OrbitalApes.Demo
             int shape=HashCode.Combine(s.StageIndex,s.Motor.Released,s.Recovery.Detached,
                 s.Recovery.Phase!=ReturnPhase.None,s.NextEvent,stagingLocked);
             Refresh(instruments,s.Motor.Released?"Орбита и воздух":"Перед стартом",332,new Vector2(418,81),shape);
-            Refresh(cameraTool,"Камера",332,H>=1052?new Vector2(94,193):new Vector2(418,81),(int)shot);
+            Refresh(cameraTool,"Камера",332,H>=1052 && !TipArea?new Vector2(94,193):new Vector2(418,81),(int)shot);
             Vector2 Right(float width,float height,float top)
             {
                 float margin=top+height>engineTop-6?390:top+height>firstCommandTop-6?170:20;
@@ -188,7 +189,7 @@ namespace OrbitalApes.Demo
             Refresh(energyTool,"Энергия борта",414,Right(414,Payload?.Lamps.Count>0?374:292,220),Payload?.Lamps.Count??0);
             Refresh(returnTool,"План спуска",360,Right(360,362,279),shape);
             Refresh(propulsionTool,"Двигатель",358,Right(358,416,220),shape);
-            Refresh(crewTool,"Кабина",356,Right(356,430,220),0);
+            Refresh(crewTool,"Кабина",356,Right(356,Career==null?729:550,218),shape);
             RefreshPartCard();
             FlightDesk.Display(true,page);
         }

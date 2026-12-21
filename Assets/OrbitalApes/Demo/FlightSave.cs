@@ -48,7 +48,8 @@ namespace OrbitalApes.Demo
             public Trial trial;
             public LandingTest landing;
             public int contactVersion,airVersion,rocketVersion;
-            public string vehicle,blueprint,science,looseSections,displayName;
+            public string vehicle,blueprint,bindings,science,looseSections,displayName,excursion,ticket;
+            public CrewSchedule crew;
             public int stage,commandRow;
             public long[] tankStart;
             public bool lit,clamp,released,spent,waiting,stageLock;
@@ -102,7 +103,10 @@ namespace OrbitalApes.Demo
                     record.looseSections=sim.SaveSections();
                     record.vehicle=sim.Vehicle==null?"OA-R1.1":"OA-VE.1";
                     record.blueprint=sim.Vehicle?.Blueprint;
+                    record.bindings=JsonUtility.ToJson(flightActions);
                     record.displayName=flightName;
+                    record.ticket=programTicket;
+                record.crew=duties;
                     record.stage=sim.StageIndex;
                     if(m.Feed!=null)
                     {
@@ -113,6 +117,7 @@ namespace OrbitalApes.Demo
                     record.stageLock=sim.Vehicle!=null && stagingLocked;
                     record.recovery=sim.RecoveryKnot;
                 record.hatchFraction=hatchFraction;record.hatchOpen=hatchOpen;
+                if(fieldKit!=null)record.excursion=fieldKit.Encode();
                     record.stand=sim.Stand;
                     record.lit=cmd.Ignition;record.clamp=cmd.Clamp;record.assist=cmd.Assist;
                     record.hold=cmd.Hold;record.stick=cmd.Stick;
@@ -179,9 +184,14 @@ namespace OrbitalApes.Demo
             return ok;
         }
 
-        bool RestoreRocket(Record r)
+        bool RestoreRocket(Record r,OrbitBerth waking=null)
         {
             bool modular=(r.rocketVersion is 2 or 3 or 4) && r.vehicle=="OA-VE.1";
+            if(waking!=null)
+            {
+                if(!modular || Career?.Berthed(waking.Launch)!=waking || r.ticket!=waking.Ticket)return false;
+            }
+            else if(!string.IsNullOrEmpty(r.ticket) && (!modular || Career?.OwnsFlight(r.ticket)!=true))return false;
             if(!modular && (r.rocketVersion!=1 || r.vehicle!="OA-R1.1" || r.stage!=0 || !string.IsNullOrEmpty(r.blueprint)) || r.revision!=Catalogue.Revision ||
                 r.model!=ProbeFlight.ModelVersion || r.ships?.Length!=1 || r.trial!=Trial.Landing ||
                 r.contactVersion!=1 || r.index!=0 || r.airVersion!=0 || r.multi) return false;
@@ -199,6 +209,13 @@ namespace OrbitalApes.Demo
             try
             {
                 var vehicle=modular?VehiclePlan.Prepare(VehicleDrawing.Decode(r.blueprint)):null;
+                ActionDeck bindings=null;
+                if(!string.IsNullOrEmpty(r.bindings))
+                {
+                    bindings=JsonUtility.FromJson<ActionDeck>(r.bindings);
+                    if(bindings==null)return false;
+                    bindings.Validate(vehicle?.Stages[0].Parts??Array.Empty<VehiclePart>());
+                }
                 if(modular && !(r.recovery.Shield>=0 && r.recovery.Shield<=vehicle.Ablator))return false;
                 var sim=ProbeFlight.OnPad(origin,earth,ground,r.stand,vehicle:vehicle);
                 double3 h=q.temperatures,m=r.motor;
@@ -228,6 +245,18 @@ namespace OrbitalApes.Demo
                 if(!(r.hatchFraction>=0 && r.hatchFraction<=1) || r.hatchOpen &&
                     (!CanUnseal(sim) || vehicle?.Crewed==false))return false;
                 sim.RestoreSections(r.looseSections);
+                var bag=RestoreSuit(r.excursion,sim,date,ground,r.hatchOpen);
+                if(!CanRestoreCrew(sim,r.ticket,r.crew,bindings,bag,r.stageLock))return false;
+                if(waking!=null)
+                {
+                    // Resolve the original physics knot before propagating it.
+                    // Dormant experiments and the radio queue receive no free time.
+                    if(!waking.Matches(sim) || date.Instant.Total>Snapshot.Instant.Total ||
+                       !sim.Switch(PhysicsMode.Rails,date) || !sim.Advance(Snapshot) ||
+                       !sim.State.Instant.Equals(Snapshot.Instant) || !OrbitBerth.Safe(sim))return false;
+                    instant=Snapshot.Instant;
+                    date=Snapshot;
+                }
                 var payload=CreatePayload(sim,date,ground,r.science);
                 if(payload!=null && !payload.KnownHardware(vehicle.Stages[0]))return false;
                 ReleaseProbes();
@@ -242,8 +271,11 @@ namespace OrbitalApes.Demo
                 Clock.SetRate(0);
                 Clock.Seek(instant);
                 Snapshot=date;
-                StartRocket(sim,payload,r.displayName);
+                StartRocket(sim,payload,r.displayName,bindings,r.crew);
+                programTicket=r.ticket;
                 hatchFraction=hatchStart=r.hatchFraction;hatchOpen=r.hatchOpen;hatchTime=sim.Elapsed;
+                fieldKit=bag;
+                if(Outside){SuitWorld=LocateSuit(sim,date[earth],Ground,Excursion.space,bag.bridge);ReadSuit();ScanFlags();}
                 stagingLocked=modular && r.stageLock;
                 StepProbes();
                 return true;

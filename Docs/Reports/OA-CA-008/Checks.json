@@ -1,0 +1,584 @@
+[
+  {
+    "run": "FinalFlightBook",
+    "utc": "2026-12-21 16:01:00Z",
+    "passed": 86,
+    "failed": 0,
+    "skipped": 0,
+    "result": "Passed",
+    "seconds": 6.6232074,
+    "cases": [
+      {
+        "test": "OrbitalApes.Tests.AccountTests.AbortedRealTwoStageTestFlightReturnsOnlyCapsuleHardwareOnce",
+        "result": "Passed",
+        "seconds": 0.620396
+      },
+      {
+        "test": "OrbitalApes.Tests.AccountTests.ReadOnlyV1MigrationAndFirstWriteKeepsOriginalBackup",
+        "result": "Passed",
+        "seconds": 0.026786
+      },
+      {
+        "test": "OrbitalApes.Tests.AccountTests.RejectsRehashedButUnbalancedLedger",
+        "result": "Passed",
+        "seconds": 0.086451
+      },
+      {
+        "test": "OrbitalApes.Tests.AccountTests.ScienceIsAvailableBeforeCheckpointAndNeverPaysTwice",
+        "result": "Passed",
+        "seconds": 0.041945
+      },
+      {
+        "test": "OrbitalApes.Tests.AscentLogTests.CompressionPreservesMaximaAndDoesNotSaveOnEveryTick",
+        "result": "Passed",
+        "seconds": 0.17404
+      },
+      {
+        "test": "OrbitalApes.Tests.AscentLogTests.HistoricalLaunchHasTheReceiptsButNoFabricatedTrace",
+        "result": "Passed",
+        "seconds": 0.009593
+      },
+      {
+        "test": "OrbitalApes.Tests.CareerBackupTests.ConfirmationCannotOverwriteAConcurrentRepairOrAChangedSlot",
+        "result": "Passed",
+        "seconds": 0.039154
+      },
+      {
+        "test": "OrbitalApes.Tests.CareerBackupTests.NoRestoreWithoutTheRightAccountRevisionAndArchive",
+        "result": "Passed",
+        "seconds": 0.068716
+      },
+      {
+        "test": "OrbitalApes.Tests.CareerBackupTests.RecoveryQuarantinesTheExactTornFileAndDoesNotReplayScience",
+        "result": "Passed",
+        "seconds": 0.054308
+      },
+      {
+        "test": "OrbitalApes.Tests.CareerTests.EarlierWriterCannotReplaceNewerProgress",
+        "result": "Passed",
+        "seconds": 0.02095
+      },
+      {
+        "test": "OrbitalApes.Tests.CareerTests.FuelAndEveryPhysicalCopyAreCharged",
+        "result": "Passed",
+        "seconds": 0.019302
+      },
+      {
+        "test": "OrbitalApes.Tests.CareerTests.InvalidNameDoesNotCreateSlot(\"\")",
+        "result": "Passed",
+        "seconds": 0.000932
+      },
+      {
+        "test": "OrbitalApes.Tests.CareerTests.InvalidNameDoesNotCreateSlot(\"   \")",
+        "result": "Passed",
+        "seconds": 0.000228
+      },
+      {
+        "test": "OrbitalApes.Tests.CareerTests.InvalidNameDoesNotCreateSlot(\"<b>test\")",
+        "result": "Passed",
+        "seconds": 0.000211
+      },
+      {
+        "test": "OrbitalApes.Tests.CareerTests.InvalidNameDoesNotCreateSlot(\"a\\nb\")",
+        "result": "Passed",
+        "seconds": 0.000225
+      },
+      {
+        "test": "OrbitalApes.Tests.CareerTests.InvalidNameDoesNotCreateSlot(\"1234567890123456789012345\")",
+        "result": "Passed",
+        "seconds": 0.000221
+      },
+      {
+        "test": "OrbitalApes.Tests.CareerTests.LockedSlotFailsBeforeDebitAndInterruptedTempCanBeReplaced",
+        "result": "Passed",
+        "seconds": 0.030669
+      },
+      {
+        "test": "OrbitalApes.Tests.CareerTests.MissingFundedJournalBlocksFurtherSpending",
+        "result": "Passed",
+        "seconds": 0.019183
+      },
+      {
+        "test": "OrbitalApes.Tests.CareerTests.OnlyDeliveredResultsPayAndSameAreaPaysOnce",
+        "result": "Passed",
+        "seconds": 0.023233
+      },
+      {
+        "test": "OrbitalApes.Tests.CareerTests.SlotScopeAndBackupAreIndependent",
+        "result": "Passed",
+        "seconds": 0.045007
+      },
+      {
+        "test": "OrbitalApes.Tests.CareerTests.SupportCoversOneSmallRestartButCannotAccumulate",
+        "result": "Passed",
+        "seconds": 0.191052
+      },
+      {
+        "test": "OrbitalApes.Tests.ContractTests.BrokenSaveAndStaleWritersCannotDetachProofFromPayment",
+        "result": "Passed",
+        "seconds": 0.040712
+      },
+      {
+        "test": "OrbitalApes.Tests.ContractTests.MultipleIndependentResearchTracksWithoutSigningAnything",
+        "result": "Passed",
+        "seconds": 0.022734
+      },
+      {
+        "test": "OrbitalApes.Tests.ContractTests.NoAdvanceOrRetrospectivePaymentAndBonusRequiresTheSameResult",
+        "result": "Passed",
+        "seconds": 0.040777
+      },
+      {
+        "test": "OrbitalApes.Tests.ContractTests.OrbitRequiresBoundTrajectoryWithSafePericentre(0.7d,False)",
+        "result": "Passed",
+        "seconds": 0.027534
+      },
+      {
+        "test": "OrbitalApes.Tests.ContractTests.OrbitRequiresBoundTrajectoryWithSafePericentre(1.0d,True)",
+        "result": "Passed",
+        "seconds": 0.032476
+      },
+      {
+        "test": "OrbitalApes.Tests.ContractTests.OrbitRequiresBoundTrajectoryWithSafePericentre(1.6d,False)",
+        "result": "Passed",
+        "seconds": 0.020832
+      },
+      {
+        "test": "OrbitalApes.Tests.ContractTests.SameFlightCanSetRecordsAndFulfilMultipleOrdersOnActualTouchdown",
+        "result": "Passed",
+        "seconds": 0.331822
+      },
+      {
+        "test": "OrbitalApes.Tests.ContractTests.V2RolloutsMigrateWithoutInventingAccomplishments",
+        "result": "Passed",
+        "seconds": 0.02738
+      },
+      {
+        "test": "OrbitalApes.Tests.ContractTests.WithdrawalReplacementAndRetryLeaveAnHonestHistory",
+        "result": "Passed",
+        "seconds": 0.04176
+      },
+      {
+        "test": "OrbitalApes.Tests.EngineeringTests.ActualAcquisitionSaturatesTheSelectedStoreAndSurvivesResume(False,24)",
+        "result": "Passed",
+        "seconds": 0.048932
+      },
+      {
+        "test": "OrbitalApes.Tests.EngineeringTests.ActualAcquisitionSaturatesTheSelectedStoreAndSurvivesResume(True,96)",
+        "result": "Passed",
+        "seconds": 0.017119
+      },
+      {
+        "test": "OrbitalApes.Tests.EngineeringTests.AnIndependentGravitySeriesQualifiesTheSameComputerOnlyOnce",
+        "result": "Passed",
+        "seconds": 0.036264
+      },
+      {
+        "test": "OrbitalApes.Tests.EngineeringTests.BranchCopiesKeepEngineeringButParkedOptionsAreNeverBilled",
+        "result": "Passed",
+        "seconds": 0.010956
+      },
+      {
+        "test": "OrbitalApes.Tests.EngineeringTests.FluxUsesOccultationAcrossTheSameWorldAndOnlyStudiedData",
+        "result": "Passed",
+        "seconds": 0.034008
+      },
+      {
+        "test": "OrbitalApes.Tests.EngineeringTests.NoPaperLaunchWithAnUnqualifiedBlueprintOrAnUnpaidTest",
+        "result": "Passed",
+        "seconds": 0.041086
+      },
+      {
+        "test": "OrbitalApes.Tests.EngineeringTests.OnlyTestedEvidenceCanFundEngineeringAndAnOverloadedRigCannotPass",
+        "result": "Passed",
+        "seconds": 0.023163
+      },
+      {
+        "test": "OrbitalApes.Tests.EngineeringTests.PairedReadingsAtSubsonicSpeedExplainWhyTheHeatTestIsUnavailable",
+        "result": "Passed",
+        "seconds": 0.022482
+      },
+      {
+        "test": "OrbitalApes.Tests.EngineeringTests.PeakFollowupUsesHeatModelAndChangesFlightMassAndShieldOnlyWhenFitted",
+        "result": "Passed",
+        "seconds": 0.022438
+      },
+      {
+        "test": "OrbitalApes.Tests.EngineeringTests.PowerAssemblyStoresOnlyAttachedEnergyAndForecastIncludesTheSmallerArea",
+        "result": "Passed",
+        "seconds": 0.009786
+      },
+      {
+        "test": "OrbitalApes.Tests.EngineeringTests.VersionFiveKeepsItsDraftAndCertificatesNeedTheOriginalWitnesses",
+        "result": "Passed",
+        "seconds": 0.039464
+      },
+      {
+        "test": "OrbitalApes.Tests.FlightPassTests.ElyriaTraceMatchesIndependentSensorCoordinates(-17353,0)",
+        "result": "Passed",
+        "seconds": 0.009495
+      },
+      {
+        "test": "OrbitalApes.Tests.FlightPassTests.ElyriaTraceMatchesIndependentSensorCoordinates(0,1.05d)",
+        "result": "Passed",
+        "seconds": 0.005722
+      },
+      {
+        "test": "OrbitalApes.Tests.FlightPassTests.ElyriaTraceMatchesIndependentSensorCoordinates(174321123,1.49d)",
+        "result": "Passed",
+        "seconds": 0.00487
+      },
+      {
+        "test": "OrbitalApes.Tests.FlightPassTests.RefuseAtmosphereMoonAndInvalidReceiverBeforePlanning",
+        "result": "Passed",
+        "seconds": 0.000835
+      },
+      {
+        "test": "OrbitalApes.Tests.MountTests.OffsetRailsCanFly(-3.9f,0.0f)",
+        "result": "Passed",
+        "seconds": 0.010216
+      },
+      {
+        "test": "OrbitalApes.Tests.MountTests.OffsetRailsCanFly(-1.5f,0.9f)",
+        "result": "Passed",
+        "seconds": 0.001009
+      },
+      {
+        "test": "OrbitalApes.Tests.MountTests.OffsetRailsCanFly(-2.2f,-1.2f)",
+        "result": "Passed",
+        "seconds": 0.000948
+      },
+      {
+        "test": "OrbitalApes.Tests.MountTests.PlaceBoosterAlongsideAnyVehicle(2)",
+        "result": "Passed",
+        "seconds": 0.008325
+      },
+      {
+        "test": "OrbitalApes.Tests.MountTests.PlaceBoosterAlongsideAnyVehicle(3)",
+        "result": "Passed",
+        "seconds": 0.001152
+      },
+      {
+        "test": "OrbitalApes.Tests.MountTests.PlaceBoosterAlongsideAnyVehicle(4)",
+        "result": "Passed",
+        "seconds": 0.001314
+      },
+      {
+        "test": "OrbitalApes.Tests.MountTests.RejectDisconnectedSubassemblies",
+        "result": "Passed",
+        "seconds": 0.000629
+      },
+      {
+        "test": "OrbitalApes.Tests.MountTests.SkinExcludesCornersAndBackFaces",
+        "result": "Passed",
+        "seconds": 0.001487
+      },
+      {
+        "test": "OrbitalApes.Tests.MountTests.SkinOnRotatedPart(0.0f,2.38f)",
+        "result": "Passed",
+        "seconds": 0.001587
+      },
+      {
+        "test": "OrbitalApes.Tests.MountTests.SkinOnRotatedPart(178.0f,-3.93f)",
+        "result": "Passed",
+        "seconds": 7E-05
+      },
+      {
+        "test": "OrbitalApes.Tests.MountTests.SkinOnRotatedPart(-76.0f,-1.34f)",
+        "result": "Passed",
+        "seconds": 5.5E-05
+      },
+      {
+        "test": "OrbitalApes.Tests.OpportunityTests.FollowUpChangesWithKnowledgeAndClosedQuestionsNeverReappear",
+        "result": "Passed",
+        "seconds": 0.048924
+      },
+      {
+        "test": "OrbitalApes.Tests.OpportunityTests.NegativeResultIsFundedAndASecondSortieIsIndependent",
+        "result": "Passed",
+        "seconds": 0.049746
+      },
+      {
+        "test": "OrbitalApes.Tests.OpportunityTests.OpenSurveyRequiresNewCellsOnTheRightWorldAndInstrument",
+        "result": "Passed",
+        "seconds": 0.070604
+      },
+      {
+        "test": "OrbitalApes.Tests.OpportunityTests.ReadingTheBoardDoesNotGrantOrShuffleAnything",
+        "result": "Passed",
+        "seconds": 0.018726
+      },
+      {
+        "test": "OrbitalApes.Tests.OpportunityTests.RecognizedTargetsUnlockOneNewComparisonAtATime",
+        "result": "Passed",
+        "seconds": 0.042964
+      },
+      {
+        "test": "OrbitalApes.Tests.OpportunityTests.SignedV3TermsSurviveChangesToTheBoard",
+        "result": "Passed",
+        "seconds": 0.034214
+      },
+      {
+        "test": "OrbitalApes.Tests.ProgramLibraryTests.OldPreferencesAreStagedOnceAndTravelWithTheAccount",
+        "result": "Passed",
+        "seconds": 0.023596
+      },
+      {
+        "test": "OrbitalApes.Tests.ProgramLibraryTests.OneBadOrStaleDrawingCannotOverwriteTheOtherVersions",
+        "result": "Passed",
+        "seconds": 0.049313
+      },
+      {
+        "test": "OrbitalApes.Tests.ProgrammeBalanceTests.InitialCapitalIsTheFirstReceiptAndCannotBuyDiscovery(Small,12000)",
+        "result": "Passed",
+        "seconds": 0.018715
+      },
+      {
+        "test": "OrbitalApes.Tests.ProgrammeBalanceTests.InitialCapitalIsTheFirstReceiptAndCannotBuyDiscovery(Standard,30000)",
+        "result": "Passed",
+        "seconds": 0.016972
+      },
+      {
+        "test": "OrbitalApes.Tests.ProgrammeBalanceTests.InitialCapitalIsTheFirstReceiptAndCannotBuyDiscovery(Large,50000)",
+        "result": "Passed",
+        "seconds": 0.016564
+      },
+      {
+        "test": "OrbitalApes.Tests.ProgrammeBalanceTests.InvalidGrantLeavesSlotFreeAndChangingItLaterBreaksReconciliation",
+        "result": "Passed",
+        "seconds": 0.014799
+      },
+      {
+        "test": "OrbitalApes.Tests.ProgrammeBalanceTests.MigratingAPaidPilotFlightRetainsOnlyPreviouslyEarnedDesigns",
+        "result": "Passed",
+        "seconds": 0.01208
+      },
+      {
+        "test": "OrbitalApes.Tests.RosterTests.ComputerAndParkedCabinHaveNoPassenger",
+        "result": "Passed",
+        "seconds": 0.029458
+      },
+      {
+        "test": "OrbitalApes.Tests.RosterTests.IntakeIsStableAndOnlyTheChosenVacancyChanges",
+        "result": "Passed",
+        "seconds": 0.036228
+      },
+      {
+        "test": "OrbitalApes.Tests.RosterTests.OldProvenReturnTransfersToTheFounderWithoutBillingAgain",
+        "result": "Passed",
+        "seconds": 0.032381
+      },
+      {
+        "test": "OrbitalApes.Tests.RosterTests.RehashedBadReceiptsOrQualificationsAreRejected(\"\\\"assigned\\\":3\",\"\\\"assigned\\\":11\")",
+        "result": "Passed",
+        "seconds": 0.038456
+      },
+      {
+        "test": "OrbitalApes.Tests.RosterTests.RehashedBadReceiptsOrQualificationsAreRejected(\"\\\"pilot\\\":3\",\"\\\"pilot\\\":0\")",
+        "result": "Passed",
+        "seconds": 0.039087
+      },
+      {
+        "test": "OrbitalApes.Tests.RosterTests.RehashedBadReceiptsOrQualificationsAreRejected(\"\\\"skills\\\":2\",\"\\\"skills\\\":3\")",
+        "result": "Passed",
+        "seconds": 0.037789
+      },
+      {
+        "test": "OrbitalApes.Tests.RosterTests.RehashedBadReceiptsOrQualificationsAreRejected(\"\\\"work\\\":0\",\"\\\"work\\\":4\")",
+        "result": "Passed",
+        "seconds": 0.039887
+      },
+      {
+        "test": "OrbitalApes.Tests.RosterTests.RehashedBadReceiptsOrQualificationsAreRejected(\"\\\"ticket\\\":\\\"3/0\\\"\",\"\\\"ticket\\\":\\\"6/0\\\"\")",
+        "result": "Passed",
+        "seconds": 0.039011
+      },
+      {
+        "test": "OrbitalApes.Tests.RosterTests.ReserveAndStaleWritersCannotBeBypassedByHiring",
+        "result": "Passed",
+        "seconds": 0.102132
+      },
+      {
+        "test": "OrbitalApes.Tests.RosterTests.WorkAndTrainingAreIndividualAndBoundToTheManifestAtRollout",
+        "result": "Passed",
+        "seconds": 0.183657
+      },
+      {
+        "test": "OrbitalApes.Tests.StationTests.ChargesOnlyAtThePadAndPreservesBothOrbitHistories",
+        "result": "Passed",
+        "seconds": 1.057125
+      },
+      {
+        "test": "OrbitalApes.Tests.StationTests.StaleWriterCannotOverwriteTheActiveStationOrChargeAgain",
+        "result": "Passed",
+        "seconds": 0.964624
+      },
+      {
+        "test": "OrbitalApes.Tests.TechnologyTests.EveryDesignIsReachableAndUniquelyMapped",
+        "result": "Passed",
+        "seconds": 0.025986
+      },
+      {
+        "test": "OrbitalApes.Tests.TechnologyTests.PaidFlightAndSafeReturnOpenDifferentBranchesWithoutSigningAnything",
+        "result": "Passed",
+        "seconds": 0.114338
+      },
+      {
+        "test": "OrbitalApes.Tests.TechnologyTests.ReceiptStudyAndLabConclusionUseTheSameHistoryInAnyOrder",
+        "result": "Passed",
+        "seconds": 0.03127
+      },
+      {
+        "test": "OrbitalApes.Tests.TechnologyTests.SixKeepsTheEntireStockButNeverGrantsUpgrades",
+        "result": "Passed",
+        "seconds": 0.012738
+      },
+      {
+        "test": "OrbitalApes.Tests.TechnologyTests.UnknownPartsBlockImportedRocketsButDoNotTaxTheBench",
+        "result": "Passed",
+        "seconds": 0.017863
+      }
+    ]
+  },
+  {
+    "run": "ClosingPioneers",
+    "utc": "2026-12-21 16:01:38Z",
+    "passed": 5,
+    "failed": 0,
+    "skipped": 0,
+    "result": "Passed",
+    "seconds": 137.9843411,
+    "cases": [
+      {
+        "test": "OrbitalApes.PlayTests.VenetsTests.FirstFourPartsLiftAndBringThePilotBackFromTheSea",
+        "result": "Passed",
+        "seconds": 51.932376
+      },
+      {
+        "test": "OrbitalApes.PlayTests.VenetsTests.OptionalStartUsesOnlyUnlockedHardware",
+        "result": "Passed",
+        "seconds": 10.005259
+      },
+      {
+        "test": "OrbitalApes.PlayTests.VenetsTests.PilotDelegatesTheFirstHopAndEarnsFieldCredentials",
+        "result": "Passed",
+        "seconds": 44.008759
+      },
+      {
+        "test": "OrbitalApes.PlayTests.VenetsTests.TechnologyLinksPanAndReturnToTheSameEmptyWorkshop",
+        "result": "Passed",
+        "seconds": 5.873963
+      },
+      {
+        "test": "OrbitalApes.PlayTests.VenetsTests.VoluntarySoundingFundsResearchAndUnlocksOrbitWithoutJobs",
+        "result": "Passed",
+        "seconds": 25.671051
+      }
+    ]
+  },
+  {
+    "run": "LibraryFlight",
+    "utc": "2026-12-21 14:38:33Z",
+    "passed": 4,
+    "failed": 0,
+    "skipped": 0,
+    "result": "Passed",
+    "seconds": 25.7298533,
+    "cases": [
+      {
+        "test": "OrbitalApes.PlayTests.VenetsTests.DrawingsAndBranchesBelongToTheirProgramme",
+        "result": "Passed",
+        "seconds": 6.352002
+      },
+      {
+        "test": "OrbitalApes.PlayTests.VenetsTests.StoreAndPlaceBoosterInOneUndoStep",
+        "result": "Passed",
+        "seconds": 3.762382
+      },
+      {
+        "test": "OrbitalApes.PlayTests.VenetsTests.VehicleFromCatalogToUpperStage",
+        "result": "Passed",
+        "seconds": 8.517912
+      },
+      {
+        "test": "OrbitalApes.PlayTests.VenetsTests.WorkshopDeskDraftHistoryAndSaveAs",
+        "result": "Passed",
+        "seconds": 6.597938
+      }
+    ]
+  },
+  {
+    "run": "RestoreFlight",
+    "utc": "2026-12-21 14:39:43Z",
+    "passed": 2,
+    "failed": 0,
+    "skipped": 0,
+    "result": "Passed",
+    "seconds": 10.6803788,
+    "cases": [
+      {
+        "test": "OrbitalApes.PlayTests.VenetsTests.DamagedProgrammeNeedsConsentToRestoreItsBackup",
+        "result": "Passed",
+        "seconds": 6.139583
+      },
+      {
+        "test": "OrbitalApes.PlayTests.VenetsTests.GrantChoiceChangesCashOnly",
+        "result": "Passed",
+        "seconds": 4.048006
+      }
+    ]
+  },
+  {
+    "run": "ReportPilot",
+    "utc": "2026-12-21 14:47:56Z",
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "result": "Passed",
+    "seconds": 12.2379844,
+    "cases": [
+      {
+        "test": "OrbitalApes.PlayTests.VenetsTests.FlightBookOpensAndCopiesTheEarnedDesignWithoutASecondPurchase",
+        "result": "Passed",
+        "seconds": 11.757511
+      }
+    ]
+  },
+  {
+    "run": "FourLaunches",
+    "utc": "2026-12-21 15:05:18Z",
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "result": "Passed",
+    "seconds": 90.4709812,
+    "cases": [
+      {
+        "test": "OrbitalApes.PlayTests.VenetsTests.FourLaunchesTwoSatellitesOneClock",
+        "result": "Passed",
+        "seconds": 89.978232
+      }
+    ]
+  },
+  {
+    "run": "RadioFromStation",
+    "utc": "2026-12-21 15:26:01Z",
+    "passed": 2,
+    "failed": 0,
+    "skipped": 0,
+    "result": "Passed",
+    "seconds": 142.6779941,
+    "cases": [
+      {
+        "test": "OrbitalApes.PlayTests.VenetsTests.FreeSurveyDoesNotRequireSelectedSites",
+        "result": "Passed",
+        "seconds": 85.202861
+      },
+      {
+        "test": "OrbitalApes.PlayTests.VenetsTests.SelectedOrbitTimePausesATrueFlight",
+        "result": "Passed",
+        "seconds": 56.989733
+      }
+    ]
+  }
+]

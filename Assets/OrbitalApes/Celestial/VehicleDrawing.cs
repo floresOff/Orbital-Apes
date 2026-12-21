@@ -128,7 +128,8 @@ namespace OrbitalApes.Celestial
         public string contour;
         public int panels,seam;
         [NonSerialized] public FairingLeaf Leaf;
-        public PartSpec Spec=>Leaf?.Spec??PartSpec.Get(kind);
+        public bool upgraded;
+        public PartSpec Spec=>Leaf?.Spec??(upgraded?PartUpgrade.For(kind).Fitted:PartSpec.Get(kind));
         public Vector3 Axis=>rotation*Vector3.up;
         public Vector3 Top=>position+Axis*(Spec.Height*.5f);
         public Vector3 Bottom=>position-Axis*(Spec.Height*.5f);
@@ -150,23 +151,40 @@ namespace OrbitalApes.Celestial
     public sealed class VehicleDrawing
     {
         public int version,sequenceSize;
+        public int launchAnchor;
         public List<VehiclePart> parts;
+        public ActionDeck actions=new();
         public VehicleDrawing(){version=1;parts=new List<VehiclePart>();}
         public VehiclePart Find(int id)=>parts.Find(p=>p.id==id);
-        public VehicleDrawing Copy()=>new(){version=version,sequenceSize=sequenceSize,parts=parts.ConvertAll(p=>p.Copy())};
+        public VehicleDrawing Copy()=>new(){version=version,launchAnchor=launchAnchor,sequenceSize=sequenceSize,actions=actions.Copy(),parts=parts.ConvertAll(p=>p.Copy())};
         public string Encode()=>JsonUtility.ToJson(this);
         public static VehicleDrawing Decode(string source)
         {
             if(string.IsNullOrWhiteSpace(source)) throw new FormatException("Нет чертежа");
-            var d=JsonUtility.FromJson<VehicleDrawing>(source);
+            // The constructor deliberately creates a valid empty workspace.
+            // Make an absent version or missing parts fail closed on import.
+            var d=new VehicleDrawing{version=0};
+            JsonUtility.FromJsonOverwrite(source,d);
             if(d==null || d.parts==null || !(d.version==1 && d.sequenceSize==0 ||
                 d.version==2 && d.sequenceSize>0 && d.sequenceSize<=StageSequence.Limit)) throw new FormatException("Версия чертежа");
+            // Unity normalizes missing and null lists to an empty list.
+            // Only pay for a DOM when loading a blank project.
+            if(d.parts.Count==0)
+            {
+                try
+                {
+                    if(Newtonsoft.Json.Linq.JObject.Parse(source)["parts"] is not Newtonsoft.Json.Linq.JArray {Count:0})
+                        throw new FormatException("Не найден список деталей");
+                }
+                catch(Newtonsoft.Json.JsonException error){throw new FormatException("Ошибка чтения схемы",error);}
+            }
             var nodes=new Dictionary<int,int>();
             var banks=new Dictionary<int,ModuleKind>();
+            static bool InvalidUpgrade(VehiclePart p)=>p.upgraded && PartUpgrade.For(p.kind)==null;
             foreach(var p in d.parts)
             {
                 if(p==null || p.limiter<0 || p.limiter>100 || p.command<0 || p.command>d.sequenceSize || p.id<=0 || p.id>int.MaxValue-100000 || p.bank<0 || p.bank>p.id || !nodes.TryAdd(p.id,p.parent) ||
-                    (uint)p.kind>=PartSpec.All.Count || !FairingProfile.Valid(p) || !(p.fill>=0 && p.fill<=1) ||
+                    (uint)p.kind>=PartSpec.All.Count || InvalidUpgrade(p) || !FairingProfile.Valid(p) || !(p.fill>=0 && p.fill<=1) ||
                     !(p.position.sqrMagnitude<1e8f) || !(Mathf.Abs(Quaternion.Dot(p.rotation,p.rotation)-1)<.0001f))
                     throw new FormatException("Некорректная деталь");
                 if(p.command>0 && !StageSequence.Commandable(p))throw new FormatException("Неизвестная команда");
@@ -185,7 +203,47 @@ namespace OrbitalApes.Celestial
                 while(id!=0)
                     if(!seen.Add(id) || !nodes.TryGetValue(id,out id)) throw new FormatException("Ошибка связей");
             }
+            if(d.launchAnchor!=0 && !nodes.ContainsKey(d.launchAnchor))throw new FormatException("Аппарат отсутствует");
+            d.actions??=new ActionDeck();
+            d.actions.Validate(d.parts);
             return d;
+        }
+
+        // A workbench can contain several disconnected trees. Flight, staging,
+        // cost and the lab all use this same tree. A saved pin follows the
+        // selected module through re-rooting and later docking.
+        public int LaunchRoot
+        {
+            get
+            {
+                if(parts.Count==0)return 0;
+                var node=Find(launchAnchor)??parts.Find(p=>p.Spec.Control)??parts.Find(p=>p.parent==0);
+                for(int guard=0;guard<parts.Count && node!=null;guard++)
+                {
+                    if(node.parent==0)return node.id;
+                    node=Find(node.parent);
+                }
+                throw new FormatException("Ошибка связей чертежа");
+            }
+        }
+
+        // Returns the original drawing when there is no split. Callers must
+        // treat the result as read-only, just like undo history.
+        public VehicleDrawing LaunchStack()
+        {
+            bool found=false;
+            foreach(var p in parts)
+            {
+                if(p.parent!=0)continue;
+                if(!found){found=true;continue;}
+                var include=new HashSet<int>(Branch(LaunchRoot).Select(q=>q.id));
+                var stack=Copy();
+                stack.parts.RemoveAll(q=>!include.Contains(q.id));
+                stack.actions.Retain(stack.parts);
+                stack.launchAnchor=0;
+                return stack;
+            }
+            return this;
         }
 
         public List<VehiclePart> Branch(int id)
@@ -264,6 +322,8 @@ namespace OrbitalApes.Celestial
             foreach(var p in next.parts)
                 if(p.kind==ModuleKind.LandingLeg && next.Find(p.parent) is {kind:ModuleKind.Cabin} cabin)
                     cabin.modularGear=true;
+            if(next.launchAnchor!=0 && next.Find(next.launchAnchor)==null)next.launchAnchor=0;
+            next.actions.Retain(next.parts);
             undo.Add(Drawing);if(undo.Count>80)undo.RemoveAt(0);
             redo.Clear();Drawing=next;Selected=id;
         }
@@ -275,6 +335,14 @@ namespace OrbitalApes.Celestial
             Drawing=src[^1];src.RemoveAt(src.Count-1);
             if(Active==null) Selected=Drawing.parts.Count==0?0:Drawing.parts[^1].id;
         }
+        public void SetAction(ActionSlot slot)
+        {
+            if(slot.Problem(Drawing.parts) is { } problem)throw new FormatException(problem);
+            var next=Drawing.Copy();
+            next.actions.Put(slot);
+            Replace(next,Selected);
+        }
+
         public static Vector3 Snap(VehiclePart p,PartSpec child,Mount mount,float angle,float height=0)
         {
             if(child.Kind==ModuleKind.LandingLeg && p.kind==ModuleKind.Cabin)height=LandingKit.Band;
@@ -381,6 +449,17 @@ namespace OrbitalApes.Celestial
                 if(p.id==Selected || (together?StageSequence.IsCut(p):p.kind==host.kind) &&
                     sequence.At(p.id)==sequence.At(host.id))change(p);
             Replace(d,Selected);
+        }
+
+        public bool FitOption(bool fitted)
+        {
+            if(Active is not { } host || PartUpgrade.For(host.kind)==null || host.upgraded==fitted)return false;
+            var d=Drawing.Copy();
+            foreach(var p in d.parts)
+                if(p.id==Selected || host.bank>0 && p.bank==host.bank && p.kind==host.kind)
+                    p.upgraded=fitted;
+            Replace(d,Selected);
+            return true;
         }
 
         public void ToggleAutomatic()
@@ -556,6 +635,37 @@ namespace OrbitalApes.Celestial
             if(Active==null)return;
             var d=Drawing.Copy();change(d.Find(Selected));Replace(d,Selected);
         }
+        public void SetLaunchStack(int id)
+        {
+            if(Drawing.Find(id)==null || Drawing.launchAnchor==id)return;
+            var next=Drawing.Copy();
+            next.launchAnchor=id;
+            Replace(next,id);
+        }
+
+        // Only this branch is being parked. A mirror operation on the rocket
+        // must never move its detached mate on the other side of the room.
+        public void Park(Vector3 delta)
+        {
+            if(Active==null)return;
+            var next=Drawing.Copy();
+            var root=next.Find(Selected);
+            var ids=new HashSet<int>(Drawing.Branch(Selected).Select(p=>p.id));
+            var splitBanks=new HashSet<int>();
+            foreach(var p in next.parts)
+                if(!ids.Contains(p.id) && p.bank!=0)splitBanks.Add(p.bank);
+            foreach(var p in next.parts)
+                if(ids.Contains(p.id) && splitBanks.Contains(p.bank))p.bank=0;
+            foreach(int bank in splitBanks)
+            {
+                var member=next.parts.Find(p=>p.bank==bank);
+                if(member!=null && !next.parts.Exists(p=>p!=member && p.bank==bank))member.bank=0;
+            }
+            root.parent=0;
+            TransformBranch(next,Active,delta,Quaternion.identity);
+            Replace(next,Selected);
+        }
+
         public void Root()
         {
             if(Active==null)return;

@@ -34,6 +34,7 @@ namespace OrbitalApes.Demo
 
         void CatalogPanel()
         {
+            partsBin=null;
             if(catalogFolded)
             {
                 var tab=ui.Panel(page,15,61,58,58,TileArt);
@@ -42,7 +43,7 @@ namespace OrbitalApes.Demo
             }
             float height=H-78;
             var panel=ui.Panel(page,15,61,445,height);
-            panel.name="Каталог";
+            panel.name="Каталог";partsBin=panel;
             void Branches(bool open)
             {
                 CancelDrag();
@@ -50,7 +51,15 @@ namespace OrbitalApes.Demo
             }
             ui.Icon(panel,library?"SquareStack":"Box",30,32,21,Lavender);
             ui.CaptionAt(panel,library?"СБОРКИ":"КАТАЛОГ ДЕТАЛЕЙ",51,32,191,16,Lavender,700);
-            ui.Rule(panel,242,32,72);
+            if(Career!=null && !library)
+            {
+                var stats=ui.Hit(panel,"Дерево технологий",236,10,140,44,()=>ShowAgency(AgencyPage.Tree),
+                    Strip,"Открытые детали и как получить новые");
+                ui.Icon(stats.transform,"Network",24,22,22,OaTheme.Focus);
+                ui.CaptionAt(stats.transform,Career.Technology.Available+" / "+PartSpec.All.Count,37,22,93,17,
+                    OaTheme.Focus,700,TextAnchor.MiddleCenter);
+            }
+            else ui.Rule(panel,242,32,72);
             ui.Tool(panel,"ChevronLeft",404,32,()=>{catalogFolded=true;uiDirty=true;},"Свернуть каталог");
             CatalogueStats(panel,height);
             if(library)
@@ -126,7 +135,7 @@ namespace OrbitalApes.Demo
             }
             // One non-interactive readout shared by every tile. Keep the centre of
             // the hangar clear and the pointer on its original drag target.
-            var hint=ui.Image(page,Sheet,473,150,324,169).rectTransform;
+            var hint=ui.Image(page,Sheet,473,150,324,Career==null?169:202).rectTransform;
             hint.name="Карточка каталога";
             var preview=OaControls.Node(hint,"Образец",14,12,70,70).gameObject.AddComponent<RawImage>();
             preview.raycastTarget=false;
@@ -135,6 +144,7 @@ namespace OrbitalApes.Demo
             ui.Rule(hint,18,89,287);
             var massLabel=ui.CaptionAt(hint,"",18,112,287,16,Secondary);
             var usageLabel=ui.CaptionAt(hint,"",18,140,287,17,Accent,700);
+            var priceLabel=Career==null?null:ui.CaptionAt(hint,"",18,171,287,17,OaTheme.Focus,700);
             hint.gameObject.SetActive(false);
             PartTile hovered=null,shown=null;
             double reveal=0;
@@ -152,6 +162,14 @@ namespace OrbitalApes.Demo
                 codeLabel.text=$"{spec.Code}    /    {spec.Size}    /    Ø {spec.Radius*2:0.###} м";
                 massLabel.text=$"Сухая масса    {spec.Dry:N1} кг";
                 usageLabel.text=shown.Entry.Readout;
+                if(priceLabel)
+                {
+                    bool ok=Career.EquipmentAvailable(spec.Kind);
+                    priceLabel.text=!KnownPart(spec.Kind)?"Разработка   ·   "+Career.Technology.Project(spec.Kind).Title:
+                        ok?"Базовая цена    "+Coins(LaunchQuote.BasePrice(spec)):
+                        "Точная сборка   ·   "+Coins(LaunchQuote.BasePrice(spec));
+                    priceLabel.color=ok?OaTheme.Focus:Warning;
+                }
             };
             foreach(var entry in WorkshopEntry.All.OrderBy(e=>e.Group))
             {
@@ -170,8 +188,14 @@ namespace OrbitalApes.Demo
                     drag.drop=EndDrop;
                     drag.inspect=()=>Inspect(spec);
                 }
+                if(!KnownPart(spec.Kind))
+                {
+                    ui.Hit(row,"Как открыть "+spec.Code,0,0,TileWidth,TileHeight-8,()=>FindTechnology(spec.Kind),
+                        null,"Найти в дереве технологий");
+                    continue;
+                }
                 Gesture(ui.Hit(row,"Взять "+spec.Code,0,0,TileWidth,TileHeight-8,()=>TakePart(spec.Kind),null,
-                    "Тяни на аппарат   ·   ПКМ  осмотр   ·   Код  сравнение"));
+                    "Тяни в цех или на аппарат    ·    ПКМ осмотр"));
                 Gesture(ui.Hit(row,"Осмотреть "+spec.Code,70,0,34,36,()=>Inspect(spec),null,
                     "Осмотреть модель и характеристики"));
                 ui.Hit(row,spec.Code,70,94,34,38,()=>PlaceModule(spec.Kind),null,"Сразу добавить к выбранной детали");
@@ -206,7 +230,9 @@ namespace OrbitalApes.Demo
                 Array.Clear(counts,0,counts.Length);
                 foreach(var tile in rows)
                 {
-                    tile.Match=MatchesShelf(tile.Entry,terms);
+                    // The normal shelf contains real stock only. A specific search
+                    // or category can still reveal and explain a future part.
+                    tile.Match=MatchesShelf(tile.Entry,terms) && (!all || KnownPart(tile.Entry.Part.Kind));
                     if(!tile.Match)continue;
                     matched++;
                     counts[tile.Entry.Group]++;
@@ -314,8 +340,16 @@ namespace OrbitalApes.Demo
                 onPartSelection+=p=>highlight.enabled=p?.kind==spec.Kind;
                 tile.Thumb=OaControls.Node(row,"Модель",9,9,86,86).gameObject.AddComponent<RawImage>();
                 tile.Thumb.raycastTarget=false;
-                ui.Icon(row,"Search",88,16,15,Secondary);
-                ui.Icon(row,"Plus",87,112,18,Lavender);
+                if(KnownPart(spec.Kind))
+                {
+                    ui.Icon(row,"Search",88,16,15,Secondary);
+                    ui.Icon(row,"Plus",87,112,18,Lavender);
+                }
+                else
+                {
+                    tile.Thumb.color=new Color(.64f,.7f,.77f,.58f);
+                    ui.Icon(row,"Lock",86,111,18,Accent);
+                }
                 ui.Image(row,null,5,6,29,19,SizeInk(spec.Size));
                 ui.CaptionAt(row,spec.Size.ToString(),5,15,29,14,Ink,700,TextAnchor.MiddleCenter);
                 ui.CaptionAt(row,spec.Code,21,112,59,16,null,700,TextAnchor.MiddleCenter);
@@ -333,7 +367,7 @@ namespace OrbitalApes.Demo
             ui.Rule(panel,20,height-79,401);
             ui.Icon(panel,"Scale",34,y,22);
             ui.CaptionAt(panel,"Масса",56,y,86,17,Secondary);
-            ui.CaptionAt(panel,$"{Drawing.InitialMass*.001:N2} т",120,y,102,18,null,700,TextAnchor.MiddleRight);
+            ui.CaptionAt(panel,$"{LaunchDrawing.InitialMass*.001:N2} т",120,y,102,18,null,700,TextAnchor.MiddleRight);
             ui.Image(panel,null,238,y-19,1,38,Line);
             ui.CaptionAt(panel,ShortStack?"TWR":"Тяга / вес",252,y,90,ShortStack?17:15,Secondary);
             ui.CaptionAt(panel,plan==null?"—":$"{plan.LaunchTwr:F2}",342,y,76,19,

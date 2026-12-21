@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using UnityEngine;
+using Unity.Mathematics;
 
 namespace OrbitalApes.Celestial
 {
@@ -14,24 +15,52 @@ namespace OrbitalApes.Celestial
         public const int TitleLimit=64,TextLimit=800,PageLimit=256,LinkLimit=96;
         const int MaxBytes=4*1024*1024;
 
+        // Body-fixed metres. A flag is just a location on a journal page,
+        // never a fabricated measurement. Old pages have no body tag.
+        [Serializable]
+        public struct Marker
+        {
+            [SerializeField] string world;
+            [SerializeField] double3 root,heading;
+            public string World=>world;
+            public double3 Root=>root;
+            public double3 Heading=>heading;
+            public bool Placed=>!string.IsNullOrEmpty(world);
+            public Marker(string body,double3 ground,double3 face)
+            {
+                world=body;
+                root=ground;
+                heading=face;
+            }
+            public bool Valid=>!Placed || world.Length<=48 && !world.Any(char.IsControl) &&
+                math.lengthsq(root)>1 && math.lengthsq(root)<1e18 &&
+                math.abs(math.lengthsq(heading)-1)<1e-4 &&
+                math.abs(math.dot(math.normalize(root),heading))<.001;
+        }
+        public int Revision {get;private set;}
+        public int Count=>pages.Length;
+        public Page At(int index)=>pages[index];
+
         [Serializable] public sealed class Page
         {
             [SerializeField] string id,title,body;
             [SerializeField] ModuleKind[] sensors;
             [SerializeField] string[] links;
+            [SerializeField] Marker flag;
+            public Marker Flag=>flag;
             public string Id=>id;
             public string Title=>title;
             public string Body=>body;
             public IReadOnlyList<ModuleKind> Sensors=>Array.AsReadOnly(sensors);
             public IReadOnlyList<string> Links=>Array.AsReadOnly(links);
-            internal Page(string id,string title,string body,ModuleKind[] sensors,string[] links)
+            internal Page(string id,string title,string body,ModuleKind[] sensors,string[] links,Marker marker=default)
             {
                 this.id=id;this.title=title;this.body=body;
-                this.sensors=sensors;this.links=links;
+                this.sensors=sensors;this.links=links;flag=marker;
             }
             internal bool Valid()
             {
-                return Guid.TryParseExact(id,"N",out _) && !string.IsNullOrWhiteSpace(title) &&
+                return flag.Valid && Guid.TryParseExact(id,"N",out _) && !string.IsNullOrWhiteSpace(title) &&
                     title.Length<=TitleLimit && !title.Any(char.IsControl) &&
                     body!=null && body.Length<=TextLimit && !body.Any(c=>char.IsControl(c) && c!='\n') &&
                     sensors!=null && sensors.Length<=PartSpec.All.Count &&
@@ -147,13 +176,27 @@ namespace OrbitalApes.Celestial
                 }
             }
             pages=next;
+            Revision++;
             Pinned=Find(active);
             Waypoint=target;
             Error=null;
             return true;
         }
 
+        public Page Plant(string name,string note,Marker marker)=>
+            marker.Placed && marker.Valid?Write(null,name,note,null,null,marker):null;
+
+        public bool PackFlag(string id)
+        {
+            var p=Find(id);
+            if(p==null || !p.Flag.Placed)return false;
+            return Write(id,p.Title,p.Body,null,null,default(Marker))!=null;
+        }
+
         public Page Save(string id,string title,string body,IEnumerable<ModuleKind> equipment=null,string firstReading=null)
+            =>Write(id,title,body,equipment,firstReading,null);
+
+        Page Write(string id,string title,string body,IEnumerable<ModuleKind> equipment,string firstReading,Marker? marker)
         {
             if(ReadOnly)return null;
             var old=Find(id);
@@ -167,7 +210,7 @@ namespace OrbitalApes.Celestial
             var links=old?.Links.ToList()??new List<string>();
             if(firstReading!=null && !links.Contains(firstReading))links.Add(firstReading);
             var p=new Page(id??Guid.NewGuid().ToString("N"),title?.Trim(),
-                (body??"").Replace("\r\n","\n").Replace('\r','\n'),tools,links.ToArray());
+                (body??"").Replace("\r\n","\n").Replace('\r','\n'),tools,links.ToArray(),marker??old?.Flag??default);
             if(!p.Valid()){Fail("Проверь название, длину записи и набор приборов.");return null;}
             var next=old==null?new[]{p}.Concat(pages).ToArray():pages.Select(n=>n==old?p:n).ToArray();
             return Commit(next,Pinned?.Id)?p:null;
@@ -189,7 +232,7 @@ namespace OrbitalApes.Celestial
                 links.Add(reading);
             }
             else if(!links.Remove(reading))return false;
-            var update=new Page(id,p.Title,p.Body,p.Sensors.ToArray(),links.ToArray());
+            var update=new Page(id,p.Title,p.Body,p.Sensors.ToArray(),links.ToArray(),p.Flag);
             return Commit(pages.Select(n=>n==p?update:n).ToArray(),Pinned?.Id);
         }
     }

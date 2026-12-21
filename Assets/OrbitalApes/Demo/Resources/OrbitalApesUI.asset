@@ -146,6 +146,7 @@ MonoBehaviour:
   - {fileID: 21300000, guid: 115a03ab1900b5b9398036b208e01ad7, type: 3}
   - {fileID: 21300000, guid: cbeead6a8e165bad656224d3f28d9b54, type: 3}
   - {fileID: 21300000, guid: 507c307ea16b3c535d4a3d42e3f53b0e, type: 3}
+  - {fileID: 21300000, guid: 2041f47e2bef4899567e2313684b5455, type: 3}
   - {fileID: 21300000, guid: a1a9da670acb92a55d0184399d4b8db9, type: 3}
   - {fileID: 21300000, guid: 70d85c06cda10e549c260d8874d87c29, type: 3}
   - {fileID: 21300000, guid: 4ede5758b6b9b4073a34aca2857f5093, type: 3}
@@ -523,6 +524,7 @@ MonoBehaviour:
   - Icons/Dock
   - Icons/Dot
   - Icons/Droplets
+  - Icons/Eclipse
   - Icons/Ellipsis
   - Icons/EllipsisVertical
   - Icons/Engine

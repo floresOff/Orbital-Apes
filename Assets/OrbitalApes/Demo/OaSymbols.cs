@@ -13,7 +13,7 @@ namespace OrbitalApes.Demo
             FairingRelease="FairingJettison", HeatShield="HeatShield", Tank="FuelTank",
             Steering="SAS", Radio="SatelliteDish", Upload="Transmit", Solar="SolarDeployed",
             Memory="Database", Notebook="NotebookPen", Spectrum="Spectrometer",
-            Focus="Focus", Archive="BookOpen", Gallery="PhotoGallery", Land="Terrain";
+            Focus="Focus", Archive="BookOpen", Gallery="PhotoGallery", Land="Terrain", Eclipse="Eclipse";
 
         public static string Part(K kind)=>kind switch
         {

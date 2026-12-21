@@ -98,7 +98,7 @@ namespace OrbitalApes.Demo
             bool linked=Workbench.Partners>1;
             var panel=tool.Rebuild($"Выбор   /   {part.Spec.Code}   № {part.id}");
             tool.Summary(part.Spec.Code+"   № "+part.id);
-            tool.SetHeight(removeCount>0?224:linked?443:391);
+            tool.SetHeight(removeCount>0?224:linked?495:443);
             bool Current()=>tool==selectionTool && tool.Visible && tool.Content==panel && panel &&
                 panel.gameObject.activeInHierarchy && CanCompare && !InHand && !draggingEvent &&
                 benchSelection==part && Picked==part && Drawing==model;
@@ -148,13 +148,15 @@ namespace OrbitalApes.Demo
             }
             ActionRow(0,"Copy","Копировать ветвь","Копия с дочерними деталями    Ctrl + D",()=>TakeBundle(Workbench.CaptureBranch()));
             ActionRow(1,"Target","Сделать корневой","Назначить началом сборки",node?()=>EditBranch(Workbench.Root):null);
-            ActionRow(2,"Unlink","Отсоединить ветвь","Оставить рядом без соединения",node?()=>EditBranch(
-                ()=>Workbench.Edit(p=>{p.parent=0;p.bank=0;})):null);
+            ActionRow(2,"Unlink","Отсоединить ветвь","Перетащи ветвь в свободное место",node?()=>EditBranch(
+                ()=>Workbench.Park(V.right*(part.Spec.Radius+Drawing.Bounds().max.x-part.position.x+1))):null);
             ActionRow(3,"Minus","Извлечь из стыка","Сомкнуть секции сверху и снизу",
                 node && Drawing.parts.Exists(p=>p.parent==part.id)?ExtractModule:null);
-            ui.Rule(panel,18,315,304);
-            ui.Button(panel,"Удалить ветвь",14,330,312,46,()=>Request(false),false,"X",false,"Только выбранная ветвь");
-            if(linked)ui.Button(panel,"Удалить всю группу",14,382,312,46,()=>Request(true),false,"X",false,"Вместе с симметричными копиями");
+            ActionRow(4,"LayoutGrid","Действия в полёте","Назначить эту деталь в группу   ·   1–8",
+                ()=>EditActions(false,0,part.id));
+            ui.Rule(panel,18,367,304);
+            ui.Button(panel,"Удалить ветвь",14,382,312,46,()=>Request(false),false,"X",false,"Только выбранная ветвь");
+            if(linked)ui.Button(panel,"Удалить всю группу",14,434,312,46,()=>Request(true),false,"X",false,"Вместе с симметричными копиями");
         }
 
         void CameraControls(OaToolWindow paper)
@@ -290,8 +292,109 @@ namespace OrbitalApes.Demo
             LimitBay();
         }
 
+        RectTransform partsBin;
+        readonly System.Collections.Generic.HashSet<int> dragTree=new();
+        bool hoveringBin;
+        bool FromBench=>dragged && dragId!=0 && Workbench.Selected==dragId && !draggingPart.HasValue &&
+                        !carrying && !onHandle && buildTool==BuildTool.Select;
+        bool CanDiscard=>FromBench && !hide && !showFiles && !showTree && !stageDesk &&
+                         !catalogFolded && !library && partsBin && partsBin.gameObject.activeInHierarchy;
+
+        // Only the top raycast counts. A floating tool covering the shelf
+        // is never a destructive drop zone.
+        bool CatalogueHit=>uiObjects.Count>0 && uiObjects[0].gameObject.transform.IsChildOf(partsBin);
+        bool OverCatalogue(Vector2 point)=>CanDiscard && !OverWorkbench(point) && CatalogueHit;
+
+        void DiscardBranch()
+        {
+            int before=Drawing.parts.Count;
+            CancelDrag();
+            Workbench.Delete();
+            RefreshDrawing($"Удалено деталей   {before-Drawing.parts.Count}   ·   Отменить   Ctrl + Z",Drawing.parts.Count==0);
+        }
+
+        void CatalogueDropTarget()
+        {
+            // Non-interactive paint above the catalogue keeps its hit geometry
+            // intact. This is armed only by a real drag originating in 3D.
+            if(catalogFolded || library || !partsBin)return;
+            var tint=ui.Image(page,Sheet,15,61,445,H-78);
+            var shade=tint.rectTransform;
+            shade.name="Удаление в каталоге";
+            var banner=ui.Image(shade,TileArt,22,(H-78)*.43f-70,401,144);
+            var box=banner.rectTransform;
+            var marker=ui.Icon(box,"X",47,54,30);
+            var title=ui.CaptionAt(box,"",83,53,298,21,null,700);
+            var info=ui.CaptionAt(box,"",32,102,340,16,Secondary,600,TextAnchor.MiddleCenter);
+            shade.gameObject.SetActive(false);
+            int lastCount=0;
+            onInstrument+=()=>{
+                bool shown=CanDiscard;
+                if(shade.gameObject.activeSelf!=shown)shade.gameObject.SetActive(shown);
+                if(!shown)return;
+                ui.HideTip();
+                bool hot=hoveringBin;
+                tint.color=new Color(1,1,1,hot?.88f:.51f);
+                marker.color=title.color=hot?Danger:OaTheme.Text;
+                title.text=hot?"Отпусти, чтобы удалить":"Сюда для удаления";
+                if(lastCount==dragTree.Count)return;
+                lastCount=dragTree.Count;
+                info.text=lastCount==1?"Выбрана одна деталь   ·   Esc отменит":$"Деталей в ветви    {lastCount}   ·   Esc отменит";
+            };
+        }
+
+        void LaunchSelection()
+        {
+            int parked=Drawing.parts.Count-LaunchDrawing.parts.Count;
+            if(parked<=0)return;
+            var strip=ui.Panel(page,W*.5f-188,125,440,58,TileArt);
+            ui.Icon(strip,"Rocket",27,29,20,Success);
+            ui.CaptionAt(strip,"На старт   "+LaunchDrawing.parts.Count,47,29,108,16,null,700);
+            ui.CaptionAt(strip,"В цехе   "+parked,155,29,96,16,Secondary);
+            var choose=ui.Button(strip,"Сделать основной",254,7,179,44,()=>{
+                if(Picked!=null && LaunchDrawing.Find(Picked.id)==null && !InHand)
+                    EditBranch(()=>Workbench.SetLaunchStack(Picked.id));
+            },false,"Target",false,"Назначить аппарат для выкатки. Остальные останутся в чертеже");
+            var idle=ui.CaptionAt(strip,"Выбери другую сборку",246,29,180,15,Secondary);
+            onInstrument+=()=>{
+                bool visible=!InHand && !showFiles && !showTree;
+                if(strip.gameObject.activeSelf!=visible)strip.gameObject.SetActive(visible);
+                bool other=Picked!=null && LaunchDrawing.Find(Picked.id)==null;
+                if(choose.gameObject.activeSelf!=other)
+                {
+                    choose.gameObject.SetActive(other);
+                    idle.gameObject.SetActive(!other);
+                }
+            };
+            idle.gameObject.SetActive(false);
+        }
+
+        void EmptyWorkshop()
+        {
+            bool example=NewCatalogue;
+            float height=example?212:134;
+            var empty=ui.Panel(page,W-313,H-height-17,296,height,TileArt);
+            ui.Icon(empty,"FolderOpen",29,30,20,Lavender);
+            ui.CaptionAt(empty,example?"Пример для сборки":"Начать с чертежа",51,30,229,18,null,700);
+            if(example)
+            {
+                var suggestion=WorkshopSuggestion();
+                ui.Button(empty,"Пример «"+suggestion.title+"»",14,54,268,48,()=>{
+                    if(InBay && NewCatalogue && Drawing.parts.Count==0 && !InHand)suggestion.open();
+                },false,"Rocket",false,"Можно изменить любую деталь. Оплата при выкатке.");
+                ui.CaptionAt(empty,"Выкатка   ·   "+Coins(suggestion.price),16,122,264,16,
+                    suggestion.price>Career.Balance?Warning:Secondary,600,TextAnchor.MiddleCenter);
+            }
+            ui.Button(empty,"Образцы и сохранения",14,height-73,268,56,()=>Files(true),false,"ChevronRight");
+            onInstrument+=()=>{
+                bool visible=!InHand;
+                if(empty.gameObject.activeSelf!=visible)empty.gameObject.SetActive(visible);
+            };
+        }
+
         void WorkshopStrip()
         {
+            CatalogueDropTarget();LaunchSelection();
             var lens=ui.Panel(page,BenchLeft+598,H-78,188,62,TileArt);
             ui.Icon(lens,"Minus",25,31,21,Secondary);
             ui.Hit(lens,"Обзор дальше",2,6,46,50,()=>ZoomBay(-1),null,"Отдалить камеру");
@@ -303,7 +406,7 @@ namespace OrbitalApes.Demo
             var cameraLine=ui.Image(lens,null,99,53,36,3,Accent);
             ui.Icon(lens,OaSymbols.Focus,163,31,23,OaTheme.Text);
             ui.Hit(lens,"В кадр",140,6,46,50,()=>FrameVehicle(),null,"Показать весь аппарат    F");
-            var idle=ui.Panel(page,W*.5f-238,62,476,46,TileArt);
+            var idle=ui.Panel(page,Mathf.Max(762,W*.5f-196),62,476,46,TileArt);
             var info=ui.CaptionAt(idle,"",15,23,446,16,Secondary,600,TextAnchor.MiddleCenter);
             var carry=ui.Panel(page,W*.5f-417,H-168,834,77,TileArt);
             var caption=ui.CaptionAt(carry,"",21,24,372,17,null,700);
@@ -327,13 +430,14 @@ namespace OrbitalApes.Demo
                 if(!held)
                 {
                     bool message=notice!=null && (confirmPad || Time.unscaledTime<messageUntil);
-                    string body=message?notice:Drawing.parts.Count==0?"Выбери первую деталь в каталоге":
+                    bool saved=!message && Time.unscaledTime<saveUntil;
+                    string body=message?notice:saved?saveMessage:Drawing.parts.Count==0?"Перетащи первую деталь из каталога в цех":
                         lensTool!=null?"Правая кнопка — обзор    ·    Колесо — зум":
                         buildTool!=BuildTool.Select?"Тяни за ось или используй кнопки у детали":
                         catalogFolded || library?"Открой каталог, чтобы взять деталь":null;
                     if(idle.gameObject.activeSelf!=(body!=null))idle.gameObject.SetActive(body!=null);
                     info.text=body??"";
-                    info.color=message?OaTheme.Focus:Secondary;
+                    info.color=message?OaTheme.Focus:saved?OaTheme.Text:Secondary;
                     return;
                 }
                 bool picking=buildTool==BuildTool.Select;
@@ -349,6 +453,10 @@ namespace OrbitalApes.Demo
                 }
                 var item=draggingPart.HasValue?PartSpec.Get(draggingPart.Value):Drawing.Find(sourceId)?.Spec;
                 caption.text=item==null?"Стыковка":item.Code+"   "+item.Name+"    /    "+item.Size;
+                if(hoveringBin)
+                {
+                    detail.color=Danger;detail.text="Отпусти над каталогом для удаления";return;
+                }
                 if(hintReason!=null)
                 {
                     detail.color=Warning;detail.text=hintReason;return;
@@ -363,7 +471,8 @@ namespace OrbitalApes.Demo
                 }
                 else if(Drawing.parts.Count==0)detail.text="Укажи место для первой детали";
                 else if(freeMode)detail.text="Свободно    ·    Установка без соединения";
-                else if(trial!=null || item==null)detail.text="Перемести в нужное место";
+                else if(trial!=null || item==null)detail.text=carrying?"Нажми, чтобы оставить отдельно":
+                    FromBench?"Оставить рядом   ·   В каталог для удаления":"Отпусти, чтобы оставить отдельно";
                 else detail.text=MountAdvice(item.Kind);
             };
         }

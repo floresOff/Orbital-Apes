@@ -20,6 +20,15 @@ namespace OrbitalApes.Celestial
         {
             if(source==null || source.parts==null || source.parts.Count==0)
                 throw new FormatException("Добавь любую деталь");
+            if(source.parts.Count(p=>p.parent==0)>1)
+            {
+                // Check the whole save first. Parked hardware never crosses into
+                // the flight blueprint, even when it contains a second cabin.
+                var stack=VehicleDrawing.Decode(source.Encode()).LaunchStack();
+                var ready=Prepare(stack);
+                ready.Advisory??=$"Останется в цехе деталей · {source.parts.Count-stack.parts.Count}";
+                return ready;
+            }
             string message=null;
             if(!source.parts.Exists(FairingProfile.IsBase) && TryCompile(source,out var ordinary,out message))
             {
@@ -31,9 +40,7 @@ namespace OrbitalApes.Celestial
             var drawing=VehicleDrawing.Decode(source.Encode());
             var main=drawing.parts.FirstOrDefault(p=>p.Spec.Control)??drawing.parts.First(p=>p.parent==0);
             drawing.Reroot(main.id);
-            var active=drawing.Branch(main.id);
-            int parked=drawing.parts.Count-active.Count;
-            if(parked>0)drawing.parts=active;
+
             // Keep the drawn order in the serialized vehicle (sensor ordering,
             // tank bits and saved IDs are significant). Never pool a loose tank.
             var all=drawing.parts;
@@ -111,9 +118,9 @@ namespace OrbitalApes.Celestial
                 if(chute!=null)selected.Add(chute.id);
             }
             int inactive=order.Retain(selected);
-            var plan=new VehiclePlan(initial,stages,order,cabin,canopy);
+            var plan=new VehiclePlan(initial,stages,order,cabin,canopy,drawing.actions);
             bool standardSatellite=!passenger && plan.SatelliteBus && all.Count(p=>p.Spec.Control)==1;
-            string note=parked>0?$"Останется в цехе деталей · {parked}":inactive>0 && !plan.TestStand?
+            string note=inactive>0 && !plan.TestStand?
                 $"Без действия команд · {inactive}":plan.StartAdvice();
             if(skins.Any(s=>s.Tight))note="Груз касается створок N2";
             if(note==null && !standardSatellite && !passenger)note="Нет штатного управления";
@@ -130,7 +137,7 @@ namespace OrbitalApes.Celestial
             if(InitialFeed.Engines.Count==0)return "Нет подачи топлива";
             if(LaunchTwr<=1)return "Тяга меньше веса";
             if(Crewed && !HasCanopy)return "Парашют не установлен";
-            if(Crewed && Ablator==0)return "Нет теплового щита H1";
+            if(Crewed && Ablator==0)return "Без H1 опасен вход с орбиты";
             return null;
         }
     }

@@ -27,27 +27,39 @@ namespace OrbitalApes.Demo
             ui.Tool(file,"FolderOpen",375,28,()=>Files(true),"Чертежи и готовые примеры");
             ui.Tool(file,"Save",426,28,StoreDrawing,saved?"Чертёж сохранён":$"Сохранить в ячейку {slot+1:00}    Ctrl + S");
             if(saved)ui.Image(file,"Controls/Dot_Green",436,12,8,8);
-            int seats=parts.Sum(p=>p.Spec.Seats);
-            string crew=parts.Any(p=>p.kind==ModuleKind.FlightComputer)?"Управление компьютером":
+            int seats=LaunchDrawing.parts.Sum(p=>p.Spec.Seats);
+            string crew=LaunchDrawing.parts.Any(p=>p.kind==ModuleKind.FlightComputer)?"Управление компьютером":
                 seats==1?"1 место":seats>=2 && seats<=4?seats+" места":seats+" мест";
-            ui.Icon(file,"UsersRound",479,28,21,Secondary);
-            ui.Hit(file,"Экипаж",456,6,46,44,()=>ToggleAnalysis(),null,crew+"   ·   Параметры аппарата");
+            if(Career!=null)
+            {
+                bool onboard=LaunchDrawing.parts.Any(p=>p.kind==ModuleKind.Cabin);
+                if(onboard)Portrait(file,Career.Assigned,461,10,36);
+                else ui.Icon(file,"UsersRound",479,28,21,Secondary);
+                ui.Hit(file,"Назначение экипажа",456,6,46,44,()=>{CancelDrag();CrewDesk();},null,
+                    (onboard?Career.Assigned.Name:crew)+"   ·   Отряд и назначение");
+            }
+            else
+            {
+                ui.Icon(file,"UsersRound",479,28,21,Secondary);
+                ui.Hit(file,"Экипаж",456,6,46,44,()=>ToggleAnalysis(),null,crew+"   ·   Параметры аппарата");
+            }
             ui.Tool(file,"ListTree",530,28,()=>{CancelDrag();OpenNotebook(direct:true);},"Блокнот экспедиций",OaSymbols.Notebook);
             ui.Tool(file,"Layers",582,28,ToggleDetail,FocusInterface?"Все панели    Ё":"Только главное    Ё");
             float next=W-622;
             if(Career!=null)
             {
                 next-=180;
-                long cost=new LaunchQuote(Drawing).Total;
+                var invoice=new LaunchQuote(Drawing);
+                long cost=invoice.Total;
                 var quote=ui.Hit(page,"Смета",next,-4,173,50,OpenBudget,Strip,
                     "Смета и бюджет   ·   В наличии "+Coins(Career.Balance));
                 ui.Icon(quote.transform,"Scale",24,28,21);
-                ui.CaptionAt(quote.transform,Coins(cost),44,27,118,16,cost>Career.Balance?Danger:OaTheme.Text);
+                ui.CaptionAt(quote.transform,Coins(cost),44,27,118,16,cost>Career.Balance?Danger:Career.Needs(invoice)!=0 || Career.Missing(invoice)!=0 || Career.Technology.Missing(invoice)!=null?Warning:OaTheme.Text);
             }
-            if(parts.Any(p=>p.Spec.Equipment) || research?.Notebook.Pinned!=null)
+            if(LaunchDrawing.parts.Any(p=>p.Spec.Equipment) || research?.Notebook.Pinned!=null)
             {
-                var payload=BuildPlan?.Stages[0].Parts??parts;
-                double capacity=payload.Sum(p=>ScienceSpec.For(p.kind).BatteryJ)/3600;
+                var payload=BuildPlan?.Stages[0].Parts??LaunchDrawing.parts;
+                double capacity=payload.Sum(p=>ScienceSpec.For(p.Spec).BatteryJ)/3600;
                 var cell=ui.Hit(page,"Расчёт",next-162,-4,154,50,()=>SciencePlan(true),Strip,
                     "Проверить питание, приборы и передачу");
                 bool unpowered=capacity==0 && payload.Any(p=>p.Spec.Equipment);
@@ -58,6 +70,8 @@ namespace OrbitalApes.Demo
             var history=ui.Panel(page,catalogFolded?87:474,63,108,58,Strip);
             ui.Tool(history,"Undo2",28,29,w.CanUndo?()=>EditBranch(()=>w.History(false)):null,"Отменить    Ctrl + Z");
             ui.Tool(history,"Redo2",80,29,w.CanRedo?()=>EditBranch(()=>w.History(true)):null,"Повторить    Ctrl + Y");
+            if(parts.Count>0)ui.Button(page,"Группы  1–8",catalogFolded?205:592,63,160,58,()=>EditActions(false),
+                false,"LayoutGrid",groupPanel is {Flight:false},"Назначить действия на кнопки в полёте");
         }
 
         void AssemblyTools()
@@ -195,24 +209,37 @@ namespace OrbitalApes.Demo
         {
             var plan=BuildPlan;
             bool ready=plan!=null;
+            var quote=ready && Career!=null?new LaunchQuote(LaunchDrawing):default;
+            var service=ready && Career!=null?Career.Needs(quote):GroundService.None;
+            bool missing=ready && Career!=null && Career.Missing(quote)!=Kit.None;
+            var project=ready?Career?.Technology.Missing(quote):null;
+            bool blocked=project!=null || missing || service!=0;
             var frame=ui.Panel(page,W-252,H-157,235,141,ready?"Panels/Panel_Navy":"Panels/Panel_Error");
             string risk=BuildIssue??(ready?"Доставить на стартовый стол":"Проверь сборку");
+            if(project!=null)risk="Дерево   ·   "+project.Title;
+            else if(missing)risk="Доработка не испытана. Верни штатную деталь или открой стенд.";
+            else if(service!=0)risk=NeedsMessage(service,quote);
             ui.Icon(frame,ready?"MapPin":"CircleAlert",26,23,17,ready?Lavender:Danger);
             ui.CaptionAt(frame,ready?"ПЛОЩАДКА  А":"ПРОВЕРКА",44,23,174,14,ready?Secondary:Danger,700);
             ui.Hit(frame,"Характеристики",6,4,222,34,ToggleAnalysis,null,risk);
-            string command=confirmPad?"Заменить полёт":"На стартовую А";
+            bool park=confirmPad && CanLeaveInOrbit;
+            if(park)risk="Сохранить аппарат на орбите и запустить новый";
+            string command=blocked?"Требования к запуску":park?"Оставить на орбите":confirmPad?"Заменить полёт":"На стартовую А";
             var key=ui.Hit(frame,command,7,40,221,94,ready?()=>RollOut():null,
-                confirmPad?MissionKey:Primary,risk);
+                confirmPad || blocked?MissionKey:Primary,risk);
             Color fg=ready?Ink:Secondary;
-            ui.CaptionAt(key.transform,ready?confirmPad?"ЗАМЕНИТЬ":"ЗАПУСК":"НА СТАРТ",16,24,156,23,fg,700);
-            ui.Icon(key.transform,"Rocket",190,24,23,fg);
+            ui.CaptionAt(key.transform,ready?blocked?"УСЛОВИЯ":park?"ЕЩЁ ПУСК":confirmPad?"ЗАМЕНИТЬ":"ЗАПУСК":"НА СТАРТ",16,24,156,23,fg,700);
+            ui.Icon(key.transform,blocked?"Wrench":"Rocket",190,24,23,fg);
             ui.Image(key.transform,null,15,46,191,1,new Color(fg.r,fg.g,fg.b,.5f));
             ui.CaptionAt(key.transform,"Δv",16,69,46,20,fg,700);
             ui.CaptionAt(key.transform,ready?$"{plan.DeltaV:N0} м/с":"—",56,69,146,20,fg,700,TextAnchor.MiddleRight);
-            if(!ready || BuildIssue!=null)
+            if(!ready || BuildIssue!=null || project!=null)
             {
-                var issue=ui.Panel(page,W-611,H-146,348,54,"Panels/Strip_Error");
-                ui.Icon(issue,"CircleAlert",22,27,19,Danger);
+                var issue=ui.Panel(page,W-611,H-146,348,54,ready?TileArt:"Panels/Strip_Error");
+                ui.Icon(issue,"CircleAlert",22,27,19,ready?Warning:Danger);
+                onInstrument+=()=>{
+                    if(issue.gameObject.activeSelf==InHand)issue.gameObject.SetActive(!InHand);
+                };
                 ui.CaptionAt(issue,risk,43,27,286,16,null,600);
             }
         }

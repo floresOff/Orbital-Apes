@@ -212,7 +212,7 @@ namespace OrbitalApes.Demo
                 {
                     var phase=ui.Value(p,"Освещено",333);
                     onTelemetry+=()=>phase.text=Phase(index).Fraction.ToString("P1");
-                    ui.Button(p,"В тень",22,357,142,46,()=>NextEclipse(false));
+                    ui.Button(p,"В тень",22,357,142,46,()=>NextEclipse(false),false,OaSymbols.Eclipse,false,"Следующий вход спутника в тень планеты");
                     ui.Button(p,"На диск",175,357,142,46,b.Parent==earth?()=>NextEclipse(true):null);
                 }
                 else

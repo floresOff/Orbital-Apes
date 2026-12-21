@@ -41,6 +41,9 @@ namespace OrbitalApes.PlayTests
             Assert.AreEqual(kit.keys.Length,kit.keys.Distinct().Count());
             Assert.IsFalse(kit.keys.Any(s=>s.StartsWith("Bodies/")));
             foreach(string k in kit.keys) Assert.IsNotNull(kit.Art(k),k);
+            var shadow=kit.Art("Icons/"+OaSymbols.Eclipse);
+            Assert.AreEqual("Eclipse",shadow.name);
+            Assert.AreNotSame(kit.Art("Icons/Sun"),shadow);
             foreach(int weight in new[]{500,600,700,900})
             {
                 var face=kit.Face(weight);
