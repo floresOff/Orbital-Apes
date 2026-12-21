@@ -49,6 +49,102 @@ namespace OrbitalApes.PlayTests
             Assert.True(view.CheckpointProgram());
         }
 
+        [UnityTest,Timeout(190000)]
+        public IEnumerator SelectedOrbitTimePausesATrueFlight()=>CrewVisit(SingleRevolution());
+
+        IEnumerator SingleRevolution()
+        {
+            yield return IndependentSounding();
+            var c=view.Career;
+            Tap("Готово");yield return null;
+            yield return LaunchStation(false);
+            var arc=view.ContactFlight.CurrentOrbit;
+            var expected=SimulationInstant.FromSeconds(view.Snapshot.Instant.Total+(decimal)arc.Period);
+            Tap("Бортжурнал");yield return null;
+            Assert.NotNull(GameObject.Find("Путь за виток"));
+            long funds=c.Balance;
+            Assert.False(c.Achieved("lap"));
+            Tap("Полный виток");yield return null;
+            Assert.AreEqual(arc.Epoch,view.Snapshot.Instant);
+            Assert.AreEqual(funds,c.Balance);
+            Tap("До отметки");yield return null;
+            int timeout=550;
+            while(!view.Clock.Paused && timeout-->0)yield return null;
+            Assert.AreEqual(expected,view.Snapshot.Instant);
+            Assert.True(view.Clock.Paused);
+            Assert.True(view.ContactFlight.IsSatellite);
+            Assert.Less(math.distance(view.ContactFlight.Working.Position,arc.Initial.Position),.001);
+            Assert.Less(math.distance(view.ContactFlight.Working.Velocity,arc.Initial.Velocity),1e-5);
+            Assert.True(c.Achieved("lap"));
+            Assert.GreaterOrEqual(c.Balance,funds+5200);
+            Tap("Бортжурнал");yield return null;
+            Tap("Полный виток");yield return null;
+            Tap("До отметки");yield return null;
+            view.Clock.SetRate(0);
+            yield return null;
+            var stopped=view.Snapshot.Instant;
+            yield return null;yield return null;
+            Assert.AreEqual(stopped,view.Snapshot.Instant);
+            Assert.AreEqual(1,view.Clock.ResumeRate);
+        }
+
+        [UnityTest,Timeout(245000)]
+        public IEnumerator FreeSurveyDoesNotRequireSelectedSites()=>CrewVisit(RadioFromOrbit());
+
+        IEnumerator RadioFromOrbit()
+        {
+            yield return IndependentSounding();
+            var c=view.Career;
+            Tap("Готово");yield return null;
+            yield return LaunchStation(false);
+            var lab=view.Payload;
+            var arc=view.ContactFlight.CurrentOrbit;
+            var end=SimulationInstant.FromSeconds(arc.Epoch.Total+(decimal)arc.Period);
+            const ModuleKind g=ModuleKind.Gravimeter;
+            var before=c.Fund.Coverage("elyria",g);
+            Tap("Бортжурнал");yield return null;
+            Tap("Съёмка");yield return null;
+            Assert.IsFalse(lab.Mapping(g));
+            Tap("Сканировать");yield return null;
+            if(!lab.Relay){Tap("Автосвязь   выкл");yield return null;}
+            Assert.True(view.Clock.Paused && lab.Mapping(g) && lab.Relay);
+            Tap("Один виток");yield return null;
+            Assert.AreEqual(100,view.Clock.Rate);
+            int timeout=2300;
+            while(!view.Clock.Paused && timeout-->0)yield return null;
+            Assert.AreEqual(end,view.Snapshot.Instant);
+            Assert.AreEqual(1,view.Clock.ResumeRate);
+            Assert.True(c.Achieved("lap"));
+            int received=c.Fund.Coverage("elyria",g)-before;
+            Assert.Greater(received,2);
+            var body=view.Catalogue[view.Catalogue.Index("elyria")];
+            var samples=lab.Records.Where(i=>i.data.kind==g).ToList();
+            Assert.Greater(samples.Count,30);
+            foreach(var p in samples)
+            {
+                double d=body.Radius+p.data.altitude;
+                Assert.AreEqual(body.Mu/(d*d),p.data.value,1e-5);
+            }
+            Tap("Остановить съёмку");yield return null;
+            var money=c.Balance;
+            Tap("Связь с Венцом");yield return null;
+            Assert.NotNull(GameObject.Find("Сеанс Венца"));
+            Tap("X");yield return null;
+            Assert.AreEqual(money,c.Balance);
+            Assert.AreEqual(received,c.Fund.Coverage("elyria",g)-before);
+            Assert.AreEqual(end,view.Snapshot.Instant);
+            Assert.False(lab.Mapping(g));
+            Assert.True(view.CheckpointProgram());
+            var copy=SpaceProgram.Open(view.ReviewProgramRoot,1,view.Catalogue.Revision);
+            Assert.True(copy.Ready,copy.Error);
+            Assert.AreEqual(received+before,copy.Fund.Coverage("elyria",g));
+            Assert.AreEqual(money,copy.Balance);
+            Assert.True(view.RestoreFlight(copy.Probe));
+            Assert.AreEqual(lab.FlightId,view.Payload.FlightId);
+            Assert.AreEqual(lab.Sent,view.Payload.Sent);
+            Assert.AreEqual(lab.Records.Count(x=>x.pending),view.Payload.Records.Count(x=>x.pending));
+        }
+
         IEnumerator SwitchOrbiters()
         {
             yield return IndependentSounding();

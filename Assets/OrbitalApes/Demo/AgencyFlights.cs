@@ -20,7 +20,8 @@ namespace OrbitalApes.Demo
         {
             selectedReport=index;
             samplePick=-1;
-            flightMetric=index>=0 && Career.Profile(index)?.Count>0?0:2;
+            plottedOrbit=null;
+            flightMetric=CanChart(index)?3:index>=0 && Career.Profile(index)?.Count>0?0:2;
             uiDirty=true;
         }
 
@@ -107,21 +108,30 @@ namespace OrbitalApes.Demo
             string name=FlightTitle(flight);
             ui.CaptionAt(p,name,0,25,448,27,null,700);
             string who=flight.pilot>0?Career.Crew.Member(flight.pilot).Name:flight.pilot==0?"Автомат":"Экипаж не указан";
-            ui.CaptionAt(p,log==null?who:$"{who}     /     {log.Pieces} дет.     /     {log.Mass:N0} кг",0,65,557,17,Secondary);
+            ui.CaptionAt(p,log==null?who:$"{who}   /   {log.Pieces} дет.     /     {log.Mass:N0} кг на старте",0,65,557,17,Secondary);
             ui.CaptionAt(p,CashChange(statement.Net),557,25,230,23,statement.Net<0?Warning:Success,700,TextAnchor.MiddleRight);
             ui.CaptionAt(p,statement.Tracked?"Итог по рейсу":"Сохранившиеся выплаты",518,65,270,16,Secondary,500,TextAnchor.MiddleRight);
             var card=ui.Panel(p,0,98,794,354,Strip);
-            void Mode(int n,string label,string glyph,int x)
+            var standby=Career.Berthed(flight.launch);
+            bool orbit=CanChart(i);
+            if(flightMetric==3 && (!orbit || !LoadChart(standby)))flightMetric=measured?0:2;
+            void Mode(int n,string label,string glyph)
             {
                 bool on=flightMetric==n;
-                ui.Button(card,label,x,16,241,50,measured || n==2?()=>{flightMetric=n;uiDirty=true;}:null,
-                    false,glyph,on,n==2?"Что вошло в баланс рейса":measured?"Нажми на график, чтобы прочитать отсчёт":"Нет записей подъёма");
-                if(on)ui.Image(card,null,x+15,68,211,2,OaTheme.Focus);
+                int width=orbit?179:241;
+                int x=22+(width+12)*n;
+                string tooltip=n==3?"План пролёта на один оборот":n==2?"Что вошло в баланс рейса":
+                    measured?"Нажми на график, чтобы прочитать отсчёт":"Нет записей подъёма";
+                ui.Button(card,label,x,16,width,50,measured || n>=2?()=>{flightMetric=n;uiDirty=true;}:null,
+                    false,glyph,on,tooltip);
+                if(on)ui.Image(card,null,x+15,68,width-30,2,OaTheme.Focus);
             }
-            Mode(0,"Высота","Mountain",22);
-            Mode(1,"Напор","Gauge",276);
-            Mode(2,"Выплаты","Gem",530);
-            if(measured && flightMetric!=2)DrawAscent(card,log);
+            Mode(0,"Высота","Mountain");
+            Mode(1,"Напор","Gauge");
+            Mode(2,"Выплаты","Gem");
+            if(orbit)Mode(3,"Виток","Orbit");
+            if(flightMetric==3)DrawTrack(card);
+            else if(measured && flightMetric!=2)DrawAscent(card,log);
             else
             {
                 void Entry(int y,string label,long amount,Color? tone=null)
@@ -138,16 +148,21 @@ namespace OrbitalApes.Demo
                     "В ранних записях нет графика и привязки научных данных.",28,320,744,16,Secondary);
             }
 
-            var standby=Career.Berthed(flight.launch);
-            var text=standby!=null?StandbyNote(standby):ReportNote(log,flight,statement);
+            var text=standby!=null?StandbyNote(standby):flightMetric==3?
+                "Выбери точку на линии. Стрелка показывает аппарат, жёлтый ромб — прогноз. Зелёный участок виден из Венца. Для передачи нужна антенна.":
+                ReportNote(log,flight,statement);
             ui.Icon(p,flight.Has(F.Lost)?"CircleAlert":"CircleDot",14,492,20,flight.Has(F.Lost)?Warning:Lavender);
             Paragraph(p,text,38,461,747,65,17);
-            ui.Button(p,"Копия в цех",0,548,241,54,AtCenter && !string.IsNullOrEmpty(log?.Blueprint)?
+            if(flightMetric==3 && standby==null && Payload is { Broken:false } && Array.Exists(surveyChannels,ch=>Payload.Bus.First(ch.Sensor)!=null))
+                ui.Button(p,"Съёмка",0,548,241,54,OpenOrbitalSurvey,false,"Globe",false,"Глобус, свободное сканирование и передача");
+            else ui.Button(p,"Копия в цех",0,548,241,54,AtCenter && !string.IsNullOrEmpty(log?.Blueprint)?
                 ()=>CopyFlight(log,name):null,false,"Copy",false,"Изменить копию без выкатки и списания денег");
             ui.Button(p,statement.Unstudied==0?"Исследования":"Изучить    "+statement.Unstudied,
                 254,548,243,54,()=>ResearchFromFlight(log),false,"Microscope");
             if(standby!=null)ui.Button(p,"Подключиться",510,548,284,54,CanSwitchStation?
                 ()=>SwitchStation(standby):null,true,"SatelliteDish",false,"Перейти к этому спутнику в текущий момент времени");
+            else if(flightMetric==3)ui.Button(p,"До отметки",510,548,284,54,waypoint==0?null:StartPass,
+                true,"Clock",false,"Ускорить полёт и автоматически остановить часы в выбранной точке");
             else ui.Button(p,"К разработкам",510,548,284,54,()=>ShowAgency(AgencyPage.Tree),false,"Network");
         }
 

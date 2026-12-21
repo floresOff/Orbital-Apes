@@ -31,6 +31,7 @@ namespace OrbitalApes.Demo
         void ReleaseLaunch()
         {
             programTicket=null;
+            passStop=null;plottedOrbit=null;
             duties=default;crewWork=0;
             retryRefundAt=0;
             ReleaseSuit();

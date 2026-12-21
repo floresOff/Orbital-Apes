@@ -62,7 +62,7 @@ namespace OrbitalApes.Demo
                         return before;
                     }
                     if(rate>0) flightNote=null;
-                    return ClampToContact(requested);
+                    return LimitToPass(ClampToContact(requested));
                 }
                 int limit=sim.ContactLimit;
                 if(AirLab)
