@@ -5,6 +5,8 @@ using UnityEngine;
 
 namespace OrbitalApes.Celestial
 {
+    public enum StartFunding { Standard,Small,Large }
+
     // One writer per slot. The envelope contains the account and its latest
     // resumable centre/flight. Research has its own existing append-only journal.
     public sealed partial class SpaceProgram
@@ -26,6 +28,8 @@ namespace OrbitalApes.Celestial
             public bool inheritedCatalogue;
             public int assigned,naming;
             public long crewSince;
+            public StartFunding funding;
+            public ulong retained;
             [NonSerialized] public CrewRoster roster;
             public Record Copy()=>(Record)MemberwiseClone();
         }
@@ -80,15 +84,16 @@ namespace OrbitalApes.Celestial
             file=path;record=current;digest=hash;
         }
 
-        public static SpaceProgram Create(string root,int slot,string name,string revision)
+        public static SpaceProgram Create(string root,int slot,string name,string revision,StartFunding funding=StartFunding.Standard)
         {
             name=name?.Trim();
             if(!ValidName(name) || string.IsNullOrWhiteSpace(revision))throw new ArgumentException("Name or revision");
+            _=Endowment(funding);
             string file=Location(root,slot);
             string directory=Path.GetDirectoryName(file);
             if(Directory.Exists(directory))throw new IOException("Reserved career slot");
             Directory.CreateDirectory(directory);
-            var initial=new Record{assigned=CrewRoster.Founder,naming=1,slot=slot,id=Guid.NewGuid().ToString("N"),revision=revision,name=name};
+            var initial=new Record{funding=funding,assigned=CrewRoster.Founder,naming=1,slot=slot,id=Guid.NewGuid().ToString("N"),revision=revision,name=name};
             OpenBook(initial);
             var p=new SpaceProgram(file,initial,null);
             p.Write(initial);
@@ -106,12 +111,16 @@ namespace OrbitalApes.Celestial
             string json=line.Substring(65),hash=CelestialSystem.Hash(json);
             if(line.Substring(0,64)!=hash)throw new InvalidDataException("Career checksum");
             var r=JsonUtility.FromJson<Record>(json);
-            if(r==null || r.format is not (1 or 2 or 3 or 4 or 5 or 6 or 7 or Format) || r.slot!=slot || !ValidName(r.name) || r.revision!=revision ||
+            if(r==null || r.format is not (1 or 2 or 3 or 4 or 5 or 6 or 7 or 8 or Format) || r.slot!=slot || !ValidName(r.name) || r.revision!=revision ||
                 !Guid.TryParseExact(r.id,"N",out _) || r.sequence<0 || r.paid<0 || r.support<0 ||
                 r.launches<0 || r.lastCost<0 || r.lastCost>r.paid || r.minimumIncome<0 ||
                 r.support>long.MaxValue/4 || r.minimumIncome>long.MaxValue/4 ||
-                r.earned<0 || r.earned>long.MaxValue/4 || r.paid>Seed+r.support+r.minimumIncome+r.earned)
+                r.earned<0 || r.earned>long.MaxValue/4 || r.paid>Endowment(r.funding)+r.support+r.minimumIncome+r.earned)
                 throw new InvalidDataException("Career version or values");
+            bool beforeBalance=r.format<9;
+            if(beforeBalance && (r.funding!=StartFunding.Standard || r.retained!=0) ||
+               r.retained!=0 && (r.inheritedCatalogue || PartSpec.All.Count<64 && r.retained>>PartSpec.All.Count!=0))
+                throw new InvalidDataException("Mixed catalogue or grant versions");
             if(r.format<7)
             {
                 // Older workshops sold all of the original designs. Do not ground
@@ -144,7 +153,9 @@ namespace OrbitalApes.Celestial
             if(beforeCrew)MigrateCrew(r);
             r.format=Format;
             CheckBook(r);
-            return new SpaceProgram(file,r,hash);
+            var p=new SpaceProgram(file,r,hash);
+            if(beforeBalance)p.RetainEarnedParts();
+            return p;
         }
 
         void Write(Record next)

@@ -22,9 +22,17 @@ namespace OrbitalApes.Celestial
 
     public sealed partial class SpaceProgram
     {
-        public const int Format=8;
+        public const int Format=9;
+        public int InitialGrant=>Endowment(record.funding);
+        public static int Endowment(StartFunding funding)=>funding switch
+        {
+            StartFunding.Standard=>Seed,
+            StartFunding.Small=>12000,
+            StartFunding.Large=>50000,
+            _=>throw new ArgumentOutOfRangeException(nameof(funding))
+        };
         public bool Imported=>record.legacy;
-        public long Receipts=>Seed+Fund.Total+Support+record.earned;
+        public long Receipts=>InitialGrant+Fund.Total+Support+record.earned;
         public long Earned=>record.earned;
         public long BookedResearch=>record.minimumIncome;
         public int Payments=>record.book.Count+(Fund.Total>BookedResearch?1:0);
@@ -59,7 +67,7 @@ namespace OrbitalApes.Celestial
             r.format=Format;
             r.book=new List<ProgramPayment>();
             r.missions=new Missions();
-            Append(r,new ProgramPayment{kind=AccountKind.Endowment,amount=Seed});
+            Append(r,new ProgramPayment{kind=AccountKind.Endowment,amount=Endowment(r.funding)});
             if(!r.legacy)return;
             if(r.minimumIncome>0)Append(r,new ProgramPayment{kind=AccountKind.Science,amount=r.minimumIncome});
             if(r.support>0)Append(r,new ProgramPayment{kind=AccountKind.Support,amount=r.support});
@@ -99,7 +107,7 @@ namespace OrbitalApes.Celestial
                     throw new InvalidDataException("Account balance");
                 switch(b.kind)
                 {
-                    case AccountKind.Endowment when i==0 && b.amount==Seed:break;
+                    case AccountKind.Endowment when i==0 && b.amount==Endowment(r.funding):break;
                     case AccountKind.Science when b.amount>0:research+=b.amount;break;
                     case AccountKind.Support when b.amount>0:support+=b.amount;break;
                     case AccountKind.LegacyRollouts when r.legacy && !legacy && flights==0 && b.launch>0 && b.amount<0:

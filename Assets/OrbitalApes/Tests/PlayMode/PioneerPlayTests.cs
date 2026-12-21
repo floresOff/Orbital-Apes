@@ -43,6 +43,27 @@ namespace OrbitalApes.PlayTests
         [UnityTest,Timeout(150000)]
         public IEnumerator OptionalStartUsesOnlyUnlockedHardware()=>CrewVisit(TryJump());
 
+        [UnityTest]
+        public IEnumerator GrantChoiceChangesCashOnly()=>CrewVisit(ChooseGrant());
+
+        IEnumerator ChooseGrant()
+        {
+            view.MainMenu();yield return null;
+            Tap("Новая программа");yield return null;
+            Tap("Мои программы");yield return null;
+            Tap("Программа 1");yield return null;
+            Object.FindObjectsByType<InputField>().Single(t=>t.name=="Название программы").text="Лайт";
+            Tap("Грант 50000");yield return null;
+            Tap("Грант 12000");yield return null;
+            TapByPrefix("Открыть с ");yield return null;
+            var c=view.Career;
+            Assert.AreEqual("Лайт",c.Name);
+            Assert.AreEqual(12000,c.Balance);
+            Assert.AreEqual(4,c.Technology.Available);
+            Tap("Мои разработки");yield return null;
+            Assert.True(GameObject.Find("Дерево технологий"));
+        }
+
         IEnumerator TryJump()
         {
             yield return CreateSeed();
@@ -130,6 +151,9 @@ namespace OrbitalApes.PlayTests
             Assert.IsTrue(agency.Current.Has(FlightFeat.High|FlightFeat.Separation));
             Assert.IsFalse(agency.Current.Has(FlightFeat.Probe));
             Assert.IsNull(agency.Technology.Missing(new LaunchQuote(AurelisView.ExampleVehicle().Drawing)));
+            Assert.False(agency.Technology.Known(K.ImpactProbe));
+            Assert.False(agency.Technology.Known(K.PowerBank));
+            Assert.False(agency.Technology.Known(K.Dish));
             Assert.Greater(agency.Balance,start);
             view.ReturnToPort();yield return null;
             Tap("Бюджет");yield return null;
@@ -137,6 +161,10 @@ namespace OrbitalApes.PlayTests
             for(int i=0;i<4;i++){Tap("Изучить показания");yield return null;}
             Assert.AreEqual(4,view.Research.Items.Count(p=>p.Studied));
             Assert.IsNull(agency.Technology.Missing(new LaunchQuote(AurelisView.ScoutVehicle(true).Drawing)));
+            Assert.True(agency.Technology.Known(K.Thermometer));
+            Assert.False(agency.Technology.Known(K.ImpactProbe));
+            Assert.False(agency.Technology.Known(K.Telescope));
+            Assert.LessOrEqual(agency.Technology.Available,26);
             Assert.Zero(agency.ContractCount);
         }
     }

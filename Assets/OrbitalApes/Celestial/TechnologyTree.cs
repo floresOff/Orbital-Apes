@@ -74,7 +74,7 @@ namespace OrbitalApes.Celestial
             return target;
         }
 
-        internal TechnologyTree(SpaceProgram agency)
+        internal TechnologyTree(SpaceProgram agency,bool previousRules=false)
         {
             var archive=agency.Fund.Archive;
             var graph=archive.Graph;
@@ -112,6 +112,19 @@ namespace OrbitalApes.Celestial
             var profile=Test(Q.Uniform,"Проверь, постоянна ли плотность с высотой");
             var solar=Test(Q.Sunlight,"Проверь, хватит ли энергии на время тени");
             var report=Test(Q.MaxLoads,"Сравни пики напора и нагрева по D3 и T1");
+            var transit=new ResearchRoute("Заверши виток без тяги",Flew(F.LongOrbit));
+            var payload=new ResearchRoute("Отдели спутник на устойчивой орбите",Flew(F.Probe));
+            var manned=new ResearchRoute("Выйди из кабины в открытый космос",Flew(F.Spacewalk));
+            var image=new ResearchRoute("Изучи фотографию в галерее",studies.Photograph);
+            var compression=Test(Q.Telemetry,"Испытай уплотнение пакетов связи");
+            var scale=Test(Q.Scale,"Проверь масштаб высоты атмосферы");
+            var laboratory=new ResearchRoute("Изучи газ в трёх слоях атмосферы",studies.Has(Proof.LocalLab));
+            var heat=Test(Q.ThermalLag,"Изучи тепловую инерцию обшивки");
+
+            // Only used while reading a v7/v8 programme for the first time.
+            // Re-evaluate the exact old routes *and* their old dependencies.
+            ResearchRoute Rule(ResearchRoute now,ResearchRoute previous)=>previousRules?previous:now;
+            bool Kept(K kind)=>(agency.RetainedParts&(1UL<<(int)kind))!=0;
 
             ulong available=0;int count=0;
             Development node=null;
@@ -123,7 +136,7 @@ namespace OrbitalApes.Celestial
             }
             void Add(string name,string icon,K[] parts,params ResearchRoute[] routes)
             {
-                node=new Development(nodes.Count,node,name,icon,parts,routes,agency.InheritedCatalogue,link);
+                node=new Development(nodes.Count,node,name,icon,parts,routes,agency.InheritedCatalogue || Kept(parts[0]),link);
                 link=null;
                 nodes.Add(node);
                 foreach(var k in parts)
@@ -140,27 +153,34 @@ namespace OrbitalApes.Celestial
             Add("Разделение","Layers",new[]{K.Decoupler},first);
             Add("Большие баки","Gauge",new[]{K.TankL,K.Adapter},high,shed);
             Add("Высокая тяга","Rocket",new[]{K.MotorL},shed,profile,space);
-            Add("Ускорители","Combine",new[]{K.Radial,K.Nose},space,report,
-                new ResearchRoute("Изучи газ в трёх слоях атмосферы",studies.Has(Proof.LocalLab)));
-            Add("Обтекатели","Fairing",new[]{K.Fairing},orbit,Test(Q.ThermalLag,"Изучи тепловую инерцию обшивки"),sky);
+            Add("Ускорители","Combine",new[]{K.Radial,K.Nose},Rule(orbit,space),report,laboratory);
+            Add("Обтекатели","Fairing",new[]{K.Fairing},Rule(payload,orbit),heat,sky);
 
             node=origin;
             Add("Телеметрия","Radio",new[]{K.Battery,K.Whip,K.Barometer,K.Densimeter},first,study);
-            Add("Метеостанция","Cloud",new[]{K.Thermometer,K.Anemometer},atmosphere,home,space);
+            Add("Метеостанция","Cloud",new[]{K.Thermometer,K.Anemometer},atmosphere,
+                Rule(Test(Q.Habitat,"Проверь условия у поверхности"),home),
+                Rule(Test(Q.Density,"Проверь спад плотности на 2 км"),space));
             From(K.MotorL,"Аэродинамика","Activity",new[]{K.ImpactProbe,K.Pyrometer},profile,
-                new ResearchRoute("Изучи температуру воздуха M2",Read(K.Thermometer)),signal);
-            From(K.Nose,"Разрежение","Pressure",new[]{K.VacuumGauge},space,
-                new ResearchRoute("Изучи воздух в двух слоях",studies.Layers>=2),report);
-            Add("Высотомер","Scan",new[]{K.Radar},signal,orbit,Test(Q.Scale,"Проверь масштаб высоты атмосферы"));
+                new ResearchRoute("Изучи температуру воздуха M2",Read(K.Thermometer)),
+                Rule(Test(Q.Density,"Проверь спад плотности на 2 км"),signal));
+            From(K.Nose,"Разрежение","Pressure",new[]{K.VacuumGauge},
+                Rule(new ResearchRoute("Выйди за атмосферу и изучи M1 или M3",space.Met && atmosphere.Met),space),
+                Rule(laboratory,new ResearchRoute("",studies.Layers>=2)),report);
+            Add("Высотомер","Scan",new[]{K.Radar},
+                Rule(new ResearchRoute("Изучи разрежение вакуумметром",Read(K.VacuumGauge)),signal),
+                Rule(field,orbit),scale);
 
             node=origin;
             Add("Автоматика","Cpu",new[]{K.FlightComputer},first,study);
             Add("Приборный отсек","Box",new[]{K.Truss,K.Rack},high,study);
             From(K.Thermometer,"Регистратор","Save",new[]{K.Recorder},packet,orbit);
-            From(K.ImpactProbe,"Аккумуляторы","Battery",new[]{K.PowerBank},signal,profile,orbit);
+            From(K.ImpactProbe,"Аккумуляторы","Battery",new[]{K.PowerBank},
+                Rule(Test(Q.Economy,"Сравни питание передатчика на двух сериях"),signal),
+                Rule(solar,profile),Rule(transit,orbit));
             Add("Дальний приём","SatelliteDish",new[]{K.DeepDish},sky,
-                Test(Q.Telemetry,"Испытай уплотнение пакетов связи"),
-                new ResearchRoute("Отдели на орбите спутник",Flew(F.Probe)));
+                Rule(new ResearchRoute("Испытай сжатие пакетов и заверши виток",compression.Met && transit.Met,compression.Source),compression),
+                Rule(Test(Q.Field,"Проверь поле на трёх участках витка"),payload));
 
             node=origin;
             Add("Теплозащита","HeatShield",new[]{K.Shield},high,home,profile);
@@ -169,24 +189,26 @@ namespace OrbitalApes.Celestial
                 new ResearchRoute("Изучи радиовысоту H2",Read(K.Radar)));
             From(K.Thermometer,"Пробоотбор","Microscope",new[]{K.Sampler},field,Test(Q.Gas,"Оцени газовую постоянную атмосферы"),Test(Q.Habitat,"Проверь условия у поверхности"));
             From(K.PowerBank,"Поисковый свет","Aperture",new[]{K.Floodlight,K.Searchlight},field,
-                new ResearchRoute("Изучи фотографию в галерее",studies.Photograph),Test(Q.Sample,"Проверь состав пробы грунта"));
+                image,Test(Q.Sample,"Проверь состав пробы грунта"));
 
             node=origin;
             Add("Световые ячейки","Sun",new[]{K.SolarTile},high,packet);
             Add("Радиометрия","Gauge",new[]{K.Radiometer},space,study);
-            From(K.Recorder,"Гибкие ленты","Sun",new[]{K.SolarStrip},orbit,
+            From(K.Recorder,"Гибкие ленты","Sun",new[]{K.SolarStrip},Rule(solar,orbit),
                 new ResearchRoute("Изучи прямой поток L1",Read(K.Radiometer)));
-            From(K.PowerBank,"Узкая связь","SatelliteDish",new[]{K.Dish},solar,signal,orbit);
-            Add("Солнечное крыло","Satellite",new[]{K.SolarWing},solar,
-                new ResearchRoute("Заверши виток без тяги",Flew(F.LongOrbit)),
-                new ResearchRoute("Выведи автономную станцию",Flew(F.Platform)));
+            From(K.PowerBank,"Узкая связь","SatelliteDish",new[]{K.Dish},solar,
+                Rule(compression,signal),
+                Rule(new ResearchRoute("Отдели спутник и изучи тяготение G1",payload.Met && Read(K.Gravimeter)),orbit));
+            Add("Солнечное крыло","Satellite",new[]{K.SolarWing},solar,transit,
+                Rule(new ResearchRoute("Выведи станцию и изучи поток L1",Flew(F.Platform) && Read(K.Radiometer)),
+                    new ResearchRoute("",Flew(F.Platform))));
 
             node=origin;
             Add("Гравиметрия","Globe",new[]{K.Gravimeter},space,study);
-            From(K.Densimeter,"Первые камеры","Aperture",new[]{K.Telescope,K.PanCamera},space,atmosphere,
+            From(K.Densimeter,"Первые камеры","Aperture",new[]{K.Telescope,K.PanCamera},
+                Rule(manned,space),Rule(Test(Q.Habitat,"Проверь условия у поверхности"),atmosphere),
                 new ResearchRoute("Изучи тяготение G1 или другой мир",Read(K.Gravimeter)||sky.Met));
-            From(K.Radar,"Съёмка и поле","Magnet",new[]{K.Magnetometer,K.SurveyCamera},orbit,
-                new ResearchRoute("Изучи фотографию в галерее",studies.Photograph),
+            From(K.Radar,"Съёмка и поле","Magnet",new[]{K.Magnetometer,K.SurveyCamera},Rule(field,orbit),image,
                 Test(Q.Gravity,"Сравни тяготение на разной высоте"));
             Add("Рефлектор","Telescope",new[]{K.Reflector},sky,Test(Q.Disk,"Сравни видимый размер диска"));
             Add("Обсерватория","Telescope",new[]{K.Observatory,K.Spectrograph},
@@ -204,6 +226,14 @@ namespace OrbitalApes.Celestial
     {
         TechnologyTree technologies;
         public bool InheritedCatalogue=>record.inheritedCatalogue;
+        internal ulong RetainedParts=>record.retained;
+        void RetainEarnedParts()
+        {
+            if(InheritedCatalogue)return;
+            var old=new TechnologyTree(this,true);
+            var now=new TechnologyTree(this);
+            record.retained=old.Parts&~now.Parts;
+        }
         public TechnologyTree Technology
         {
             get

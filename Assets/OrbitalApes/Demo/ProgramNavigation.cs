@@ -62,6 +62,7 @@ namespace OrbitalApes.Demo
         int programSlot=-1;
         string programName;
         bool creating;
+        StartFunding startFunding;
         bool HasFlightSave=>Career==null?PlayerPrefs.HasKey(FlightSlot):!string.IsNullOrEmpty(Career.Probe);
         string CentreRecord=>Career==null?PlayerPrefs.GetString(CenterKey):Career.Centre;
 
@@ -157,7 +158,7 @@ namespace OrbitalApes.Demo
                 SpaceProgram next=null;
                 if(programSlot>0)
                 {
-                    next=creating?SpaceProgram.Create(ProgramRoot,programSlot,programName,Catalogue.Revision):
+                    next=creating?SpaceProgram.Create(ProgramRoot,programSlot,programName,Catalogue.Revision,startFunding):
                         SpaceProgram.Open(ProgramRoot,programSlot,Catalogue.Revision);
                     if(next==null || !next.Ready)throw new InvalidDataException("Archive");
                 }

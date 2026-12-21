@@ -26,17 +26,29 @@ namespace OrbitalApes.Demo
                     name.name="Название программы";
                     name.characterLimit=SpaceProgram.NameLimit;
                     name.onValueChanged.AddListener(value=>programName=value);
+                    ui.CaptionAt(p,"Стартовый грант   ·   цены и открытия одинаковые",30,267,620,17,Secondary);
+                    void Grant(StartFunding grant,int x)
+                    {
+                        bool picked=startFunding==grant;
+                        var button=ui.Button(p,$"{SpaceProgram.Endowment(grant):N0} БК",x,297,202,52,
+                            ()=>{startFunding=grant;uiDirty=true;},picked,picked?"CircleCheck":null);
+                        button.name="Грант "+SpaceProgram.Endowment(grant);
+                    }
+                    Grant(StartFunding.Small,30);
+                    Grant(StartFunding.Standard,243);
+                    Grant(StartFunding.Large,456);
                 }
-                Paragraph(p,free?"В песочнице можно строить и запускать без бюджета. Прежние чертежи и исследования останутся в своём архиве.":
+                else Paragraph(p,free?"В песочнице можно строить и запускать без бюджета. Прежние чертежи и исследования останутся в своём архиве.":
                     "Научный фонд платит за полученные данные и их изучение. Решай сам, куда лететь. Смету аппарата можно проверить в сборочном цехе.",
                     30,258,622,107,18);
                 ui.Rule(p,27,373,633);
                 var hint=Paragraph(p,Career!=null?"Перед переходом сохраним открытую карьеру.":
                     resumeSession?"Переход завершит текущий сеанс. Сохрани нужный полёт и чертёж в песочнице заранее.":
+                    creating?"Собери первую ракету из четырёх деталей. Новые приборы откроются в полёте. Контракты по желанию.":
                     "Сохранения, журнал и блокнот каждой программы хранятся отдельно.",
                     30,401,622,87,17);
                 if(Career==null && resumeSession)hint.color=Warning;
-                ui.Button(p,free?"В песочницу":creating?$"Открыть с {SpaceProgram.Seed:N0} БК":"Продолжить карьеру",29,522,632,62,
+                ui.Button(p,free?"В песочницу":creating?$"Открыть с {SpaceProgram.Endowment(startFunding):N0} БК":"Продолжить карьеру",29,522,632,62,
                     ChangeProgram,true,"Play-Bold");
                 ui.Button(p,"Другие программы",29,602,632,57,()=>{programSlot=-1;programMessage=null;uiDirty=true;});
             }
@@ -57,7 +69,7 @@ namespace OrbitalApes.Demo
                     ui.CaptionAt(row,slotId.ToString("00"),22,42,50,19,Secondary,700);
                     ui.CaptionAt(row,available?name:"Требуется проверка файла",75,29,486,20,
                         current?OaTheme.Focus:OaTheme.Text,700);
-                    string sub=entry==null?"Стартовый грант   ·   "+SpaceProgram.Seed.ToString("N0")+" БК":
+                    string sub=entry==null?"Грант на выбор    ·    от 12 000 до 50 000 БК":
                         current?"Сейчас открыта":$"Построено аппаратов   {entry.Launches}    /    Сохранение   {entry.Sequence}";
                     ui.CaptionAt(row,available?sub:"Этот слот защищён от перезаписи",75,59,491,16,Secondary);
                     ui.Icon(row,entry==null?"Plus":"ChevronRight",587,43,22,Secondary);
@@ -65,6 +77,7 @@ namespace OrbitalApes.Demo
                     {
                         if(current){PlayWorld();return;}
                         creating=entry==null;
+                        startFunding=StartFunding.Standard;
                         programSlot=slotId;
                         programName=entry?.Name??"Орбита-"+slotId.ToString("00");
                         programMessage=null;

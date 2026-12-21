@@ -130,6 +130,8 @@ namespace OrbitalApes.Tests
             Assert.True(sim.Recovery.Success);
             Assert.True(a.Review(ticket,sim,false,sim.State.Instant.Seconds));
             Assert.True(a.Technology.Known(K.Shield) && a.Technology.Known(K.LandingLeg));
+            Assert.AreEqual(14,a.Technology.Available);
+            Assert.False(a.Technology.Known(K.Thermometer));
             Assert.False(a.Technology.Known(K.MotorL));
             Assert.AreEqual(a.Technology.Parts,Read().Technology.Parts);
             Assert.Zero(a.ActiveContracts);

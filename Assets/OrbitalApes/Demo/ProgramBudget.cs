@@ -126,7 +126,7 @@ namespace OrbitalApes.Demo
             }
             AgencyHeading(p,"FileChartLine","Источники средств",592,188,492);
             var f=c.Fund;
-            BillValue(p,"Стартовый грант",SpaceProgram.Seed,592,232,522);
+            BillValue(p,"Стартовый грант",c.InitialGrant,592,232,522);
             BillValue(p,"Очки науки    × "+f.Archive.Points,f.Research,592,276,522);
             BillValue(p,"Новые районы    × "+f.Areas,f.Cartography,592,320,522);
             BillValue(p,"Поддержка фонда",c.Support,592,364,522);
