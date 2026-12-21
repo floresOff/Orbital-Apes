@@ -154,9 +154,15 @@ namespace OrbitalApes.Tests
 
         [Test] public void OpenSurveyRequiresNewCellsOnTheRightWorldAndInstrument()
         {
-            Report(K.Radar,120000,-170);
             Orbit();
             Assert.True(Offers("node"));
+            Assert.False(p.Technology.Known(K.Radar));
+            Assert.False(Offers("scan/H2/3"));
+            Report(K.Barometer,500);
+            Report(K.Thermometer,2100);
+            Report(K.VacuumGauge,120000);
+            Assert.True(p.Technology.Known(K.Radar));
+            Report(K.Radar,120000,-170);
             Assert.False(p.Notices.Any(t=>t.sectors>3));
             Assert.True(p.Accept("scan/H2/3",200));
             Report(K.Radar,120000,-170);

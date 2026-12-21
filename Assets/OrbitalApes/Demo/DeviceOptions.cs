@@ -66,6 +66,16 @@ namespace OrbitalApes.Demo
             deviceProfile=new DeviceOptions{ground=GroundQuality,light=spaceQuality,weather=Weather,sync=originalSync};
             if(!interactive)return;
             deviceSession=true;
+#if OA_LAPTOP_PREVIEW && !UNITY_EDITOR
+            if(AuditCampaign || AuditCrew)
+            {
+                originalFps=10;
+                deviceProfile.quiet=true;
+                deviceProfile.muted=true;
+                ApplyRendering();
+                return;
+            }
+#endif
             if(PlayerPrefs.HasKey(DeviceOptions.Key))
             {
                 deviceProfile=DeviceOptions.Decode(PlayerPrefs.GetString(DeviceOptions.Key),deviceProfile);

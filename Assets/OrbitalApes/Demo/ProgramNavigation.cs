@@ -54,6 +54,8 @@ namespace OrbitalApes.Demo
 #if UNITY_EDITOR
         public string ReviewProgramRoot {get;set;}
         string ProgramRoot=>ReviewProgramRoot??CareerHome;
+#elif OA_LAPTOP_PREVIEW
+        string ProgramRoot=>AuditCampaign?CampaignRoot:CareerHome;
 #else
         string ProgramRoot=>CareerHome;
 #endif

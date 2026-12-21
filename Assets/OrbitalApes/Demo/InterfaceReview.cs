@@ -253,6 +253,8 @@ namespace OrbitalApes.Demo
             yield return null;yield return null;
             SelectFacility(0);EnterFacility();CompleteTransition();
             yield return null;yield return null;
+            Press("Образцы и сохранения");yield return null;yield return null;
+            Press("Вектор");yield return null;yield return null;
             if(!RollOut())throw new System.InvalidOperationException("Rollout: "+BuildIssue);
             Clock.SetRate(0);
             yield return Shot("Pad");
