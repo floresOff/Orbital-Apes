@@ -38,12 +38,13 @@ namespace OrbitalApes.Celestial
         };
 
         // Coarse cells near the surface. In space the subpoint must not farm 72 rewards per orbit.
-        public static int Layer(ScienceReading r)
-        {
-            if(r.mode==SiteMode.Ground || r.mode==SiteMode.Water)return 0;
-            return r.altitude switch { <1000=>1,<5000=>2,<12000=>3,<30000=>4,<60000=>5,
-                <90000=>6,<250000=>7,<1000000=>8,_=>9 };
-        }
+        public static int Layer(ScienceReading r)=>Layer(r.mode,r.altitude);
+        internal static int Layer(SiteMode mode,double altitude)=>
+            mode is SiteMode.Ground or SiteMode.Water?0:altitude switch
+            {
+                <1000=>1,<5000=>2,<12000=>3,<30000=>4,<60000=>5,<90000=>6,
+                <250000=>7,<1000000=>8,_=>9
+            };
 
         public static string Topic(ScienceReading r)
         {
@@ -84,6 +85,7 @@ namespace OrbitalApes.Celestial
     public sealed class Finding
     {
         public readonly ScienceReading Data;
+        internal int Index {get;set;}
         public bool Returned {get;internal set;}
         public bool Studied {get;internal set;}
         public int ReceivedPoints {get;internal set;}
@@ -120,8 +122,25 @@ namespace OrbitalApes.Celestial
         bool legacyJournal;
         bool backedUp;
         public IReadOnlyList<Finding> Items=>list;
+        ProgrammeResearch results;
+        internal ProgrammeResearch Results
+        {
+            get
+            {
+                if(results!=null)return results;
+                results=new ProgrammeResearch();
+                foreach(var item in list)results.Read(item);
+                return results;
+            }
+        }
         public IReadOnlyList<Investigation> Projects {get;}=Investigation.Campaign();
         public ScienceKnowledgeGraph Graph {get;}=new();
+        internal GroundService Station {get;set;}
+        public bool Profile {get;internal set;}
+        // Operational configuration is not scientific knowledge. Never write
+        // a ground station into the Discovery journal as an unlocked method.
+        public EngineeringCapability LinkEquipment=>Graph.Capabilities|
+            ((Station&GroundService.Tracking)!=0?EngineeringCapability.ReceiverArray:0);
         public int Points {get;private set;}
         public int Topics=>delivered.Count;
         public string Error {get;private set;}
@@ -261,6 +280,25 @@ namespace OrbitalApes.Celestial
         public static bool Related(ScienceReading a,ScienceReading b)=>
             a.flight==b.flight && a.SameChannel(b);
 
+        static bool Numeric(Finding item)=>!item.Studied && !item.Data.Physical && !item.Data.HasImage;
+        public int PendingTelemetry
+        {
+            get {int count=0;foreach(var item in list)if(Numeric(item))count++;return count;}
+        }
+
+        internal int StudyTelemetry()
+        {
+            if((Station&GroundService.Science)==0 || Error!=null)return 0;
+            var ids=new List<string>();
+            foreach(var item in list)
+            {
+                if(!Numeric(item))continue;
+                ids.Add(item.Data.id);
+                if(ids.Count==PageLimit)break;
+            }
+            return ids.Count>0 && Record(new Entry{action=ActionKind.Series,ids=ids.ToArray()})?ids.Count:0;
+        }
+
         public int StudySeries(string id)
         {
             var anchor=Lookup(id);
@@ -358,7 +396,7 @@ namespace OrbitalApes.Celestial
             bool upgrade=item!=null;
             if(item==null)
             {
-                item=new Finding(e.data);
+                item=new Finding(e.data){Index=list.Count};
                 list.Add(item);
                 seen.Add(item.Data.id,item);
             }
@@ -369,6 +407,7 @@ namespace OrbitalApes.Celestial
             }
             if(e.action==ActionKind.Study){Analyze(item);return;}
             Graph.Record(item,false,upgrade);
+            results?.Read(item);
             int award=Credit(item,false);
             item.ReceivedPoints+=award;
         }
@@ -388,6 +427,7 @@ namespace OrbitalApes.Celestial
             if(item.Studied)return;
             item.Studied=true;
             Graph.Record(item,true);
+            results?.Read(item);
             item.StudyPoints+=Credit(item,true);
             foreach(var project in Projects)
             {

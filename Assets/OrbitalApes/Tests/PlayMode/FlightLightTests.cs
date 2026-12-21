@@ -17,6 +17,7 @@ namespace OrbitalApes.PlayTests
             view.ReviewArchive(new ResearchArchive());
             view.FocusInterface=true;
             view.SelectFacility(0);view.EnterFacility();view.CompleteTransition();yield return null;
+            yield return LoadVector();
             var w=view.Workbench;
             var tank=w.Drawing.parts.First(x=>x.kind==K.TankL);
             w.Selected=tank.id;

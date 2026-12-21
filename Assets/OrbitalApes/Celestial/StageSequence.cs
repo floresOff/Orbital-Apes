@@ -54,6 +54,7 @@ namespace OrbitalApes.Celestial
         {
             // Derive the default plan from topology, even while the craft
             // is incomplete. Never use UI order or part placement order.
+            drawing=drawing.LaunchStack();
             var parts=drawing.parts;
             var tree=drawing;
             var pod=parts.Find(p=>p.Spec.Control);
@@ -133,6 +134,7 @@ namespace OrbitalApes.Celestial
             var oldOrder=new StageSequence(previous);
             var priorShape=new StageSequence(previous,true);
             var shape=new StageSequence(added,true);
+            if(added.parts.Skip(previous.parts.Count).All(p=>shape.At(p.id)<0))return;
             int extra=Math.Max(0,shape.Count-priorShape.Count);
             if(oldOrder.Count+extra>Limit)return; // Keep existing order for manual correction.
             added.sequenceSize=oldOrder.Count+extra;
@@ -143,6 +145,7 @@ namespace OrbitalApes.Celestial
                 var p=added.parts[i];
                 if(!Commandable(p))continue;
                 int ordinal=priorShape.At(p.id);
+                if(ordinal<0 || shape.At(p.id)<0)continue;
                 if(shape.At(p.id)<=ordinal || ordinal>slot)continue;
                 if(ordinal<slot)at=oldOrder.Count;
                 slot=ordinal;
@@ -154,6 +157,7 @@ namespace OrbitalApes.Celestial
                 var p=added.parts[i];
                 if(!Commandable(p))continue;
                 int was=oldOrder.At(p.id);
+                if(was<0 || shape.At(p.id)<0)continue;
                 p.command=1+was+(was>=at?extra:0);
                 // A manual coast can move the next motor later than its cut.
                 // New actions associated with separation follow the cut.
@@ -165,6 +169,7 @@ namespace OrbitalApes.Celestial
                 var p=added.parts[i];
                 if(!Commandable(p))continue;
                 int target=shape.At(p.id);
+                if(target<0)continue;
                 if(anchors.TryGetValue(target,out int peer))p.command=peer;
                 else if(target>=slot && target<slot+extra)p.command=at+1+target-slot;
                 else
@@ -200,6 +205,7 @@ namespace OrbitalApes.Celestial
             if(!edit(rows) || rows.Count<1 || rows.Count>StageSequence.Limit)return false;
             var next=Drawing.Copy();
             next.version=2;next.sequenceSize=rows.Count;
+            foreach(var p in next.parts)if(p.command>rows.Count)p.command=0;
             for(int i=0;i<rows.Count;i++)
                 foreach(var id in rows[i])next.Find(id).command=i+1;
             Replace(next,Selected);

@@ -155,7 +155,7 @@ namespace OrbitalApes.Celestial
                 foreach(var p in Bus.Parts)if(p.kind==K.SolarWing && !Bus.Enclosed(p.id))log.devices.wings.Add(p.id);
             log.devices.Attach(Bus,saved!=null && !legacy,log.version<4);
             log.version=4;
-            Bus.Sample(site,station,Archive.Graph.Capabilities);
+            Bus.Sample(site,station,Archive.LinkEquipment);
         }
 
         public static bool Installed(VehicleStage stage)
@@ -190,7 +190,7 @@ namespace OrbitalApes.Celestial
         VehiclePart Free(K k)
         {
             foreach(var p in Bus.Parts)
-                if(p.kind==k && Used(p.id)<ScienceSpec.For(k).Slots)return p;
+                if(p.kind==k && Used(p.id)<ScienceSpec.For(p.Spec).Slots)return p;
             return null;
         }
 
@@ -230,10 +230,11 @@ namespace OrbitalApes.Celestial
             data.flight=log.flight;
             data.id=Guid.NewGuid().ToString("N");
             var item=new Specimen{data=data,carrier=Carrier(k).id,pending=Relay};
-            var spec=ScienceSpec.For(Bus.Find(item.carrier).kind);
+            var spec=ScienceSpec.For(Bus.Find(item.carrier).Spec);
             if(Used(item.carrier)==spec.Slots)log.records.Remove(Reusable());
             Bus.Flow(-joules);
             log.records.Add(item);
+            if(profileBody==data.body)ObserveProfile(data);
             Notify(PartSpec.Get(k).Code+"   ·   "+Bus.Find(item.carrier).Spec.Code+"   ·   записано",true);
             Recover();
             return true;
@@ -305,7 +306,7 @@ namespace OrbitalApes.Celestial
                 foreach(var slot in Bus.Parts)
                 {
                     if(slot.kind is not (K.Cabin or K.FlightComputer or K.Recorder) || !stage.StaysAboard(slot))continue;
-                    if(Used(slot.id)>=ScienceSpec.For(slot.kind).Slots)continue;
+                    if(Used(slot.id)>=ScienceSpec.For(slot.Spec).Slots)continue;
                     target=slot;
                     if(slot.kind==Memory)break;
                 }
@@ -339,7 +340,7 @@ namespace OrbitalApes.Celestial
             if(value && Bus.Capacity==0)return Notify("Для привода нужна батарея");
             if(value && site.DynamicPressure>ScienceBus.WingLimit)return Notify("Слишком большой напор");
             Bus.SetAll(value);
-            Bus.Sample(site,station,Archive.Graph.Capabilities);
+            Bus.Sample(site,station,Archive.LinkEquipment);
             return Notify(value?"S8   ·   Раскрытие крыльев":"S8   ·   Складывание",true);
         }
 
@@ -437,10 +438,11 @@ namespace OrbitalApes.Celestial
             var prior=Bus.Link;
             site=next;
             bool open=Bus.Deployed;
-            Bus.Sample(site,station,Archive.Graph.Capabilities);
+            Bus.Sample(site,station,Archive.LinkEquipment);
             if(open && !Bus.Deployed)Notify("Защита от напора   ·   S8 складываются");
             if(dt<=0)return;
             SupplyDevices(dt,rails?RadioBoundary(previous,prior,dt):0,prior);
+            if(Archive.Profile && site.Mode==SiteMode.Flight && !site.Air.Vacuum)SampleProfile();
             if(!Automatic)return;
             foreach(var program in log.programs)
             {
@@ -518,13 +520,13 @@ namespace OrbitalApes.Celestial
             var ids=new HashSet<string>();
             foreach(var p in Bus.Parts)
             {
-                double cap=ScienceSpec.For(p.kind).BatteryJ;
+                double cap=ScienceSpec.For(p.Spec).BatteryJ;
                 if(cap==0)continue;
                 if(log.cells.FindAll(c=>c.part==p.id).Count!=1)throw new InvalidDataException("Missing battery");
                 double q=log.cells.Find(c=>c.part==p.id).joules;
                 if(!(q>=0 && q<=cap+.00001))throw new InvalidDataException("Battery state");
             }
-            foreach(var c in log.cells)if(ScienceSpec.For(Bus.Find(c.part).kind).BatteryJ==0)
+            foreach(var c in log.cells)if(ScienceSpec.For(Bus.Find(c.part).Spec).BatteryJ==0)
                 throw new InvalidDataException("Not a battery");
             bool priority=false;
             var used=new Dictionary<int,int>();
@@ -538,10 +540,10 @@ namespace OrbitalApes.Celestial
                     if(priority || !p.pending)throw new InvalidDataException("Invalid radio priority");
                     priority=true;
                 }
-                var k=Bus.Find(p.carrier).kind;
+                var carrier=Bus.Find(p.carrier);
                 used.TryGetValue(p.carrier,out int n);
                 used[p.carrier]=++n;
-                if(n>ScienceSpec.For(k).Slots || p.data.Physical!=(k==K.Sampler))
+                if(n>ScienceSpec.For(carrier.Spec).Slots || p.data.Physical!=(carrier.kind==K.Sampler))
                     throw new InvalidDataException("Invalid carrier");
             }
         }

@@ -84,6 +84,7 @@ namespace OrbitalApes.Celestial
                     p.automatic=source.automatic;
                     p.isolated=source.isolated;
                     p.limiter=source.limiter;
+                    p.upgraded=source.upgraded;
                     p.command=0;
                     ids[i]=p.id;
                 }

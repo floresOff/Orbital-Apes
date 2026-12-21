@@ -27,17 +27,18 @@ namespace OrbitalApes.Celestial
             this=default;
             Distance=ray.Distance;
             sinElevation=ray.SinElevation;
+            double equivalent=RadioEngineering.LinkDistance(Distance,capabilities);
             for(int i=0;i<parts.Count;i++)
             {
                 var radio=ScienceSpec.For(parts[i].kind);
                 if(!radio.Antenna || offline!=null && offline.Contains(parts[i].id) || cover?.Enclosed(parts[i].id)==true)continue;
-                if(Distance>radio.Range)
+                if(equivalent>radio.Range)
                 {
                     if(State==LinkState.NoAntenna)State=LinkState.Range;
                     continue;
                 }
                 // Automatically choose the fastest visible service, independent of assembly order.
-                double speed=RadioEngineering.Rate(radio.Throughput(Distance),capabilities);
+                double speed=RadioEngineering.Rate(radio.Throughput(equivalent),capabilities);
                 if(speed<=Rate)continue;
                 State=LinkState.Ready;Rate=speed;Watts=RadioEngineering.Watts(radio.Watts,capabilities);Antenna=parts[i].kind;
                 Transmitter=parts[i].id;
@@ -140,7 +141,7 @@ namespace OrbitalApes.Celestial
                 if((capsule && !p.Spec.Returns && (returnRack==0 || p.parent!=returnRack)) || !p.Spec.Equipment && p.kind!=K.Cabin)continue;
                 attached.Add(p);
                 HasWing|=p.kind==K.SolarWing;
-                double capacity=ScienceSpec.For(p.kind).BatteryJ;
+                double capacity=ScienceSpec.For(p.Spec).BatteryJ;
                 if(capacity<=0)continue;
                 Capacity+=capacity;
                 if(initialize)cells.Add(new ScienceCell{part=p.id,joules=capacity});
@@ -167,7 +168,7 @@ namespace OrbitalApes.Celestial
 
         public double Output(in ScienceSite site,VehiclePart p)
         {
-            var spec=ScienceSpec.For(p.kind);
+            var spec=ScienceSpec.For(p.Spec);
             if(spec.Area<=0 || Enclosed(p.id) || p.kind==K.SolarWing && Wing(p.id)?.Ready!=true)return 0;
             double cosine=math.saturate(math.dot(Normal(site,p,out _),site.Light.Direction));
             return spec.Area*spec.Efficiency*site.Light.DirectFlux*cosine;
@@ -204,7 +205,7 @@ namespace OrbitalApes.Celestial
             for(int i=0;i<cells.Count;i++)
             {
                 var c=cells[i];
-                double cap=ScienceSpec.For(Find(c.part).kind).BatteryJ;
+                double cap=ScienceSpec.For(Find(c.part).Spec).BatteryJ;
                 c.joules=math.clamp(math.lerp(c.joules,change>0?cap:0,fraction),0,cap);
                 Charge+=c.joules;
             }

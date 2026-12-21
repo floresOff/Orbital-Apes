@@ -38,6 +38,7 @@ namespace OrbitalApes.Demo
         }
 
         internal string RecordKey;
+        internal void ReviewVector()=>LoadExample(false);
         internal void ResumeWorkshop(VehicleDrawing drawing)
         {
             Workbench.Replace(drawing,drawing.parts[0].id);
@@ -286,6 +287,7 @@ namespace OrbitalApes.Demo
                 // A short Player session can resume the actual on-screen assembly.
                 view.ResumeWorkshop(VehicleDrawing.Decode(File.ReadAllText("incoming.json")));
             else if(index>=5 && index!=12)view.ReviewHeavy();
+            else view.ReviewVector();
             yield return Wait(12);
             if(index<7 || index>=11)yield break;
             if(!view.RollOut())throw new Exception(view.BuildIssue);

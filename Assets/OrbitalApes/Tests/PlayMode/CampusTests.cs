@@ -169,6 +169,8 @@ namespace OrbitalApes.PlayTests
             view.ReviewArchive(archive);
             view.Overview();yield return null;
             Tap("Цех");view.CompleteTransition();yield return null;
+            Assert.IsEmpty(view.Workbench.Drawing.parts);
+            Tap("C1");yield return null;
             var draft=view.Workbench.Drawing;
             Assert.Greater(draft.parts.Count,0);
             view.PortBack();view.CompleteTransition();view.Overview();yield return null;

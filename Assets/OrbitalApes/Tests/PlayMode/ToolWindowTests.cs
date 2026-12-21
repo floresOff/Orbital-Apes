@@ -35,8 +35,7 @@ namespace OrbitalApes.PlayTests
 
         static IEnumerator PointerDrag(Mouse mouse,Vector2 from,Vector2 delta)
         {
-            InputSystem.QueueStateEvent(mouse,new MouseState{position=from});
-            yield return null;
+            yield return PositionTestMouse(mouse,from);
             InputSystem.QueueStateEvent(mouse,new MouseState{position=from,buttons=1});
             yield return null;
             for(int i=1;i<=5;i++)

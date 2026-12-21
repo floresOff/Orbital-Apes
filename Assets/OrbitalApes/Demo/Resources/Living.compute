@@ -1,4 +1,5 @@
 #pragma kernel Publish
+#pragma kernel PublishTyped OA_TYPED_ARGS
 #pragma kernel Grass
 #pragma kernel Woodland
 #pragma kernel Talus
@@ -7,13 +8,23 @@
 // Work windows move. Their fractional origins are split on the CPU in double.
 struct Plant {float4 root;float4 traits;};
 RWStructuredBuffer<uint> _Counts;
-RWByteAddressBuffer _Args;
 int _Layer,_Face;
+uint PublishedCount(){return min(_Counts[_Layer],_Layer<3?65536u:32768u);}
+#if defined(OA_TYPED_ARGS)
+RWBuffer<uint> _Args;
+[numthreads(1,1,1)]
+void PublishTyped(uint3 tid:SV_DispatchThreadID)
+{
+    _Args[1]=PublishedCount();
+}
+#else
+RWByteAddressBuffer _Args;
 [numthreads(1,1,1)]
 void Publish(uint3 tid:SV_DispatchThreadID)
 {
-    _Args.Store(4,min(_Counts[_Layer],_Layer<3?65536u:32768u));
+    _Args.Store(4,PublishedCount());
 }
+#endif
 RWTexture2D<float4> _OutputPlants;
 void storePlant(uint index,Plant p)
 {

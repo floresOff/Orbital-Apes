@@ -58,6 +58,28 @@ namespace OrbitalApes.Demo
         Transform room,model;
         TextMesh screen;
         internal VehicleDisplay Workshop {get;private set;}
+        // Add-ons share the site's survey transform, lighting and visibility.
+        // Imported meshes are owned by Resources like the original structures.
+        GroundService installed;
+        GameObject padPlant;
+        internal void Install(GroundService services)
+        {
+            foreach(var spec in PortProject.All)
+            {
+                var key=spec.Service;
+                if((key&services)==0 || (key&installed)!=0)continue;
+                int site=spec.Site;
+                var mesh=Model("Works"+key);
+                var part=Part(buildings[site],spec.Name,mesh,paint[site],null);
+                var box=boxes[site];
+                var bounds=new Bounds(box.center,box.size);
+                bounds.Encapsulate(mesh.bounds);
+                box.center=bounds.center;box.size=bounds.size;
+                if(key==GroundService.Pad)padPlant=part.gameObject;
+                installed|=key;
+            }
+        }
+
         public int RoomId {get;private set;}=-1;
         public int Hover {get;set;}=-1;
         public int Colliders=>boxes.Length;
@@ -370,6 +392,7 @@ namespace OrbitalApes.Demo
             hallKit?.Light(l.normalized);
             launchSteel.SetVector("_LightDir",new Vector4(local.x,local.y,local.z,1));
             pad.gameObject.SetActive(!activePad);
+            if(padPlant)padPlant.SetActive(!activePad);
             Gate=Mathf.MoveTowards(Gate,opening?1:0,Venets.Delta*2.7f);
             gateLeft.localPosition=new V(-5.73f-Gate*10,28,-25.5f);
             gateRight.localPosition=new V(5.73f+Gate*10,28,-25.5f);
