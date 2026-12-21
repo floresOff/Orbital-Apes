@@ -299,6 +299,27 @@ namespace OrbitalApes.Celestial
             return ids.Count>0 && Record(new Entry{action=ActionKind.Series,ids=ids.ToArray()})?ids.Count:0;
         }
 
+        // The crew seat covers only this spacecraft and its suit recorder.
+        // Leave images, samples, other flights and hypothesis tests to the player.
+        public int StudyFlight(string vessel,string suit,ref int cursor)
+        {
+            if(Error!=null || cursor>=list.Count || cursor<0 ||
+                string.IsNullOrEmpty(vessel) && string.IsNullOrEmpty(suit))return 0;
+            List<string> ids=null;
+            int next=cursor;
+            while(next<list.Count)
+            {
+                var item=list[next++];
+                if(!Numeric(item) || item.Data.flight!=vessel && item.Data.flight!=suit)continue;
+                ids??=new List<string>();
+                ids.Add(item.Data.id);
+                if(ids.Count==PageLimit)break;
+            }
+            if(ids!=null && !Record(new Entry{action=ActionKind.Series,ids=ids.ToArray()}))return 0;
+            cursor=next;
+            return ids?.Count??0;
+        }
+
         public int StudySeries(string id)
         {
             var anchor=Lookup(id);

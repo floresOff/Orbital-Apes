@@ -157,6 +157,19 @@ namespace OrbitalApes.Demo
                     false,OaSymbols.Part(K.Sampler),false,reason??"Взять физический образец   ·   1 Вт·ч").interactable=
                     c.CanWalk && reason==null;
                 y+=52;
+                bool geo=(FlightSkills&Specialty.Geologist)!=0,bio=(FlightSkills&Specialty.Biologist)!=0;
+                void Pair(FieldTask task,string title,int x,int width,K first)
+                {
+                    var role=CrewExcursion.Required(task);
+                    var charge=CrewExcursion.Cost(task);
+                    string problem=!c.OnDeck?"Спустись на поверхность":bag.data.Count+2>FieldBag.Limit?
+                        "Нужно два места в ранце":c.energy<charge?"Не хватает заряда":SuitSite.Blocked(first,true);
+                    ui.Button(p,title,x,y-4,width,45,()=>WorkOutside(task),false,Occupation(role),false,
+                        problem??Practice(role)+$"   ·   {charge:0.##} Вт·ч").interactable=c.CanWalk && problem==null;
+                }
+                if(geo)Pair(FieldTask.Strata,bio?"Проба + g":"Проба и гравитация",16,bio?167:342,K.Sampler);
+                if(bio)Pair(FieldTask.Habitat,geo?"T и давление":"Температура и давление",geo?191:16,geo?167:342,K.Barometer);
+                if(geo || bio)y+=52;
             }
             ui.Rule(p,16,y+5,342);
             ui.CaptionAt(p,bag.stowed>0?"ЗАПИСИ":"В РАНЦЕ",21,y+34,128,15,Secondary);

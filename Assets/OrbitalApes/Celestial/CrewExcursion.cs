@@ -9,7 +9,7 @@ namespace OrbitalApes.Celestial
         Rail, Launch, Free, Reel, StepOff, Approach
     }
 
-    public enum FieldTask { None, Observe, Sample, Flag, Wave, Salute, Link, Stow }
+    public enum FieldTask { None, Observe, Sample, Flag, Wave, Salute, Link, Stow, Strata, Habitat }
 
     // One excursion, tied to the accepted flight time. The skin, camera and input
     // are consumers of this state. No Transform, FixedUpdate or PhysX dependency.
@@ -55,7 +55,7 @@ namespace OrbitalApes.Celestial
         public bool Valid(in SuitEnvironment env,double elapsed,bool open)
         {
             if(!Outside || space!=env.Space || (uint)mode>(uint)SuitMode.Approach ||
-               (uint)task>(uint)FieldTask.Stow || open!=(mode!=SuitMode.Close) ||
+               (uint)task>(uint)FieldTask.Habitat || open!=(mode!=SuitMode.Close) ||
                !math.all(math.isfinite(boots)) || !math.all(math.isfinite(velocity)) ||
                !(math.abs(1-math.lengthsq(forward))<.003 && energy>=0 && energy<=Charge &&
                  propellant>=0 && propellant<=Pack && age>=0 && age<1e10 && stride>=0 && stride<1e12 &&
@@ -63,7 +63,7 @@ namespace OrbitalApes.Celestial
                  timer>=0 && timer<=Duration(task)))return false;
             if(task==FieldTask.Flag && (string.IsNullOrWhiteSpace(inscription) || inscription.Length>32) ||
                task!=FieldTask.None && !(OnDeck || Floating || AtHatch) ||
-               task==FieldTask.Sample && !OnDeck || (task==FieldTask.Flag || task==FieldTask.Stow) && mode!=SuitMode.Walk)
+               GroundWork(task) && !OnDeck || (task==FieldTask.Flag || task==FieldTask.Stow) && mode!=SuitMode.Walk)
                 return false;
             if(space)
                 return !(mode is SuitMode.Walk or SuitMode.Jump or SuitMode.Swim or SuitMode.Ascend or SuitMode.Descend or SuitMode.StepOff or SuitMode.Approach) &&
@@ -107,22 +107,28 @@ namespace OrbitalApes.Celestial
             return true;
         }
 
+        static bool GroundWork(FieldTask action)=>action is FieldTask.Sample or FieldTask.Strata or FieldTask.Habitat;
+        public static Specialty Required(FieldTask action)=>action switch{
+            FieldTask.Strata=>Specialty.Geologist,FieldTask.Habitat=>Specialty.Biologist,_=>0};
+
         public static double Duration(FieldTask action)=>action switch
         {
-            FieldTask.Sample=>65d/24,FieldTask.Observe=>62d/24,FieldTask.Flag=>54d/24,
+            FieldTask.Sample or FieldTask.Strata=>65d/24,FieldTask.Observe or FieldTask.Habitat=>62d/24,FieldTask.Flag=>54d/24,
             FieldTask.Wave=>45d/24,FieldTask.Salute=>39d/24,FieldTask.Link or FieldTask.Stow=>46d/24,
             _=>0
         };
 
         public static double Cost(FieldTask action)=>action switch
         {
+            FieldTask.Strata=>Cost(FieldTask.Sample)+Cost(FieldTask.Observe),
+            FieldTask.Habitat=>2*Cost(FieldTask.Observe),
             FieldTask.Observe=>.16,FieldTask.Sample=>Experiment.For(ModuleKind.Sampler).Joules/3600d,FieldTask.Link=>.003,_=>0
         };
 
         public bool BeginTask(FieldTask next,string label=null)
         {
             if(!HandsFree || Duration(next)==0 || Cost(next)>energy ||
-               next==FieldTask.Sample && !OnDeck || (next is FieldTask.Flag or FieldTask.Stow) && mode!=SuitMode.Walk)
+               GroundWork(next) && !OnDeck || (next is FieldTask.Flag or FieldTask.Stow) && mode!=SuitMode.Walk)
                 return false;
             if(next==FieldTask.Flag && (string.IsNullOrWhiteSpace(label) || label.Length>32))return false;
             energy-=Cost(next);

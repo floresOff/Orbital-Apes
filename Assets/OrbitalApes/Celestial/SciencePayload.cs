@@ -116,6 +116,7 @@ namespace OrbitalApes.Celestial
         public string Message {get;private set;}
         public double RadioLoad {get;private set;}
         public int Revision {get;private set;}
+        public string FlightId=>log.flight;
         public Specimen Active
         {
             get
@@ -296,7 +297,7 @@ namespace OrbitalApes.Celestial
 
         // Rescue unsent data in acquisition order. A transfer changes only the
         // physical carrier. The packet id and partial radio progress survive.
-        public int Secure()
+        public int Secure(bool automatic=false)
         {
             int moved=0;
             foreach(var p in log.records)
@@ -314,7 +315,7 @@ namespace OrbitalApes.Celestial
                 p.carrier=target.id;
                 moved++;
             }
-            Notify("Перенесено   "+moved+"    /    Под риском   "+Exposed,true);
+            if(moved>0 || !automatic)Notify("Перенесено   "+moved+"    /    Под риском   "+Exposed,true);
             return moved;
         }
 

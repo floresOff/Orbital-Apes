@@ -26,6 +26,7 @@ namespace OrbitalApes.Demo
             if(c.task!=FieldTask.None)return c.task switch
             {
                 FieldTask.Sample=>"Беру пробу",FieldTask.Observe=>"Измеряю",FieldTask.Link=>"Настраиваю связь",
+                FieldTask.Strata=>"Беру пробу и измеряю g",FieldTask.Habitat=>"Измеряю воздух",
                 FieldTask.Flag=>"Ставлю флаг",FieldTask.Stow=>"Снимаю флаг",FieldTask.Wave=>"Привет, Венец!",_=>"Салют!"
             };
             return c.mode switch

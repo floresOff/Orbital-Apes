@@ -49,6 +49,7 @@ namespace OrbitalApes.Demo
             public LandingTest landing;
             public int contactVersion,airVersion,rocketVersion;
             public string vehicle,blueprint,bindings,science,looseSections,displayName,excursion,ticket;
+            public CrewSchedule crew;
             public int stage,commandRow;
             public long[] tankStart;
             public bool lit,clamp,released,spent,waiting,stageLock;
@@ -105,6 +106,7 @@ namespace OrbitalApes.Demo
                     record.bindings=JsonUtility.ToJson(flightActions);
                     record.displayName=flightName;
                     record.ticket=programTicket;
+                record.crew=duties;
                     record.stage=sim.StageIndex;
                     if(m.Feed!=null)
                     {
@@ -240,6 +242,7 @@ namespace OrbitalApes.Demo
                     (!CanUnseal(sim) || vehicle?.Crewed==false))return false;
                 sim.RestoreSections(r.looseSections);
                 var bag=RestoreSuit(r.excursion,sim,date,ground,r.hatchOpen);
+                if(!CanRestoreCrew(sim,r.ticket,r.crew,bindings,bag,r.stageLock))return false;
                 var payload=CreatePayload(sim,date,ground,r.science);
                 if(payload!=null && !payload.KnownHardware(vehicle.Stages[0]))return false;
                 ReleaseProbes();
@@ -254,7 +257,7 @@ namespace OrbitalApes.Demo
                 Clock.SetRate(0);
                 Clock.Seek(instant);
                 Snapshot=date;
-                StartRocket(sim,payload,r.displayName,bindings);
+                StartRocket(sim,payload,r.displayName,bindings,r.crew);
                 programTicket=r.ticket;
                 hatchFraction=hatchStart=r.hatchFraction;hatchOpen=r.hatchOpen;hatchTime=sim.Elapsed;
                 fieldKit=bag;

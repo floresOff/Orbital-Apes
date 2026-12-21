@@ -51,6 +51,7 @@ namespace OrbitalApes.Demo
 
         void ResetActionFeedback()
         {
+            InspectOrders();
             pendingSlot=null;pendingVehicle=null;
             confirmUntil=actionFlash=0;
             actionFeedback=null;
@@ -104,6 +105,13 @@ namespace OrbitalApes.Demo
             }
             pendingSlot=null;
             pendingVehicle=null;
+            return ExecuteSlot(s,slot);
+        }
+
+        bool ExecuteSlot(ProbeFlight s,ActionSlot slot)
+        {
+            int number=slot.number;
+            AcceptedActions=SkippedActions=0;
             string first=null;
             void Issue(ActionOrder order,int id)
             {

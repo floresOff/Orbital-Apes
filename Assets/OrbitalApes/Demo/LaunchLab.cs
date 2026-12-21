@@ -31,6 +31,7 @@ namespace OrbitalApes.Demo
         void ReleaseLaunch()
         {
             programTicket=null;
+            duties=default;crewWork=0;
             retryRefundAt=0;
             ReleaseSuit();
             ReleaseFlightActions();
@@ -93,9 +94,10 @@ namespace OrbitalApes.Demo
             StartRocket(sim);
         }
 
-        void StartRocket(ProbeFlight sim,SciencePayload restored=null,string name=null,ActionDeck bindings=null)
+        void StartRocket(ProbeFlight sim,SciencePayload restored=null,string name=null,ActionDeck bindings=null,CrewSchedule saved=default)
         {
             flightActions=bindings??sim.Vehicle?.NewActions()??new ActionDeck();
+            BeginCrew(sim,saved);
             flightName=string.IsNullOrWhiteSpace(name)?null:name.Trim().Replace('\n',' ').Replace('\r',' ');
             if(flightName?.Length>24)flightName=flightName.Substring(0,24);
             DefaultInstruments(!FocusInterface);

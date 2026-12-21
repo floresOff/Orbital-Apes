@@ -189,7 +189,7 @@ namespace OrbitalApes.Demo
             Refresh(energyTool,"Энергия борта",414,Right(414,Payload?.Lamps.Count>0?374:292,220),Payload?.Lamps.Count??0);
             Refresh(returnTool,"План спуска",360,Right(360,362,279),shape);
             Refresh(propulsionTool,"Двигатель",358,Right(358,416,220),shape);
-            Refresh(crewTool,"Кабина",356,Right(356,430,220),0);
+            Refresh(crewTool,"Кабина",356,Right(356,Career==null?729:550,218),shape);
             RefreshPartCard();
             FlightDesk.Display(true,page);
         }

@@ -71,6 +71,15 @@ namespace OrbitalApes.Demo
             }
             if(task==FieldTask.Stow && (NearestFlag==null || flagRange>1.3))
                 return Report("Подойди к флагу");
+            var ability=CrewExcursion.Required(task);
+            if(ability!=0)
+            {
+                if((FlightSkills&ability)==0)return Report("Нужен специалист   ·   "+CrewRoster.Title(ability));
+                if(!c.OnDeck)return Report("Спустись на поверхность");
+                if(fieldKit.data.Count+2>FieldBag.Limit)return Report("Нужно два места в ранце");
+                string issue=task==FieldTask.Strata?SuitSite.Blocked(K.Sampler,true):SuitSite.Blocked(K.Barometer,true);
+                if(issue!=null)return Report(issue);
+            }
             if(task==FieldTask.Observe || task==FieldTask.Sample)
             {
                 if(fieldKit.data.Count>=FieldBag.Limit)return Report("Регистратор полон. Вернись с записями в кабину");
@@ -87,6 +96,16 @@ namespace OrbitalApes.Demo
         {
             switch(task)
             {
+                case FieldTask.Strata:
+                case FieldTask.Habitat:
+                    var role=CrewExcursion.Required(task);
+                    if((FlightSkills&role)==0 || !Excursion.OnDeck ||
+                        !fieldKit.Pair(SuitSite,SurveyPoint(Ground,SuitSite.FixedUp),task))
+                    {FlightMessage("Не удалось получить пару показаний");return;}
+                    crewWork|=role;
+                    fieldFold=false;selectedSample=-1;
+                    FlightMessage(ReadingLine(fieldKit.data[^2])+"   ·   "+ReadingLine(fieldKit.data[^1]));
+                    break;
                 case FieldTask.Sample:
                 case FieldTask.Observe:
                     Survey survey=Excursion.space?default:SurveyPoint(Ground,SuitSite.FixedUp);

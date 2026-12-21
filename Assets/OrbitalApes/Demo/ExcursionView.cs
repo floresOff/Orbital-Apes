@@ -41,16 +41,16 @@ namespace OrbitalApes.Demo
                 time=c.timer;
                 // A soil core needs a full kneel. On water, lower the tip of
                 // the collector from a floating, upright working posture.
-                if(c.mode==SuitMode.Swim && c.task==FieldTask.Sample)
+                if(c.mode==SuitMode.Swim && (c.task is FieldTask.Sample or FieldTask.Strata))
                 {
                     time*=walker.Duration(CrewMotion.Service)/CrewExcursion.Duration(FieldTask.Sample);
                     return CrewMotion.Service;
                 }
                 return c.task switch
                 {
-                    FieldTask.Flag=>CrewMotion.Flag,FieldTask.Sample=>CrewMotion.Sample,
+                    FieldTask.Flag=>CrewMotion.Flag,FieldTask.Sample or FieldTask.Strata=>CrewMotion.Sample,
                     FieldTask.Wave=>CrewMotion.Wave,FieldTask.Salute=>CrewMotion.Salute,
-                    FieldTask.Observe=>CrewMotion.Survey,_=>CrewMotion.Service
+                    FieldTask.Observe or FieldTask.Habitat=>CrewMotion.Survey,_=>CrewMotion.Service
                 };
             }
             switch(c.mode)
@@ -127,7 +127,7 @@ namespace OrbitalApes.Demo
             suitFacing=zero*math.cos(angle)+right*math.sin(angle);
             var rotation=Quaternion.LookRotation(Float(env.Inertial(suitFacing)),up);
             view.SetPositionAndRotation(pos,rotation);
-            walker.Equip(true,true,actor.task==FieldTask.Sample);
+            walker.Equip(true,true,actor.task is FieldTask.Sample or FieldTask.Strata);
             var action=Activity(actor,out var phase);
             if(start || dt>0)
             {

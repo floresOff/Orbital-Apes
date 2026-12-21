@@ -23,17 +23,35 @@ namespace OrbitalApes.Celestial
         public static Downlink Link(in ScienceSite site,double3 station)=>new(site,station,Radio);
         public static bool Meter(K kind)=>kind is K.Gravimeter or K.Barometer or K.Thermometer or K.VacuumGauge;
 
+        public bool Pair(in ScienceSite site,in Survey survey,FieldTask task)
+        {
+            if(CrewExcursion.Required(task)==0 || data.Count+2>Limit)return false;
+            bool geology=task==FieldTask.Strata;
+            var first=Observe(site,survey,geology?K.Sampler:K.Barometer);
+            if(first==null)return false;
+            var second=Observe(site,survey,geology?K.Gravimeter:K.Thermometer);
+            if(second==null)return false;
+            data.Add(first);
+            data.Add(second);
+            return true;
+        }
+
         public bool Measure(in ScienceSite site,in Survey survey,bool sample)
         {
-            var k=sample?K.Sampler:tool;
-            if(data.Count>=Limit || !sample && !Meter(k) || site.Blocked(k,survey.Valid)!=null ||
-               sample && !survey.Valid)return false;
-            var r=ScienceReading.Measure(k,site,survey);
-            r.flight=flight;
-            r.id=Guid.NewGuid().ToString("N");
-            if(!Experiment.Valid(r))return false;
-            data.Add(r);
+            if(data.Count>=Limit || !sample && !Meter(tool))return false;
+            var reading=Observe(site,survey,sample?K.Sampler:tool);
+            if(reading==null)return false;
+            data.Add(reading);
             return true;
+        }
+
+        ScienceReading Observe(in ScienceSite site,in Survey survey,K kind)
+        {
+            if(site.Blocked(kind,survey.Valid)!=null || kind==K.Sampler && !survey.Valid)return null;
+            var reading=ScienceReading.Measure(kind,site,survey);
+            reading.flight=flight;
+            reading.id=Guid.NewGuid().ToString("N");
+            return Experiment.Valid(reading)?reading:null;
         }
 
         public int Pending(ResearchArchive archive)
