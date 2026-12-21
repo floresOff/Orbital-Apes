@@ -34,7 +34,7 @@ namespace OrbitalApes.PlayTests
         {
             void Send(Vector2 at,ushort b,Vector2 d=default)=>
                 InputSystem.QueueStateEvent(mouse,new MouseState{position=at,buttons=b,delta=d});
-            Send(position,0);yield return null;
+            yield return PositionTestMouse(mouse,position);
             Send(position,2);yield return null;
             if(drag!=default)
             {

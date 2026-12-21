@@ -8,6 +8,44 @@ namespace OrbitalApes.Demo
     public sealed partial class AurelisView
     {
         public SpaceProgram Career {get;private set;}
+        string programTicket;
+        double retryRefundAt;
+        double reviewRetry;
+        SpaceProgram.MissionSave missionSave;
+
+        void CheckAchievements()
+        {
+            if(Career==null || Time.unscaledTimeAsDouble<reviewRetry)return;
+            bool launched=Center!=null && LaunchLab && ContactFlight?.Vehicle!=null;
+            missionSave??=CaptureCentre;
+            if(!Career.Review(launched?programTicket:null,launched?ContactFlight:null,
+                launched && Outside,Snapshot.Instant.Seconds,missionSave))
+            {
+                if(Career.Error!=null)reviewRetry=Time.unscaledTimeAsDouble+3;
+                return;
+            }
+            if(Career.LastRecognition!=null)
+            {
+                if(launched && !AtCenter && !overlay)FlightMessage(Career.LastRecognition);
+                else programMessage=Career.LastRecognition;
+            }
+            uiDirty=true;
+        }
+
+        bool CanReuse=>LaunchLab && ContactFlight.Recovery.Success && Center!=null &&
+            Career.AwaitingReturn(programTicket);
+
+        void CheckProgramReturn()
+        {
+            if(Career==null || !CanReuse || Time.unscaledTimeAsDouble<retryRefundAt)return;
+            retryRefundAt=Time.unscaledTimeAsDouble+15;
+            var prior=Career.Earned;
+            var state=CaptureCentre(out var flight);
+            if(Career.ReturnEquipment(programTicket,ContactFlight,state,flight))
+                FlightMessage("Оборудование возвращено   +"+Coins(Career.Earned-prior));
+            else FlightMessage(Career.Error??"Возврат ожидает проверки");
+        }
+
         string CareerHome=>System.IO.Path.Combine(Application.persistentDataPath,"Careers");
 #if UNITY_EDITOR
         public string ReviewProgramRoot {get;set;}
@@ -34,7 +72,7 @@ namespace OrbitalApes.Demo
                 flight=mission;
             }
             else if(LabOpen)flight=CaptureFlight();
-            bool written=Career.Save(centre,flight);
+            bool written=CanReuse?Career.ReturnEquipment(programTicket,ContactFlight,centre,flight):Career.Save(centre,flight);
             programMessage=written?"Программа сохранена":Career.Error;
             saveMessage=programMessage;saveUntil=Time.unscaledTime+3;
             if(written)PlayerPrefs.Save();
@@ -62,6 +100,8 @@ namespace OrbitalApes.Demo
             loading?.Dispose();
             loading=null;
             Career=next;
+            reviewRetry=retryRefundAt=0;
+            ResetMissionDesk();
             research=next?.Fund.Archive;
             noteId=pendingRecord=studioId=null;
             writing=null;discoveryIndex=null;selectionFilter=default;

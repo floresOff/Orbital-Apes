@@ -120,6 +120,17 @@ namespace OrbitalApes.Celestial
         bool legacyJournal;
         bool backedUp;
         public IReadOnlyList<Finding> Items=>list;
+        ProgrammeResearch results;
+        internal ProgrammeResearch Results
+        {
+            get
+            {
+                if(results!=null)return results;
+                results=new ProgrammeResearch();
+                foreach(var item in list)results.Read(item);
+                return results;
+            }
+        }
         public IReadOnlyList<Investigation> Projects {get;}=Investigation.Campaign();
         public ScienceKnowledgeGraph Graph {get;}=new();
         public int Points {get;private set;}
@@ -369,6 +380,7 @@ namespace OrbitalApes.Celestial
             }
             if(e.action==ActionKind.Study){Analyze(item);return;}
             Graph.Record(item,false,upgrade);
+            results?.Read(item);
             int award=Credit(item,false);
             item.ReceivedPoints+=award;
         }
@@ -388,6 +400,7 @@ namespace OrbitalApes.Celestial
             if(item.Studied)return;
             item.Studied=true;
             Graph.Record(item,true);
+            results?.Read(item);
             item.StudyPoints+=Credit(item,true);
             foreach(var project in Projects)
             {

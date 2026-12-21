@@ -28,6 +28,7 @@ namespace OrbitalApes.Demo
             Shader.SetGlobalVector(NightKey,Vector4.zero);
             Shader.SetGlobalVector(TouchLight,Vector4.zero);
             Shader.SetGlobalVector(VistaSegment,Vector4.zero);
+            Shader.SetGlobalVector(FootShade,Vector4.zero);
         }
 
         // Stabilised landing optics, rated for the last few hundred metres.
@@ -120,6 +121,7 @@ namespace OrbitalApes.Demo
                     EmitBeam(centre+up*1.02f,-up,new Vector3(3.29f,2.52f,1.66f)*a,29,76);
                 }
             }
+            PilotLight(camera);
             AppendFloodlights(camera);
             if(lampCount==0)return;
             Shader.SetGlobalVectorArray(BeamStart,emitters);

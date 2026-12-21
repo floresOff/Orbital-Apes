@@ -71,6 +71,14 @@ namespace OrbitalApes.Demo
                 deviceProfile=DeviceOptions.Decode(PlayerPrefs.GetString(DeviceOptions.Key),deviceProfile);
                 ApplyRendering();
             }
+#if OA_LAPTOP_PREVIEW && !UNITY_EDITOR
+            else
+            {
+                // Start this test build quietly. Keep existing preferences and the in-game toggle.
+                deviceProfile.quiet=true;
+                ApplyRendering();
+            }
+#endif
         }
 
         void ApplyPacing()
