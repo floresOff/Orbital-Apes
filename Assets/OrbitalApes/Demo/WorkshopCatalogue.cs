@@ -126,7 +126,7 @@ namespace OrbitalApes.Demo
             }
             // One non-interactive readout shared by every tile. Keep the centre of
             // the hangar clear and the pointer on its original drag target.
-            var hint=ui.Image(page,Sheet,473,150,324,169).rectTransform;
+            var hint=ui.Image(page,Sheet,473,150,324,Career==null?169:202).rectTransform;
             hint.name="Карточка каталога";
             var preview=OaControls.Node(hint,"Образец",14,12,70,70).gameObject.AddComponent<RawImage>();
             preview.raycastTarget=false;
@@ -135,6 +135,7 @@ namespace OrbitalApes.Demo
             ui.Rule(hint,18,89,287);
             var massLabel=ui.CaptionAt(hint,"",18,112,287,16,Secondary);
             var usageLabel=ui.CaptionAt(hint,"",18,140,287,17,Accent,700);
+            var priceLabel=Career==null?null:ui.CaptionAt(hint,"",18,171,287,17,OaTheme.Focus,700);
             hint.gameObject.SetActive(false);
             PartTile hovered=null,shown=null;
             double reveal=0;
@@ -152,6 +153,7 @@ namespace OrbitalApes.Demo
                 codeLabel.text=$"{spec.Code}    /    {spec.Size}    /    Ø {spec.Radius*2:0.###} м";
                 massLabel.text=$"Сухая масса    {spec.Dry:N1} кг";
                 usageLabel.text=shown.Entry.Readout;
+                if(priceLabel)priceLabel.text="Базовая цена    "+Coins(LaunchQuote.BasePrice(spec));
             };
             foreach(var entry in WorkshopEntry.All.OrderBy(e=>e.Group))
             {

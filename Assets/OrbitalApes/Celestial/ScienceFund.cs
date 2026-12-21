@@ -42,24 +42,31 @@ namespace OrbitalApes.Celestial
 
     public readonly struct LaunchQuote
     {
-        public readonly long Pad,Hardware,Fuel;
-        public long Total=>Pad+Hardware+Fuel;
+        public readonly long Pad,Hardware,Assembly,Fuel;
+        public long Total=>Pad+Hardware+Assembly+Fuel;
+        public static long PartPrice(VehiclePart part)=>BasePrice(part.Spec);
+        public static long HardwarePrice(VehiclePart part,VehicleDrawing drawing)
+            =>PartPrice(part)+(FairingProfile.IsBase(part)?
+                (long)Math.Ceiling(.16*new FairingProfile(part,drawing.parts).Mass):0);
+
+        public static long BasePrice(PartSpec spec)
+        {
+            return 40+(long)Math.Ceiling(.16*spec.Dry)+
+                (spec.Motor?420:spec.Instrument?190:spec.Equipment?75:0);
+        }
 
         public LaunchQuote(VehicleDrawing drawing)
         {
             if(drawing==null)throw new ArgumentNullException(nameof(drawing));
             Pad=drawing.parts.Count==0?0:300;
-            Hardware=Fuel=0;
+            Hardware=Assembly=Fuel=0;
             checked
             {
                 foreach(var part in drawing.parts)
                 {
-                    var spec=part.Spec;
                     if(!(part.fill>=0 && part.fill<=1))throw new ArgumentException("Fill");
-                    Hardware+=40+(long)Math.Ceiling(.16*spec.Dry)+
-                        (spec.Motor?420:spec.Instrument?190:spec.Equipment?75:0);
-                    if(FairingProfile.IsBase(part))
-                        Hardware+=(long)Math.Ceiling(.16*new FairingProfile(part,drawing.parts).Mass);
+                    Hardware+=HardwarePrice(part,drawing);
+                    Assembly+=18;
                     Fuel+=(long)Math.Ceiling(part.Fuel*.045);
                 }
             }

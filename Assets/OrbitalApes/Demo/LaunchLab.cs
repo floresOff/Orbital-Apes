@@ -30,6 +30,8 @@ namespace OrbitalApes.Demo
 
         void ReleaseLaunch()
         {
+            programTicket=null;
+            retryRefundAt=0;
             ReleaseSuit();
             ReleaseFlightActions();
             ReleaseFlightTools();

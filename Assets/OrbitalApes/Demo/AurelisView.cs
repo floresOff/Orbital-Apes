@@ -331,6 +331,7 @@ namespace OrbitalApes.Demo
                 Snapshot=CelestialEphemeris.EvaluateAll(Catalogue,instant);
             if(LabOpen) StepProbes();
             if(fieldKit!=null)StepSuit();
+            CheckProgramReturn();
             AdvanceFeel();
             long projection=Watch.GetTimestamp();
             EphemerisMs=(projection-start)*1000d/Watch.Frequency;

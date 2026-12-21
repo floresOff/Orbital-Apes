@@ -22,7 +22,7 @@ namespace OrbitalApes.Demo
             var header=ui.Panel(page,34,32,356,68,BarArt);
             ui.Tool(header,"ArrowLeft",35,34,()=>Inspect(null),"Вернуться к чертежу    Esc");
             ui.CaptionAt(header,"Осмотр детали",67,23,245,21,null,700);
-            ui.CaptionAt(header,"Венец     /     Каталог сборки",67,47,260,15,Secondary);
+            ui.CaptionAt(header,Career==null?"Венец     /     Каталог сборки":"Базовая цена    "+Coins(LaunchQuote.BasePrice(p)),67,47,260,15,Secondary);
             var stats=ui.Panel(page,34,H-367,363,329);
             ui.CaptionAt(stats,p.Code+"    /    "+p.Size+"    /    "+p.Name,24,39,317,23,null,700);
             ui.Rule(stats,22,72,318);

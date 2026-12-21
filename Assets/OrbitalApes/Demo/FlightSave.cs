@@ -48,7 +48,7 @@ namespace OrbitalApes.Demo
             public Trial trial;
             public LandingTest landing;
             public int contactVersion,airVersion,rocketVersion;
-            public string vehicle,blueprint,bindings,science,looseSections,displayName,excursion;
+            public string vehicle,blueprint,bindings,science,looseSections,displayName,excursion,ticket;
             public int stage,commandRow;
             public long[] tankStart;
             public bool lit,clamp,released,spent,waiting,stageLock;
@@ -104,6 +104,7 @@ namespace OrbitalApes.Demo
                     record.blueprint=sim.Vehicle?.Blueprint;
                     record.bindings=JsonUtility.ToJson(flightActions);
                     record.displayName=flightName;
+                    record.ticket=programTicket;
                     record.stage=sim.StageIndex;
                     if(m.Feed!=null)
                     {
@@ -184,6 +185,7 @@ namespace OrbitalApes.Demo
         bool RestoreRocket(Record r)
         {
             bool modular=(r.rocketVersion is 2 or 3 or 4) && r.vehicle=="OA-VE.1";
+            if(!string.IsNullOrEmpty(r.ticket) && (!modular || Career?.OwnsFlight(r.ticket)!=true))return false;
             if(!modular && (r.rocketVersion!=1 || r.vehicle!="OA-R1.1" || r.stage!=0 || !string.IsNullOrEmpty(r.blueprint)) || r.revision!=Catalogue.Revision ||
                 r.model!=ProbeFlight.ModelVersion || r.ships?.Length!=1 || r.trial!=Trial.Landing ||
                 r.contactVersion!=1 || r.index!=0 || r.airVersion!=0 || r.multi) return false;
@@ -253,6 +255,7 @@ namespace OrbitalApes.Demo
                 Clock.Seek(instant);
                 Snapshot=date;
                 StartRocket(sim,payload,r.displayName,bindings);
+                programTicket=r.ticket;
                 hatchFraction=hatchStart=r.hatchFraction;hatchOpen=r.hatchOpen;hatchTime=sim.Elapsed;
                 fieldKit=bag;
                 if(Outside){SuitWorld=LocateSuit(sim,date[earth],Ground,Excursion.space);ReadSuit();ScanFlags();}

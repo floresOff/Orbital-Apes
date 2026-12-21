@@ -99,26 +99,29 @@ namespace OrbitalApes.Demo
             ui.Image(page,null,0,0,W,H,new Color(Ink.r,Ink.g,Ink.b,.56f)).raycastTarget=true;
             bool confirm=window==Window.Retry;
             float h=confirm?322:536;
+            bool paid=Career!=null && Center!=null && ContactFlight.Vehicle!=null;
             var p=ui.Panel(page,(W-558)*.5f,(H-h)*.5f,558,h);
-            ui.CaptionAt(p,confirm?"Вернуть аппарат на старт?":"Полёт на паузе",28,46,452,25,null,700);
+            ui.CaptionAt(p,confirm?(paid?"Подготовить новый аппарат?":"Вернуть аппарат на старт?"):"Полёт на паузе",28,46,452,25,null,700);
             ui.Tool(p,"X",514,46,PlayWorld,"Вернуться в полёт");
             ui.Rule(p,26,84,506);
             if(confirm)
             {
-                ui.CaptionAt(p,"Текущий полёт завершится. Несохранённые данные",30,123,498,17);
-                ui.CaptionAt(p,"с борта будут потеряны. Запись на диске останется.",30,153,498,17);
+                ui.CaptionAt(p,paid?"Текущий аппарат сохранится. Новый старт":"Текущий полёт завершится. Несохранённые данные",30,123,498,17);
+                ui.CaptionAt(p,paid?"оплачивается по смете при выкатке из цеха.":"с борта будут потеряны. Запись на диске останется.",30,153,498,17);
                 ui.Button(p,"Продолжить полёт",28,192,502,52,PlayWorld,true,"Play-Bold");
-                ui.Button(p,"Начать заново",28,252,502,48,()=>{
+                ui.Button(p,paid?"Перейти в цех":"Начать заново",28,252,502,48,()=>{
                     PlayWorld();
-                    Relaunch();
-                },false,"Undo2");
+                    if(!paid){Relaunch();return;}
+                    if(!CheckpointProgram()){FlightMessage(programMessage);return;}
+                    OpenCenter();SelectFacility(0);EnterFacility();
+                },false,paid?"Warehouse":"Undo2");
                 return;
             }
             ui.Button(p,"Продолжить полёт",28,108,502,58,PlayWorld,true,"Play-Bold");
             ui.Button(p,"Сохранить полёт",28,182,247,52,()=>{PlayWorld();SaveFromFlight();},false,"Save");
             ui.Button(p,"Загрузить",283,182,247,52,()=>OpenWindow(Window.Load),false,"FolderOpen");
             ui.Button(p,"Настройки",28,244,247,52,SettingsMenu,false,"Settings");
-            ui.Button(p,"Новый старт",283,244,247,52,RequestRestart,false,"RotateCcw");
+            ui.Button(p,paid?"В цех":"Новый старт",283,244,247,52,RequestRestart,false,"RotateCcw");
             ui.Button(p,Center!=null?"В космодром":"Закончить опыт",28,306,247,52,()=>{
                 PlayWorld();
                 if(Center!=null)ReturnToPort();else EndTrial();

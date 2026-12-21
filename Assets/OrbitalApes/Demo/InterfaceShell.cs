@@ -307,9 +307,10 @@ namespace OrbitalApes.Demo
             }
             ui.Image(page,null,0,0,W,H,new Color(Ink.r,Ink.g,Ink.b,.68f)).raycastTarget=true;
             if(window==Window.Workshop){WorkshopMenu();return;}
+            if(window==Window.Budget){BuildAgency();return;}
             var sheet=ui.Panel(page,(W-690)/2,(H-712)/2,690,712);
             string title=window switch {
-                Window.Careers=>"Космические программы",Window.Budget=>InRoom && Center.RoomId==0?"Смета аппарата":"Счёт программы",
+                Window.Careers=>"Космические программы",
                 Window.Settings=>"Настройки",Window.Programs=>"Новая программа",Window.Exit=>"Выйти из игры?",
                 Window.Time=>"Время системы",Window.Launcher=>"Навигация",Window.Notices=>"Лицензии",
                 Window.Replace=>"Завершить текущий сеанс?",_=>"Загрузить полёт"};
@@ -317,7 +318,7 @@ namespace OrbitalApes.Demo
             ui.Tool(sheet,"X",638,46,Back,"Назад   Esc");
             ui.Rule(sheet,26,87,638);
             if(window==Window.Careers){CareerPicker(sheet);return;}
-            if(window==Window.Budget){BuildBudget(sheet);return;}
+
             if(window==Window.Settings){BuildSettings(sheet);return;}
             if(window==Window.Notices)
             {

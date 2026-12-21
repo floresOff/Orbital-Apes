@@ -539,8 +539,9 @@ namespace OrbitalApes.Demo
             StartRocket(sim,name:draftName);
             if(Career!=null)
             {
+                programTicket=Guid.NewGuid().ToString("N");
                 string after=CaptureCentre(out string flight);
-                if(Career.Purchase(new LaunchQuote(Drawing),after,flight))return true;
+                if(Career.Purchase(new LaunchQuote(Drawing),after,flight,flightName,programTicket))return true;
                 ReleaseProbes();
                 if(!RestoreCentre(before))
                 {
