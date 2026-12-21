@@ -87,7 +87,7 @@ namespace OrbitalApes.Demo
             tile.name="Управление аппаратом";
             if(crew)CockpitPortrait(tile);
             else ui.Icon(tile,"Cpu",118,60,67,Lavender);
-            ui.CaptionAt(tile,crew?"ЧИП":"АВТОМАТ",61,121,114,15,OaTheme.Text,700,Middle);
+            ui.CaptionAt(tile,crew?CallSign.ToUpperInvariant():"АВТОМАТ",61,121,114,15,OaTheme.Text,700,Middle);
             ui.CaptionAt(tile,"G",10,21,41,15,Secondary,700,Middle);
             var load=ui.CaptionAt(tile,"",5,118,51,16,Success,700,Middle);
             var level=ui.Segments(tile,21,101,64,18,"Green",true);

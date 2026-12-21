@@ -106,8 +106,10 @@ namespace OrbitalApes.Demo
             }
             else if(spec.Service==G.Training)
             {
-                title="К зачётному полёту";icon="ClipboardCheck";
-                run=()=>OpenOrder("school");
+                ui.CaptionAt(card,"Курсы для лётного состава    ·    "+Coins(CrewRoster.CourseCost),28,488,579,17,Secondary);
+                ui.Button(card,"К зачётному полёту",27,529,277,55,()=>OpenOrder("school"),false,"ClipboardCheck");
+                ui.Button(card,"Отряд и подготовка",318,529,285,55,CrewDesk,true,"UsersRound");
+                return;
             }
             else if(InBay)
             {

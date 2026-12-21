@@ -8,7 +8,7 @@ namespace OrbitalApes.Demo
 {
     public sealed partial class AurelisView
     {
-        enum AgencyPage { Overview, Finance, Invoice, Statement, Contracts, Programmes, Honours, Facilities, Science, Technology, Tree }
+        enum AgencyPage { Overview, Finance, Invoice, Statement, Contracts, Programmes, Honours, Facilities, Science, Technology, Tree, Roster }
         AgencyPage agencyPage;
         int ledgerPick,ledgerFilter;
         bool InBay=>InRoom && Center.RoomId==0 && Workbench!=null;
@@ -34,6 +34,7 @@ namespace OrbitalApes.Demo
                 trayPick=null;trayPage=0;
             }
             trialResult=null;
+            if(target==AgencyPage.Roster)OpenCrewOffice();
             agencyPage=target;
             approvingWorks=false;
             uiDirty=true;
@@ -91,6 +92,7 @@ namespace OrbitalApes.Demo
             Tab(AgencyPage.Science,"Наука","Microscope");
             Tab(AgencyPage.Tree,"Технологии","Network",agencyPage==AgencyPage.Technology);
             Tab(AgencyPage.Facilities,"Инфраструктура","Warehouse");
+            Tab(AgencyPage.Roster,"Экипаж","UsersRound");
             Tab(AgencyPage.Honours,"Достижения","BadgeCheck");
             var body=OaControls.Node(shell,"Рабочая область",312,117,1120,608);
             switch(agencyPage)
@@ -103,6 +105,7 @@ namespace OrbitalApes.Demo
                 case AgencyPage.Science:ScienceSummary(body);break;
                 case AgencyPage.Technology:DrawTechnology(body);break;
                 case AgencyPage.Facilities:DrawInfrastructure(body);break;
+                case AgencyPage.Roster:DrawCrewOffice(body);break;
                 case AgencyPage.Honours:DrawHonours(body);break;
                 default:DrawAgencyHome(body);break;
             }

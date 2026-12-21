@@ -417,12 +417,12 @@ namespace OrbitalApes.Demo
         {
             mesh.Clear();
             var rect=rectTransform.rect;
-            mesh.AddVert(rect.center,color,new Vector2(.5f,.5f));
+            mesh.AddVert(rect.center,color,uvRect.center);
             for(int i=0;i<48;i++)
             {
                 float a=i*Mathf.PI/24;
                 var d=new Vector2(Mathf.Cos(a),Mathf.Sin(a))*.5f;
-                mesh.AddVert(rect.center+Vector2.Scale(rect.size,d),color,d*crop+new Vector2(.5f,.5f));
+                mesh.AddVert(rect.center+Vector2.Scale(rect.size,d),color,Vector2.Scale(d*crop,uvRect.size)+uvRect.center);
                 mesh.AddTriangle(0,i+1,(i+1)%48+1);
             }
         }

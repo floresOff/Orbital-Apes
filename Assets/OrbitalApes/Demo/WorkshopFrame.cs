@@ -30,8 +30,19 @@ namespace OrbitalApes.Demo
             int seats=LaunchDrawing.parts.Sum(p=>p.Spec.Seats);
             string crew=LaunchDrawing.parts.Any(p=>p.kind==ModuleKind.FlightComputer)?"Управление компьютером":
                 seats==1?"1 место":seats>=2 && seats<=4?seats+" места":seats+" мест";
-            ui.Icon(file,"UsersRound",479,28,21,Secondary);
-            ui.Hit(file,"Экипаж",456,6,46,44,()=>ToggleAnalysis(),null,crew+"   ·   Параметры аппарата");
+            if(Career!=null)
+            {
+                bool onboard=LaunchDrawing.parts.Any(p=>p.kind==ModuleKind.Cabin);
+                if(onboard)Portrait(file,Career.Assigned,461,10,36);
+                else ui.Icon(file,"UsersRound",479,28,21,Secondary);
+                ui.Hit(file,"Назначение экипажа",456,6,46,44,()=>{CancelDrag();CrewDesk();},null,
+                    (onboard?Career.Assigned.Name:crew)+"   ·   Отряд и назначение");
+            }
+            else
+            {
+                ui.Icon(file,"UsersRound",479,28,21,Secondary);
+                ui.Hit(file,"Экипаж",456,6,46,44,()=>ToggleAnalysis(),null,crew+"   ·   Параметры аппарата");
+            }
             ui.Tool(file,"ListTree",530,28,()=>{CancelDrag();OpenNotebook(direct:true);},"Блокнот экспедиций",OaSymbols.Notebook);
             ui.Tool(file,"Layers",582,28,ToggleDetail,FocusInterface?"Все панели    Ё":"Только главное    Ё");
             float next=W-622;

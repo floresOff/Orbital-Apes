@@ -218,7 +218,7 @@ namespace OrbitalApes.Tests
             Report(K.Gravimeter,100);
             Assert.True(p.Accept("baro",42));
             string json=File.ReadAllText(FileName).Substring(65)
-                .Replace("\"format\":"+SpaceProgram.Format,"\"format\":3").Replace(",\"assigned\":1,\"crewSince\":0","");
+                .Replace("\"format\":"+SpaceProgram.Format,"\"format\":3").Replace(",\"assigned\":1,\"naming\":1,\"crewSince\":0","");
             string old=CelestialSystem.Hash(json)+" "+json;
             File.WriteAllText(FileName,old);
             p=Read();

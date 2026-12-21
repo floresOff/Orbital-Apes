@@ -78,7 +78,14 @@ namespace OrbitalApes.Demo
             else
             {
                 ui.CaptionAt(p,$"Космодром готов   ·   {quote.Mass/1000:F1} т    /    {quote.Height:F1} м    /    {quote.Parts} дет.",1,578,777,18,Secondary);
-                ui.Button(p,"К финансам",868,550,252,54,OpenFinances,false,"ChartSpline");
+                if(quote.Contains(ModuleKind.Cabin))
+                {
+                    var pilot=ui.Hit(p,"Экипаж выкатки",784,550,336,54,CrewDesk,Strip,"Назначить на следующую выкатку");
+                    Portrait(pilot.transform,Career.Assigned,9,6,42);
+                    ui.CaptionAt(pilot.transform,Career.Assigned.Name,62,27,230,17,null,700);
+                    ui.Icon(pilot.transform,"ChevronRight",310,27,20,Lavender);
+                }
+                else ui.Button(p,"К финансам",868,550,252,54,OpenFinances,false,"ChartSpline");
             }
         }
 

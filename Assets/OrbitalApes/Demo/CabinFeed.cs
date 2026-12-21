@@ -32,10 +32,10 @@ namespace OrbitalApes.Demo
         public string Hint {get;private set;}="Проверяет приборы";
         internal bool Detailed;
 
-        internal CabinFeed(Camera main)
+        internal CabinFeed(Camera main,int portrait=0)
         {
             this.main=main;
-            rig=new ChipRig(Layer,true);
+            rig=new ChipRig(Layer,true,portrait);
             rigRoot=rig.Model.transform;
             // Keep the stage small and near zero for reliable skinning.
             seat=new Vector3(0,-8,0);

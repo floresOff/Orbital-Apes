@@ -37,7 +37,7 @@ namespace OrbitalApes.Celestial
     }
 
     // One deterministic stream per profession. No rerolls from opening a
-    // window, time warp or restoring a save. 53 is coprime to 399, so the
+    // window, time warp or restoring a save. The step is coprime to 399, so the
     // 20 x 20 name pairs are unique even when the entire intake is exhausted.
     public sealed class CrewRoster
     {
@@ -57,15 +57,31 @@ namespace OrbitalApes.Celestial
         readonly List<int> order=new();
         readonly int[] interviews={2,3,4,5,6,7};
         readonly int seed;
-        internal CrewRoster(string id)
+        readonly int stride;
+        internal CrewRoster(string id,int naming)
         {
             seed=(int)(uint.Parse(id.Substring(0,8),NumberStyles.HexNumber,CultureInfo.InvariantCulture)%1000000);
+            // Keep the earlier personnel records readable after changing how
+            // the first shortlist is generated. A crew member keeps the name
+            // on their signed hiring slip. Both walks cover all 399 pairs.
+            if(naming is <0 or >1)throw new InvalidDataException("Intake version");
+            stride=naming==0?53:43;
+            if(naming==1)
+            {
+                // In six steps of 43 the first names have offsets 0,3,...,15
+                // (plus one after a wrap). Leave the founder's call sign free.
+                for(int i=0;i<Roles.Count;i++)
+                {
+                    if(Pair(i)%Given.Length==0){seed++;break;}
+                }
+            }
             Add(Describe(Founder));
         }
 
+        int Pair(int index)=>1+(index*stride+seed)%(Capacity-1);
         Astronaut Describe(int id)
         {
-            int pair=id==Founder?0:1+((id-2)*53+seed)%(Capacity-1);
+            int pair=id==Founder?0:Pair(id-2);
             // A uniform number need not be tied to a profession.
             int look=id==Founder?0:1+((id-2)*23+seed/7)%63;
             var role=id==Founder?Specialty.Pilot:Roles[(id-2)%Roles.Count];
@@ -162,6 +178,7 @@ namespace OrbitalApes.Celestial
             if(r.assigned!=0 || r.crewSince!=0 || r.missions?.flights==null)
                 throw new InvalidDataException("Mixed crew versions");
             r.assigned=CrewRoster.Founder;
+            r.naming=1;
             r.crewSince=r.launches;
             for(int i=0;i<r.missions.flights.Count;i++)
             {

@@ -54,6 +54,9 @@ namespace OrbitalApes.Demo
             {
                 var funds=ui.Button(page,Coins(Career.Balance),497,0,180,46,OpenBudget,false,"Gem",false,"Бюджет программы");
                 funds.name="Бюджет";
+                var officeButton=ui.Hit(page,"Отряд Венца",685,0,47,46,CrewDesk,Strip,
+                    Career.Assigned.Name+"   ·   Экипаж, найм и обучение");
+                Portrait(officeButton.transform,Career.Assigned,6,5,36);
                 ui.Button(page,$"Детали    {Career.Technology.Available} / {PartSpec.All.Count}",W-716,0,189,46,
                     ()=>ShowAgency(AgencyPage.Tree),false,"Network",false,"Технологии программы").name="Мои разработки";
                 var current=funds.GetComponentInChildren<UnityEngine.UI.Text>();
@@ -333,6 +336,11 @@ namespace OrbitalApes.Demo
                 row.text=PortState.capsule?"OA-C1    Возвращаемая капсула":"OA-R1    Одноступенчатая ракета";
                 void Pick(bool c){PortState.capsule=c;LoadRoom(Place.Hangar);}
                 ui.Button(box,"OA-R1",22,149,164,50,()=>Pick(false),false,"Rocket",!PortState.capsule);
+                if(Career!=null)
+                {
+                    var officeButton=ui.Button(page,"Подготовка экипажа",32,H-404,390,56,CrewDesk,false,"UsersRound");
+                    Portrait(officeButton.transform,Career.Assigned,330,7,42);
+                }
                 ui.Button(box,"OA-C1",199,149,164,50,()=>Pick(true),false,"Capsule",PortState.capsule);
                 ui.Button(box,"К площадке А",22,218,341,56,PortState.capsule?null:InspectPad,!PortState.capsule,"LaunchPad");
             }

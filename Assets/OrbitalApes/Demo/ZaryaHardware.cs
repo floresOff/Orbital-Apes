@@ -126,7 +126,7 @@ namespace OrbitalApes.Demo
             }
             if(passenger==null)
             {
-                passenger=new ChipRig(parent.gameObject.layer,true);
+                passenger=new ChipRig(parent.gameObject.layer,true,OnBoard.Portrait);
                 passenger.Model.name="Заря • пилот";
             }
             var body=passenger.Model.transform;

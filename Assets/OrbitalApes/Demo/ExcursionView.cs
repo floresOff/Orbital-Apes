@@ -104,7 +104,7 @@ namespace OrbitalApes.Demo
             bool start=walker==null;
             if(start)
             {
-                walker=new ChipRig(satellite.gameObject.layer,false);
+                walker=new ChipRig(satellite.gameObject.layer,false,OnBoard.Portrait);
                 var length=actor.space?0:(float)math.distance(env.LadderTop,env.LadderEnd(out _));
                 var layer=satellite.gameObject.layer;
                 access=new HatchAccess(layer,walker.Hardware,

@@ -37,7 +37,7 @@ namespace OrbitalApes.Demo
         static readonly int LookId=Shader.PropertyToID("_Gaze"),
             MoodId=Shader.PropertyToID("_Mood"),SunId=Shader.PropertyToID("_SunRay");
 
-        internal ChipRig(int layer,bool cabin)
+        internal ChipRig(int layer,bool cabin,int portrait=0)
         {
             Model=Object.Instantiate(Resources.Load<GameObject>("Chip"));
             Model.name=cabin?"Чип • кабина":"Чип • выход";
@@ -84,6 +84,7 @@ namespace OrbitalApes.Demo
                 if(!Skin || !Head || !LeftHand || !RightHand || !LeftFoot || !RightFoot ||
                     !Helmet || !Pack || !Glass || !Sampler || !Chest)throw new InvalidOperationException("Incomplete flight suit");
                 Equip(!cabin,!cabin,false);
+            CrewAppearance.Fit(this,portrait,layer);
                 var animator=Model.GetComponent<Animator>();
                 animator.applyRootMotion=false;
                 animator.cullingMode=AnimatorCullingMode.AlwaysAnimate;

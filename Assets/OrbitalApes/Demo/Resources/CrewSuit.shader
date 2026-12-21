@@ -9,6 +9,9 @@ Shader "Orbital Apes/Crew • suit"
         _Mood("Lids, eyes, smile, strain",Vector) = (0,0,0,0)
         _Gaze("Focus",Vector) = (0,0,0,0)
         _GripTravel("Control spring",Float) = 0
+        _Fur("Coat multiplier",Vector) = (1,1,1,0)
+        _Iris("Iris and skin",Vector) = (.29,.089,.023,0)
+        _Strap("Harness",Vector) = (0,0,0,0)
         _PilotUp("Suit vertical and helmet light",Vector) = (0,1,0,0)
     }
     SubShader
@@ -26,6 +29,7 @@ Shader "Orbital Apes/Crew • suit"
             TEXTURE2D(_Weave); SAMPLER(sampler_Weave);
             CBUFFER_START(UnityPerMaterial)
             float4 _Mood, _SunRay, _Gaze;
+            float4 _Fur, _Iris, _Strap;
             float _GripTravel;
             float4 _PilotUp;
             float _Enamel, _Cabin;
@@ -69,7 +73,7 @@ Shader "Orbital Apes/Crew • suit"
                 float2 irisAt=float2(sign(p.x)*q.x+.003*sign(p.x),q.y)-_Gaze.xy*.010;
                 float iris=length(irisAt);
                 float radius=.0215+.002*_Mood.z-.003*_Mood.y;
-                float3 colour=lerp(float3(.29,.089,.023),float3(.042,.015,.006),smoothstep(-.02,.006,irisAt.y));
+                float3 colour=lerp(_Iris.rgb,float3(.042,.015,.006),smoothstep(-.02,.006,irisAt.y));
                 colour=lerp(float3(.007,.005,.009),colour,maskDisc(iris,radius-.003,aa));
                 colour=lerp(colour,float3(.006,.006,.013),maskDisc(iris,radius*.61,aa));
                 float sparkle=maskDisc(length(irisAt-float2(.006,.008)),.0045,aa);
@@ -98,6 +102,22 @@ Shader "Orbital Apes/Crew • suit"
                 if(dot(n,v)<0)n=-n;
                 float3 colour=lerp(SAMPLE_TEXTURE2D(_Weave,sampler_Weave,i.uv).rgb,i.coat.rgb,_Enamel);
                 float aa=clamp(.65*length(fwidth(i.rest.xy)),.00045,.005);
+                if(_Enamel<.5 && _Fur.w>0)
+                {
+                    if(i.rest.y>.635)
+                    {
+                        // The face and dense fur share the supplied unwrap.
+                        // Preserve the artist's highlights, mouth and ear tips.
+                        float fur=(1-smoothstep(.12,.32,colour.r))*smoothstep(.007,.044,colour.r);
+                        float3 warm=lerp(float3(1,.84,.77),float3(1.02,1.13,1.19),.5*(_Iris.w-1));
+                        colour*=lerp(warm,_Fur.rgb,fur);
+                    }
+                    else
+                    {
+                        float strap=smoothstep(.052,.15,colour.b-colour.r);
+                        colour=lerp(colour,_Strap.rgb*(colour.b*2.15),strap);
+                    }
+                }
                 if(_Enamel<.5 && i.rest.z<-.084 && i.rest.y>.66 && abs(i.rest.x)<.115)
                     colour=expression(colour,i.rest,aa);
                 float3 l=SafeNormalize(_SunRay.xyz);

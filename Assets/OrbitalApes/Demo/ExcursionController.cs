@@ -152,7 +152,7 @@ namespace OrbitalApes.Demo
                     fieldKit.sending=false;
                     fieldKit.stowed=fieldKit.data.Count;
                     StopWalkView();
-                    FlightMessage(fieldKit.stowed==0?"Чип вернулся в кабину":"На борту   ·   записей "+fieldKit.stowed);
+                    FlightMessage(fieldKit.stowed==0?CallSign+"   ·   в кабине":"На борту   ·   записей "+fieldKit.stowed);
                 }
                 else
                 {
@@ -180,7 +180,7 @@ namespace OrbitalApes.Demo
                 int before=archive.Points,n=fieldKit.stowed;
                 if(fieldKit.Deliver(archive))
                 {
-                    FieldNews("Чип доставил   ·   "+n,archive.Points-before);
+                    FieldNews(CallSign+"   ·   доставлено   "+n,archive.Points-before);
                     uiDirty=true;
                 }
                 else

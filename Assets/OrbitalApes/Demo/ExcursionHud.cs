@@ -13,7 +13,7 @@ namespace OrbitalApes.Demo
         void AccessButton(ProbeFlight ship)
         {
             var button=ui.Button(page,"Выйти из кабины",W-682,88,214,51,()=>LeaveCabin(),
-                false,"LogOut",false,"Чип   ·   открытие люка и выход в скафандре");
+                false,"LogOut",false,CrewName+"   ·   открытие люка и выход в скафандре");
             onTelemetry+=()=>{
                 bool ready=LockReason(ship)==null;
                 if(button.gameObject.activeSelf!=ready)button.gameObject.SetActive(ready);
@@ -47,18 +47,18 @@ namespace OrbitalApes.Demo
             if(namingFlag){FlagEditor();return;}
             var c=Excursion;
             var bag=fieldKit;
-            ui.Breadcrumb(page,SuitWorld.World.Body.Name+"   /   Чип","UsersRound",
+            ui.Breadcrumb(page,SuitWorld.World.Body.Name+"   /   "+CallSign,"UsersRound",
                 FlightMenu,"Пауза, сохранение и настройки   ·   Esc",449,"Menu");
             var badge=ui.Panel(page,W-380,14,360,61,Strip);
             ui.Icon(badge,"UsersRound",31,30,24,Warning);
-            ui.CaptionAt(badge,"ЧИП",55,31,77,18,OaTheme.Text,700);
-            var what=ui.CaptionAt(badge,"",133,31,202,16,OaTheme.Focus,700,TextAnchor.MiddleRight);
+            ui.CaptionAt(badge,CallSign.ToUpperInvariant(),55,31,96,16,OaTheme.Text,700);
+            var what=ui.CaptionAt(badge,"",149,31,186,16,OaTheme.Focus,700,TextAnchor.MiddleRight);
             var tools=ui.Panel(page,16,92,62,264,Strip);
             void Key(int i,string title,string icon,Action run,string tip)
                 =>FlightKey(tools,title,icon,31,32+i*50,run,tip);
             Key(0,"Полевые записи","FlaskConical",()=>ShowBag(false),"Приборы, образцы и передача");
             Key(1,"Скафандр","UsersRound",()=>ShowBag(true),"Скафандр, фонарь и возвращение");
-            Key(2,"Камера Чипа","Rotate3D",FramePilot,"Вернуть камеру   ·   C");
+            Key(2,"Камера скафандра","Rotate3D",FramePilot,"Вернуть камеру   ·   C");
             Key(3,"Сохранить выход","Save",SaveFromFlight,"Записать позицию, запас ранца и данные");
             Key(4,"Свернуть окна","EyeOff",FoldPapers,"Свернуть или раскрыть незакреплённые окна   ·   H скрывает весь интерфейс");
 
@@ -76,7 +76,7 @@ namespace OrbitalApes.Demo
             ui.Hit(watch,"Пауза выхода",4,4,60,55,ToggleClockControl,null,"Пауза   ·   P");
             var timer=ui.CaptionAt(watch,"",70,32,170,18,OaTheme.Text,700);
             var rate=ui.CaptionAt(watch,"",232,32,81,15,Success,700,Middle);
-            FlightKey(watch,"Вид на Чипа","LocateFixed",348,32,FramePilot,"Вернуть вид на Чипа   ·   C");
+            FlightKey(watch,"Вид на экипаж","LocateFixed",348,32,FramePilot,"Вернуть вид на скафандр   ·   C");
             var tips=ui.CaptionAt(page,"",W/2-382,H-105,764,16,null,600,Middle);
             tips.gameObject.AddComponent<Shadow>().effectDistance=new Vector2(1,-2);
             BuildWalkStick(c);

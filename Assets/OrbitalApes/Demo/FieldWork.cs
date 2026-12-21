@@ -104,7 +104,7 @@ namespace OrbitalApes.Demo
                     if(!FlagBase(out var anchor)){FlightMessage("Сместись на ровное место");return;}
                     ScienceSite.Coordinates(math.normalize(anchor.Root),out var lat,out var lon);
                     var p=Journal.Plant(Excursion.inscription,
-                        $"{SuitSite.Body.Name}   ·   {lat:F5}°   {lon:F5}°\nЧип   ·   высота {math.length(anchor.Root)-SuitWorld.Radius:F1} м",anchor);
+                        $"{SuitSite.Body.Name}   ·   {lat:F5}°   {lon:F5}°\n{CrewName}   ·   высота {math.length(anchor.Root)-SuitWorld.Radius:F1} м",anchor);
                     FlightMessage(p==null?Journal.Error??"Не удалось сохранить флаг":"Флаг в журнале   ·   "+p.Title);
                     ScanFlags();
                     break;
@@ -129,7 +129,7 @@ namespace OrbitalApes.Demo
         void AskFlag()
         {
             if(!FlagBase(out _)){FlightMessage("Нужно ровное место у ног");return;}
-            proposedName="Чип был здесь";
+            proposedName="Здесь "+CrewName;
             namingFlag=true;
             suitInput=default;
             uiDirty=true;

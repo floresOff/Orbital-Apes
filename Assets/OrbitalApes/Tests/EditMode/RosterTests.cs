@@ -41,6 +41,7 @@ namespace OrbitalApes.Tests
             var all=Enumerable.Range(0,6).Select(i=>p.Crew.Candidate(i)).ToArray();
             CollectionAssert.AreEqual(CrewRoster.Roles,all.Select(a=>a.Primary));
             Assert.AreEqual(6,all.Select(a=>a.Name).Distinct().Count());
+            Assert.AreEqual(7,all.Select(a=>a.First).Append(p.Assigned.First).Distinct().Count());
             Assert.AreEqual(6,all.Select(a=>a.Portrait).Distinct().Count());
             foreach(var m in all)Assert.That(m.Portrait,Is.InRange(1,63));
             Assert.False(p.Assign(0) || p.Assign(5) || p.Recruit(1) || p.Recruit(8));

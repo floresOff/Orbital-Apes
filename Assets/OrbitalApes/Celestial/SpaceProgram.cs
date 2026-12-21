@@ -24,7 +24,7 @@ namespace OrbitalApes.Celestial
             public Kit kits;
             public bool profile;
             public bool inheritedCatalogue;
-            public int assigned;
+            public int assigned,naming;
             public long crewSince;
             [NonSerialized] public CrewRoster roster;
             public Record Copy()=>(Record)MemberwiseClone();
@@ -88,7 +88,7 @@ namespace OrbitalApes.Celestial
             string directory=Path.GetDirectoryName(file);
             if(Directory.Exists(directory))throw new IOException("Reserved career slot");
             Directory.CreateDirectory(directory);
-            var initial=new Record{assigned=CrewRoster.Founder,slot=slot,id=Guid.NewGuid().ToString("N"),revision=revision,name=name};
+            var initial=new Record{assigned=CrewRoster.Founder,naming=1,slot=slot,id=Guid.NewGuid().ToString("N"),revision=revision,name=name};
             OpenBook(initial);
             var p=new SpaceProgram(file,initial,null);
             p.Write(initial);

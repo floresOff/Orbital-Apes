@@ -106,7 +106,7 @@ namespace OrbitalApes.Demo
                     "Отпустить поручень   ·   Пробел").interactable=c.AtHatch && c.HandsFree;
             else if(c.mode==SuitMode.Swim)
                 ui.Button(p,"Крупный план",183,229,160,48,FramePilot,false,"LocateFixed",false,
-                    "Вернуть вид на Чипа   ·   C");
+                    "Вернуть вид на скафандр   ·   C");
             else if(NearestFlag!=null && flagRange<=1.3)
                 ui.Button(p,"Снять флаг",183,229,160,48,()=>WorkOutside(FieldTask.Stow),false,"Flag",false,
                     "Оставить запись в журнале").interactable=c.CanWalk && c.mode==SuitMode.Walk;
@@ -130,7 +130,7 @@ namespace OrbitalApes.Demo
                     l.State==LinkState.Occulted?"Венец за горизонтом":"Вне зоны связи";
                 link.color=l.State==LinkState.Ready?Success:Warning;
                 tip.text=!c.HandsFree?SuitStatus():boarding?"Люк рядом   ·   F":c.space?"Страховка работает без топлива":"Подойди к лестнице   ·   F";
-                window.Summary($"Чип    ·    {e/CrewExcursion.Charge:0%}");
+                window.Summary($"{CallSign}    ·    {e/CrewExcursion.Charge:0%}");
             };
         }
 

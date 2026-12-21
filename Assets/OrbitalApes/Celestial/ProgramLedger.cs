@@ -82,7 +82,7 @@ namespace OrbitalApes.Celestial
             if(r.book==null || r.book.Count==0)throw new InvalidDataException("No account");
             if(r.crewSince<0 || r.crewSince>r.launches || r.missions?.flights==null)
                 throw new InvalidDataException("Missing crew log");
-            var roster=new CrewRoster(r.id);
+            var roster=new CrewRoster(r.id,r.naming);
             int nextFlight=0;
             long total=0,research=0,support=0,expenses=0,income=0,flights=0,last=0;
             string active=null;

@@ -272,7 +272,7 @@ namespace OrbitalApes.Tests
         {
             Assert.True(p.Save("drawing",""));
             string json=File.ReadAllText(FileName).Substring(65)
-                .Replace("\"format\":"+SpaceProgram.Format,"\"format\":5").Replace("\"kits\":0,","").Replace(",\"assigned\":1,\"crewSince\":0","");
+                .Replace("\"format\":"+SpaceProgram.Format,"\"format\":5").Replace("\"kits\":0,","").Replace(",\"assigned\":1,\"naming\":1,\"crewSince\":0","");
             File.WriteAllText(FileName,CelestialSystem.Hash(json)+" "+json);
             p=Read();
             Assert.AreEqual("drawing",p.Centre);
