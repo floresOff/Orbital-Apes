@@ -187,6 +187,7 @@ namespace OrbitalApes.Demo
             float y=157;
             string mass=p.Dry.ToString(p.Dry>=100?"N0":"0.##")+" кг";
             Row("Сухая масса",mass,ref y);
+            if(Career!=null)Row("Базовая цена",Coins(LaunchQuote.BasePrice(p)),ref y);
             Row("Длина / Ø",$"{p.Height:0.##} / {2*p.Radius:0.##} м",ref y);
             string headline=mass;
             if(p.Motor)

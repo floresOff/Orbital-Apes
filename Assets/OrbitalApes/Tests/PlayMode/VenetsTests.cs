@@ -72,6 +72,19 @@ namespace OrbitalApes.PlayTests
             if(previous==null) PlayerPrefs.DeleteKey(Key); else PlayerPrefs.SetString(Key,previous);
             PlayerPrefs.Save();
         }
+        // The editor can resolve UI actions a frame after adding the synthetic mouse.
+        // Settle the pointer before the first down event. Never replay a click or drag.
+        static IEnumerator PositionTestMouse(Mouse mouse,Vector2 pixel)
+        {
+            InputSystem.QueueStateEvent(mouse,new MouseState{position=pixel});
+            yield return null;
+            for(int i=0;i<4 && (Mouse.current!=mouse ||
+                (mouse.position.ReadValue()-pixel).sqrMagnitude>.25f);i++)yield return null;
+            yield return null;
+            Assert.AreSame(mouse,Mouse.current,"Unexpected input device before gesture");
+            Assert.LessOrEqual((mouse.position.ReadValue()-pixel).sqrMagnitude,.25f,"Initial pointer position");
+        }
+
         static void Tap(string title)
         {
             var options=Object.FindObjectsByType<Button>().Where(x=>x.name==title).ToArray();

@@ -272,6 +272,7 @@ Shader "Orbital Apes/Venets"
                 }
                 if(assembly)lit=BayFinish(lit,i.local,bayEye,kind,ndv,stain);
                 if(!room)lit+=NearbyRadiance(i.world,n,albedo,0);
+                if(!room)lit*=BootContact(i.world);
                 // Keep the material's black level. Selection catches grazing edges.
                 float rim=1-smoothstep(.04,.44,ndv);
                 float highlight=_Anim.y*(.006+.102*rim*rim)*(.42+.58*sun);

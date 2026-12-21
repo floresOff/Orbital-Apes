@@ -516,6 +516,7 @@ namespace OrbitalApes.Demo
         {
             CancelDrag();
             if(!InRoom || Center.RoomId!=0 || BuildPlan==null)return false;
+            if(!CanPayForRollout())return false;
             if(LaunchLab && !confirmPad)
             {
                 confirmPad=true;notice="Замена активного полёта. Нажми ещё раз для подтверждения";
@@ -528,7 +529,7 @@ namespace OrbitalApes.Demo
             {
                 terrain.Dispose();RefreshDrawing("Не готово основание площадки");return false;
             }
-            if(!CanPayForRollout()){terrain.Dispose();return false;}
+
             string before=Career==null?null:CaptureCentre(out _);
             if(LaunchLab)ReleaseProbes();
             Ground=terrain;
@@ -539,8 +540,9 @@ namespace OrbitalApes.Demo
             StartRocket(sim,name:draftName);
             if(Career!=null)
             {
+                programTicket=Guid.NewGuid().ToString("N");
                 string after=CaptureCentre(out string flight);
-                if(Career.Purchase(new LaunchQuote(Drawing),after,flight))return true;
+                if(Career.Purchase(new LaunchQuote(Drawing),after,flight,flightName,programTicket))return true;
                 ReleaseProbes();
                 if(!RestoreCentre(before))
                 {
@@ -816,7 +818,7 @@ namespace OrbitalApes.Demo
                     else if(!wasOrbit && canvas && !FairingDeskOpen)
                     {
                         var id=PickAt(screen);
-                        if(id!=0){PickModule(id);TogglePartCommands(true,true);}
+                        if(id!=0 && !(groupPanel is {Flight:false} && groupPanel.Pick(id))){PickModule(id);TogglePartCommands(true,true);}
                     }
                     orbitHeld=false;
                 }
@@ -959,6 +961,7 @@ namespace OrbitalApes.Demo
             }
             int id=PickAt(screen);
             if(id==0)return;
+            if(groupPanel is {Flight:false} && groupPanel.Pick(id))return;
             bool same=id==Workbench.Selected;
             PickModule(id);
             if(same && m.clickCount.ReadValue()>1 && k?.altKey.isPressed!=true){FrameVehicle(true);return;}

@@ -38,11 +38,12 @@ namespace OrbitalApes.Demo
             if(Career!=null)
             {
                 next-=180;
-                long cost=new LaunchQuote(Drawing).Total;
+                var invoice=new LaunchQuote(Drawing);
+                long cost=invoice.Total;
                 var quote=ui.Hit(page,"Смета",next,-4,173,50,OpenBudget,Strip,
                     "Смета и бюджет   ·   В наличии "+Coins(Career.Balance));
                 ui.Icon(quote.transform,"Scale",24,28,21);
-                ui.CaptionAt(quote.transform,Coins(cost),44,27,118,16,cost>Career.Balance?Danger:OaTheme.Text);
+                ui.CaptionAt(quote.transform,Coins(cost),44,27,118,16,cost>Career.Balance?Danger:Career.Needs(invoice)!=0?Warning:OaTheme.Text);
             }
             if(parts.Any(p=>p.Spec.Equipment) || research?.Notebook.Pinned!=null)
             {
@@ -58,6 +59,8 @@ namespace OrbitalApes.Demo
             var history=ui.Panel(page,catalogFolded?87:474,63,108,58,Strip);
             ui.Tool(history,"Undo2",28,29,w.CanUndo?()=>EditBranch(()=>w.History(false)):null,"Отменить    Ctrl + Z");
             ui.Tool(history,"Redo2",80,29,w.CanRedo?()=>EditBranch(()=>w.History(true)):null,"Повторить    Ctrl + Y");
+            ui.Button(page,"Группы  1–8",catalogFolded?205:592,63,160,58,()=>EditActions(false),
+                false,"LayoutGrid",groupPanel is {Flight:false},"Назначить действия на кнопки в полёте");
         }
 
         void AssemblyTools()
@@ -195,17 +198,19 @@ namespace OrbitalApes.Demo
         {
             var plan=BuildPlan;
             bool ready=plan!=null;
+            var service=ready && Career!=null?Career.Needs(new LaunchQuote(Drawing)):GroundService.None;
             var frame=ui.Panel(page,W-252,H-157,235,141,ready?"Panels/Panel_Navy":"Panels/Panel_Error");
             string risk=BuildIssue??(ready?"Доставить на стартовый стол":"Проверь сборку");
+            if(service!=0)risk=NeedsMessage(service,new LaunchQuote(Drawing));
             ui.Icon(frame,ready?"MapPin":"CircleAlert",26,23,17,ready?Lavender:Danger);
             ui.CaptionAt(frame,ready?"ПЛОЩАДКА  А":"ПРОВЕРКА",44,23,174,14,ready?Secondary:Danger,700);
             ui.Hit(frame,"Характеристики",6,4,222,34,ToggleAnalysis,null,risk);
-            string command=confirmPad?"Заменить полёт":"На стартовую А";
+            string command=service!=0?"Требования к запуску":confirmPad?"Заменить полёт":"На стартовую А";
             var key=ui.Hit(frame,command,7,40,221,94,ready?()=>RollOut():null,
-                confirmPad?MissionKey:Primary,risk);
+                confirmPad || service!=0?MissionKey:Primary,risk);
             Color fg=ready?Ink:Secondary;
-            ui.CaptionAt(key.transform,ready?confirmPad?"ЗАМЕНИТЬ":"ЗАПУСК":"НА СТАРТ",16,24,156,23,fg,700);
-            ui.Icon(key.transform,"Rocket",190,24,23,fg);
+            ui.CaptionAt(key.transform,ready?service!=0?"УСЛОВИЯ":confirmPad?"ЗАМЕНИТЬ":"ЗАПУСК":"НА СТАРТ",16,24,156,23,fg,700);
+            ui.Icon(key.transform,service!=0?"Wrench":"Rocket",190,24,23,fg);
             ui.Image(key.transform,null,15,46,191,1,new Color(fg.r,fg.g,fg.b,.5f));
             ui.CaptionAt(key.transform,"Δv",16,69,46,20,fg,700);
             ui.CaptionAt(key.transform,ready?$"{plan.DeltaV:N0} м/с":"—",56,69,146,20,fg,700,TextAnchor.MiddleRight);

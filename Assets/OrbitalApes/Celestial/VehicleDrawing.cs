@@ -151,9 +151,10 @@ namespace OrbitalApes.Celestial
     {
         public int version,sequenceSize;
         public List<VehiclePart> parts;
+        public ActionDeck actions=new();
         public VehicleDrawing(){version=1;parts=new List<VehiclePart>();}
         public VehiclePart Find(int id)=>parts.Find(p=>p.id==id);
-        public VehicleDrawing Copy()=>new(){version=version,sequenceSize=sequenceSize,parts=parts.ConvertAll(p=>p.Copy())};
+        public VehicleDrawing Copy()=>new(){version=version,sequenceSize=sequenceSize,actions=actions.Copy(),parts=parts.ConvertAll(p=>p.Copy())};
         public string Encode()=>JsonUtility.ToJson(this);
         public static VehicleDrawing Decode(string source)
         {
@@ -185,6 +186,8 @@ namespace OrbitalApes.Celestial
                 while(id!=0)
                     if(!seen.Add(id) || !nodes.TryGetValue(id,out id)) throw new FormatException("Ошибка связей");
             }
+            d.actions??=new ActionDeck();
+            d.actions.Validate(d.parts);
             return d;
         }
 
@@ -264,6 +267,7 @@ namespace OrbitalApes.Celestial
             foreach(var p in next.parts)
                 if(p.kind==ModuleKind.LandingLeg && next.Find(p.parent) is {kind:ModuleKind.Cabin} cabin)
                     cabin.modularGear=true;
+            next.actions.Retain(next.parts);
             undo.Add(Drawing);if(undo.Count>80)undo.RemoveAt(0);
             redo.Clear();Drawing=next;Selected=id;
         }
@@ -275,6 +279,14 @@ namespace OrbitalApes.Celestial
             Drawing=src[^1];src.RemoveAt(src.Count-1);
             if(Active==null) Selected=Drawing.parts.Count==0?0:Drawing.parts[^1].id;
         }
+        public void SetAction(ActionSlot slot)
+        {
+            if(slot.Problem(Drawing.parts) is { } problem)throw new FormatException(problem);
+            var next=Drawing.Copy();
+            next.actions.Put(slot);
+            Replace(next,Selected);
+        }
+
         public static Vector3 Snap(VehiclePart p,PartSpec child,Mount mount,float angle,float height=0)
         {
             if(child.Kind==ModuleKind.LandingLeg && p.kind==ModuleKind.Cabin)height=LandingKit.Band;

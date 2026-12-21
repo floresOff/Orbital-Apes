@@ -162,9 +162,11 @@ namespace OrbitalApes.Demo
             RefreshInterface();
             RefreshFlightTools();
             RefreshCrew();
+            UpdateFieldWindows();
             RefreshBayPapers();
+            RefreshActions();
             if(InRoom && Center.RoomId==0 && !overlay && !hide && !scienceOpen && !planningScience)
-                Center.Workshop?.TraceCommand(lens,PointedModule);
+                Center.Workshop?.TraceCommand(lens,groupPanel?.Pointed is >0?groupPanel.Pointed:PointedModule);
             RefreshFilm();
             ui.RefreshTip();
         }
@@ -179,7 +181,7 @@ namespace OrbitalApes.Demo
 
         bool SwapLabHud(int state)
         {
-            bool eligible=LaunchLab && Payload!=null && !IsMap && !overlay && !hide &&
+            bool eligible=LaunchLab && !Outside && Payload!=null && !IsMap && !overlay && !hide &&
                 !AtCenter && !stageDesk && !legacyFlight && !planningScience;
             int key=HashCode.Combine(state,shot,uiScale,compact,bigText,FocusInterface,
                 eligible?Journal.Waypoint?.id:null);
@@ -225,6 +227,7 @@ namespace OrbitalApes.Demo
             int state=HashCode.Combine(Screen.width,Screen.height,window,hide,IsMap,LaunchLab,LabOpen,
                 IsMap?HashCode.Combine(popup,Selected,Chart.Layers,MapParent,Units.Kilograms,Chart.Following,probeSelected):0);
             if(Observation)state=HashCode.Combine(state,Mode,Selected,Mounted,folded,FocusInterface);
+            if(Outside)state=HashCode.Combine(state,Outside,namingFlag);
             if(LaunchLab) state=HashCode.Combine(state,ContactFlight.NextEvent,ContactFlight.StageIndex,ContactFlight.Recovery.Detached,ContactFlight.Recovery.Phase!=ReturnPhase.None,ContactFlight.CanDrift,ContactFlight.Motor.Released);
             if(LaunchLab)state=HashCode.Combine(state,ContactFlight.Motor.Waiting,ContactFlight.Recovery.Success,
                 ContactFlight.Recovery.Phase==ReturnPhase.Failed,ContactFlight.Debris.Count!=0,Payload?.Broken,ContactFlight.Mode,ContactFlight.Wrecked);
@@ -253,7 +256,7 @@ namespace OrbitalApes.Demo
                     pageFade=page.GetComponent<CanvasGroup>();
                     fadeAge=(scienceOpen || stageDesk || AtCenter && InRoom && Center.RoomId==0) && !overlay?1:0;
                     if(fadeAge==1)pageFade.alpha=1;
-                    if(ui.Events) ui.Events.GetComponent<EventSystem>().sendNavigationEvents=overlay ||
+                    if(ui.Events) ui.Events.GetComponent<EventSystem>().sendNavigationEvents=overlay || namingFlag ||
                         scienceOpen && (labPage==LabPage.Studio && studioPopup==StudioPopup.Search ||
                             labPage==LabPage.Notebook && writing!=null);
                     if(overlay) DrawWindow();
@@ -304,9 +307,10 @@ namespace OrbitalApes.Demo
             }
             ui.Image(page,null,0,0,W,H,new Color(Ink.r,Ink.g,Ink.b,.68f)).raycastTarget=true;
             if(window==Window.Workshop){WorkshopMenu();return;}
+            if(window==Window.Budget){BuildAgency();return;}
             var sheet=ui.Panel(page,(W-690)/2,(H-712)/2,690,712);
             string title=window switch {
-                Window.Careers=>"Космические программы",Window.Budget=>InRoom && Center.RoomId==0?"Смета аппарата":"Счёт программы",
+                Window.Careers=>"Космические программы",
                 Window.Settings=>"Настройки",Window.Programs=>"Новая программа",Window.Exit=>"Выйти из игры?",
                 Window.Time=>"Время системы",Window.Launcher=>"Навигация",Window.Notices=>"Лицензии",
                 Window.Replace=>"Завершить текущий сеанс?",_=>"Загрузить полёт"};
@@ -314,7 +318,7 @@ namespace OrbitalApes.Demo
             ui.Tool(sheet,"X",638,46,Back,"Назад   Esc");
             ui.Rule(sheet,26,87,638);
             if(window==Window.Careers){CareerPicker(sheet);return;}
-            if(window==Window.Budget){BuildBudget(sheet);return;}
+
             if(window==Window.Settings){BuildSettings(sheet);return;}
             if(window==Window.Notices)
             {

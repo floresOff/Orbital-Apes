@@ -1,0 +1,65 @@
+{
+  "results": [
+    {
+      "name": "AccountDesk",
+      "frame": 46,
+      "width": 1920,
+      "height": 1080,
+      "missingMaterials": 0,
+      "clipped": 0,
+      "passed": 6,
+      "missed": 0,
+      "small": 0
+    },
+    {
+      "name": "AccountInvoice",
+      "frame": 66,
+      "width": 1920,
+      "height": 1080,
+      "missingMaterials": 0,
+      "clipped": 0,
+      "passed": 7,
+      "missed": 0,
+      "small": 0
+    },
+    {
+      "name": "AccountFinance",
+      "frame": 88,
+      "width": 1920,
+      "height": 1080,
+      "missingMaterials": 0,
+      "clipped": 0,
+      "passed": 9,
+      "missed": 0,
+      "small": 0
+    },
+    {
+      "name": "AccountBill",
+      "frame": 95,
+      "width": 1920,
+      "height": 1080,
+      "missingMaterials": 0,
+      "clipped": 0,
+      "passed": 12,
+      "missed": 0,
+      "small": 0
+    },
+    {
+      "name": "AccountGrant",
+      "frame": 102,
+      "width": 1920,
+      "height": 1080,
+      "missingMaterials": 0,
+      "clipped": 0,
+      "passed": 12,
+      "missed": 0,
+      "small": 0
+    }
+  ],
+  "totals": {
+    "passed": 46,
+    "missed": 0,
+    "clipped": 0,
+    "small": 0
+  }
+}

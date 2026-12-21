@@ -62,7 +62,7 @@ namespace OrbitalApes.Demo
         public int InspectedId=>inspectedPart?.id??0;
         public bool InspectClose=>inspectClose;
         public bool InspectorPinned=>selectedModule?.Window.Pinned==true;
-        bool CanInspect=>LaunchLab && CloseProbe && !WatchingSection && !ContactFlight.Wrecked && !baseline && !IsMap && !overlay && !hide && !scienceOpen &&
+        bool CanInspect=>!Outside && LaunchLab && CloseProbe && !WatchingSection && !ContactFlight.Wrecked && !baseline && !IsMap && !overlay && !hide && !scienceOpen &&
             !stageDesk && !legacyFlight && !ProbeFilm && !planningScience && flightKit!=null &&
             ContactFlight?.Stack!=null && PartRoot && PartRoot.gameObject.activeInHierarchy;
         V PartOrigin=>ContactFlight.Stack.AxisOrigin+(ContactFlight.Recovery.Detached?
@@ -177,7 +177,11 @@ namespace OrbitalApes.Demo
                 if((screen-moduleStart).sqrMagnitude>36)partOrbit=true;
                 if(mouse.rightButton.wasReleasedThisFrame || !mouse.rightButton.isPressed)
                 {
-                    if(!partOrbit && mouse.rightButton.wasReleasedThisFrame && !HitsControls(screen))InspectModule(screen);
+                    if(!partOrbit && mouse.rightButton.wasReleasedThisFrame && !HitsControls(screen))
+                    {
+                        if(groupPanel is {Flight:true,Choosing:true})groupPanel.Pick(PartUnderPointer(screen));
+                        else InspectModule(screen);
+                    }
                     modulePress=partOrbit=false;
                 }
             }

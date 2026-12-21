@@ -48,6 +48,7 @@ namespace OrbitalApes.Demo
             var timer=System.Diagnostics.Stopwatch.StartNew();
             elyria.EnableVenets();
             Center=new Venets(layer,elyria.Atlas,lens);
+            if(Career!=null)Center.Install(Career.Facilities);
             CenterBuildMs=timer.Elapsed.TotalMilliseconds;
         }
         void ReleasePort()

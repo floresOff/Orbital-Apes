@@ -74,6 +74,7 @@ namespace OrbitalApes.Demo
         // existing coast-to-rails transition. Physics remains the final authority.
         int ReachableWarp()
         {
+            if(Outside)return 1;
             var s=ContactFlight;
             return !s.SurfaceBlocked && s.CanDrift?ProbeFlight.RailsLaunchLimit:s.LaunchLimit;
         }
@@ -185,6 +186,7 @@ namespace OrbitalApes.Demo
 
         void BuildFlight()
         {
+            if(Outside){OutsideHud();return;}
             if(!IsMap && WatchingSection){BuildSectionView();return;}
             var s=ContactFlight;
             bool capsule=s.Recovery.Detached;
@@ -205,6 +207,7 @@ namespace OrbitalApes.Demo
             }
 
             Cockpit(s,vessel);
+            if(s.Vehicle?.Crewed!=false)AccessButton(s);
             if(s.Vehicle!=null)FieldBearing();
             engineTop=firstCommandTop=H-108;
             if(capsule && s.Vehicle!=null)Waterline(s,193);
@@ -214,6 +217,7 @@ namespace OrbitalApes.Demo
             if(capsule)CapsuleDeck(s);
             else if(!passive)EngineDeck(s,brief);
             FlightClock();
+            ActionStrip(s);
             FlightDirector(s,returning,passive,capsule);
             FlightLocator(s);
             FlightBanner(s);
@@ -506,6 +510,8 @@ namespace OrbitalApes.Demo
                     r.Phase==ReturnPhase.Failed?"Капсула потеряна":
                     r.Detached && r.Request?"Условия небезопасны. Раскрытие отложено.":
                     r.Detached && r.G>5?$"Перегрузка   {r.G:F1} g   /   {r.Overload:F1} с":flightNote;
+                if(message==null && pendingSlot!=null && Confirming(pendingSlot,s))message=actionFeedback;
+                else if(message==null && Time.unscaledTimeAsDouble<actionFlash)message=actionFeedback;
                 bool warn=!string.IsNullOrEmpty(message);
                 message??=LaunchCaption;
                 if(Time.unscaledTimeAsDouble<toastUntil && (!hintMode.HasValue ||
