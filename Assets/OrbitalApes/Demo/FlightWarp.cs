@@ -20,6 +20,12 @@ namespace OrbitalApes.Demo
                 var sim=probes[0].Physics;
                 if(LaunchLab)
                 {
+                    if(Outside && (dt<0 || dt>.32m || rate<0 || rate>1))
+                    {
+                        Clock.SetRate(rate<0 || dt<0?0:1);
+                        Clock.Seek(before);
+                        return before;
+                    }
                     if(recoveryMission && rate>0 && dt>=0)
                     {
                         // Only schedule commands and clock boundaries. Nothing here sets a vehicle state.

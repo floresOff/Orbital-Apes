@@ -9,6 +9,7 @@ Shader "Orbital Apes/Crew • suit"
         _Mood("Lids, eyes, smile, strain",Vector) = (0,0,0,0)
         _Gaze("Focus",Vector) = (0,0,0,0)
         _GripTravel("Control spring",Float) = 0
+        _PilotUp("Suit vertical and helmet light",Vector) = (0,1,0,0)
     }
     SubShader
     {
@@ -26,6 +27,7 @@ Shader "Orbital Apes/Crew • suit"
             CBUFFER_START(UnityPerMaterial)
             float4 _Mood, _SunRay, _Gaze;
             float _GripTravel;
+            float4 _PilotUp;
             float _Enamel, _Cabin;
             CBUFFER_END
             struct Vary
@@ -101,7 +103,8 @@ Shader "Orbital Apes/Crew • suit"
                 float3 l=SafeNormalize(_SunRay.xyz);
                 float diffuse=saturate((.09+dot(n,l))*.92);
                 float rim=pow(1-saturate(dot(v,n)),3);
-                float3 sky=lerp(float3(.067,.093,.149),float3(.24,.316,.46),.5+.5*n.y);
+                float3 sky=lerp(float3(.067,.093,.149),float3(.24,.316,.46),.5+.5*dot(n,_PilotUp.xyz));
+                sky+=_PilotUp.w*float3(.164,.176,.175);
                 float right=saturate(dot(n,float3(.84,.15,.46)));
                 float3 light=sky*lerp(.30+.60*_SunRay.w,1.04,_Cabin);
                 light+=float3(1.12,.956,.82)*diffuse*_SunRay.w;

@@ -16,7 +16,7 @@ namespace OrbitalApes.Celestial
     }
     public enum NodeKind { Observation, Lead, Hypothesis, Experiment, Knowledge, Application }
     public enum Verdict { Open, Confirmed, Refuted }
-    [Flags] public enum EngineeringCapability { None=0, PacketCoding=1, LowPower=2 }
+    [Flags] public enum EngineeringCapability { None=0, PacketCoding=1, LowPower=2, ReceiverArray=4 }
 
     // One bucket per instrument and world (and optical target or material).
     // Only keep representative evidence. Raw readings stay in ResearchArchive.

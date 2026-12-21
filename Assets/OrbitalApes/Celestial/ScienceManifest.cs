@@ -44,7 +44,7 @@ namespace OrbitalApes.Celestial
                     Slots+=spec.Slots;
                     if(returns)ReturningSlots+=spec.Slots;
                 }
-                double speed=RadioEngineering.Rate(spec.Throughput(range),capabilities);
+                double speed=RadioEngineering.Rate(spec.Throughput(RadioEngineering.LinkDistance(range,capabilities)),capabilities);
                 if(speed>Rate){Rate=speed;Radio=p.kind;}
             }
             RadioWatts=RadioEngineering.Watts(ScienceSpec.For(Radio).Watts,capabilities);

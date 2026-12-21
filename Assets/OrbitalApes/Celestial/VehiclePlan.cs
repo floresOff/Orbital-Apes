@@ -229,9 +229,13 @@ namespace OrbitalApes.Celestial
         public double LaunchTwr=>InitialFeed.Engines.Count==0?0:
             InitialFeed.Engine.Thrust(101325,1)/(InitialFeed.MassAt(InitialFeed.Capacity).Mass*9.4);
 
-        VehiclePlan(string blueprint,List<VehicleStage> stages,StageSequence sequence,int podRow,int canopyRow)
+        readonly ActionDeck defaultActions;
+        public ActionDeck NewActions()=>defaultActions.Copy();
+
+        VehiclePlan(string blueprint,List<VehicleStage> stages,StageSequence sequence,int podRow,int canopyRow,ActionDeck actions)
         {
             Blueprint=blueprint;Stages=stages.AsReadOnly();
+            defaultActions=actions;
             Sequence=sequence;PodRow=podRow;CanopyRow=canopyRow;
             if(podRow<0)foreach(var stage in stages)stage.FinalBus=stages[^1].Parts;
             for(int i=0;i<stages.Count;i++)FuelCircuit.Build(this,i);
@@ -444,7 +448,7 @@ namespace OrbitalApes.Celestial
             }
             PeelBoosters(current);
             Segment(current,null);
-            return new VehiclePlan(json,stages,sequence,podRow,canopyRow);
+            return new VehiclePlan(json,stages,sequence,podRow,canopyRow,d.actions);
         }
     }
 }

@@ -34,6 +34,7 @@ namespace OrbitalApes.Demo
 
         void CatalogPanel()
         {
+            partsBin=null;
             if(catalogFolded)
             {
                 var tab=ui.Panel(page,15,61,58,58,TileArt);
@@ -42,7 +43,7 @@ namespace OrbitalApes.Demo
             }
             float height=H-78;
             var panel=ui.Panel(page,15,61,445,height);
-            panel.name="Каталог";
+            panel.name="Каталог";partsBin=panel;
             void Branches(bool open)
             {
                 CancelDrag();
@@ -126,7 +127,7 @@ namespace OrbitalApes.Demo
             }
             // One non-interactive readout shared by every tile. Keep the centre of
             // the hangar clear and the pointer on its original drag target.
-            var hint=ui.Image(page,Sheet,473,150,324,169).rectTransform;
+            var hint=ui.Image(page,Sheet,473,150,324,Career==null?169:202).rectTransform;
             hint.name="Карточка каталога";
             var preview=OaControls.Node(hint,"Образец",14,12,70,70).gameObject.AddComponent<RawImage>();
             preview.raycastTarget=false;
@@ -135,6 +136,7 @@ namespace OrbitalApes.Demo
             ui.Rule(hint,18,89,287);
             var massLabel=ui.CaptionAt(hint,"",18,112,287,16,Secondary);
             var usageLabel=ui.CaptionAt(hint,"",18,140,287,17,Accent,700);
+            var priceLabel=Career==null?null:ui.CaptionAt(hint,"",18,171,287,17,OaTheme.Focus,700);
             hint.gameObject.SetActive(false);
             PartTile hovered=null,shown=null;
             double reveal=0;
@@ -152,6 +154,13 @@ namespace OrbitalApes.Demo
                 codeLabel.text=$"{spec.Code}    /    {spec.Size}    /    Ø {spec.Radius*2:0.###} м";
                 massLabel.text=$"Сухая масса    {spec.Dry:N1} кг";
                 usageLabel.text=shown.Entry.Readout;
+                if(priceLabel)
+                {
+                    bool ok=Career.EquipmentAvailable(spec.Kind);
+                    priceLabel.text=ok?"Базовая цена    "+Coins(LaunchQuote.BasePrice(spec)):
+                        "Точная сборка   ·   "+Coins(LaunchQuote.BasePrice(spec));
+                    priceLabel.color=ok?OaTheme.Focus:Warning;
+                }
             };
             foreach(var entry in WorkshopEntry.All.OrderBy(e=>e.Group))
             {
@@ -171,7 +180,7 @@ namespace OrbitalApes.Demo
                     drag.inspect=()=>Inspect(spec);
                 }
                 Gesture(ui.Hit(row,"Взять "+spec.Code,0,0,TileWidth,TileHeight-8,()=>TakePart(spec.Kind),null,
-                    "Тяни на аппарат   ·   ПКМ  осмотр   ·   Код  сравнение"));
+                    "Тяни в цех или на аппарат    ·    ПКМ осмотр"));
                 Gesture(ui.Hit(row,"Осмотреть "+spec.Code,70,0,34,36,()=>Inspect(spec),null,
                     "Осмотреть модель и характеристики"));
                 ui.Hit(row,spec.Code,70,94,34,38,()=>PlaceModule(spec.Kind),null,"Сразу добавить к выбранной детали");
@@ -333,7 +342,7 @@ namespace OrbitalApes.Demo
             ui.Rule(panel,20,height-79,401);
             ui.Icon(panel,"Scale",34,y,22);
             ui.CaptionAt(panel,"Масса",56,y,86,17,Secondary);
-            ui.CaptionAt(panel,$"{Drawing.InitialMass*.001:N2} т",120,y,102,18,null,700,TextAnchor.MiddleRight);
+            ui.CaptionAt(panel,$"{LaunchDrawing.InitialMass*.001:N2} т",120,y,102,18,null,700,TextAnchor.MiddleRight);
             ui.Image(panel,null,238,y-19,1,38,Line);
             ui.CaptionAt(panel,ShortStack?"TWR":"Тяга / вес",252,y,90,ShortStack?17:15,Secondary);
             ui.CaptionAt(panel,plan==null?"—":$"{plan.LaunchTwr:F2}",342,y,76,19,

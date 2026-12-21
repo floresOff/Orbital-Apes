@@ -155,7 +155,7 @@ namespace OrbitalApes.Celestial
                 foreach(var p in Bus.Parts)if(p.kind==K.SolarWing && !Bus.Enclosed(p.id))log.devices.wings.Add(p.id);
             log.devices.Attach(Bus,saved!=null && !legacy,log.version<4);
             log.version=4;
-            Bus.Sample(site,station,Archive.Graph.Capabilities);
+            Bus.Sample(site,station,Archive.LinkEquipment);
         }
 
         public static bool Installed(VehicleStage stage)
@@ -234,6 +234,7 @@ namespace OrbitalApes.Celestial
             if(Used(item.carrier)==spec.Slots)log.records.Remove(Reusable());
             Bus.Flow(-joules);
             log.records.Add(item);
+            if(profileBody==data.body)ObserveProfile(data);
             Notify(PartSpec.Get(k).Code+"   ·   "+Bus.Find(item.carrier).Spec.Code+"   ·   записано",true);
             Recover();
             return true;
@@ -339,7 +340,7 @@ namespace OrbitalApes.Celestial
             if(value && Bus.Capacity==0)return Notify("Для привода нужна батарея");
             if(value && site.DynamicPressure>ScienceBus.WingLimit)return Notify("Слишком большой напор");
             Bus.SetAll(value);
-            Bus.Sample(site,station,Archive.Graph.Capabilities);
+            Bus.Sample(site,station,Archive.LinkEquipment);
             return Notify(value?"S8   ·   Раскрытие крыльев":"S8   ·   Складывание",true);
         }
 
@@ -437,10 +438,11 @@ namespace OrbitalApes.Celestial
             var prior=Bus.Link;
             site=next;
             bool open=Bus.Deployed;
-            Bus.Sample(site,station,Archive.Graph.Capabilities);
+            Bus.Sample(site,station,Archive.LinkEquipment);
             if(open && !Bus.Deployed)Notify("Защита от напора   ·   S8 складываются");
             if(dt<=0)return;
             SupplyDevices(dt,rails?RadioBoundary(previous,prior,dt):0,prior);
+            if(Archive.Profile && site.Mode==SiteMode.Flight && !site.Air.Vacuum)SampleProfile();
             if(!Automatic)return;
             foreach(var program in log.programs)
             {

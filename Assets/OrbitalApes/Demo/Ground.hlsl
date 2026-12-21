@@ -360,6 +360,7 @@ float3 GroundRadiance(float3 ray,float3 normalWS,float3 world,float3 p,float2 xy
         float edgeFade=1-smoothstep(16,31,abs(signedBeach));
         Swash(p,footprint,signedBeach,edgeFade,base,water,rough,waterRough);
     }
+    [branch] if(_Chunk>.5 && sea>.01 && _OABoots.w<-.5)SuitWake(world,radial,water,waveN);
     float dryShade=1;
     N=normalize(lerp(N,waveN,sea));
     rough=lerp(rough,waterRough,sea);
@@ -496,6 +497,6 @@ float3 GroundRadiance(float3 ray,float3 normalWS,float3 world,float3 p,float2 xy
             extra+=PortAerialTint(range)*PortDay()*lerp(portMaterial,1,sea);
     }
     float3 localLamps=_Chunk>.5?NearbyRadiance(world,N,base,sea)*lerp(1,ao,.37):0;
-    return localLamps+direct*lerp(1,ao,.37)+flux*window*openness*(base*ao*(sky+bounce)+spec)+extra*portWeight;
+    return (_Chunk>.5?BootContact(world):1)*(localLamps+direct*lerp(1,ao,.37)+flux*window*openness*(base*ao*(sky+bounce)+spec)+extra*portWeight);
 }
 #endif

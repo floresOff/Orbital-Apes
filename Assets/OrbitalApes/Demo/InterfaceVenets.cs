@@ -28,7 +28,8 @@ namespace OrbitalApes.Demo
             notice.GetComponent<UnityEngine.UI.Image>().raycastTarget=false;
             var toast=ui.CaptionAt(notice,"",10,24,372,18,Success,700,TextAnchor.MiddleCenter);
             onTelemetry+=()=>{
-                bool shown=Time.unscaledTime<saveUntil;
+                bool inBay=PortState.mode==Place.Assembly && inspection==null && !FairingDeskOpen;
+                bool shown=!inBay && Time.unscaledTime<saveUntil;
                 if(shown)toast.text=saveMessage;
                 if(shown!=notice.gameObject.activeSelf)notice.gameObject.SetActive(shown);
             };
@@ -152,6 +153,12 @@ namespace OrbitalApes.Demo
                     usable?site.Action:"Площадка в резерве",usable?PortTint(id):Secondary);
                 ui.Tool(card,"X",403,33,Overview,"Вернуться к общему виду");
                 PrimaryAction(usable?"Войти":"Закрыто","ChevronRight",usable?EnterFacility:null,site.Action);
+                if(Career!=null && usable)
+                    ui.Button(page,"Развитие",W-317,H-165,295,54,()=>
+                    {
+                        foreach(var project in PortProject.All)if(project.Site==id)
+                        {InspectWorks(project.Service);return;}
+                    },false,"Wrench",false,"Возможности выбранного здания");
                 if(busy)ReturnToFlight(67);
                 return;
             }

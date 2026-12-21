@@ -22,7 +22,7 @@ namespace OrbitalApes.Demo
             var header=ui.Panel(page,34,32,356,68,BarArt);
             ui.Tool(header,"ArrowLeft",35,34,()=>Inspect(null),"Вернуться к чертежу    Esc");
             ui.CaptionAt(header,"Осмотр детали",67,23,245,21,null,700);
-            ui.CaptionAt(header,"Венец     /     Каталог сборки",67,47,260,15,Secondary);
+            ui.CaptionAt(header,Career==null?"Венец     /     Каталог сборки":"Базовая цена    "+Coins(LaunchQuote.BasePrice(p)),67,47,260,15,Secondary);
             var stats=ui.Panel(page,34,H-367,363,329);
             ui.CaptionAt(stats,p.Code+"    /    "+p.Size+"    /    "+p.Name,24,39,317,23,null,700);
             ui.Rule(stats,22,72,318);
@@ -187,8 +187,9 @@ namespace OrbitalApes.Demo
 
         void AssemblyStats()
         {
+            if(Drawing.parts.Count==0){EmptyWorkshop();return;}
             EventStack(W-376,H-483);
-            var parts=Drawing.parts;
+            var parts=LaunchDrawing.parts;
             var plan=BuildPlan;
             WorkshopLaunch();
             float x=ShortStack?W-552:W-376;
@@ -205,7 +206,7 @@ namespace OrbitalApes.Demo
                     card=ui.Panel(page,x,H-362,352,183);
                     ui.Value(card,"Топливо",26,352).text=$"{parts.Sum(q=>q.Fuel):N0} кг";
                     ui.Value(card,"Тяга у моря",56,352).text=plan==null?"—":$"{(plan.InitialFeed.Engines.Count==0?0:plan.InitialFeed.Engine.Thrust(101325,1)/1000):N1} кН";
-                    ui.Value(card,"Высота",86,352).text=$"{Drawing.Bounds().size.y:F2} м";
+                    ui.Value(card,"Высота",86,352).text=$"{LaunchDrawing.Bounds().size.y:F2} м";
                     ui.CaptionAt(card,parts.Count+" дет.   ·   "+(plan?.Stages.Any(s=>s.Crossfeed)==true?
                         "Питание из ускорителей":"Δv в вакууме"),18,113,322,15,Secondary);
                     ui.Button(card,"Центр масс",12,134,160,40,()=>{showMass=!showMass;uiDirty=true;},false,"Crosshair",showMass);
@@ -224,7 +225,7 @@ namespace OrbitalApes.Demo
                 ui.Icon(card,"ChevronDown",268,25,18,Secondary);
                 ui.Hit(card,"Действия детали",7,4,284,64,()=>TogglePartCommands(true),null,"Копировать, отсоединить или удалить");
                 ui.Tool(card,"LocateFixed",318,28,()=>FrameVehicle(true),"Приблизить деталь    Shift+F");
-                string joint=link?"Группа × "+Workbench.Partners:p.parent==0?"Корень":"Связь   "+Drawing.Find(p.parent).Spec.Code;
+                string joint=LaunchDrawing.Find(p.id)==null?"В цехе":link?"Группа × "+Workbench.Partners:p.parent==0?"Корень":"Связь   "+Drawing.Find(p.parent).Spec.Code;
                 string detail=$"{p.Spec.Size}    ·    № {p.id}    ·    {joint}    ·    {p.Spec.Dry:N0} кг";
                 if(shell)
                 {
@@ -272,6 +273,12 @@ namespace OrbitalApes.Demo
             }
             Inspector(Picked);
             onPartSelection+=Inspector;
+            onInstrument+=()=>{
+                if(!card)return;
+                var area=new Rect(x,-card.anchoredPosition.y,card.sizeDelta.x,card.sizeDelta.y);
+                bool covered=groupPanel is {Flight:false} g && g.Paper.Visible && g.Paper.Bounds.Overlaps(area);
+                if(card.gameObject.activeSelf==covered)card.gameObject.SetActive(!covered);
+            };
         }
 
         void AssemblyMarkers()
@@ -328,11 +335,11 @@ namespace OrbitalApes.Demo
                     else if(SocketOpen(p,Mount.Bottom,true))Pin(p.Bottom,"Plus",null,Lavender,p,Mount.Bottom,true);
                 }
             }
-            if(showMass && Drawing.parts.Count>0)
+            if(showMass && LaunchDrawing.parts.Count>0)
             {
-                var mass=Drawing.parts.Sum(p=>p.Spec.Dry+p.Fuel);
+                var mass=LaunchDrawing.parts.Sum(p=>p.Spec.Dry+p.Fuel);
                 V com=V.zero;
-                foreach(var p in Drawing.parts)
+                foreach(var p in LaunchDrawing.parts)
                 {
                     com+=(p.position+p.Axis*p.Spec.CentreOffset)*(float)(p.Spec.Dry/mass);
                     com+=(p.Bottom+p.Axis*(p.Spec.Height*p.fill*.5f))*(float)(p.Fuel/mass);
@@ -363,7 +370,7 @@ namespace OrbitalApes.Demo
                 int level=0;
                 for(int id=p.parent;id>0;id=Drawing.Find(id).parent)level++;
                 int indent=Math.Min(level,5)*14;
-                string prefix=p.parent==0?"•":$"{p.parent} ›";
+                string prefix=p.parent==0?LaunchDrawing.Find(p.id)!=null?"Старт":"Цех":$"{p.parent} ›";
                 ui.Button(list,$"{prefix}  {p.id}   {p.Spec.Name}",8+indent,6+i++*52,356-indent,46,()=>PickModule(p.id),false,
                     OaSymbols.Part(p.kind),Workbench.Selected==p.id);
             }

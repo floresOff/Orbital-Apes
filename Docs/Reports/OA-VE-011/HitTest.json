@@ -1,0 +1,120 @@
+{
+  "results": [
+    {
+      "name": "DeckLiveBench",
+      "frame": 51,
+      "width": 1920,
+      "height": 1080,
+      "missingMaterials": 0,
+      "clipped": 0,
+      "passed": 84,
+      "missed": 0,
+      "small": 0
+    },
+    {
+      "name": "DeckLiveColour",
+      "frame": 67,
+      "width": 1920,
+      "height": 1080,
+      "missingMaterials": 0,
+      "clipped": 1,
+      "passed": 94,
+      "missed": 0,
+      "small": 0
+    },
+    {
+      "name": "DeckLiveOptions",
+      "frame": 80,
+      "width": 1920,
+      "height": 1080,
+      "missingMaterials": 0,
+      "clipped": 0,
+      "passed": 92,
+      "missed": 0,
+      "small": 0
+    },
+    {
+      "name": "DeckLiveList",
+      "frame": 94,
+      "width": 1920,
+      "height": 1080,
+      "missingMaterials": 0,
+      "clipped": 0,
+      "passed": 97,
+      "missed": 0,
+      "small": 0
+    },
+    {
+      "name": "DeckLivePad",
+      "frame": 112,
+      "width": 1920,
+      "height": 1080,
+      "missingMaterials": 0,
+      "clipped": 0,
+      "passed": 49,
+      "missed": 0,
+      "small": 0
+    },
+    {
+      "name": "DeckLiveLargeColour",
+      "frame": 58,
+      "width": 1920,
+      "height": 1080,
+      "missingMaterials": 0,
+      "clipped": 1,
+      "passed": 94,
+      "missed": 0,
+      "small": 0
+    },
+    {
+      "name": "DeckLiveLargeList",
+      "frame": 78,
+      "width": 1920,
+      "height": 1080,
+      "missingMaterials": 0,
+      "clipped": 0,
+      "passed": 93,
+      "missed": 0,
+      "small": 0
+    },
+    {
+      "name": "DeckLiveLargePad",
+      "frame": 96,
+      "width": 1920,
+      "height": 1080,
+      "missingMaterials": 0,
+      "clipped": 0,
+      "passed": 49,
+      "missed": 0,
+      "small": 0
+    },
+    {
+      "name": "DeckLiveLargeFlight",
+      "frame": 106,
+      "width": 1920,
+      "height": 1080,
+      "missingMaterials": 0,
+      "clipped": 0,
+      "passed": 78,
+      "missed": 0,
+      "small": 0
+    },
+    {
+      "name": "DeckLiveLargeLight",
+      "frame": 116,
+      "width": 1920,
+      "height": 1080,
+      "missingMaterials": 0,
+      "clipped": 2,
+      "passed": 73,
+      "missed": 0,
+      "small": 0
+    }
+  ],
+  "totals": {
+    "passed": 803,
+    "missed": 0,
+    "clipped": 4,
+    "small": 0
+  }
+}
