@@ -38,7 +38,12 @@ namespace OrbitalApes.Demo
             fieldKit.range=math.clamp(metres,1.24,18);
         }
 
-        void FramePilot()=>SetPilotView(145,9,Excursion.space?3.6:2.85);
+        void FramePilot()
+        {
+            // Look along the launch trench, below its two crossbeams.
+            if(SuitWorld.Pad && !Excursion.space)SetPilotView(94,4,2.4);
+            else SetPilotView(145,9,Excursion.space?3.6:2.85);
+        }
         void ZoomPilot(double ticks)=>SetPilotView(fieldKit.yaw,fieldKit.pitch,fieldKit.range*math.exp(-ticks*.13));
 
         double3 PilotCourse()
@@ -87,6 +92,23 @@ namespace OrbitalApes.Demo
                     double gap=env.Gap(point,out bool water);
                     if(water)gap=math.length(point)-env.Radius;
                     if(gap<.15)eye+=up*((.15-gap)/f);
+                }
+                // A line to the chest alone lets a raised lip hide most of the suit.
+                // Sample the cheap apron support, not another terrain query per step.
+                if(env.Pad && env.Ground is ISectionFloor floor &&
+                    math.distancesq(c.boots,ContactFlight.Stand)<24*24)
+                {
+                    int steps=(int)math.ceil(range/.14);
+                    var foot=c.boots+up*.04;
+                    for(int i=1;i<=steps;i++)
+                    {
+                        double f=(double)i/steps;
+                        var p=math.lerp(foot,eye,f);
+                        double shell=math.length(p);
+                        double deck=floor.SupportHeight(p/shell,double.NegativeInfinity);
+                        double clearance=shell-env.Radius-deck;
+                        if(clearance<.025)eye+=up*((.025-clearance)/f);
+                    }
                 }
             }
             SurveyPose(env.InBody(eye),env.InBody(target-eye),env.InBody(up),42,1);

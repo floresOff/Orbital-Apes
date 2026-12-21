@@ -43,9 +43,8 @@ float BootContact(float3 world)
     return 1-.72*exp2(-dot(d,d)*16);
 }
 
-float3 NearbyRadiance(float3 world,float3 normal,float3 pigment,float water)
+float3 LitVicinity(float3 world,float3 normal,float3 pigment,float water)
 {
-    [branch] if(_OAAfterdark.w<=0 && _OABeamCount==0)return 0;
     float3 relative=world-_WorldSpaceCameraPos;
     float2 gate=float2(dot(relative,relative),_OAAfterdark.w);
     float3 albedo=saturate(pigment);
@@ -99,6 +98,14 @@ float3 NearbyRadiance(float3 world,float3 normal,float3 pigment,float water)
         float side=max(0,dot(delta,delta)-pow(abs(dot(delta,_OAField.xyz)),2));
         result*=1-_OATouch.w*.82*exp2(-side*1.23);
     }
+    return result;
+}
+
+float3 NearbyRadiance(float3 world,float3 normal,float3 pigment,float water)
+{
+    float3 result=float3(0,0,0);
+    [branch] if(_OAAfterdark.w>0 || _OABeamCount>0)
+        result=LitVicinity(world,normal,pigment,water);
     return result;
 }
 

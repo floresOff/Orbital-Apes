@@ -47,6 +47,8 @@ namespace OrbitalApes.Demo
         const int AtlasRows=3*128+(LayerCount-3)*64;
         readonly RenderTexture instances=new(1024,AtlasRows,0,RenderTextureFormat.ARGBFloat,RenderTextureReadWrite.Linear)
             {name="Elyria vegetation",enableRandomWrite=true,filterMode=FilterMode.Point};
+        // D3D11 exposes an indirect argument UAV as R32_UINT, without Raw.
+        readonly bool typedArgs=SystemInfo.graphicsDeviceType==GraphicsDeviceType.Direct3D11;
         readonly GraphicsBuffer[] args=new GraphicsBuffer[LayerCount];
         readonly GraphicsBuffer counts=new(GraphicsBuffer.Target.Structured,LayerCount,4);
         readonly uint[] empty=new uint[LayerCount];
@@ -91,7 +93,9 @@ namespace OrbitalApes.Demo
                 else if(i==8)m.Outcrop();
                 else m.Plant(i switch{5=>Flora.Coconut,7=>Flora.Shrub,9=>Flora.Fern,_=>Flora.RainTree},i==5?1:2);
                 meshes[i]=m.Finish("Wild "+i);
-                args[i]=new GraphicsBuffer(GraphicsBuffer.Target.IndirectArguments|GraphicsBuffer.Target.Raw,1,GraphicsBuffer.IndirectDrawIndexedArgs.size);
+                var target=GraphicsBuffer.Target.IndirectArguments;
+                if(!typedArgs)target|=GraphicsBuffer.Target.Raw;
+                args[i]=new GraphicsBuffer(target,1,GraphicsBuffer.IndirectDrawIndexedArgs.size);
                 args[i].SetData(new[]{new GraphicsBuffer.IndirectDrawIndexedArgs{indexCountPerInstance=meshes[i].GetIndexCount(0)}});
                 paint[i]=new Material(shader){enableInstancing=true};
                 paint[i].SetInt("_PlantLayer",i);
@@ -254,7 +258,7 @@ namespace OrbitalApes.Demo
                 cmd.SetComputeIntParam(cs,"_Layer",outer?4:j==4?8:j);
                 for(int axis=0;axis<3;axis++) Dispatch(k,axis,outer?22f:j==4?1.34f:Pitch[j],range);
             }
-            int final=cs.FindKernel("Publish");
+            int final=cs.FindKernel(typedArgs?"PublishTyped":"Publish");
             cmd.SetComputeBufferParam(cs,final,"_Counts",counts);
             for(int i=first;i<stop;i++)
             {

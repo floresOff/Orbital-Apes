@@ -56,6 +56,25 @@ namespace OrbitalApes.PlayTests
             for(int i=0;i<130 && !view.Excursion.CanWalk;i++)yield return StepsOutside(1);
             Assert.AreEqual(SuitMode.Walk,view.Excursion.mode);
             Assert.True(GameObject.Find("Штурмтрап"));
+            void VisibleAboveApron()
+            {
+                var env=view.SuitWorld;
+                var floor=(ISectionFloor)env.Ground;
+                var camera=view.Snapshot["elyria"].FixedFrame.FromUniverse(view.Eye.Global);
+                var boots=view.Excursion.boots+env.Up*.04;
+                for(int sample=1;sample<=60;sample++)
+                {
+                    var p=math.lerp(boots,camera,sample/60.0);
+                    var height=floor.SupportHeight(math.normalize(p),double.NegativeInfinity);
+                    Assert.Greater(math.length(p)-env.Radius-height,0,"Apron occludes the suit at "+sample);
+                }
+            }
+            VisibleAboveApron();
+            view.SetPilotView(145,9,2.85);
+            yield return null;yield return null;
+            VisibleAboveApron();
+            view.SetPilotView(94,4,2.4);
+            yield return null;yield return null;
             Assert.False(GameObject.Find("Старт"));
             var old=view.Excursion.boots;
             var shot=view.CaptureFlight();
