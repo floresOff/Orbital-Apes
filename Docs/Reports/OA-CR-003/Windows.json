@@ -1,0 +1,60 @@
+{
+  "unity": "6000.5.9f1",
+  "target": "StandaloneWindows64",
+  "renderer": "D3D11",
+  "backend": "Mono",
+  "scenes": [
+    "Aurelis",
+    "Elyria"
+  ],
+  "development": false,
+  "build": {
+    "status": "Succeeded",
+    "totalErrors": 0,
+    "totalWarnings": 0,
+    "bytes": 153156197,
+    "seconds": 35.6684969,
+    "build": "668f97dc519b4131b1a39322d1768bf8"
+  },
+  "checks": [
+    "OA-CR-003 Menu 1280x720 cap=10 quiet=True outside=False",
+    "OA-CR-003 Pad 1280x720 cap=10 quiet=True outside=False",
+    "OA-CR-003 Walk 1280x720 cap=10 quiet=True outside=True",
+    "OA-CR-003 Return 1280x720 cap=10 quiet=True outside=False",
+    "OA-CR-003 Windows check passed"
+  ],
+  "exit": 0,
+  "run": "-checkCrewBuild -screen-fullscreen 0 -screen-width 1280 -screen-height 720 -force-d3d11 -noaudio -job-worker-count 2",
+  "captures": [
+    {
+      "name": "PlayerMenu",
+      "bytes": 114838,
+      "sha256": "c5bc9f22f02e9eaf7ce2741a99f8a7e14e40b20d4593f4c7406af94ae95fdc95"
+    },
+    {
+      "name": "PlayerPad",
+      "bytes": 347471,
+      "sha256": "ce414a58f3e3c223656ef6e44e0769545b4e821261f5c855f3a87375eff1bf6c"
+    },
+    {
+      "name": "PlayerWalk",
+      "bytes": 218562,
+      "sha256": "37539fe3d8133737fdb092162fe0e9b5adec6f4111c2548fb9defe491c3b4de2"
+    },
+    {
+      "name": "PlayerReturn",
+      "bytes": 346983,
+      "sha256": "93d8dd026cb940f80bed47d8fc378b7663d28a12e8ea1f6f233c4fcb096533f1"
+    }
+  ],
+  "package": {
+    "archive": "OrbitalApes-Chip-Win64-2026-12-21.zip",
+    "files": 184,
+    "uncompressedBytes": 153151243,
+    "zipBytes": 100037421,
+    "sha256": "feecf3ac28e1030549e01c4e2b24556b6d74b5baf1472ca5650982e0f6896ba3",
+    "assembly": "c8eea27eebe476a69e72f34db2118eca0e802b82e22059b3ea26a4d43458dd14",
+    "movie": "38e8b186538665f2c061c03992e7ff30c90db1085d4eef72392a460184070132",
+    "verified": true
+  }
+}
