@@ -57,6 +57,9 @@ namespace OrbitalApes.Celestial
     public readonly struct LaunchQuote
     {
         public readonly long Pad,Hardware,Assembly,Fuel;
+        public readonly int Parts;
+        public readonly double Mass,Height;
+        public readonly bool Precision;
         public long Total=>Pad+Hardware+Assembly+Fuel;
         public static long PartPrice(VehiclePart part)=>BasePrice(part.Spec);
         public static long HardwarePrice(VehiclePart part,VehicleDrawing drawing)
@@ -72,6 +75,10 @@ namespace OrbitalApes.Celestial
         public LaunchQuote(VehicleDrawing drawing)
         {
             if(drawing==null)throw new ArgumentNullException(nameof(drawing));
+            Parts=drawing.parts.Count;
+            Height=drawing.Bounds().size.y;
+            Mass=drawing.InitialMass;
+            Precision=false;
             Pad=drawing.parts.Count==0?0:300;
             Hardware=Assembly=Fuel=0;
             checked
@@ -80,6 +87,7 @@ namespace OrbitalApes.Celestial
                 {
                     if(!(part.fill>=0 && part.fill<=1))throw new ArgumentException("Fill");
                     Hardware+=HardwarePrice(part,drawing);
+                    Precision|=PortProject.Precision(part.kind);
                     Assembly+=18;
                     Fuel+=(long)Math.Ceiling(part.Fuel*.045);
                 }

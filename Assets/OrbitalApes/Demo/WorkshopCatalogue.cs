@@ -153,7 +153,13 @@ namespace OrbitalApes.Demo
                 codeLabel.text=$"{spec.Code}    /    {spec.Size}    /    Ø {spec.Radius*2:0.###} м";
                 massLabel.text=$"Сухая масса    {spec.Dry:N1} кг";
                 usageLabel.text=shown.Entry.Readout;
-                if(priceLabel)priceLabel.text="Базовая цена    "+Coins(LaunchQuote.BasePrice(spec));
+                if(priceLabel)
+                {
+                    bool ok=Career.EquipmentAvailable(spec.Kind);
+                    priceLabel.text=ok?"Базовая цена    "+Coins(LaunchQuote.BasePrice(spec)):
+                        "Точная сборка   ·   "+Coins(LaunchQuote.BasePrice(spec));
+                    priceLabel.color=ok?OaTheme.Focus:Warning;
+                }
             };
             foreach(var entry in WorkshopEntry.All.OrderBy(e=>e.Group))
             {

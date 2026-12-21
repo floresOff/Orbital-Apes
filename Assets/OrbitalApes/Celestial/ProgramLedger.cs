@@ -6,7 +6,7 @@ using UnityEngine;
 namespace OrbitalApes.Celestial
 {
     // Stored values. Append new categories at the end.
-    public enum AccountKind { Endowment, Science, Support, LegacyRollouts, Rollout, Reuse, Milestone, Contract, Bonus }
+    public enum AccountKind { Endowment, Science, Support, LegacyRollouts, Rollout, Reuse, Milestone, Contract, Bonus, Facility }
 
     // A copy of a booking, never a reference into the mutable save. Index in
     // the book is the order of payment, even if the simulation clock is rewound.
@@ -22,7 +22,7 @@ namespace OrbitalApes.Celestial
 
     public sealed partial class SpaceProgram
     {
-        public const int Format=4;
+        public const int Format=5;
         public bool Imported=>record.legacy;
         public long Receipts=>Seed+Fund.Total+Support+record.earned;
         public long Earned=>record.earned;
@@ -83,6 +83,7 @@ namespace OrbitalApes.Celestial
             long total=0,research=0,support=0,expenses=0,income=0,flights=0,last=0;
             string active=null;
             bool returned=false,legacy=false;
+            GroundService built=GroundService.None;
             var ids=new HashSet<string>();
             for(int i=0;i<r.book.Count;i++)
             {
@@ -99,6 +100,10 @@ namespace OrbitalApes.Celestial
                     case AccountKind.LegacyRollouts when r.legacy && !legacy && flights==0 && b.launch>0 && b.amount<0:
                         legacy=true;
                         flights=b.launch;expenses-=b.amount;
+                        break;
+                    case AccountKind.Facility when b.launch==flights:
+                        built=PortProject.Receipt(b,built);
+                        expenses-=b.amount;
                         break;
                     case AccountKind.Rollout when b.amount<0 && b.hardware>0 && b.assembly>0 && b.pad>0 && b.fuel>=0 &&
                         b.hardware<=-b.amount && b.assembly<=-b.amount && b.fuel<=-b.amount && b.pad<=-b.amount &&
@@ -122,6 +127,8 @@ namespace OrbitalApes.Celestial
                 support!=r.support || expenses!=r.paid || income!=r.earned ||
                 (active??"")!=(r.active??"") || returned!=r.reused)
                 throw new InvalidDataException("Account reconciliation");
+            if(built!=r.facilities || r.profile && (built&GroundService.Control)==0)
+                throw new InvalidDataException("Ground services");
             ValidateMissions(r);
         }
 

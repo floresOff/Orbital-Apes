@@ -102,6 +102,7 @@ namespace OrbitalApes.Demo
             Career=next;
             reviewRetry=retryRefundAt=0;
             ResetMissionDesk();
+            construction=GroundService.Assembly;approvingWorks=false;
             research=next?.Fund.Archive;
             noteId=pendingRecord=studioId=null;
             writing=null;discoveryIndex=null;selectionFilter=default;
@@ -182,6 +183,13 @@ namespace OrbitalApes.Demo
         {
             if(Career==null)return true;
             var quote=new LaunchQuote(Drawing);
+            var services=Career.Needs(quote);
+            if(services!=GroundService.None)
+            {
+                InspectWorks(services);
+                programMessage=NeedsMessage(services,quote);
+                return false;
+            }
             if(Career.Ready && quote.Total<=Career.Balance)return true;
             RefreshDrawing(Career.Ready?
                 $"Не хватает {quote.Total-Career.Balance:N0} БК. Открой смету.":"Проверь научный архив.");

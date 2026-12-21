@@ -59,8 +59,17 @@ namespace OrbitalApes.Demo
             if(parts.Length>5)ui.ScrollGrip(body.GetComponentInParent<UnityEngine.UI.ScrollRect>(),505,6,250);
             for(int i=0;i<parts.Length;i++)
                 BillValue(body,parts[i].title,parts[i].sum,3,23+49*i,493);
-            ui.CaptionAt(p,"Правки чертежа бесплатны. Списание только при выкатке.",1,578,778,18,Secondary);
-            ui.Button(p,"К финансам",868,550,252,54,OpenFinances,false,"ChartSpline");
+            var need=Career.Needs(quote);
+            if(need!=GroundService.None)
+            {
+                ui.CaptionAt(p,NeedsMessage(need,quote),1,578,778,18,Warning);
+                ui.Button(p,"Вложения",835,550,285,54,()=>InspectWorks(need),false,"Wrench");
+            }
+            else
+            {
+                ui.CaptionAt(p,$"Космодром готов   ·   {quote.Mass/1000:F1} т    /    {quote.Height:F1} м    /    {quote.Parts} дет.",1,578,777,18,Secondary);
+                ui.Button(p,"К финансам",868,550,252,54,OpenFinances,false,"ChartSpline");
+            }
         }
 
         void OpenStatement(int index=-1)
@@ -119,6 +128,7 @@ namespace OrbitalApes.Demo
             AccountKind.LegacyRollouts=>"Прошлые выкатки",
             AccountKind.Rollout=>"№ "+bill.launch.ToString("00")+"    "+(string.IsNullOrEmpty(bill.name)?"Выкатка":bill.name),
             AccountKind.Reuse=>"Возврат    /    № "+bill.launch.ToString("00"),
+            AccountKind.Facility=>bill.name,
             AccountKind.Contract or AccountKind.Milestone=>bill.name,
             AccountKind.Bonus=>"Премия    /    "+bill.name,
             _=>"Операция"
@@ -127,6 +137,7 @@ namespace OrbitalApes.Demo
         static string BookingIcon(AccountKind kind)=>kind switch
         {
             AccountKind.Science=>"Microscope",AccountKind.Support=>"ShieldCheck",
+            AccountKind.Facility=>"Warehouse",
             AccountKind.Contract=>"ClipboardCheck",AccountKind.Bonus=>"Plus",AccountKind.Milestone=>"BadgeCheck",
             AccountKind.Rollout or AccountKind.LegacyRollouts=>"Rocket",AccountKind.Reuse=>"Parachute",_=>"Gem"
         };
@@ -193,6 +204,7 @@ namespace OrbitalApes.Demo
                     AccountKind.LegacyRollouts=>$"Всего выкаток в старой версии — {b.launch}. В сохранении есть их общая сумма без разбивки по деталям.",
                     AccountKind.Support=>"Резерв помогает запустить следующий аппарат после потери предыдущего. Это безвозмездная помощь.",
                     AccountKind.Reuse=>"После мягкого возвращения Венец компенсирует 45% стоимости уцелевших деталей капсулы. Расходы на топливо и работы не возмещаются.",
+                    AccountKind.Facility=>"Оборудование введено в строй. Подробности и управление доступны в инфраструктуре Венца. Абонентской платы нет.",
                     AccountKind.Contract=>"Выплата за выполненный контракт. Условия и итоги останутся в истории заказов.",
                     AccountKind.Bonus=>"Премия за дополнительную задачу по контракту. Основная сумма записана отдельно.",
                     AccountKind.Milestone=>"Государственная программа. Выплата за первое достижение начислена независимо от контрактов.",

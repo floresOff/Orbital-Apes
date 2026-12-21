@@ -92,6 +92,16 @@ namespace OrbitalApes.Celestial
                 }
             }
 
+            if(agency.Built(GroundService.Training))
+                Offer(ContractTerms.Flight("school","Зачётный полёт","Лётная школа","UsersRound",
+                    "Подними экипаж на 5 км над стартом и мягко верни капсулу в том же рейсе.",
+                    FlightFeat.CrewReturn|FlightFeat.High,4500,"Заверши полёт приводнением.",FlightFeat.Splash,1850),
+                    299,"Школа открылась. Проверим полёт с нагрузкой и возвращение экипажа.");
+            if(agency.Built(GroundService.Control) && Equipment(K.Barometer))
+                Offer(ContractTerms.Delivery("profile","Высотное давление","Служба прогноза","Pressure",
+                    "Доставь показание барометра M1 с высоты от 12 км. Подойдёт и ручной замер.",
+                    K.Barometer,3100,1200,12000),269,"Из управления полётами можно включить съёмку каждого слоя воздуха.");
+
             if(researched.Observed(K.Barometer) && !researched.Observed(K.Densimeter))
                 Offer(ContractTerms.Delivery("airmass","Вес воздуха","Метеослужба Тарры","Haze",
                     "Доставь новое показание плотномера M3. Можно начать у самой площадки.",

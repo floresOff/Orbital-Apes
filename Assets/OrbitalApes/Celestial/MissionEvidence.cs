@@ -1,10 +1,8 @@
-using K=OrbitalApes.Celestial.ModuleKind;
 
 namespace OrbitalApes.Celestial
 {
     public sealed partial class SpaceProgram
     {
-        public bool EquipmentAvailable(K kind)=>(uint)kind<PartSpec.All.Count && PartSpec.Get(kind).Kind==kind;
 
         int AcceptedAt(ContractTerms terms)=>terms.sectors>0?
             Fund.Coverage(PlanetScienceProfile.Home,terms.instrument):Fund.Archive.Items.Count;

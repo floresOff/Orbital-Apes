@@ -152,6 +152,12 @@ namespace OrbitalApes.Demo
                     usable?site.Action:"Площадка в резерве",usable?PortTint(id):Secondary);
                 ui.Tool(card,"X",403,33,Overview,"Вернуться к общему виду");
                 PrimaryAction(usable?"Войти":"Закрыто","ChevronRight",usable?EnterFacility:null,site.Action);
+                if(Career!=null && usable)
+                    ui.Button(page,"Развитие",W-317,H-165,295,54,()=>
+                    {
+                        foreach(var project in PortProject.All)if(project.Site==id)
+                        {InspectWorks(project.Service);return;}
+                    },false,"Wrench",false,"Возможности выбранного здания");
                 if(busy)ReturnToFlight(67);
                 return;
             }

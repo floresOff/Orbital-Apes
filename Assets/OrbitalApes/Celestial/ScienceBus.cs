@@ -27,17 +27,18 @@ namespace OrbitalApes.Celestial
             this=default;
             Distance=ray.Distance;
             sinElevation=ray.SinElevation;
+            double equivalent=RadioEngineering.LinkDistance(Distance,capabilities);
             for(int i=0;i<parts.Count;i++)
             {
                 var radio=ScienceSpec.For(parts[i].kind);
                 if(!radio.Antenna || offline!=null && offline.Contains(parts[i].id) || cover?.Enclosed(parts[i].id)==true)continue;
-                if(Distance>radio.Range)
+                if(equivalent>radio.Range)
                 {
                     if(State==LinkState.NoAntenna)State=LinkState.Range;
                     continue;
                 }
                 // Automatically choose the fastest visible service, independent of assembly order.
-                double speed=RadioEngineering.Rate(radio.Throughput(Distance),capabilities);
+                double speed=RadioEngineering.Rate(radio.Throughput(equivalent),capabilities);
                 if(speed<=Rate)continue;
                 State=LinkState.Ready;Rate=speed;Watts=RadioEngineering.Watts(radio.Watts,capabilities);Antenna=parts[i].kind;
                 Transmitter=parts[i].id;

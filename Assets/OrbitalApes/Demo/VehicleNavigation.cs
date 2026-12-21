@@ -516,6 +516,7 @@ namespace OrbitalApes.Demo
         {
             CancelDrag();
             if(!InRoom || Center.RoomId!=0 || BuildPlan==null)return false;
+            if(!CanPayForRollout())return false;
             if(LaunchLab && !confirmPad)
             {
                 confirmPad=true;notice="Замена активного полёта. Нажми ещё раз для подтверждения";
@@ -528,7 +529,7 @@ namespace OrbitalApes.Demo
             {
                 terrain.Dispose();RefreshDrawing("Не готово основание площадки");return false;
             }
-            if(!CanPayForRollout()){terrain.Dispose();return false;}
+
             string before=Career==null?null:CaptureCentre(out _);
             if(LaunchLab)ReleaseProbes();
             Ground=terrain;

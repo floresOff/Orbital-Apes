@@ -30,7 +30,7 @@ namespace OrbitalApes.Demo
                 {
                     if(InBay && Drawing!=null)
                     {
-                        var kit=new ScienceManifest(Drawing,BuildPlan,0,0,200000,Research.Graph.Capabilities);
+                        var kit=new ScienceManifest(Drawing,BuildPlan,0,0,200000,Research.LinkEquipment);
                         var check=new ResearchMissionPlanner(node,kit);
                         return !check.Installed?"В чертеже нет нужного прибора. "+node.Progress:
                             !check.Storage?"Добавь память для серии.":
