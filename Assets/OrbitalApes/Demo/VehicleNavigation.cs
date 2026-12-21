@@ -46,7 +46,7 @@ namespace OrbitalApes.Demo
         BuildTool buildTool;
         V bayTarget;
         float bayStep=0,bayAngle=15,sideAngle;
-        const int DrawingSlots=5;
+        const int DrawingSlots=SpaceProgram.DesignSlots;
         // The workshop already keeps immutable drawing versions for undo.
         // Share one title and save target across edits within a document, never
         // across "new", example or load. Evict along with the workshop history.
@@ -517,11 +517,39 @@ namespace OrbitalApes.Demo
             currentDraft=new DraftHeader();
             replaceSlot=-1;
             for(int i=0;i<DrawingSlots;i++)
-                if(!PlayerPrefs.HasKey(Slot(i))){slot=i;break;}
+                if(!SavedDesign(i).Present){slot=i;break;}
         }
 
-        bool OwnsSlot=>currentDraft.Owner==slot && currentDraft.Written==PlayerPrefs.GetString(Slot(slot)) &&
-                       currentDraft.WrittenName==PlayerPrefs.GetString(Slot(slot)+".title","Вектор");
+        ProgramDesign ReadLocalDesign(int index,bool branch)
+        {
+            string key=branch?AssemblyKey(index):Slot(index);
+            if(!PlayerPrefs.HasKey(key))return default;
+            string title=branch?"Сборка":PlayerPrefs.GetString(key+".title","Вектор");
+            return new ProgramDesign(PlayerPrefs.GetString(key),title);
+        }
+
+        ProgramDesign SavedDesign(int index,bool branch=false)=>
+            Career!=null?Career.Design(index,branch):ReadLocalDesign(index,branch);
+
+        bool WriteDesign(int index,string title,string encoded,bool branch=false)
+        {
+            if(Career!=null)return Career.SaveDesign(index,title,encoded,branch);
+            string key=branch?AssemblyKey(index):Slot(index);
+            PlayerPrefs.SetString(key,encoded);
+            if(!branch)PlayerPrefs.SetString(key+".title",title);
+            PlayerPrefs.Save();
+            return true;
+        }
+
+        bool OwnsSlot
+        {
+            get
+            {
+                if(currentDraft.Owner!=slot)return false;
+                var file=SavedDesign(slot);
+                return file.Present && currentDraft.Written==file.Data && currentDraft.WrittenName==file.Title;
+            }
+        }
         void Files(bool open)
         {
             CancelDrag();
@@ -531,37 +559,41 @@ namespace OrbitalApes.Demo
         }
         public void StoreDrawing()
         {
-            string key=Slot(slot);
-            if(PlayerPrefs.HasKey(key) && !OwnsSlot && (!showFiles || replaceSlot!=slot))
+            if(SavedDesign(slot).Present && !OwnsSlot && (!showFiles || replaceSlot!=slot))
             {
                 Files(true);replaceSlot=slot;
                 return;
             }
             draftName=string.IsNullOrWhiteSpace(draftName)?"Проект-"+(slot+1).ToString("00"):draftName.Trim();
+            string encoded=Drawing.Encode();
+            if(!WriteDesign(slot,draftName,encoded))
+            {
+                replaceSlot=-1;
+                showFiles=false;
+                RefreshDrawing(Career?.Error??"Не удалось сохранить чертёж");
+                return;
+            }
             currentDraft.Owner=slot;
             replaceSlot=-1;
-            currentDraft.Written=Drawing.Encode();
+            currentDraft.Written=encoded;
             currentDraft.WrittenName=draftName;
-            PlayerPrefs.SetString(key,currentDraft.Written);
-            PlayerPrefs.SetString(key+".title",draftName);
-            PlayerPrefs.Save();
             showFiles=false;RefreshDrawing("Сохранено   /   "+draftName);
         }
         public bool ReadDrawing(int index)
         {
             if((uint)index>=DrawingSlots || Workbench==null)return false;
-            string key=Slot(index);
-            if(!PlayerPrefs.HasKey(key))return false;
+            var saved=SavedDesign(index);
+            if(!saved.Present)return false;
             try
             {
-                var encoded=PlayerPrefs.GetString(key);
+                var encoded=saved.Data;
                 var drawing=VehicleDrawing.Decode(encoded);
                 // The public load path may be used without opening the drawer.
                 // Only cancel a held branch once the replacement was decoded.
                 CancelDrag();
                 var root=drawing.parts.Find(p=>p.parent==0);
                 Workbench.Replace(drawing,root?.id??0);
-                string title=PlayerPrefs.GetString(key+".title","Вектор");
+                string title=saved.Title;
                 currentDraft=new DraftHeader { Slot=index,Owner=index,Written=encoded,WrittenName=title,Name=title };
                 replaceSlot=-1;
                 showFiles=false;RefreshDrawing("Чертёж открыт",true);

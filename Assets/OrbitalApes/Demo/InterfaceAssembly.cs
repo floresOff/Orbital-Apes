@@ -436,9 +436,9 @@ namespace OrbitalApes.Demo
             for(int i=0;i<DrawingSlots;i++)
             {
                 int index=i;
-                string key=Slot(index);
-                bool present=PlayerPrefs.HasKey(key);
-                string title=present?PlayerPrefs.GetString(key+".title","Без названия"):"Свободно";
+                var saved=SavedDesign(index);
+                bool present=saved.Present;
+                string title=present?saved.Title:"Свободно";
                 float y=245+i*61;
                 var cell=ui.Hit(panel,$"{i+1:00}     {title}",30,y,355,51,()=>{
                     slot=index;replaceSlot=-1;uiDirty=true;
@@ -449,7 +449,7 @@ namespace OrbitalApes.Demo
             }
             bool confirm=replaceSlot==slot;
             string note=confirm?$"Заменить чертёж в ячейке {slot+1:00}? Старый будет утрачен.":
-                !OwnsSlot && PlayerPrefs.HasKey(Slot(slot))?"Для замены потребуется подтверждение.":
+                !OwnsSlot && SavedDesign(slot).Present?"Для замены потребуется подтверждение.":
                 $"Чертёж сохранится в ячейке {slot+1:00}.";
             ui.CaptionAt(panel,note,32,579,514,16,confirm?Warning:Secondary);
             ui.Button(panel,"Новый чертёж",30,612,241,56,()=>{showFiles=false;ClearVehicle();},false,"Plus");

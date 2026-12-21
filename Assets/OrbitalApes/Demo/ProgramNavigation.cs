@@ -116,6 +116,9 @@ namespace OrbitalApes.Demo
             globePick=-1;globeBody=null;
             Navigator=null;book=null;selectedMark=0;location="";
             currentDraft=new DraftHeader();replaceSlot=-1;
+            clipboard=null;inBundle=null;overwriteBranch=-1;expeditionDesigns=false;
+            flightTipsFolded=false;
+            next?.ImportDesigns(ReadLocalDesign);
             savedRate=0;
             Clock.SetRate(0);
             Clock.Seek(default);

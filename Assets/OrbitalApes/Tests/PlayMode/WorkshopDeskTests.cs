@@ -58,7 +58,7 @@ namespace OrbitalApes.PlayTests
             string root=Path.Combine(Path.GetTempPath(),"OA-drafts-"+System.Guid.NewGuid().ToString("N"));
             view.ReviewProgramRoot=root;
             view.ReviewArchive(new ResearchArchive());
-            string prefix=null;
+            SpaceProgram Reload()=>SpaceProgram.Open(root,1,view.Catalogue.Revision);
             try
             {
                 view.MainMenu();yield return null;
@@ -68,7 +68,7 @@ namespace OrbitalApes.PlayTests
                 Object.FindObjectsByType<InputField>().Single(t=>t.name=="Название программы").text="Первые витки";
                 Tap(Object.FindObjectsByType<Button>().Single(t=>t.name.StartsWith("Открыть с ")).name);
                 yield return null;
-                prefix=view.Career.Scope("OA.Workshop.Drawing.1.");
+                string prefix=view.Career.Scope("OA.Workshop.Drawing.1.");
                 yield return EnterBay();
                 string vector=view.Workbench.Drawing.Encode();
                 CheckBayTarget("FolderOpen");
@@ -81,7 +81,8 @@ namespace OrbitalApes.PlayTests
                 Tap("03     Свободно");yield return null;
                 Object.FindObjectsByType<InputField>().Single(t=>t.name=="Имя чертежа").text="На заре";
                 Tap("Сохранить");yield return null;
-                Assert.AreEqual(vector,PlayerPrefs.GetString(prefix+2));
+                Assert.AreEqual(vector,Reload().Design(2).Data);
+                Assert.IsFalse(PlayerPrefs.HasKey(prefix+2));
                 Tap("FolderOpen");yield return null;
                 yield return InterfaceReview("HangarLibrary",3);
                 Tap("Экспедиции");yield return null;
@@ -94,17 +95,17 @@ namespace OrbitalApes.PlayTests
                 Assert.IsTrue(FlightLabel("На заре"));
                 Assert.IsTrue(FlightLabel("Сохранено"));
                 Tap("Save");yield return null;
-                Assert.IsFalse(PlayerPrefs.HasKey(prefix+0),"undo lost current slot");
+                Assert.IsFalse(Reload().Design(0).Present,"undo lost current slot");
                 Tap("Redo2");yield return null;
                 Assert.AreEqual(spectr,view.Workbench.Drawing.Encode());
                 Assert.IsTrue(FlightLabel("Спектр-03"));
                 Tap("Save");yield return null;
-                Assert.AreEqual(spectr,PlayerPrefs.GetString(prefix+0));
-                Assert.AreEqual("На заре",PlayerPrefs.GetString(prefix+"2.title"));
+                Assert.AreEqual(spectr,Reload().Design(0).Data);
+                Assert.AreEqual("На заре",Reload().Design(2).Title);
                 Tap("FolderOpen");yield return null;Tap("Новый чертёж");yield return null;
                 Tap("FolderOpen");yield return null;Tap("01     Спектр-03");yield return null;
                 Tap("Сохранить");yield return null;
-                Assert.AreEqual(spectr,PlayerPrefs.GetString(prefix+0));
+                Assert.AreEqual(spectr,Reload().Design(0).Data);
                 CheckBayTarget("Заменить");
                 Tap("Закрыть чертежи");yield return null;
                 Assert.IsTrue(view.ReadDrawing(2));yield return null;
@@ -119,22 +120,13 @@ namespace OrbitalApes.PlayTests
                 CheckBayTarget("В кадр");
                 Assert.IsFalse(Object.FindObjectsByType<Button>().Any(b=>b.name=="Отмена"));
                 // Another window has renamed the slot without altering the part data.
-                PlayerPrefs.SetString(prefix+"2.title","Другой проект");
+                Assert.True(view.Career.SaveDesign(2,"Другой проект",vector));
                 Tap("Save");yield return null;CheckBayTarget("Заменить");
-                Assert.AreEqual("Другой проект",PlayerPrefs.GetString(prefix+"2.title"));
+                Assert.AreEqual("Другой проект",Reload().Design(2).Title);
             }
             finally
             {
                 view.EndTrial();
-                if(prefix!=null)
-                {
-                    for(int i=0;i<5;i++)
-                    {
-                        PlayerPrefs.DeleteKey(prefix+i);
-                        PlayerPrefs.DeleteKey(prefix+i+".title");
-                    }
-                    PlayerPrefs.Save();
-                }
                 if(Directory.Exists(root))Directory.Delete(root,true);
             }
         }

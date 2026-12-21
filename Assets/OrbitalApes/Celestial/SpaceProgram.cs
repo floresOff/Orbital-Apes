@@ -30,6 +30,8 @@ namespace OrbitalApes.Celestial
             public long crewSince;
             public StartFunding funding;
             public ulong retained;
+            public ProgramDesign[] library;
+            public bool legacyShelf;
             [NonSerialized] public CrewRoster roster;
             public Record Copy()=>(Record)MemberwiseClone();
         }
@@ -106,7 +108,14 @@ namespace OrbitalApes.Celestial
         {
             string file=Location(root,slot);
             if(!Directory.Exists(Path.GetDirectoryName(file)))return null;
-            string line=File.ReadAllText(file,Utf8);
+            var current=Decode(file,slot,revision,File.ReadAllText(file,Utf8));
+            if(File.Exists(file+".owner") && File.ReadAllText(file+".owner",Utf8)!=current.record.id)
+                throw new InvalidDataException("Foreign programme");
+            return current;
+        }
+
+        static SpaceProgram Decode(string file,int slot,string revision,string line)
+        {
             if(line.Length<=65 || line[64]!=' ')throw new InvalidDataException("Career envelope");
             string json=line.Substring(65),hash=CelestialSystem.Hash(json);
             if(line.Substring(0,64)!=hash)throw new InvalidDataException("Career checksum");
@@ -118,6 +127,7 @@ namespace OrbitalApes.Celestial
                 r.earned<0 || r.earned>long.MaxValue/4 || r.paid>Endowment(r.funding)+r.support+r.minimumIncome+r.earned)
                 throw new InvalidDataException("Career version or values");
             bool beforeBalance=r.format<9;
+            ValidateLibrary(r,beforeBalance);
             if(beforeBalance && (r.funding!=StartFunding.Standard || r.retained!=0) ||
                r.retained!=0 && (r.inheritedCatalogue || PartSpec.All.Count<64 && r.retained>>PartSpec.All.Count!=0))
                 throw new InvalidDataException("Mixed catalogue or grant versions");
@@ -158,6 +168,21 @@ namespace OrbitalApes.Celestial
             return p;
         }
 
+        bool SameGeneration()
+        {
+            string previous=File.ReadAllText(file,Utf8);
+            return digest!=null && previous.StartsWith(digest+" ",StringComparison.Ordinal) &&
+                   CelestialSystem.Hash(previous.Substring(65))==digest;
+        }
+
+        static void WriteThrough(string path,string contents)
+        {
+            using var output=new FileStream(path,FileMode.Create,FileAccess.Write,FileShare.None);
+            var bytes=Utf8.GetBytes(contents);
+            output.Write(bytes,0,bytes.Length);
+            output.Flush(true);
+        }
+
         void Write(Record next)
         {
             CheckBook(next);
@@ -168,22 +193,12 @@ namespace OrbitalApes.Celestial
             using var guard=new FileStream(file+".lock",FileMode.OpenOrCreate,FileAccess.Write,FileShare.None);
             try
             {
-                using(var output=new FileStream(temp,FileMode.Create,FileAccess.Write,FileShare.None))
-                {
-                    var bytes=Utf8.GetBytes(hash+" "+json);
-                    output.Write(bytes,0,bytes.Length);
-                    output.Flush(true);
-                }
+                if(digest!=null && !SameGeneration())throw new IOException("Stale career writer");
+                if(digest==null && File.Exists(file))throw new IOException("Occupied slot");
+                RememberOwner(file,next.id);
+                WriteThrough(temp,hash+" "+json);
                 if(digest==null)File.Move(temp,file);
-                else
-                {
-                    // An identical hash and payload are the previously validated generation.
-                    string previous=File.ReadAllText(file,Utf8);
-                    if(!previous.StartsWith(digest+" ",StringComparison.Ordinal) ||
-                        CelestialSystem.Hash(previous.Substring(65))!=digest)
-                        throw new IOException("Stale career writer");
-                    File.Replace(temp,file,file+".bak");
-                }
+                else File.Replace(temp,file,file+".bak");
             }
             finally {if(File.Exists(temp))File.Delete(temp);}
             record=next;digest=hash;

@@ -44,6 +44,59 @@ namespace OrbitalApes.PlayTests
         public IEnumerator OptionalStartUsesOnlyUnlockedHardware()=>CrewVisit(TryJump());
 
         [UnityTest]
+        public IEnumerator DamagedProgrammeNeedsConsentToRestoreItsBackup()=>CrewVisit(RecoverPrevious());
+
+        IEnumerator RecoverPrevious()
+        {
+            var root=view.ReviewProgramRoot;
+            var c=SpaceProgram.Create(root,1,"Рассвет",view.Catalogue.Revision,StartFunding.Small);
+            Assert.True(c.Recruit(4));
+            Assert.True(c.Assign(4));
+            string file=System.IO.Path.Combine(root,"Program-1","program.json");
+            System.IO.File.WriteAllText(file,"broken");
+            view.MainMenu();yield return null;
+            Tap("Загрузить игру");yield return null;
+            Tap("Мои программы");yield return null;
+            Tap("Программа 1");yield return null;
+            Tap("Отмена");yield return null;
+            Assert.AreEqual("broken",System.IO.File.ReadAllText(file));
+            Tap("Программа 1");yield return null;
+            Tap("Восстановить копию");yield return null;
+            Tap("Программа 1");yield return null;
+            Tap("Продолжить карьеру");yield return null;
+            Assert.AreEqual("Рассвет",view.Career.Name);
+            Assert.AreEqual(12000-CrewRoster.HiringCost,view.Career.Balance);
+            Assert.AreEqual(2,view.Career.Crew.Count);
+            Assert.AreEqual(CrewRoster.Founder,view.Career.Assigned.Id);
+        }
+
+        [UnityTest]
+        public IEnumerator DrawingsAndBranchesBelongToTheirProgramme()=>CrewVisit(SaveWorkshop());
+
+        IEnumerator SaveWorkshop()
+        {
+            yield return CreateSeed();
+            Tap("Собрать аппарат");view.CompleteTransition();yield return null;
+            Tap("Пример «Прыжок»");yield return null;
+            view.StoreDrawing();yield return null;
+            string expected=view.Workbench.Drawing.Encode();
+            Tap("Сборки");yield return null;
+            Tap("01    Сохранить ветвь");yield return null;
+            var c=view.Career;
+            Assert.IsFalse(PlayerPrefs.HasKey(c.Scope("OA.Workshop.Drawing.1.0")));
+            Assert.IsFalse(PlayerPrefs.HasKey(c.Scope("OA.Workshop.Drawing.1.0.subassembly.1")));
+            var saved=SpaceProgram.Open(view.ReviewProgramRoot,1,view.Catalogue.Revision);
+            Assert.AreEqual(expected,saved.Design(0).Data);
+            var part=VehicleWorkshop.ReadBranch(saved.Design(0,true).Data);
+            Assert.AreEqual(view.Workbench.Active.kind,part.parts[0].kind);
+            Assert.IsTrue(part.parts.Count>0);
+            Tap("Большой блок");yield return null;
+            Assert.True(GameObject.Find("Дерево технологий"));
+            Assert.IsFalse(c.Technology.Known(K.Radial));
+            Assert.AreEqual(expected,view.Workbench.Drawing.Encode());
+        }
+
+        [UnityTest]
         public IEnumerator GrantChoiceChangesCashOnly()=>CrewVisit(ChooseGrant());
 
         IEnumerator ChooseGrant()

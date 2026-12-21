@@ -161,9 +161,23 @@ namespace OrbitalApes.Celestial
         public static VehicleDrawing Decode(string source)
         {
             if(string.IsNullOrWhiteSpace(source)) throw new FormatException("Нет чертежа");
-            var d=JsonUtility.FromJson<VehicleDrawing>(source);
+            // The constructor deliberately creates a valid empty workspace.
+            // Make an absent version or missing parts fail closed on import.
+            var d=new VehicleDrawing{version=0};
+            JsonUtility.FromJsonOverwrite(source,d);
             if(d==null || d.parts==null || !(d.version==1 && d.sequenceSize==0 ||
                 d.version==2 && d.sequenceSize>0 && d.sequenceSize<=StageSequence.Limit)) throw new FormatException("Версия чертежа");
+            // Unity normalizes missing and null lists to an empty list.
+            // Only pay for a DOM when loading a blank project.
+            if(d.parts.Count==0)
+            {
+                try
+                {
+                    if(Newtonsoft.Json.Linq.JObject.Parse(source)["parts"] is not Newtonsoft.Json.Linq.JArray {Count:0})
+                        throw new FormatException("Не найден список деталей");
+                }
+                catch(Newtonsoft.Json.JsonException error){throw new FormatException("Ошибка чтения схемы",error);}
+            }
             var nodes=new Dictionary<int,int>();
             var banks=new Dictionary<int,ModuleKind>();
             static bool InvalidUpgrade(VehiclePart p)=>p.upgraded && PartUpgrade.For(p.kind)==null;

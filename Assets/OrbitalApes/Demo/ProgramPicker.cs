@@ -7,16 +7,41 @@ namespace OrbitalApes.Demo
 {
     public sealed partial class AurelisView
     {
+        SpaceProgram.PreviousGeneration backupPreview;
+
+        void RecoveryPanel(RectTransform p)
+        {
+            var a=backupPreview;
+            ui.Icon(p,"RotateCcw",57,171,37,Warning);
+            ui.CaptionAt(p,"Предыдущая копия",95,170,545,23,null,700);
+            var card=ui.Panel(p,28,219,632,148,TileArt);
+            ui.CaptionAt(card,a.Name,23,36,350,21,null,700);
+            ui.CaptionAt(card,Coins(a.Balance),378,36,229,19,Success,700,TextAnchor.MiddleRight);
+            ui.CaptionAt(card,$"Сохранение   {a.Sequence}      /      Аппараты   {a.Launches}",23,83,585,17,Secondary);
+            ui.CaptionAt(card,$"Наблюдения в архиве   {a.Observations}",23,117,580,17,Secondary);
+            Paragraph(p,(a.Missing?"Основной файл отсутствует. ":"Повреждённый файл сохраним отдельно. ")+
+                "Вернём программу к указанной записи. Более поздние изменения в цехе и полёте могут потеряться. Журнал исследований останется на месте.",
+                30,388,625,120,18);
+            ui.Button(p,"Восстановить копию",29,522,632,62,()=>
+            {
+                programMessage=a.Restore()?"Программа восстановлена. Её можно открыть.":
+                    "Файлы изменились или заняты. Проверь копию снова.";
+                backupPreview=null;uiDirty=true;
+            },true,"RotateCcw");
+            ui.Button(p,"Отмена",29,602,632,57,()=>{backupPreview=null;uiDirty=true;});
+        }
+
         void ProgramList()
         {
-            programSlot=-1;programMessage=null;
+            backupPreview=null;programSlot=-1;programMessage=null;
             backWindow=Window.Menu;
             OpenWindow(Window.Careers);
         }
 
         void CareerPicker(RectTransform p)
         {
-            if(programSlot>=0)
+            if(backupPreview!=null)RecoveryPanel(p);
+            else if(programSlot>=0)
             {
                 bool free=programSlot==0;
                 ui.CaptionAt(p,free?"Свободная игра":creating?"Название программы":programName,30,143,623,23,null,700);
@@ -64,17 +89,20 @@ namespace OrbitalApes.Demo
                     try {entry=SpaceProgram.Open(ProgramRoot,index,Catalogue.Revision);}
                     catch(Exception e) when(ProgramFileError(e)){available=false;}
                     bool current=Career!=null && Career.Slot==slotId;
+                    var backup=available || current?null:SpaceProgram.Previous(ProgramRoot,index,Catalogue.Revision);
                     var row=ui.Panel(p,27,214+(index-1)*100,636,87,TileArt);
                     string name=entry?.Name??"Новая карьера";
                     ui.CaptionAt(row,slotId.ToString("00"),22,42,50,19,Secondary,700);
-                    ui.CaptionAt(row,available?name:"Требуется проверка файла",75,29,486,20,
+                    ui.CaptionAt(row,available?name:backup?.Name??"Требуется проверка файла",75,29,486,20,
                         current?OaTheme.Focus:OaTheme.Text,700);
                     string sub=entry==null?"Грант на выбор    ·    от 12 000 до 50 000 БК":
                         current?"Сейчас открыта":$"Построено аппаратов   {entry.Launches}    /    Сохранение   {entry.Sequence}";
-                    ui.CaptionAt(row,available?sub:"Этот слот защищён от перезаписи",75,59,491,16,Secondary);
-                    ui.Icon(row,entry==null?"Plus":"ChevronRight",587,43,22,Secondary);
-                    ui.Hit(row,"Программа "+slotId,0,0,636,87,!available?null:()=>
+                    ui.CaptionAt(row,available?sub:backup!=null?"Есть проверенная копия   ·   посмотреть":"Этот слот защищён от перезаписи",
+                        75,59,491,16,backup!=null?Warning:Secondary);
+                    ui.Icon(row,backup!=null?"RotateCcw":!available?"Lock":entry==null?"Plus":"ChevronRight",587,43,22,backup!=null?Warning:Secondary);
+                    ui.Hit(row,"Программа "+slotId,0,0,636,87,!available && backup==null?null:()=>
                     {
+                        if(backup!=null){backupPreview=backup;programMessage=null;uiDirty=true;return;}
                         if(current){PlayWorld();return;}
                         creating=entry==null;
                         startFunding=StartFunding.Standard;
