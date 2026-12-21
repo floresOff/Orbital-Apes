@@ -89,7 +89,7 @@ namespace OrbitalApes.Celestial
             string json=line.Substring(65),hash=CelestialSystem.Hash(json);
             if(line.Substring(0,64)!=hash)throw new InvalidDataException("Career checksum");
             var r=JsonUtility.FromJson<Record>(json);
-            if(r==null || r.format is not (1 or 2 or Format) || r.slot!=slot || !ValidName(r.name) || r.revision!=revision ||
+            if(r==null || r.format is not (1 or 2 or 3 or Format) || r.slot!=slot || !ValidName(r.name) || r.revision!=revision ||
                 !Guid.TryParseExact(r.id,"N",out _) || r.sequence<0 || r.paid<0 || r.support<0 ||
                 r.launches<0 || r.lastCost<0 || r.lastCost>r.paid || r.minimumIncome<0 ||
                 r.support>long.MaxValue/4 || r.minimumIncome>long.MaxValue/4 ||
@@ -111,6 +111,10 @@ namespace OrbitalApes.Celestial
                 foreach(var b in r.book)
                     if(b.kind==AccountKind.Rollout)RegisterFlight(r,b.name,b.launch);
             }
+            if(r.format==3 && r.missions?.jobs!=null)
+                foreach(var a in r.missions.jobs)
+                    if(a.terms.Question || a.terms.sectors!=0)throw new InvalidDataException("Mixed brief versions");
+            r.format=Format;
             CheckBook(r);
             return new SpaceProgram(file,r,hash);
         }

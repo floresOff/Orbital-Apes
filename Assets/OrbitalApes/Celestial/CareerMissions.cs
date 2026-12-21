@@ -12,14 +12,47 @@ namespace OrbitalApes.Celestial
     {
         readonly HashSet<Proof> found=new();
         readonly HashSet<int> layers=new();
+        readonly HashSet<K> observed=new();
+        readonly HashSet<string> visited=new();
+        // Keep only the two latest delivered, studied records per channel
+        // from distinct flights. Analysis can be out of order or a batch.
+        readonly Dictionary<string,(Finding recent,Finding other)> repeats=new();
+        public bool Observed(K kind)=>observed.Contains(kind);
+        public bool Visited(string target)=>visited.Contains(target);
+        void Index(Finding item)
+        {
+            var r=item.Data;
+            if(r.Physical && (!item.Material || !r.surveyed) ||
+                r.kind==K.Magnetometer && !r.UsableField || r.HasImage)return;
+            string channel=ScienceKnowledgeGraph.Key(r);
+            repeats.TryGetValue(channel,out var pair);
+            var (recent,other)=pair;
+            if(recent==null || item.Index>recent.Index)
+            {
+                if(recent!=null && r.flight!=recent.Data.flight)other=recent;
+                recent=item;
+            }
+            else if(r.flight!=recent.Data.flight && (other==null || item.Index>other.Index))other=item;
+            repeats[channel]=(recent,other);
+        }
+
+        public bool Repeated(ScienceReading origin,int after)
+        {
+            if(!repeats.TryGetValue(ScienceKnowledgeGraph.Key(origin),out var pair))return false;
+            var repeat=pair.recent.Data.flight==origin.flight?pair.other:pair.recent;
+            return repeat!=null && repeat.Index>=after;
+        }
         public bool Has(Proof proof)=>found.Contains(proof);
         public int Layers=>layers.Count;
         public void Read(Finding item)
         {
             var r=item.Data;
             if(r.body!=PlanetScienceProfile.Home)return;
+            observed.Add(r.kind);
+            if((r.HasImage || r.kind==K.Telescope) && !string.IsNullOrEmpty(r.target))visited.Add(r.target);
             if(r.mode==SiteMode.Flight && r.altitude>=5000)found.Add(Proof.Signal);
             if(!item.Studied)return;
+            Index(item);
             found.Add(Proof.Analysis);
             if((r.kind==K.Barometer || r.kind==K.Densimeter) && r.value>0)
             {
@@ -106,7 +139,7 @@ namespace OrbitalApes.Celestial
             return true;
         }
 
-        public IReadOnlyList<ContractTerms> Notices=>FoundingContracts.Notices;
+        public IReadOnlyList<ContractTerms> Notices=>MissionOpportunitySystem.Evaluate(this);
         public bool Accept(string id,long seconds)
         {
             if(!Ready || !Offered(id))return false;
@@ -117,7 +150,7 @@ namespace OrbitalApes.Celestial
                 // The paid rocket on the pad counts. No retrospective flight
                 // awards for a mission signed after ignition.
                 long first=Launches+(current.launch!=0 && !current.Has(F.Released) && !current.Has(F.Lost)?0:1);
-                next.missions.jobs.Add(new Agreement{terms=terms,after=Fund.Archive.Items.Count,
+                next.missions.jobs.Add(new Agreement{terms=terms,after=AcceptedAt(terms),
                     first=first,signed=seconds});
                 return Commit(next);
             }
@@ -165,10 +198,7 @@ namespace OrbitalApes.Celestial
             {
                 if(science)
                 {
-                    var items=Fund.Archive.Items;
-                    for(int i=a.after;i<items.Count;i++)
-                        if(a.terms.Matches(items[i])){a.source=items[i].Data.id;break;}
-                    if(string.IsNullOrEmpty(a.source))return false;
+                    if(!Delivered(ref a))return false;
                 }
                 else
                 {
@@ -187,7 +217,7 @@ namespace OrbitalApes.Celestial
                 a.closed=seconds;
             }
             if(a.state==ContractState.Complete &&
-                (science?Fund.Archive.Lookup(a.source)?.Studied==true:
+                (science?Supplement(a):
                     a.launch==flight.launch && flight.Has(a.terms.optional)))
                 a.state=ContractState.WithBonus;
             return !a.Active;
@@ -256,8 +286,11 @@ namespace OrbitalApes.Celestial
             if(next!=null)
             {
                 long paid=next.earned-Earned;
+                int recorded=Payments;
                 if(flown && capture!=null)next.centre=capture(out next.probe);
                 if(!Commit(next))return false;
+                int awards=next.book.Count-recorded;
+                if(awards>1 && paid>0)text="Начисления за рейс    × "+awards;
                 if(text!=null)LastRecognition=text+(paid>0?$"    +{paid:N0} БК":"");
             }
             lastReview=archive.Graph.Revision;

@@ -15,6 +15,9 @@ namespace OrbitalApes.Celestial
         public F required,optional;
         public K instrument;
         public string target;
+        public string question,reason;
+        public int sectors;
+        public bool Question=>!string.IsNullOrEmpty(question);
         public int minAltitude;
         public bool singleAttempt;
         public bool Research=>required==0;
@@ -43,6 +46,9 @@ namespace OrbitalApes.Celestial
             !string.IsNullOrWhiteSpace(goal) && !string.IsNullOrWhiteSpace(title) &&
             !string.IsNullOrWhiteSpace(extra) && !string.IsNullOrWhiteSpace(client) &&
             !string.IsNullOrWhiteSpace(icon) && reward>0 && bonus>0 && minAltitude>=0 &&
+            sectors>=0 && sectors<=SurveyGrid.Count &&
+            (sectors==0 || Research && !Question && SurveyGrid.Supports(instrument)) &&
+            (!Question || Research && id=="review/"+question) &&
             (Research?optional==0 && !singleAttempt && instrument>=K.Gravimeter && instrument<=K.Spectrograph:
                 optional!=0 && (uint)required<(1<<17) && (uint)optional<(1<<17));
     }

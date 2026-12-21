@@ -132,15 +132,16 @@ namespace OrbitalApes.Demo
             ui.CaptionAt(panel,"Дополнительно",64,316,300,17,Secondary);
             ui.CaptionAt(panel,Coins(t.bonus),393,316,180,20,bonus?Success:Accent,700,TextAnchor.MiddleRight);
             Paragraph(panel,t.extra,30,347,537,67,18);
-            string hint=t.Research?"Нужна новая запись в архиве. Срока нет.":t.singleAttempt?
-                "Одна выкатка. Потеря или замена аппарата завершит попытку. Можно начать заново.":
-                "Учитывается полёт, начатый после подписания. Премия — за тот же рейс.";
+            string hint=OrderAdvice(t,job);
             if(contractTab==2)
             {
                 hint=job.Succeeded?job.launch>0?$"Выкатка № {job.launch:00}":"Наземные работы":
                     "Деньги не списаны. При желании можно взять заказ снова.";
                 if(job.state==ContractState.Complete && t.Research)
-                    hint+="   ·   Анализ ещё может принести премию.";
+                    hint+=t.sectors>0?"    ·    Разобрано "+Career.Inspected(job)+" / "+t.sectors:
+                        t.Question?"   ·   Нужен замер из другого рейса.":"   ·   Анализ ещё может принести премию.";
+                if(job.Succeeded && t.Question && Research.Graph.Find(t.question) is { } tested)
+                    hint=(tested.Result==Verdict.Confirmed?"Подтверждено":"Опровергнуто")+"   /   "+hint;
             }
             Paragraph(panel,hint,30,423,544,83,17);
             if(contractTab==2)
@@ -151,7 +152,12 @@ namespace OrbitalApes.Demo
             }
             else if(contractTab==1)
             {
-                ui.CaptionAt(panel,t.Research?"Ждём данные":"С выкатки № "+job.first.ToString("00"),30,545,270,20,Accent,700);
+                var study=t.Question?Research.Graph.Find(t.question):null;
+                if(study!=null && AtCenter)
+                    ui.Button(panel,study.Ready?"В лабораторию":"План экспедиции",30,515,268,59,
+                        ()=>OpenQuestion(study),true,study.Ready?"Microscope":"ClipboardCheck");
+                else
+                    ui.CaptionAt(panel,t.Research?"Ждём данные":"С выкатки № "+job.first.ToString("00"),30,545,270,20,Accent,700);
                 ui.Button(panel,"Отказаться",314,515,259,59,()=>{
                     if(!Career.Withdraw(row.Index,Snapshot.Instant.Seconds)){OrderError();return;}
                     SetBoard(2,row.Key);

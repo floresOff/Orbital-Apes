@@ -114,12 +114,9 @@ namespace OrbitalApes.Demo
             AgencyTile(p,"Выкатки","Rocket",Career.Launches.ToString("N0"),0,270,352);
             AgencyTile(p,"В архиве","Database",Research.Items.Count.ToString("N0"),376,270,360);
             AgencyTile(p,"Научные темы","Microscope",Research.Topics.ToString("N0"),760,270,360);
-            AgencyHeading(p,"Compass","Свободное исследование",0,447,680);
-            ui.CaptionAt(p,Research.Items.Count==0?"Попробуй измерить давление на площадке и передать показание в Венец.":
-                "Новый район и анализ данных приносят финансирование, даже если ты летишь по своему плану.",
-                0,497,1114,19);
+            BoardNext(p);
             ui.Button(p,"Открыть финансы",0,548,286,56,OpenFinances,false,"ChartSpline");
-            ui.Button(p,"Найти контракт",302,548,286,56,()=>{SetBoard(0);ShowAgency(AgencyPage.Contracts);},false,"ClipboardCheck");
+            ui.Button(p,"Найти контракт",302,548,286,56,RecommendedOrder,false,"ClipboardCheck");
             ui.Button(p,"Все направления",604,548,300,56,()=>ShowAgency(AgencyPage.Programmes),false,"Waypoints");
         }
 

@@ -9,6 +9,17 @@ namespace OrbitalApes.Celestial
     {
         public const int PerPoint=120,PerSector=24;
         readonly Dictionary<(string world,ModuleKind sensor,int sector),Finding> surveyed=new();
+        readonly Dictionary<(string world,ModuleKind sensor),List<Finding>> sectors=new();
+        public int Coverage(string world,ModuleKind kind)
+        {
+            IndexAreas();
+            return sectors.TryGetValue((world,kind),out var cells)?cells.Count:0;
+        }
+        internal Finding FirstInSector(string world,ModuleKind kind,int index)
+        {
+            IndexAreas();
+            return sectors[(world,kind)][index];
+        }
         int cursor;
         public readonly ResearchArchive Archive;
         public ScienceFund(ResearchArchive archive)
@@ -23,7 +34,10 @@ namespace OrbitalApes.Celestial
             while(cursor<Archive.Items.Count)
             {
                 var item=Archive.Items[cursor++];
-                if(SurveyGrid.Supports(item.Data.kind))surveyed.TryAdd(Key(item.Data),item);
+                if(!SurveyGrid.Supports(item.Data.kind) || !surveyed.TryAdd(Key(item.Data),item))continue;
+                var group=(item.Data.body,item.Data.kind);
+                if(!sectors.TryGetValue(group,out var cells))sectors[group]=cells=new List<Finding>();
+                cells.Add(item);
             }
         }
 

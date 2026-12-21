@@ -22,7 +22,7 @@ namespace OrbitalApes.Celestial
 
     public sealed partial class SpaceProgram
     {
-        public const int Format=3;
+        public const int Format=4;
         public bool Imported=>record.legacy;
         public long Receipts=>Seed+Fund.Total+Support+record.earned;
         public long Earned=>record.earned;

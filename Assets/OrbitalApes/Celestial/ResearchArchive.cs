@@ -84,6 +84,7 @@ namespace OrbitalApes.Celestial
     public sealed class Finding
     {
         public readonly ScienceReading Data;
+        internal int Index {get;set;}
         public bool Returned {get;internal set;}
         public bool Studied {get;internal set;}
         public int ReceivedPoints {get;internal set;}
@@ -369,7 +370,7 @@ namespace OrbitalApes.Celestial
             bool upgrade=item!=null;
             if(item==null)
             {
-                item=new Finding(e.data);
+                item=new Finding(e.data){Index=list.Count};
                 list.Add(item);
                 seen.Add(item.Data.id,item);
             }
