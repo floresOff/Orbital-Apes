@@ -32,21 +32,22 @@ namespace OrbitalApes.Demo
             rig.Cloth.SetVector("_Iris",iris);
             rig.Cloth.SetVector("_Strap",Harness[tone]);
             if(style==0)return;
+            Mount(rig,Gear[style],rig.Helmet.transform,layer);
+            if(style==7)Mount(rig,"Headset",rig.Helmet.transform,layer);
+        }
+
+        internal static MeshRenderer Mount(ChipRig rig,string name,Transform socket,int layer)
+        {
             var kit=Resources.Load<GameObject>("CadetGear");
-            void Mount(string name)
-            {
-                var socket=rig.Helmet.transform;
-                var mesh=kit.transform.Find(name).GetComponent<MeshFilter>().sharedMesh;
-                var item=new GameObject("Crew • "+name,typeof(MeshFilter),typeof(MeshRenderer)){layer=layer};
-                item.transform.SetParent(socket,false);
-                item.GetComponent<MeshFilter>().sharedMesh=mesh;
-                var face=item.GetComponent<MeshRenderer>();
-                face.sharedMaterial=rig.Hardware;
-                face.shadowCastingMode=ShadowCastingMode.Off;
-                face.receiveShadows=false;
-            }
-            Mount(Gear[style]);
-            if(style==7)Mount("Headset");
+            var mesh=kit.transform.Find(name).GetComponent<MeshFilter>().sharedMesh;
+            var item=new GameObject("Crew • "+name,typeof(MeshFilter),typeof(MeshRenderer)){layer=layer};
+            item.transform.SetParent(socket,false);
+            item.GetComponent<MeshFilter>().sharedMesh=mesh;
+            var face=item.GetComponent<MeshRenderer>();
+            face.sharedMaterial=rig.Hardware;
+            face.shadowCastingMode=ShadowCastingMode.Off;
+            face.receiveShadows=false;
+            return face;
         }
     }
 

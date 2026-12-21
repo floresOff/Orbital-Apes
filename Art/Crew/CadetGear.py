@@ -159,6 +159,29 @@ def visor():
     g.box((0,-.157,.899),(.028,.014,.028),navy,.005)
     emit(g)
 
+def reader():
+    # Mechanical datum is the sampler's grip, under the right glove. The
+    # instrument is a second rigid tool on that socket, not part of the skin.
+    g=Body('Reader')
+    g.spin((-.32,.007,.505),[(0,0),(.024,0,trim),(.024,.121,black),
+        (.029,.127,alloy),(.029,.143,trim),(0,.143,trim)],12,-X)
+    g.box((-.502,.007,.505),(.133,.097,.069),navy,.014)
+    g.box((-.509,.007,.507),(.117,.102,.057),trim,.008)
+    g.box((-.510,.007,.510),(.11,.103,.049),amber,.009)
+    g.box((-.508,.007,.538),(.111,.094,.018),ice,.006)
+    g.box((-.498,.007,.548),(.078,.073,.008),glass,.003)
+    for i,depth in enumerate((.019,.033,.022,.038,.043)):
+        g.box((-.473-i*.012,.029-depth*.5,.5525),(.006,depth,.001),sky if i<4 else gold,.0002)
+    for i in range(3):
+        g.box((-.55,-.012+.019*i,.549),(.011,.013,.008),red if i==2 else navy,.002)
+    g.spin((-.563,.007,.506),[(0,0),(.024,0,black),(.024,.015,navy),
+        (.018,.021,alloy),(.014,.028,navy),(.01,.028,led),(0,.03,sky)],16,-X)
+    for s in (-1,1):
+        g.box((-.483,.007+s*.052,.510),(.032,.004,.014),navy,.002)
+        g.box((-.482,.007+s*.055,.510),(.022,.002,.006),led,.001)
+    emit(g)
+
+reader()
 frame(False)
 frame(True)
 band('Tape',False)

@@ -36,6 +36,22 @@ namespace OrbitalApes.Celestial
             return true;
         }
 
+        // Paired acquisitions are adjacent, share an exact clock tick + site,
+        // and still have independent radio delivery and archive identifiers.
+        public ScienceReading Companion(int index)
+        {
+            if((uint)index>=data.Count)return null;
+            var here=data[index];
+            int peer=index+(here.kind is K.Sampler or K.Barometer?1:-1);
+            if((uint)peer>=data.Count)return null;
+            var there=data[peer];
+            if(here.flight!=there.flight || here.body!=there.body || !here.Instant.Equals(there.Instant) ||
+                here.latitude!=there.latitude || here.longitude!=there.longitude)return null;
+            return (here.kind,there.kind) switch{
+                (K.Sampler,K.Gravimeter) or (K.Gravimeter,K.Sampler) or
+                (K.Barometer,K.Thermometer) or (K.Thermometer,K.Barometer)=>there,_=>null};
+        }
+
         public bool Measure(in ScienceSite site,in Survey survey,bool sample)
         {
             if(data.Count>=Limit || !sample && !Meter(tool))return false;

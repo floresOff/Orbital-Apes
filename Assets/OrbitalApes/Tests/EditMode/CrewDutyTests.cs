@@ -114,6 +114,10 @@ namespace OrbitalApes.Tests
             var site=Shore();
             Assert.True(bag.Pair(site,Rock,task));
             Assert.AreEqual(first,bag.data[0].kind);
+            Assert.AreSame(bag.data[0],bag.Companion(1));
+            Assert.AreSame(bag.data[1],bag.Companion(0));
+            Assert.Null(bag.Companion(-1));
+            Assert.Null(bag.Companion(2));
             Assert.AreEqual(second,bag.data[1].kind);
             Assert.AreEqual(K.VacuumGauge,bag.tool);
             Assert.AreNotEqual(bag.data[0].id,bag.data[1].id);

@@ -187,13 +187,20 @@ namespace OrbitalApes.Demo
                 if(selectedSample>=count)selectedSample=-1;
                 int index=selectedSample<0?count-1:selectedSample;
                 var r=bag.data[index];
-                var line=ui.Panel(p,16,y,342,83,Cell);
+                var peer=bag.Companion(index);
+                bool paired=peer!=null;
+                var line=ui.Panel(p,16,y,342,paired?112:83,Cell);
                 ui.Icon(line,OaSymbols.Part(r.kind),28,26,21,Warning);
                 ui.CaptionAt(line,ReadingLine(r),49,26,282,17,OaTheme.Text,700);
-                var detail=r.Physical?$"Уклон {r.third:0.0}°   ·   g {r.value:0.000} м/с²":
+                if(paired)
+                {
+                    ui.Icon(line,OaSymbols.Part(peer.kind),28,56,19,OaTheme.Focus);
+                    ui.CaptionAt(line,ReadingLine(peer),49,56,282,16,OaTheme.Focus,600);
+                }
+                var detail=r.Physical?$"Уклон {r.third:0.0}°   ·   "+(paired?$"{r.altitude:0.#} м":$"g {r.value:0.000} м/с²"):
                     $"{r.latitude:F4}°   {r.longitude:F4}°   ·   {r.altitude:0.#} м";
-                ui.CaptionAt(line,detail,14,57,315,14,Secondary);
-                y+=89;
+                ui.CaptionAt(line,detail,14,paired?86:57,315,14,Secondary);
+                y+=paired?118:89;
                 var prev=ui.Button(p,"",16,y,49,39,()=>selectedSample=(index+count-1)%count,false,"ArrowLeft");
                 var next=ui.Button(p,"",309,y,49,39,()=>selectedSample=(index+1)%count,false,"ArrowRight");
                 prev.gameObject.name="Предыдущая запись";
@@ -208,10 +215,14 @@ namespace OrbitalApes.Demo
                 ()=>WorkOutside(FieldTask.Link),false,OaSymbols.Upload,bag.sending,"Грунт и вода остаются в ранце до возвращения");
             var link=ui.CaptionAt(p,"",18,y+75,338,15,Secondary,600,Middle);
             window.SetHeight(y+99);
+            bool material=false;
+            for(int i=bag.stowed;i<count;i++)material|=bag.data[i].Physical;
             readSuitDesk+=()=>{
                 int n=bag.Pending(Research);
                 send.interactable=c.HandsFree && n>0;
+                link.color=material && !bag.sending?Warning:Secondary;
                 link.text=bag.sending?(SuitLink.State==LinkState.Ready?$"Передаю   ·   {bag.uploaded:0.#} КиБ":"Жду связи с Венцом"):
+                    material?n>0?"Для пробы нужен возврат в кабину":"Отчёт в ЦУП  ·  верни пробу в кабину":
                     n>0?"Можно передать или принести в кабину":count>0?"Все отчёты в ЦУП":"Показания сохранятся в ранце";
                 window.Summary("Записей   "+count+"   /   "+FieldBag.Limit);
             };

@@ -26,6 +26,7 @@ namespace OrbitalApes.Demo
         internal readonly Transform Head,Chest,RightHand,LeftHand,LeftFoot,RightFoot;
         internal readonly SkinnedMeshRenderer Skin;
         internal readonly Renderer Helmet,Pack,Glass,Sampler;
+        MeshRenderer reader;
         internal readonly Material Cloth,Hardware,Visor;
         readonly AnimationClip[] clips;
         readonly AnimationClipPlayable[] tracks;
@@ -116,11 +117,13 @@ namespace OrbitalApes.Demo
             }
         }
 
-        internal void Equip(bool helmet,bool pack,bool sampler)
+        internal void Equip(bool helmet,bool pack,bool sampler,bool measure=false)
         {
             Helmet.enabled=Glass.enabled=helmet;
             Pack.enabled=pack;
             Sampler.enabled=sampler;
+            if(measure && !reader)reader=CrewAppearance.Mount(this,"Reader",Sampler.transform,Model.layer);
+            if(reader)reader.enabled=measure;
         }
 
         internal double Duration(CrewMotion motion)=>clips[(int)motion].length;

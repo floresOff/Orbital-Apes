@@ -148,12 +148,14 @@ namespace OrbitalApes.PlayTests
             Assert.False(view.WorkOutside(FieldTask.Strata));
             Tap("Температура и давление");yield return CrewTime(4);
             Assert.AreEqual(FieldTask.Habitat,view.Excursion.task);
+            Assert.True(GameObject.Find("Crew • Reader").GetComponent<Renderer>().enabled);
             var energy=view.Excursion.energy;
             Assert.True(view.RestoreFlight(view.CaptureFlight()));yield return null;
             Assert.AreEqual(energy,view.Excursion.energy,.0001);
             yield return CrewTime(17);
             var bag=view.SuitRecorder;
             Assert.AreEqual(2,bag.data.Count);
+            Assert.False(GameObject.Find("Crew • Reader").GetComponent<Renderer>().enabled);
             Assert.AreEqual(bag.data[0].Instant,bag.data[1].Instant);
             Assert.AreEqual(K.Barometer,bag.data[0].kind);
             Assert.AreEqual(K.Thermometer,bag.data[1].kind);
@@ -207,6 +209,46 @@ namespace OrbitalApes.PlayTests
             Assert.True(view.RestoreFlight(view.CaptureFlight()));yield return null;
             yield return CrewTime(20);
             Assert.AreEqual(1,view.Payload.Records.Count);
+        }
+
+        [UnityTest,Timeout(180000)]
+        public IEnumerator SeaSurveyReturnsTheBottleEvenAfterSendingData()=>CrewVisit(SeaSurvey());
+
+        IEnumerator SeaSurvey()
+        {
+            yield return CreateSeed();
+            var c=view.Career;
+            Assert.True(c.Recruit(5) && c.Assign(5));
+            yield return FirstLift();
+            Assert.AreEqual(S.Geologist,view.FlightSkills);
+            view.TriggerStage(true);yield return null;
+            var ship=view.ContactFlight;
+            for(int i=0;i<580 && !ship.Wrecked && !ship.Recovery.Success;i++)yield return CrewTime(1);
+            Assert.True(ship.Recovery.Success && ship.Recovery.Water);
+            yield return StepOutside();
+            Assert.AreEqual(SuitMode.Swim,view.Excursion.mode);
+            Assert.False(view.WorkOutside(FieldTask.Habitat));
+            Tap("Проба и гравитация");yield return CrewTime(18);
+            var pack=view.SuitRecorder;
+            Assert.AreEqual(S.Geologist,c.Current.work);
+            Assert.AreEqual(2,pack.data.Count);
+            var water=pack.data[0];
+            var field=pack.data[1];
+            Assert.AreEqual(K.Sampler,water.kind);
+            Assert.AreEqual(SiteMode.Water,water.mode);
+            Assert.AreEqual(K.Gravimeter,field.kind);
+            Assert.True(view.WorkOutside(FieldTask.Link));
+            for(int k=0;k<110 && view.Research.Lookup(field.id)==null;k++)yield return CrewTime(1);
+            Assert.False(view.Research.Lookup(water.id).Returned);
+            Assert.AreEqual(4,view.Research.Lookup(water.id).ReceivedPoints);
+            Assert.NotNull(view.Research.Lookup(field.id));
+            Assert.True(view.Excursion.CanBoard(view.SuitWorld));
+            view.PilotPrimary();
+            for(int k=0;k<110 && view.Outside;k++)yield return CrewTime(1);
+            Assert.True(view.Research.Lookup(water.id).Returned);
+            Assert.AreEqual(16,view.Research.Lookup(water.id).ReceivedPoints);
+            Assert.IsEmpty(pack.data);
+            Assert.AreEqual(1,c.Assigned.Outside);
         }
 
         IEnumerator BoardSpectrumAs(int id)

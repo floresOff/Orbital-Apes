@@ -127,7 +127,8 @@ namespace OrbitalApes.Demo
             suitFacing=zero*math.cos(angle)+right*math.sin(angle);
             var rotation=Quaternion.LookRotation(Float(env.Inertial(suitFacing)),up);
             view.SetPositionAndRotation(pos,rotation);
-            walker.Equip(true,true,actor.task is FieldTask.Sample or FieldTask.Strata);
+            walker.Equip(true,true,actor.task is FieldTask.Sample or FieldTask.Strata,
+                actor.task is FieldTask.Observe or FieldTask.Habitat);
             var action=Activity(actor,out var phase);
             if(start || dt>0)
             {
