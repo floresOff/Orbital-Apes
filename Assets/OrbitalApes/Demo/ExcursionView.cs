@@ -9,6 +9,7 @@ namespace OrbitalApes.Demo
     {
         ChipRig walker;
         HatchAccess access,handles;
+        Transform serviceApron;
         readonly CrewPennant[] planted=new CrewPennant[6];
         CrewPennant inHandFlag;
         int visibleFlags;
@@ -29,6 +30,7 @@ namespace OrbitalApes.Demo
             access?.Dispose();access=null;
             handles?.Dispose();handles=null;
             walker?.Dispose();walker=null;
+            serviceApron=null;
             inHandFlag?.Dispose();inHandFlag=null;
             SuitAnimation=null;
         }
@@ -107,6 +109,14 @@ namespace OrbitalApes.Demo
                 walker=new ChipRig(satellite.gameObject.layer,false,OnBoard.Portrait);
                 var length=actor.space?0:(float)math.distance(env.LadderTop,env.LadderEnd(out _));
                 var layer=satellite.gameObject.layer;
+                if(env.Walkway.Enabled)
+                {
+                    var apron=CrewAppearance.Mount(walker,"Apron",walker.Model.transform,layer);
+                    var settings=new MaterialPropertyBlock();
+                    settings.SetFloat("_Apron",1);
+                    apron.SetPropertyBlock(settings);
+                    serviceApron=apron.transform;
+                }
                 access=new HatchAccess(layer,walker.Hardware,
                     actor.space?HatchAccess.Kind.Cable:HatchAccess.Kind.Ladder,length);
                 if(actor.space)handles=new HatchAccess(layer,walker.Hardware,HatchAccess.Kind.Rail);
@@ -127,6 +137,12 @@ namespace OrbitalApes.Demo
             suitFacing=zero*math.cos(angle)+right*math.sin(angle);
             var rotation=Quaternion.LookRotation(Float(env.Inertial(suitFacing)),up);
             view.SetPositionAndRotation(pos,rotation);
+            if(serviceApron)
+            {
+                var deck=env.Walkway;
+                var point=deck.Origin-deck.Rack.c2*(1.97*(1-Mathf.SmoothStep(0,1,hatchFraction)));
+                serviceApron.SetPositionAndRotation(CrewPoint(point),Orient(math.mul(world.Rotation.Axes,deck.Rack)));
+            }
             walker.Equip(true,true,actor.task is FieldTask.Sample or FieldTask.Strata,
                 actor.task is FieldTask.Observe or FieldTask.Habitat);
             var action=Activity(actor,out var phase);

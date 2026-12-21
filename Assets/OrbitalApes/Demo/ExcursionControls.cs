@@ -40,8 +40,9 @@ namespace OrbitalApes.Demo
 
         void FramePilot()
         {
-            // Look along the launch trench, below its two crossbeams.
-            if(SuitWorld.Pad && !Excursion.space)SetPilotView(94,4,2.4);
+            if(SuitWorld.Walkway.Enabled)SetPilotView(135,9,2.50);
+            // Old saves may still be down in the channel between the crossbeams.
+            else if(SuitWorld.Pad && !Excursion.space)SetPilotView(94,4,2.4);
             else SetPilotView(145,9,Excursion.space?3.6:2.85);
         }
         void ZoomPilot(double ticks)=>SetPilotView(fieldKit.yaw,fieldKit.pitch,fieldKit.range*math.exp(-ticks*.13));

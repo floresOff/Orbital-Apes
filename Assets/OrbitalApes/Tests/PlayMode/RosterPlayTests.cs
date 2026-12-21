@@ -145,6 +145,9 @@ namespace OrbitalApes.PlayTests
             Assert.True(c.Assign(1));
             Assert.AreEqual(S.Biologist,view.FlightSkills);
             yield return StepOutside();
+            Assert.True(view.SuitWorld.Walkway.Enabled && view.SuitRecorder.bridge);
+            Assert.AreEqual(SiteMode.Stand,view.SuitSite.Mode);
+            Assert.True(GameObject.Find("Crew • Apron"));
             Assert.False(view.WorkOutside(FieldTask.Strata));
             Tap("Температура и давление");yield return CrewTime(4);
             Assert.AreEqual(FieldTask.Habitat,view.Excursion.task);
@@ -152,6 +155,8 @@ namespace OrbitalApes.PlayTests
             var energy=view.Excursion.energy;
             Assert.True(view.RestoreFlight(view.CaptureFlight()));yield return null;
             Assert.AreEqual(energy,view.Excursion.energy,.0001);
+            Assert.True(view.SuitWorld.Walkway.Enabled);
+            Assert.That(view.SuitWorld.Walkway.Gap(view.Excursion.boots),Is.EqualTo(0).Within(.0001));
             yield return CrewTime(17);
             var bag=view.SuitRecorder;
             Assert.AreEqual(2,bag.data.Count);

@@ -181,7 +181,56 @@ def reader():
         g.box((-.482,.007+s*.055,.510),(.022,.002,.006),led,.001)
     emit(g)
 
+def apron():
+    # The lift, hatch ladder and both ramps are rigged only during service at
+    # Venets A. Datum is the plane of the nozzles, Z points up the rocket.
+    g=Body('Apron')
+    steel='53657800'
+    iron='293E5000'
+    g.spin(O,[(1.215,-.088),(1.215,.010,navy),(1.26,.020,trim),(1.31,.021,amber),
+        (1.38,.021,trim),(1.75,.021,alloy),(1.75,-.088,navy),(1.215,-.088,navy)],48,Z)
+    for i in range(12):
+        turn=Matrix.Rotation(i*pi/6,3,'Z')
+        g.plate(turn@V((1.53,0,.022)),(.26,.061,.003),trim,turn)
+        g.plate(turn@V((1.52,0,.024)),(.17,.028,.002),ice if i%3 else amber,turn)
+    for s in (-1,1):
+        g.plate((2.265*s,0,-.071),(2.07,6.6,.142),iron)
+        g.plate((0,2.265*s,-.071),(2.46,2.07,.142),iron)
+        for i in range(6):
+            y=(i-2.5)*1.1
+            g.plate((2.265*s,y,.005),(2.018,1.076,.015),steel)
+            for x in (2,2.8):
+                g.plate((x*s,y,.014),(.045,1.076,.006),trim)
+            g.plate((3.167*s,y,.014),(.117,1.07,.007),amber)
+            g.plate((3.023*s,y,.014),(.061,.29,.007),led if i in (0,5) else ice)
+        for x in (-.615,.615):
+            g.plate((x,2.265*s,.005),(1.194,2.011,.016),steel)
+        g.plate((0,3.239*s,.015),(2.29,.040,.006),ice)
+        for sign in (-1,1):
+            g.plate((2.28*sign,3.241*s,.014),(1.94,.054,.006),amber)
+            # Direction arrows at the top of each inclined section.
+            for j in range(2):
+                g.plate((.36*sign,(2.25+.32*j)*s,.014),
+                    (.77,.113,.005),ice,Matrix.Rotation(-sign*s*.37,3,'Z'))
+        angle=-s*math.atan2(1.97,5.3)
+        slope=Matrix.Rotation(angle,3,'X')
+        joint=V((0,3.3*s,.020))
+        length=math.hypot(1.97,5.3)
+        def rung(x,y,z,dx,dy,dz,color):
+            g.plate(joint+slope@V((x,y*s,z)),(dx,dy,dz),color,slope)
+        rung(0,length*.5,-.075,2.32,length,.14,iron)
+        for sign in (-1,1):
+            rung(sign*1.082,length*.5,0,.104,length,.017,amber)
+            rung(sign*.93,length*.5,0,.054,length,.01,ice)
+        for j in range(15):
+            rung(0,(j+.5)*length/15,0,1.68,.083,.012,alloy)
+        for sign in (-1,1):
+            for m in (-1,1):
+                g.plate((1.94*sign,1.94*s+m*.043,.014),(.105,.029,.005),ice)
+    emit(g)
+
 reader()
+apron()
 frame(False)
 frame(True)
 band('Tape',False)

@@ -4,6 +4,35 @@ using Unity.Mathematics;
 
 namespace OrbitalApes.Celestial
 {
+    // Venets A retracts this floor before launch. Movement and the camera
+    // share its surface. Neither the rocket nor detached stages collide with it.
+    public readonly struct CrewWalkway
+    {
+        public readonly double3 Origin;
+        public readonly double3x3 Rack;
+        public readonly bool Enabled;
+
+        public CrewWalkway(double3 origin,double3x3 rack)
+        {
+            Origin=origin;
+            Rack=rack;
+            Enabled=true;
+        }
+
+        // Same datum / extents as Apron in Art/Crew/CadetGear.py.
+        // Leave the central opening clear, connect the two side decks
+        // and allow a walking return from either end of the channel.
+        public double Gap(double3 point)
+        {
+            if(!Enabled)return double.PositiveInfinity;
+            var p=math.mul(math.transpose(Rack),point-Origin);
+            double x=math.abs(p.x),y=math.abs(p.y);
+            if(x<=3.30 && y<=3.30 && x*x+y*y>=1.215*1.215)return p.z-.02;
+            if(x<=1.16 && y>3.30 && y<=8.60)return p.z-.02+(y-3.30)*(1.97/5.30);
+            return double.PositiveInfinity;
+        }
+    }
+
     // The local worker uses the same primary and epoch as the ship. Coordinates
     // are body-fixed while on the ground, primary-inertial while on a spacewalk.
     public readonly struct SuitEnvironment
@@ -12,6 +41,7 @@ namespace OrbitalApes.Celestial
         public readonly IContactSurface Ground;
         public readonly double3 Cabin,Door,Out,Up,Side,Axis,Velocity,Spin;
         public readonly bool Space,Pad;
+        public readonly CrewWalkway Walkway;
         public readonly double HullLength;
         public double Radius=>World.Body.Radius;
         public double3 Ledge=>Door+Out*.39;
@@ -20,12 +50,13 @@ namespace OrbitalApes.Celestial
         public double3 DoorVelocity(double3 point)=>Velocity+math.cross(Spin,point-Cabin);
 
         public SuitEnvironment(BodyState world,IContactSurface ground,double3 cabin,double3 outward,
-            double3 axis,double3 speed,double3 spin,double hullLength,bool pad,bool space)
+            double3 axis,double3 speed,double3 spin,double hullLength,bool pad,bool space,CrewWalkway walkway=default)
         {
             World=world;
             Ground=ground;
             Space=space;
             Pad=pad;
+            Walkway=Pad && !Space?walkway:default;
             Cabin=cabin;
             Axis=math.normalize(axis);
             Up=Space?Axis:math.normalize(cabin);
@@ -58,7 +89,7 @@ namespace OrbitalApes.Celestial
         public double Gap(double3 point,out bool water)
         {
             double gap=LooseSection.GapAt(Ground,Radius,point,out water);
-            if(!water)return gap;
+            if(!water)return Walkway.Enabled?math.min(gap,Walkway.Gap(point)):gap;
             double bed=Ground is ISeabed bottom?bottom.BedHeight(math.normalize(point)):double.NegativeInfinity;
             // Keep the head above still water. Known shallow beds support the boots.
             return gap+math.clamp(-bed,0,.49);

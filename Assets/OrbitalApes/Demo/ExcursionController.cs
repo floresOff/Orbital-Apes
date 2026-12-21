@@ -32,7 +32,7 @@ namespace OrbitalApes.Demo
             return origin;
         }
 
-        static SuitEnvironment LocateSuit(ProbeFlight s,BodyState world,TerrainColliders ground,bool space)
+        static SuitEnvironment LocateSuit(ProbeFlight s,BodyState world,TerrainColliders ground,bool space,bool service)
         {
             var cabin=s.Stack?.Parts.FirstOrDefault(p=>p.kind==K.Cabin);
             CabinPivot(s,cabin,out var point,out var axis);
@@ -44,9 +44,17 @@ namespace OrbitalApes.Demo
             var position=s.Working.Position+displacement;
             var spin=s.State.AngularVelocity;
             var velocity=s.Working.Velocity+math.cross(spin,displacement);
-            return new SuitEnvironment(world,ground,Local(position),Local(ModelVector(axis*Vector3.right)),
+            var localCabin=Local(position);
+            var bridge=default(CrewWalkway);
+            if(service && !space && !s.Motor.Released && Venets.IsPad(s.Stand))
+            {
+                var socket=math.mul(math.transpose(s.Rack),localCabin-s.Stand);
+                if(socket.z>1.3 && math.lengthsq(socket.xy)<.04)
+                    bridge=new CrewWalkway(s.Stand,s.Rack);
+            }
+            return new SuitEnvironment(world,ground,localCabin,Local(ModelVector(axis*Vector3.right)),
                 Local(ModelVector(axis*Vector3.up)),space?velocity:default,space?spin:default,point.y+1,
-                !s.Motor.Released,space);
+                !s.Motor.Released,space,bridge);
         }
 
         static string LockReason(ProbeFlight s)
@@ -70,7 +78,7 @@ namespace OrbitalApes.Demo
             string reason=LockReason(ship);
             if(reason!=null){FlightMessage(reason);return false;}
             bool space=ship.Motor.Released && !ship.Recovery.Success;
-            var env=LocateSuit(ship,Snapshot[earth],Ground,space);
+            var env=LocateSuit(ship,Snapshot[earth],Ground,space,true);
             if(space && ship.Mode==PhysicsMode.Rails && !ship.Switch(PhysicsMode.Active,Snapshot))
                 {FlightMessage("Подожди пересчёта орбиты");return false;}
             if(!SetHatch(true))return false;
@@ -82,6 +90,7 @@ namespace OrbitalApes.Demo
             cameraHintUntil=0;
             flightToast=null;
             fieldKit??=new FieldBag();
+            fieldKit.bridge=env.Walkway.Enabled;
             var star=math.normalize(Snapshot[0].Position-Snapshot[earth].Position);
             bool dark=math.dot(star,math.normalize(ship.Working.Position))<.035;
             fieldKit.walk=CrewExcursion.Begin(env,ship.Elapsed,dark);
@@ -108,8 +117,8 @@ namespace OrbitalApes.Demo
             if(bag.walk.Outside)
             {
                 bool space=sim.Motor.Released && !sim.Recovery.Success;
-                var env=LocateSuit(sim,world,ground,space);
-                if(LockReason(sim)!=null || !bag.walk.Valid(env,sim.Elapsed,open) || bag.range<1)
+                var env=LocateSuit(sim,world,ground,space,bag.bridge);
+                if(env.Walkway.Enabled!=bag.bridge || LockReason(sim)!=null || !bag.walk.Valid(env,sim.Elapsed,open) || bag.range<1)
                     throw new ArgumentException("Не удалось восстановить выход");
             }
             else if(bag.stowed!=bag.data.Count)throw new ArgumentException("Не убран образец");
@@ -125,7 +134,7 @@ namespace OrbitalApes.Demo
             if(env.Pad && !c.space)
             {
                 double bed=Ground.SurfaceHeight(up);
-                if(Ground.SupportHeight(up,bed)>bed+.02 || math.distance(c.boots,ContactFlight.Stand)<5)
+                if(env.Walkway.Gap(c.boots)<.03 || Ground.SupportHeight(up,bed)>bed+.02 || math.distance(c.boots,ContactFlight.Stand)<5)
                     mode=SiteMode.Stand;
             }
             var local=env.Relative(c.boots+up*.72,c.velocity);
@@ -141,7 +150,7 @@ namespace OrbitalApes.Demo
             var c=Excursion;
             if(c.Outside)
             {
-                SuitWorld=LocateSuit(ship,Snapshot[earth],Ground,c.space);
+                SuitWorld=LocateSuit(ship,Snapshot[earth],Ground,c.space,fieldKit.bridge);
                 UpdateHatch(ship);
                 suitStep=math.max(0,ship.Elapsed-c.last);
                 var previous=c.mode;
@@ -151,6 +160,7 @@ namespace OrbitalApes.Demo
                 {
                     fieldKit.sending=false;
                     fieldKit.stowed=fieldKit.data.Count;
+                    fieldKit.bridge=false;
                     StopWalkView();
                     FlightMessage(fieldKit.stowed==0?CallSign+"   ·   в кабине":"На борту   ·   записей "+fieldKit.stowed);
                 }

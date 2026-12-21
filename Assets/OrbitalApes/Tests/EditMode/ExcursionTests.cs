@@ -61,6 +61,43 @@ namespace OrbitalApes.Tests
             return c;
         }
 
+        [TestCase(-1)]
+        [TestCase(1)]
+        public void WalkDownServiceRampAndClimbBackToHatch(int side)
+        {
+            var rack=new double3x3(math.cross(Out*side,Up),Out*side,Up);
+            var zero=Up*(Radius+1.95);
+            var lift=new CrewWalkway(zero,rack);
+            var floor=new Floor();
+            var e=new SuitEnvironment(World,floor,zero+Up*5,Out,Up,default,default,6,true,false,lift);
+            Assert.AreEqual(double.PositiveInfinity,lift.Gap(zero));
+            Assert.AreEqual(double.PositiveInfinity,lift.Gap(zero+4*rack.c0));
+            Assert.AreEqual(double.PositiveInfinity,lift.Gap(zero+5*Out+1.2*rack.c0));
+            Assert.AreEqual(.02,math.dot(e.LadderEnd(out _)-zero,Up),1e-7);
+            Assert.AreEqual(.965,lift.Gap(zero+Out*5.95),1e-7);
+            Assert.AreEqual(0,lift.Gap(zero+Out*8.6-Up*1.95),1e-7);
+            var c=Exit(e);
+            Assert.True(c.CanBoard(e));
+            void Go(double z)
+            {
+                c.Advance(e,c.last+.1,1,Out,new SuitInput(0,z));
+                Assert.AreEqual(SuitMode.Walk,c.mode);
+                Assert.That(e.Gap(c.boots,out _),Is.EqualTo(0).Within(.00001));
+            }
+            for(int i=0;i<100 && math.dot(c.boots,Out)<9;i++)Go(1);
+            Assert.Greater(math.dot(c.boots,Out),8.6);
+            Assert.False(c.CanBoard(e));
+            for(int i=0;i<125 && !c.CanBoard(e);i++)Go(-1);
+            Assert.True(c.Board(e));
+            for(int i=0;i<180 && c.Outside;i++)
+                c.Advance(e,c.last+.1,c.mode==SuitMode.Close?0:1,Out,default);
+            Assert.False(c.Outside);
+            var old=new SuitEnvironment(World,floor,e.Cabin,Out,Up,default,default,6,true,false);
+            var away=new SuitEnvironment(World,floor,e.Cabin,Out,Up,default,default,6,false,false,lift);
+            Assert.False(away.Walkway.Enabled);
+            Assert.AreEqual(old.LadderEnd(out _),away.LadderEnd(out _));
+        }
+
         [Test] public void ClimbDownStandStillAndComeHome()
         {
             var e=Ground(height:17);

@@ -15,6 +15,8 @@ namespace OrbitalApes.Celestial
         public int format=1;
         public string flight=Guid.NewGuid().ToString("N");
         public CrewExcursion walk;
+        // Missing on earlier saves. Keep their ladder endpoints until the next EVA.
+        public bool bridge;
         public List<ScienceReading> data=new();
         public int stowed;
         public K tool=K.Gravimeter;

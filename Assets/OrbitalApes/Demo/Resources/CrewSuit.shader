@@ -4,6 +4,7 @@ Shader "Orbital Apes/Crew • suit"
     {
         [MainTexture] _Weave("Flight suit", 2D) = "white" {}
         _Enamel("Hardware", Float) = 0
+        _Apron("EVA deck", Float) = 0
         _Cabin("Cabin lights", Float) = 0
         _SunRay("Aurelis",Vector) = (-.6,.6,.5,1)
         _Mood("Lids, eyes, smile, strain",Vector) = (0,0,0,0)
@@ -26,13 +27,14 @@ Shader "Orbital Apes/Crew • suit"
             #pragma target 3.5
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Color.hlsl"
+            #include "../LandingLight.hlsl"
             TEXTURE2D(_Weave); SAMPLER(sampler_Weave);
             CBUFFER_START(UnityPerMaterial)
             float4 _Mood, _SunRay, _Gaze;
             float4 _Fur, _Iris, _Strap;
             float _GripTravel;
             float4 _PilotUp;
-            float _Enamel, _Cabin;
+            float _Enamel, _Cabin, _Apron;
             CBUFFER_END
             struct Vary
             {
@@ -134,6 +136,24 @@ Shader "Orbital Apes/Crew • suit"
                 float shine=pow(saturate(dot(n,SafeNormalize(l+v))),lerp(45,28,_Enamel));
                 lit+=shine*lerp(.039,.24,_Enamel)*_SunRay.w;
                 if(_Enamel>.5 && abs(i.coat.a-.941176)<.004)lit=colour*1.52;
+                [branch] if(_Apron>.5)
+                {
+                    float3 world=_WorldSpaceCameraPos-i.toEye;
+                    lit+=NearbyRadiance(world,n,colour,0);
+                    // Project the suit's centreline on the deck along the actual sun ray.
+                    // BootContact also works with the sun down or when the pilot jumps.
+                    if(_OABoots.w>.5)
+                    {
+                        float3 up=_PilotUp.xyz;
+                        float3 from=-i.toEye-_OABoots.xyz-up*.13;
+                        float3 across=up-l*dot(up,l);
+                        float h=clamp(dot(from,across)/max(.001,dot(across,across)),0,.72);
+                        float3 d=from-up*h;
+                        float3 r=d-l*dot(d,l);
+                        float shade=(1-smoothstep(.14,.37,length(r)))*step(dot(d,l),0);
+                        lit*=BootContact(world)*(1-.66*shade*_SunRay.w);
+                    }
+                }
                 return half4(lit,1);
             }
             ENDHLSL

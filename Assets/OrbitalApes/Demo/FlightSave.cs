@@ -261,7 +261,7 @@ namespace OrbitalApes.Demo
                 programTicket=r.ticket;
                 hatchFraction=hatchStart=r.hatchFraction;hatchOpen=r.hatchOpen;hatchTime=sim.Elapsed;
                 fieldKit=bag;
-                if(Outside){SuitWorld=LocateSuit(sim,date[earth],Ground,Excursion.space);ReadSuit();ScanFlags();}
+                if(Outside){SuitWorld=LocateSuit(sim,date[earth],Ground,Excursion.space,bag.bridge);ReadSuit();ScanFlags();}
                 stagingLocked=modular && r.stageLock;
                 StepProbes();
                 return true;
