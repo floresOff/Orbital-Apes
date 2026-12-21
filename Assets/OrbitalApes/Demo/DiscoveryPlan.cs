@@ -121,12 +121,12 @@ namespace OrbitalApes.Demo
             }
 
             var sensor=r.kind;
-            VehicleDrawing drawing=Workbench?.Drawing??
+            VehicleDrawing drawing=Workbench!=null?LaunchDrawing:
                 (sensor==K.Magnetometer?CompassVehicle():ResearchVehicle()).Drawing;
             bool valid=VehiclePlan.TryCompile(drawing,out var stage,out _,out _);
             const double range=200000;
             var light=new StellarLight(Snapshot,Snapshot["elyria"].Position,-1,false);
-            var kit=new ScienceManifest(drawing,valid?stage:null,0,light.Flux,range,Research.Graph.Capabilities);
+            var kit=new ScienceManifest(drawing,valid?stage:null,0,light.Flux,range,Research.LinkEquipment);
             string craft=Workbench!=null?draftName:sensor==K.Magnetometer?"Компас-01":"Спектр-03";
             var pane=OaControls.Node(right,"Комплектация",29,0,532,555);
             MissionReport(pane,d,kit);

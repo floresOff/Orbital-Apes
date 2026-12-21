@@ -8,6 +8,48 @@ namespace OrbitalApes.Demo
     public sealed partial class AurelisView
     {
         public SpaceProgram Career {get;private set;}
+        string programTicket;
+        double retryRefundAt;
+        double reviewRetry;
+        SpaceProgram.MissionSave missionSave;
+
+        void CheckAchievements()
+        {
+            if(Career==null || Time.unscaledTimeAsDouble<reviewRetry)return;
+            bool launched=Center!=null && LaunchLab && ContactFlight?.Vehicle!=null;
+            missionSave??=CaptureCentre;
+            int previous=launched?Career.Technology.Available:0;
+            if(!Career.Review(launched?programTicket:null,launched?ContactFlight:null,
+                launched && Outside,Snapshot.Instant.Seconds,missionSave,crewWork))
+            {
+                if(Career.Error!=null)reviewRetry=Time.unscaledTimeAsDouble+3;
+                return;
+            }
+            int unlocked=launched?Career.Technology.Available-previous:0;
+            if(Career.LastRecognition!=null || unlocked>0)
+            {
+                string message=Career.LastRecognition??"Новые разработки";
+                if(unlocked>0)message+=$"    ·    Детали  +{unlocked}";
+                if(launched && !AtCenter && !overlay)FlightMessage(message);
+                else programMessage=message;
+            }
+            uiDirty=true;
+        }
+
+        bool CanReuse=>LaunchLab && ContactFlight.Recovery.Success && Center!=null &&
+            Career.AwaitingReturn(programTicket);
+
+        void CheckProgramReturn()
+        {
+            if(Career==null || !CanReuse || Time.unscaledTimeAsDouble<retryRefundAt)return;
+            retryRefundAt=Time.unscaledTimeAsDouble+15;
+            var prior=Career.Earned;
+            var state=CaptureCentre(out var flight);
+            if(Career.ReturnEquipment(programTicket,ContactFlight,state,flight))
+                FlightMessage("Оборудование возвращено   +"+Coins(Career.Earned-prior));
+            else FlightMessage(Career.Error??"Возврат ожидает проверки");
+        }
+
         string CareerHome=>System.IO.Path.Combine(Application.persistentDataPath,"Careers");
 #if UNITY_EDITOR
         public string ReviewProgramRoot {get;set;}
@@ -34,7 +76,7 @@ namespace OrbitalApes.Demo
                 flight=mission;
             }
             else if(LabOpen)flight=CaptureFlight();
-            bool written=Career.Save(centre,flight);
+            bool written=CanReuse?Career.ReturnEquipment(programTicket,ContactFlight,centre,flight):Career.Save(centre,flight);
             programMessage=written?"Программа сохранена":Career.Error;
             saveMessage=programMessage;saveUntil=Time.unscaledTime+3;
             if(written)PlayerPrefs.Save();
@@ -62,6 +104,11 @@ namespace OrbitalApes.Demo
             loading?.Dispose();
             loading=null;
             Career=next;
+            ResetTree();
+            reviewRetry=retryRefundAt=0;
+            ResetMissionDesk();
+            construction=GroundService.Assembly;approvingWorks=false;
+            prototype=Kit.Recorder;trialResult=null;trialLoad=1;trayPick=null;trayPage=0;tray=Tray.Inbox;
             research=next?.Fund.Archive;
             noteId=pendingRecord=studioId=null;
             writing=null;discoveryIndex=null;selectionFilter=default;
@@ -142,6 +189,24 @@ namespace OrbitalApes.Demo
         {
             if(Career==null)return true;
             var quote=new LaunchQuote(Drawing);
+            if(Career.Technology.Missing(quote) is { } missing)
+            {
+                FocusTree(missing);
+                return false;
+            }
+            if(Career.Missing(quote)!=Kit.None)
+            {
+                ProjectsFor(Career.Missing(quote));
+                programMessage="Для этой доработки нужен стенд. Можно вернуть штатную деталь.";
+                return false;
+            }
+            var services=Career.Needs(quote);
+            if(services!=GroundService.None)
+            {
+                InspectWorks(services);
+                programMessage=NeedsMessage(services,quote);
+                return false;
+            }
             if(Career.Ready && quote.Total<=Career.Balance)return true;
             RefreshDrawing(Career.Ready?
                 $"Не хватает {quote.Total-Career.Balance:N0} БК. Открой смету.":"Проверь научный архив.");

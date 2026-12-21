@@ -48,6 +48,7 @@ namespace OrbitalApes.PlayTests
             CoastalPasses(a);
             a.Notebook.Mark(a.Items[2].Data.id);
             view.SelectFacility(0);view.EnterFacility();view.CompleteTransition();yield return null;
+            yield return LoadVector();
             Tap("На стартовую А");view.Clock.SetRate(0);
             yield return null;yield return null;
             Assert.IsNull(view.Payload);

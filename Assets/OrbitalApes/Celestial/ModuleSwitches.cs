@@ -161,7 +161,7 @@ namespace OrbitalApes.Celestial
             if(value && site.DynamicPressure>ScienceBus.WingLimit)return Notify("Слишком большой напор");
             if(value && Bus.Capacity==0)return Notify("Для привода нужна батарея");
             Bus.SetWing(part,value);
-            Bus.Sample(site,station,Archive.Graph.Capabilities);
+            Bus.Sample(site,station,Archive.LinkEquipment);
             return Notify(value?"S8   ·   Раскрытие":"S8   ·   Складывание",true);
         }
 
@@ -171,7 +171,7 @@ namespace OrbitalApes.Celestial
             if(Bus.Connected(part)!=value)RadioRevision++;
             log.devices.offline.Remove(part);
             if(!value)log.devices.offline.Add(part);
-            Bus.Sample(site,station,Archive.Graph.Capabilities);
+            Bus.Sample(site,station,Archive.LinkEquipment);
             return Notify(value?"Антенна включена":"Антенна отключена",true);
         }
 
@@ -258,7 +258,7 @@ namespace OrbitalApes.Celestial
                 Bus.Flow(-math.max(0,cost-input));
                 Radio(slice,math.max(0,input-cost)/slice,usePrior?prior:Bus.Link);
                 radioJ+=RadioLoad*slice;
-                if(connect)Bus.Sample(site,station,Archive.Graph.Capabilities);
+                if(connect)Bus.Sample(site,station,Archive.LinkEquipment);
                 remaining-=slice;
             }
             RadioLoad=radioJ/dt;

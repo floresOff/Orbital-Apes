@@ -7,6 +7,11 @@ namespace OrbitalApes.Celestial
     // Fewer framing intervals raise useful throughput. Efficient regulation cuts draw.
     public static class RadioEngineering
     {
+        // Four co-located receivers give +6 dB in this point-link budget.
+        // Solve for effective range only. Line of sight and watts are unchanged.
+        public static double LinkDistance(double distance,E equipped)=>
+            (equipped&E.ReceiverArray)!=0?distance*.5:distance;
+
         public static double Rate(double baseRate,E equipped)=>(equipped&E.PacketCoding)!=0?baseRate*1.20:baseRate;
         public static double Watts(double baseWatts,E equipped)=>(equipped&E.LowPower)!=0?baseWatts*.85:baseWatts;
 

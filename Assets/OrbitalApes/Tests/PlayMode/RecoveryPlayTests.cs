@@ -11,7 +11,7 @@ using UnityEngine.TestTools;
 
 namespace OrbitalApes.PlayTests
 {
-    public sealed class RecoveryPlayTests
+    public sealed partial class RecoveryPlayTests
     {
         AurelisView view;
         ProbeFlight Ship=>view.ContactFlight;

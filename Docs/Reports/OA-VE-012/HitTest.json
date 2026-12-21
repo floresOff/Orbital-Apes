@@ -1,0 +1,120 @@
+{
+  "results": [
+    {
+      "name": "ModularDeskVenue",
+      "frame": 40,
+      "width": 1920,
+      "height": 1080,
+      "missingMaterials": 0,
+      "clipped": 0,
+      "passed": 23,
+      "missed": 0,
+      "small": 0
+    },
+    {
+      "name": "ModularDeskEmpty",
+      "frame": 79,
+      "width": 1920,
+      "height": 1080,
+      "missingMaterials": 0,
+      "clipped": 9,
+      "passed": 93,
+      "missed": 0,
+      "small": 0
+    },
+    {
+      "name": "ModularDeskSide",
+      "frame": 303,
+      "width": 1920,
+      "height": 1080,
+      "missingMaterials": 0,
+      "clipped": 9,
+      "passed": 110,
+      "missed": 0,
+      "small": 0
+    },
+    {
+      "name": "ModularDeskJoined",
+      "frame": 400,
+      "width": 1920,
+      "height": 1080,
+      "missingMaterials": 0,
+      "clipped": 9,
+      "passed": 111,
+      "missed": 0,
+      "small": 0
+    },
+    {
+      "name": "ModularDeskBin",
+      "frame": 471,
+      "width": 1920,
+      "height": 1080,
+      "missingMaterials": 0,
+      "clipped": 9,
+      "passed": 115,
+      "missed": 0,
+      "small": 0
+    },
+    {
+      "name": "PaidFloorTwo",
+      "frame": 79,
+      "width": 1920,
+      "height": 1080,
+      "missingMaterials": 0,
+      "clipped": 9,
+      "passed": 116,
+      "missed": 0,
+      "small": 0
+    },
+    {
+      "name": "PaidFloorSelect",
+      "frame": 86,
+      "width": 1920,
+      "height": 1080,
+      "missingMaterials": 0,
+      "clipped": 9,
+      "passed": 109,
+      "missed": 0,
+      "small": 0
+    },
+    {
+      "name": "PaidFloorTariff",
+      "frame": 97,
+      "width": 1920,
+      "height": 1080,
+      "missingMaterials": 0,
+      "clipped": 0,
+      "passed": 11,
+      "missed": 0,
+      "small": 0
+    },
+    {
+      "name": "PaidFloorPad",
+      "frame": 117,
+      "width": 1920,
+      "height": 1080,
+      "missingMaterials": 0,
+      "clipped": 0,
+      "passed": 45,
+      "missed": 0,
+      "small": 0
+    },
+    {
+      "name": "PaidFloorAgain",
+      "frame": 138,
+      "width": 1920,
+      "height": 1080,
+      "missingMaterials": 0,
+      "clipped": 9,
+      "passed": 115,
+      "missed": 0,
+      "small": 0
+    }
+  ],
+  "totals": {
+    "passed": 848,
+    "missed": 0,
+    "clipped": 63,
+    "small": 0
+  }
+}

@@ -32,7 +32,7 @@ namespace OrbitalApes.Celestial
             primary=site.Primary;
             system=site.Frame.System;
             station=receiver;
-            fitted=payload.Archive.Graph.Capabilities;
+            fitted=payload.Archive.LinkEquipment;
             hardware=payload.Bus;
             configuration=payload.RadioRevision;
             if(payload.Broken){Reason="Аппарат потерян";return;}
@@ -115,7 +115,7 @@ namespace OrbitalApes.Celestial
         public bool Fits(SciencePayload payload)
         {
             if(payload==null || payload.Bus!=hardware || payload.Broken || !Available || payload.RadioRevision!=configuration ||
-               payload.Archive.Graph.Capabilities!=fitted)return false;
+               payload.Archive.LinkEquipment!=fitted)return false;
             var site=payload.Site;
             if(site.Frame.System!=system || site.Primary!=primary || site.Mode!=SiteMode.Flight ||
                site.EngineFiring || !site.Air.Vacuum)return false;

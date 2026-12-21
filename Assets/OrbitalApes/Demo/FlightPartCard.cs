@@ -245,14 +245,17 @@ namespace OrbitalApes.Demo
             }
             bool near=closeModule==card;
             bool wing=near && p.kind==K.SolarWing;
-            if(wing)ui.Button(parent,"Ячейки",213,card.Y,127,37,()=>{
+            if(wing)ui.Button(parent,"Ячейки",194,card.Y,93,37,()=>{
                 if(card.Valid(p) && closeModule==card)ShowCells();
             },false,null,false,"Один раз повернуть камеру к рабочей стороне панели");
-            ui.Button(parent,near?"Весь аппарат":"Приблизить",14,card.Y,wing?191:326,37,()=>{
+            ui.Button(parent,near?"Весь аппарат":"Приблизить",14,card.Y,wing?174:273,37,()=>{
                 if(!card.Valid(p))return;
                 card.Window.Focus();
                 InspectDistance(card);
             },false,"LocateFixed",near,"Фокус на выбранном модуле. Колесо и ПКМ меняют ракурс");
+            ui.Button(parent,"",293,card.Y,47,37,()=>{
+                if(card.Valid(p))EditActions(true,0,p.id);
+            },false,"LayoutGrid",false,"Настроить группу для этого модуля").name="Назначить в группу";
             card.Window.SetHeight(card.Y+51);
         }
 

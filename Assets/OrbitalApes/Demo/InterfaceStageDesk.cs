@@ -111,7 +111,7 @@ namespace OrbitalApes.Demo
             }
             else
             {
-                bool radial=w.Drawing.parts.Any(p=>p.kind==ModuleKind.Radial);
+                bool radial=LaunchDrawing.parts.Any(p=>p.kind==ModuleKind.Radial);
                 var preset=w.LaunchPattern();
                 ui.CaptionAt(card,preset==VehicleWorkshop.Pattern.Custom?"Своя программа":"Стартовая схема",19,28,246,19,null,700);
                 ui.CaptionAt(card,"Схема заменит текущий порядок ступеней",19,55,397,16,Secondary);
@@ -121,9 +121,9 @@ namespace OrbitalApes.Demo
                 ui.Button(card,"С перетоком",15,132,196,45,radial?()=>Apply(true,true):null,false,null,preset==VehicleWorkshop.Pattern.Transfer,"Вместе, сначала питаемся из ускорителей");
                 ui.Button(card,"По схеме",222,132,196,45,()=>EventEdit(w.ResetEvents),false,"Undo2",preset==VehicleWorkshop.Pattern.Structure);
                 ui.Rule(card,15,190,405);
-                bool canDrop=w.Drawing.parts.Any(StageSequence.IsCut);
-                bool manual=canDrop && w.Drawing.parts.All(p=>!StageSequence.IsCut(p) || !p.automatic);
-                bool auto=canDrop && w.Drawing.parts.All(p=>!StageSequence.IsCut(p) || p.automatic);
+                bool canDrop=LaunchDrawing.parts.Any(StageSequence.IsCut);
+                bool manual=canDrop && LaunchDrawing.parts.All(p=>!StageSequence.IsCut(p) || !p.automatic);
+                bool auto=canDrop && LaunchDrawing.parts.All(p=>!StageSequence.IsCut(p) || p.automatic);
                 ui.Button(card,"Сброс вручную",15,202,196,44,canDrop?()=>EventEdit(()=>w.SetAutomation(false)):null,false,null,manual);
                 ui.Button(card,"При выработке",222,202,196,44,canDrop?()=>EventEdit(()=>w.SetAutomation(true)):null,false,null,auto);
             }

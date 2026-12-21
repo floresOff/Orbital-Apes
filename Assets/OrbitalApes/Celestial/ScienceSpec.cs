@@ -21,6 +21,17 @@ namespace OrbitalApes.Celestial
             Watts=watts;Range=range;Rate=rate;Slots=slots;
         }
 
+        public static ScienceSpec For(PartSpec spec)
+        {
+            if(spec==PartSpec.Get(spec.Kind))return For(spec.Kind);
+            return spec.Kind switch
+            {
+                K.FlightComputer=>new("Без экипажа   ·   96 записей","Носитель снизу   ·   72 Вт·ч",wh:72,slots:96),
+                K.SolarStrip=>new("0,98 м²  /  26 %   ·   48 Вт·ч","Сбоку, лицом к свету",wh:48,area:.98,efficiency:.26),
+                _=>For(spec.Kind)
+            };
+        }
+
         public static ScienceSpec For(K kind)=>kind switch
         {
             K.WorkLamp or K.Floodlight or K.Beacon or K.Searchlight=>LampSpec.For(kind).Electrical(),

@@ -23,7 +23,7 @@ namespace OrbitalApes.Celestial
                 double offset=(lo+hi)*.5;
                 var date=SimulationInstant.FromSeconds(t+(decimal)offset);
                 if(!arc.TryAt(date,out var state))return 0;
-                var channel=Bus.Channel(path.At(date,state.Position),Archive.Graph.Capabilities);
+                var channel=Bus.Channel(path.At(date,state.Position),Archive.LinkEquipment);
                 if(before==(channel.State==LinkState.Ready))lo=offset;
                 else hi=offset;
             }

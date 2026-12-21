@@ -33,7 +33,7 @@ namespace OrbitalApes.Demo
         double toolTick;
         float firstCommandTop,engineTop;
 
-        bool CanSeeFlightTools=>LaunchLab && CloseProbe && !IsMap && !overlay && !hide && !scienceOpen &&
+        bool CanSeeFlightTools=>!Outside && LaunchLab && CloseProbe && !IsMap && !overlay && !hide && !scienceOpen &&
             !stageDesk && !WatchingSection && !AtCenter && !legacyFlight && !ProbeFilm && !planningScience;
 
         float AvoidFlightControls(Rect box)
@@ -52,6 +52,7 @@ namespace OrbitalApes.Demo
             if(box.yMax>firstCommandTop-6 && box.xMax>W-164 ||
                 box.yMax>engineTop-6 && box.xMax>W-384)cost+=12000;
             if(box.yMax>H-108)cost+=6000;
+            if(box.yMax>H-168 && box.xMax>708 && box.xMin<Mathf.Max(708,(W-RibbonWidth)*.5f)+RibbonWidth)cost+=6000;
             if(box.yMin<274 && box.xMax>W-370 && OfferReturn)cost+=3000;
             return cost;
         }
@@ -188,7 +189,7 @@ namespace OrbitalApes.Demo
             Refresh(energyTool,"Энергия борта",414,Right(414,Payload?.Lamps.Count>0?374:292,220),Payload?.Lamps.Count??0);
             Refresh(returnTool,"План спуска",360,Right(360,362,279),shape);
             Refresh(propulsionTool,"Двигатель",358,Right(358,416,220),shape);
-            Refresh(crewTool,"Кабина",356,Right(356,430,220),0);
+            Refresh(crewTool,"Кабина",356,Right(356,Career==null?729:550,218),shape);
             RefreshPartCard();
             FlightDesk.Display(true,page);
         }

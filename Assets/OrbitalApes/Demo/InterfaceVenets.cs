@@ -28,7 +28,8 @@ namespace OrbitalApes.Demo
             notice.GetComponent<UnityEngine.UI.Image>().raycastTarget=false;
             var toast=ui.CaptionAt(notice,"",10,24,372,18,Success,700,TextAnchor.MiddleCenter);
             onTelemetry+=()=>{
-                bool shown=Time.unscaledTime<saveUntil;
+                bool inBay=PortState.mode==Place.Assembly && inspection==null && !FairingDeskOpen;
+                bool shown=!inBay && Time.unscaledTime<saveUntil;
                 if(shown)toast.text=saveMessage;
                 if(shown!=notice.gameObject.activeSelf)notice.gameObject.SetActive(shown);
             };
@@ -53,6 +54,11 @@ namespace OrbitalApes.Demo
             {
                 var funds=ui.Button(page,Coins(Career.Balance),497,0,180,46,OpenBudget,false,"Gem",false,"Бюджет программы");
                 funds.name="Бюджет";
+                var officeButton=ui.Hit(page,"Отряд Венца",685,0,47,46,CrewDesk,Strip,
+                    Career.Assigned.Name+"   ·   Экипаж, найм и обучение");
+                Portrait(officeButton.transform,Career.Assigned,6,5,36);
+                ui.Button(page,$"Детали    {Career.Technology.Available} / {PartSpec.All.Count}",W-716,0,189,46,
+                    ()=>ShowAgency(AgencyPage.Tree),false,"Network",false,"Технологии программы").name="Мои разработки";
                 var current=funds.GetComponentInChildren<UnityEngine.UI.Text>();
                 long balance=Career.Balance;
                 onTelemetry+=()=>{
@@ -152,6 +158,12 @@ namespace OrbitalApes.Demo
                     usable?site.Action:"Площадка в резерве",usable?PortTint(id):Secondary);
                 ui.Tool(card,"X",403,33,Overview,"Вернуться к общему виду");
                 PrimaryAction(usable?"Войти":"Закрыто","ChevronRight",usable?EnterFacility:null,site.Action);
+                if(Career!=null && usable)
+                    ui.Button(page,"Развитие",W-317,H-165,295,54,()=>
+                    {
+                        foreach(var project in PortProject.All)if(project.Site==id)
+                        {InspectWorks(project.Service);return;}
+                    },false,"Wrench",false,"Возможности выбранного здания");
                 if(busy)ReturnToFlight(67);
                 return;
             }
@@ -170,6 +182,12 @@ namespace OrbitalApes.Demo
                     "Ступени   "+BuildPlan.Stages.Count+"   /   Δv   "+BuildPlan.DeltaV.ToString("F0")+" м/с");
                 Context("Warehouse","В РАБОТЕ",draftName,stats,Accent);
                 ui.Hit(card,"Продолжить сборку",5,5,425,140,()=>VisitBuilding(0),null,"Вернуться к чертежу");
+            }
+            else if(Career!=null)
+            {
+                Context("Network","ТЕХНОЛОГИИ","Детали    "+Career.Technology.Available+" / "+PartSpec.All.Count,
+                    Career.InheritedCatalogue?"Каталог сохранён из прошлой версии":"Посмотреть пути разработки",OaTheme.Focus);
+                ui.Hit(card,"Дерево технологий",5,5,425,140,()=>ShowAgency(AgencyPage.Tree),null,"Разработки и опытные образцы");
             }
             else if(CanEnterPort(5))
             {
@@ -318,6 +336,11 @@ namespace OrbitalApes.Demo
                 row.text=PortState.capsule?"OA-C1    Возвращаемая капсула":"OA-R1    Одноступенчатая ракета";
                 void Pick(bool c){PortState.capsule=c;LoadRoom(Place.Hangar);}
                 ui.Button(box,"OA-R1",22,149,164,50,()=>Pick(false),false,"Rocket",!PortState.capsule);
+                if(Career!=null)
+                {
+                    var officeButton=ui.Button(page,"Подготовка экипажа",32,H-404,390,56,CrewDesk,false,"UsersRound");
+                    Portrait(officeButton.transform,Career.Assigned,330,7,42);
+                }
                 ui.Button(box,"OA-C1",199,149,164,50,()=>Pick(true),false,"Capsule",PortState.capsule);
                 ui.Button(box,"К площадке А",22,218,341,56,PortState.capsule?null:InspectPad,!PortState.capsule,"LaunchPad");
             }
@@ -332,10 +355,11 @@ namespace OrbitalApes.Demo
             {
                 onTelemetry+=()=>row.text=MissionStatus;
                 ui.Button(box,"Орбитальная карта",22,148,344,52,PortMap,false,"Map");
-                ui.Button(box,LaunchLab?"К аппарату":id==4?"OA-R1   /   На старт":"Выбрать стартовую А",22,218,344,56,
-                    LaunchLab||id==4?PortLaunch:InspectPad,true,"Rocket");
+                ui.Button(box,LaunchLab?"К аппарату":id!=4?"Выбрать стартовую А":
+                    Career!=null?"В сборочный цех":"OA-R1   /   На старт",22,218,344,56,
+                    LaunchLab||id==4?PortLaunch:InspectPad,true,Career!=null && !LaunchLab && id==4?"Warehouse":"Rocket");
             }
-            onTelemetry+=()=>Center.Readout((id==2?"EL  /  03°48′ N    95°55′ W":id==4&&!LaunchLab?"OA-R1   /   Площадка А":MissionStatus)+"\nAE0   "+Snapshot.Instant.Total.ToString("F0")+" s");
+            onTelemetry+=()=>Center.Readout((id==2?"EL  /  03°48′ N    95°55′ W":id==4&&!LaunchLab && Career==null?"OA-R1   /   Площадка А":MissionStatus)+"\nAE0   "+Snapshot.Instant.Total.ToString("F0")+" s");
         }
     }
 }

@@ -12,7 +12,16 @@ namespace OrbitalApes.Demo
         int displayedStage;
 
         bool stagingLocked;
-        void ToggleStagingLock(){stagingLocked=!stagingLocked;uiDirty=true;}
+        void ToggleStagingLock()
+        {
+            stagingLocked=!stagingLocked;
+            if(stagingLocked && duties.Active(Specialty.Pilot))
+            {
+                ClearDuty(Specialty.Pilot);
+                FlightMessage("Защита ступеней   ·   автоспуск на 150 м отменён");
+            }
+            uiDirty=true;
+        }
 
         bool AllowStageInput()
         {
@@ -25,6 +34,7 @@ namespace OrbitalApes.Demo
         {
             var sim=ContactFlight;
             if(!LaunchLab || sim?.Vehicle==null || !AllowStageInput() || sim.NextEvent<0)return;
+            if(sim.Motor.Released)GuardData();
             if(!sim.Motor.Released)
             {
                 if(!sim.Orders.Ignition && sim.Motor.Spool==0)
@@ -41,6 +51,7 @@ namespace OrbitalApes.Demo
                 flightNote="До отделения нужен отрыв не менее 5 м";
                 return;
             }
+            if(sim.Recovery.Detached)ClearDuty(Specialty.Pilot|Specialty.Engineer);
             SyncPayload();
             flightNote=null;uiDirty=true;
         }
@@ -49,11 +60,13 @@ namespace OrbitalApes.Demo
         {
             if(!LaunchLab || ContactFlight.Vehicle==null || !AllowStageInput())return;
             var s=ContactFlight;
+            GuardData();
             if(!s.Stage(Snapshot,escape))
             {
                 flightNote="Отделение недоступно на опоре или в режиме возвращения";
                 return;
             }
+            if(s.Recovery.Detached)ClearDuty(Specialty.Pilot|Specialty.Engineer);
             SyncPayload();
             flightNote=null;uiDirty=true;
         }

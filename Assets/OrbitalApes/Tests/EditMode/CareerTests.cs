@@ -27,7 +27,8 @@ namespace OrbitalApes.Tests
         static VehicleDrawing Ship()
         {
             var w=new VehicleWorkshop();
-            w.Add(K.Cabin);w.Add(K.TankL);w.Add(K.MotorL);
+            int cab=w.Add(K.Cabin);w.Add(K.Chute,Mount.Top);
+            w.Selected=cab;w.Add(K.TankS);w.Add(K.MotorS);
             return w.Drawing;
         }
 
@@ -68,7 +69,7 @@ namespace OrbitalApes.Tests
         {
             var ship=Ship();
             var full=new LaunchQuote(ship);
-            ship.parts.First(p=>p.kind==K.TankL).fill=0;
+            ship.parts.First(p=>p.kind==K.TankS).fill=0;
             var dry=new LaunchQuote(ship);
             Assert.Greater(full.Total,dry.Total);
             Assert.AreEqual(0,dry.Fuel);

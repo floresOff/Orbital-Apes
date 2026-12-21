@@ -1,0 +1,360 @@
+[
+  {
+    "name": "ChipWalk",
+    "tool": "Unity Editor 6000.5.9f1",
+    "resolution": [
+      1920,
+      1080
+    ],
+    "stepSeconds": 0.05,
+    "playbackFps": 20,
+    "editorFpsLimit": 10,
+    "audio": false,
+    "frames": 340,
+    "skipped": 0,
+    "decoded": 340,
+    "clipSHA256": "52A44E758EAD2DA067F6ADA5454957C4706B8C99E687B25341BACDFA422B3479",
+    "samples": [
+      {
+        "frame": 0,
+        "seconds": 0,
+        "state": "Open",
+        "motion": "InSeat",
+        "metres": 2.41
+      },
+      {
+        "frame": 15,
+        "seconds": 0.75,
+        "state": "Egress",
+        "motion": "Egress",
+        "metres": 2.41
+      },
+      {
+        "frame": 30,
+        "seconds": 1.5,
+        "state": "Egress",
+        "motion": "Egress",
+        "metres": 1.78
+      },
+      {
+        "frame": 45,
+        "seconds": 2.25,
+        "state": "Descend",
+        "motion": "Climb",
+        "metres": 1.45
+      },
+      {
+        "frame": 60,
+        "seconds": 3,
+        "state": "Descend",
+        "motion": "Climb",
+        "metres": 0.21
+      },
+      {
+        "frame": 75,
+        "seconds": 3.75,
+        "state": "StepOff",
+        "motion": "Walk",
+        "metres": 0.39
+      },
+      {
+        "frame": 90,
+        "seconds": 4.5,
+        "state": "Walk",
+        "motion": "Idle",
+        "metres": 0.64
+      },
+      {
+        "frame": 105,
+        "seconds": 5.25,
+        "state": "Walk",
+        "motion": "Walk",
+        "metres": 0.93
+      },
+      {
+        "frame": 120,
+        "seconds": 6,
+        "state": "Walk",
+        "motion": "Walk",
+        "metres": 1.39
+      },
+      {
+        "frame": 135,
+        "seconds": 6.75,
+        "state": "Walk",
+        "motion": "Idle",
+        "metres": 1.71
+      },
+      {
+        "frame": 150,
+        "seconds": 7.5,
+        "state": "Walk",
+        "motion": "Wave",
+        "metres": 1.71
+      },
+      {
+        "frame": 165,
+        "seconds": 8.25,
+        "state": "Walk",
+        "motion": "Wave",
+        "metres": 1.71
+      },
+      {
+        "frame": 180,
+        "seconds": 9,
+        "state": "Walk",
+        "motion": "Sample",
+        "metres": 1.71
+      },
+      {
+        "frame": 195,
+        "seconds": 9.75,
+        "state": "Walk",
+        "motion": "Sample",
+        "metres": 1.71
+      },
+      {
+        "frame": 210,
+        "seconds": 10.5,
+        "state": "Walk",
+        "motion": "Sample",
+        "metres": 1.71
+      },
+      {
+        "frame": 225,
+        "seconds": 11.25,
+        "state": "Walk",
+        "motion": "Sample",
+        "metres": 1.71
+      },
+      {
+        "frame": 240,
+        "seconds": 12,
+        "state": "Walk",
+        "motion": "Idle",
+        "metres": 1.71
+      },
+      {
+        "frame": 255,
+        "seconds": 12.75,
+        "state": "Walk",
+        "motion": "Flag",
+        "metres": 1.71
+      },
+      {
+        "frame": 270,
+        "seconds": 13.5,
+        "state": "Walk",
+        "motion": "Flag",
+        "metres": 1.71
+      },
+      {
+        "frame": 285,
+        "seconds": 14.25,
+        "state": "Walk",
+        "motion": "Idle",
+        "metres": 1.71
+      },
+      {
+        "frame": 300,
+        "seconds": 15,
+        "state": "Walk",
+        "motion": "Salute",
+        "metres": 1.71
+      },
+      {
+        "frame": 315,
+        "seconds": 15.75,
+        "state": "Walk",
+        "motion": "Salute",
+        "metres": 1.71
+      },
+      {
+        "frame": 330,
+        "seconds": 16.5,
+        "state": "Walk",
+        "motion": "Idle",
+        "metres": 1.71
+      }
+    ]
+  },
+  {
+    "name": "ChipZeroG",
+    "tool": "Unity Editor 6000.5.9f1",
+    "resolution": [
+      1920,
+      1080
+    ],
+    "stepSeconds": 0.05,
+    "playbackFps": 20,
+    "editorFpsLimit": 10,
+    "audio": false,
+    "frames": 341,
+    "skipped": 0,
+    "decoded": 341,
+    "clipSHA256": "A3B53469B5626F44309D6D6DB4B783CF3E04EA59AC62152497E8594EF915FBFF",
+    "samples": [
+      {
+        "frame": 0,
+        "seconds": 0,
+        "state": "Open",
+        "motion": "InSeat",
+        "metres": 1.43
+      },
+      {
+        "frame": 15,
+        "seconds": 0.75,
+        "state": "Egress",
+        "motion": "Egress",
+        "metres": 1.42
+      },
+      {
+        "frame": 30,
+        "seconds": 1.5,
+        "state": "Egress",
+        "motion": "Egress",
+        "metres": 0.57
+      },
+      {
+        "frame": 45,
+        "seconds": 2.25,
+        "state": "Rail",
+        "motion": "Grab",
+        "metres": 0
+      },
+      {
+        "frame": 60,
+        "seconds": 3,
+        "state": "Rail",
+        "motion": "Grab",
+        "metres": 0
+      },
+      {
+        "frame": 75,
+        "seconds": 3.75,
+        "state": "Launch",
+        "motion": "PushOff",
+        "metres": 0.3
+      },
+      {
+        "frame": 90,
+        "seconds": 4.5,
+        "state": "Free",
+        "motion": "Drift",
+        "metres": 0.81
+      },
+      {
+        "frame": 105,
+        "seconds": 5.25,
+        "state": "Free",
+        "motion": "Thrust",
+        "metres": 1.33
+      },
+      {
+        "frame": 120,
+        "seconds": 6,
+        "state": "Free",
+        "motion": "Drift",
+        "metres": 1.91
+      },
+      {
+        "frame": 135,
+        "seconds": 6.75,
+        "state": "Free",
+        "motion": "Drift",
+        "metres": 2.57
+      },
+      {
+        "frame": 150,
+        "seconds": 7.5,
+        "state": "Free",
+        "motion": "Drift",
+        "metres": 3.26
+      },
+      {
+        "frame": 165,
+        "seconds": 8.25,
+        "state": "Free",
+        "motion": "Thrust",
+        "metres": 3.83
+      },
+      {
+        "frame": 180,
+        "seconds": 9,
+        "state": "Free",
+        "motion": "Brake",
+        "metres": 3.93
+      },
+      {
+        "frame": 195,
+        "seconds": 9.75,
+        "state": "Free",
+        "motion": "Wave",
+        "metres": 3.8
+      },
+      {
+        "frame": 210,
+        "seconds": 10.5,
+        "state": "Free",
+        "motion": "Wave",
+        "metres": 3.69
+      },
+      {
+        "frame": 225,
+        "seconds": 11.25,
+        "state": "Free",
+        "motion": "Drift",
+        "metres": 3.57
+      },
+      {
+        "frame": 240,
+        "seconds": 12,
+        "state": "Free",
+        "motion": "Drift",
+        "metres": 3.46
+      },
+      {
+        "frame": 255,
+        "seconds": 12.75,
+        "state": "Free",
+        "motion": "Drift",
+        "metres": 3.35
+      },
+      {
+        "frame": 270,
+        "seconds": 13.5,
+        "state": "Free",
+        "motion": "Drift",
+        "metres": 3.24
+      },
+      {
+        "frame": 285,
+        "seconds": 14.25,
+        "state": "Reel",
+        "motion": "Grab",
+        "metres": 3.03
+      },
+      {
+        "frame": 300,
+        "seconds": 15,
+        "state": "Reel",
+        "motion": "Grab",
+        "metres": 1.45
+      },
+      {
+        "frame": 315,
+        "seconds": 15.75,
+        "state": "Rail",
+        "motion": "Grab",
+        "metres": 0
+      },
+      {
+        "frame": 330,
+        "seconds": 16.5,
+        "state": "Rail",
+        "motion": "Grab",
+        "metres": 0
+      }
+    ]
+  }
+]
