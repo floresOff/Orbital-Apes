@@ -41,7 +41,7 @@ namespace OrbitalApes.PlayTests
             }
             try
             {
-                yield return Choose(1,"Первые витки");
+                yield return ResumeSix(root);
                 Assert.True(view.AtCenter);
                 Assert.AreEqual(SpaceProgram.Seed,view.Career.Balance);
                 Assert.IsTrue(view.HasCenterSave);

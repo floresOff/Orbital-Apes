@@ -13,6 +13,11 @@ namespace OrbitalApes.Celestial
         readonly HashSet<Proof> found=new();
         readonly HashSet<int> layers=new();
         readonly HashSet<K> observed=new();
+        readonly HashSet<K> analyses=new();
+        public bool Studied(K k)=>analyses.Contains(k);
+        public bool Photograph {get;private set;}
+        public bool CelestialTarget {get;private set;}
+        public bool ReturnedSample {get;private set;}
         readonly HashSet<string> visited=new();
         // Keep only the two latest delivered, studied records per channel
         // from distinct flights. Analysis can be out of order or a batch.
@@ -52,6 +57,10 @@ namespace OrbitalApes.Celestial
             if((r.HasImage || r.kind==K.Telescope) && !string.IsNullOrEmpty(r.target))visited.Add(r.target);
             if(r.mode==SiteMode.Flight && r.altitude>=5000)found.Add(Proof.Signal);
             if(!item.Studied)return;
+            analyses.Add(r.kind);
+            Photograph|=r.HasImage;
+            CelestialTarget|=(r.HasImage || r.kind==K.Telescope) && !string.IsNullOrEmpty(r.target) && r.target!=r.body;
+            ReturnedSample|=item.Material;
             Index(item);
             found.Add(Proof.Analysis);
             if((r.kind==K.Barometer || r.kind==K.Densimeter) && r.value>0)

@@ -23,7 +23,7 @@ namespace OrbitalApes.Tests
         [SetUp] public void Setup()
         {
             root=Path.Combine(Path.GetTempPath(),"OA-order-"+Guid.NewGuid().ToString("N"));
-            p=SpaceProgram.Create(root,1,"Нить",Revision);
+            p=TechnologyTests.OpenSix(root);
             system??=CelestialSystem.Aurelis(Resources.Load<TextAsset>("Aurelis").text);
         }
 

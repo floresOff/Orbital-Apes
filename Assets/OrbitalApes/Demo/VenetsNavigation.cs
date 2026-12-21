@@ -215,6 +215,8 @@ namespace OrbitalApes.Demo
         public void PortLaunch()
         {
             if(Center==null || !LaunchLab && PortState.selected!=5 && PortState.selected!=4) return;
+            // The unbilled reference rocket is a sandbox exhibit only.
+            if(Career!=null && !LaunchLab){VisitBuilding(0);return;}
             Center.Exit();
             PortState.mode=Place.Flight;uiDirty=true;transition=0;
             if(LaunchLab){WatchProbe();return;}

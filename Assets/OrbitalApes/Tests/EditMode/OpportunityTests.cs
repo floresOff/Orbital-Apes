@@ -58,9 +58,9 @@ namespace OrbitalApes.Tests
         {
             Assert.False(Offers("orbit") || Offers("node") || Offers("airmass") || Offers("sky/nox"));
             Assert.False(p.Accept("scan/H2/3",0));
-            Assert.True(Offers("climb") && Offers("baro") && Offers("return"));
+            Assert.True(Offers("climb") && !Offers("baro") && Offers("return"));
             Report(K.Barometer,500);
-            Assert.True(Offers("airmass"));
+            Assert.True(Offers("baro") && Offers("airmass"));
             Report(K.Densimeter,500);
             Assert.False(Offers("airmass"));
             Assert.AreEqual(1,p.Notices.Count(t=>t.instrument==K.Densimeter && t.Question));
@@ -137,7 +137,7 @@ namespace OrbitalApes.Tests
             int cabin=w.Add(K.Cabin);
             w.Add(K.Chute,Mount.Top);
             w.Selected=cabin;
-            w.Add(K.Shield);w.Add(K.TankS);w.Add(K.MotorS);
+            w.Add(K.TankS);w.Add(K.MotorS);
             string ticket=Guid.NewGuid().ToString("N");
             Assert.True(p.Purchase(new LaunchQuote(w.Drawing),"port","ship","Ладья",ticket));
             var sim=ProbeFlight.OnPad(Date(0),system.Index("elyria"),new RecoveryTests.Sphere(),
@@ -192,6 +192,7 @@ namespace OrbitalApes.Tests
                     name="Элирия",id=Guid.NewGuid().ToString("N"),flight=mission,revision=Revision,
                     value=.12,range=12500000,mode=SiteMode.Flight};
                 Assert.True(A.Receive(data,false));
+                if(name=="phobris")Assert.True(A.Study(data.id));
                 p.Review(null,null,false,1);
             }
             Take("phobris");
@@ -206,11 +207,15 @@ namespace OrbitalApes.Tests
             Take("selena");
             Assert.AreEqual(2800,p.Contract(0).Paid);
             Assert.False(Offers("sky/selena"));
-            Assert.AreEqual(2800,Read().Contract(0).Paid);
+            Assert.True(A.Study(A.Items.Single(x=>x.Data.target=="selena").Data.id));
+            Assert.True(p.Review(null,null,false,3));
+            Assert.AreEqual(ContractState.WithBonus,p.Contract(0).state);
+            Assert.AreEqual(3733,Read().Contract(0).Paid);
         }
 
         [Test] public void SignedV3TermsSurviveChangesToTheBoard()
         {
+            Report(K.Gravimeter,100);
             Assert.True(p.Accept("baro",42));
             string json=File.ReadAllText(FileName).Substring(65)
                 .Replace("\"format\":"+SpaceProgram.Format,"\"format\":3");

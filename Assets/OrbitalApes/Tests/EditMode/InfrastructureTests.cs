@@ -24,7 +24,7 @@ namespace OrbitalApes.Tests
         [SetUp] public void Setup()
         {
             root=Path.Combine(Path.GetTempPath(),"OA-works-"+Guid.NewGuid().ToString("N"));
-            p=SpaceProgram.Create(root,1,"Нить",Revision);
+            p=TechnologyTests.OpenSix(root);
             system??=CelestialSystem.Aurelis(Resources.Load<TextAsset>("Aurelis").text);
         }
 
@@ -197,7 +197,8 @@ namespace OrbitalApes.Tests
         [Test] public void V4MigratesAndServicesHaveReceiptsAndIndependentOrders()
         {
             Assert.True(p.Accept("baro",1));
-            string json=File.ReadAllText(FileName).Substring(65).Replace("\"format\":"+SpaceProgram.Format,"\"format\":4");
+            string json=File.ReadAllText(FileName).Substring(65).Replace("\"format\":"+SpaceProgram.Format,"\"format\":4")
+                .Replace(",\"inheritedCatalogue\":true","");
             string old=CelestialSystem.Hash(json)+" "+json;
             File.WriteAllText(FileName,old);
             p=Read();

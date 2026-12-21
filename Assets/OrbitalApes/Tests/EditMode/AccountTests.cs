@@ -14,7 +14,7 @@ namespace OrbitalApes.Tests
         const string Revision=CelestialSystem.AurelisRevision;
         string root;
         string FileName=>Path.Combine(root,"Program-1","program.json");
-        SpaceProgram Start()=>SpaceProgram.Create(root,1,"Аврора",Revision);
+        SpaceProgram Start()=>TechnologyTests.OpenSix(root);
         SpaceProgram Read()=>SpaceProgram.Open(root,1,Revision);
 
         [SetUp] public void Setup()=>root=Path.Combine(Path.GetTempPath(),"OA-ledger-"+Guid.NewGuid().ToString("N"));

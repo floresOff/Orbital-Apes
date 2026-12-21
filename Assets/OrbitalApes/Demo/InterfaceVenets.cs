@@ -54,6 +54,8 @@ namespace OrbitalApes.Demo
             {
                 var funds=ui.Button(page,Coins(Career.Balance),497,0,180,46,OpenBudget,false,"Gem",false,"Бюджет программы");
                 funds.name="Бюджет";
+                ui.Button(page,$"Детали    {Career.Technology.Available} / {PartSpec.All.Count}",W-716,0,189,46,
+                    ()=>ShowAgency(AgencyPage.Tree),false,"Network",false,"Технологии программы").name="Мои разработки";
                 var current=funds.GetComponentInChildren<UnityEngine.UI.Text>();
                 long balance=Career.Balance;
                 onTelemetry+=()=>{
@@ -177,6 +179,12 @@ namespace OrbitalApes.Demo
                     "Ступени   "+BuildPlan.Stages.Count+"   /   Δv   "+BuildPlan.DeltaV.ToString("F0")+" м/с");
                 Context("Warehouse","В РАБОТЕ",draftName,stats,Accent);
                 ui.Hit(card,"Продолжить сборку",5,5,425,140,()=>VisitBuilding(0),null,"Вернуться к чертежу");
+            }
+            else if(Career!=null)
+            {
+                Context("Network","ТЕХНОЛОГИИ","Детали    "+Career.Technology.Available+" / "+PartSpec.All.Count,
+                    Career.InheritedCatalogue?"Каталог сохранён из прошлой версии":"Посмотреть пути разработки",OaTheme.Focus);
+                ui.Hit(card,"Дерево технологий",5,5,425,140,()=>ShowAgency(AgencyPage.Tree),null,"Разработки и опытные образцы");
             }
             else if(CanEnterPort(5))
             {
@@ -339,10 +347,11 @@ namespace OrbitalApes.Demo
             {
                 onTelemetry+=()=>row.text=MissionStatus;
                 ui.Button(box,"Орбитальная карта",22,148,344,52,PortMap,false,"Map");
-                ui.Button(box,LaunchLab?"К аппарату":id==4?"OA-R1   /   На старт":"Выбрать стартовую А",22,218,344,56,
-                    LaunchLab||id==4?PortLaunch:InspectPad,true,"Rocket");
+                ui.Button(box,LaunchLab?"К аппарату":id!=4?"Выбрать стартовую А":
+                    Career!=null?"В сборочный цех":"OA-R1   /   На старт",22,218,344,56,
+                    LaunchLab||id==4?PortLaunch:InspectPad,true,Career!=null && !LaunchLab && id==4?"Warehouse":"Rocket");
             }
-            onTelemetry+=()=>Center.Readout((id==2?"EL  /  03°48′ N    95°55′ W":id==4&&!LaunchLab?"OA-R1   /   Площадка А":MissionStatus)+"\nAE0   "+Snapshot.Instant.Total.ToString("F0")+" s");
+            onTelemetry+=()=>Center.Readout((id==2?"EL  /  03°48′ N    95°55′ W":id==4&&!LaunchLab && Career==null?"OA-R1   /   Площадка А":MissionStatus)+"\nAE0   "+Snapshot.Instant.Total.ToString("F0")+" s");
         }
     }
 }

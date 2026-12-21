@@ -61,6 +61,9 @@ namespace OrbitalApes.Celestial
         public readonly double Mass,Height;
         public readonly bool Precision;
         public readonly Kit Kits;
+        // ModuleKind is a stable on-disk id. One bit per kind on the launch stack only.
+        public readonly ulong Modules;
+        public bool Contains(ModuleKind kind)=>(uint)kind<PartSpec.All.Count && (Modules&(1UL<<(int)kind))!=0;
         public long Total=>Pad+Hardware+Assembly+Fuel;
         public static long PartPrice(VehiclePart part)=>BasePrice(part.Spec);
         public static long HardwarePrice(VehiclePart part,VehicleDrawing drawing)
@@ -81,7 +84,7 @@ namespace OrbitalApes.Celestial
             Parts=drawing.parts.Count;
             Height=drawing.Bounds().size.y;
             Mass=drawing.InitialMass;
-            Precision=false;Kits=Kit.None;
+            Modules=0;Precision=false;Kits=Kit.None;
             Pad=drawing.parts.Count==0?0:300;
             Hardware=Assembly=Fuel=0;
             checked
@@ -90,13 +93,14 @@ namespace OrbitalApes.Celestial
                 {
                     if(!(part.fill>=0 && part.fill<=1))throw new ArgumentException("Fill");
                     Hardware+=HardwarePrice(part,drawing);
+                    Modules|=1UL<<(int)part.kind;
                     Precision|=PortProject.Precision(part.kind);
-                if(part.upgraded)
-                {
-                    var kit=PartUpgrade.For(part.kind);
-                    Kits|=kit.Id;
-                    Precision|=kit.Precision;
-                }
+                    if(part.upgraded)
+                    {
+                        var kit=PartUpgrade.For(part.kind);
+                        Kits|=kit.Id;
+                        Precision|=kit.Precision;
+                    }
                     Assembly+=18;
                     Fuel+=(long)Math.Ceiling(part.Fuel*.045);
                 }

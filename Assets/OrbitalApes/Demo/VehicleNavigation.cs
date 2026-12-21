@@ -104,6 +104,37 @@ namespace OrbitalApes.Demo
         }
         static T NextValue<T>(T[] values,T current,int step=1)=>values[(Array.IndexOf(values,current)+values.Length+step)%values.Length];
 
+        // Same connectors as a hand assembly. No hidden launch-only components.
+        public static VehicleWorkshop StarterVehicle(bool instruments=false)
+        {
+            var w=new VehicleWorkshop();
+            int cab=w.Add(ModuleKind.Cabin);
+            w.Add(ModuleKind.Chute,Mount.Top);
+            w.Selected=cab;
+            int tank=w.Add(ModuleKind.TankS);
+            w.Add(ModuleKind.MotorS);
+            if(instruments)
+            {
+                void Fit(ModuleKind k,float angle){w.Selected=tank;w.Add(k,Mount.Side,1,angle);}
+                Fit(ModuleKind.Barometer,0);
+                Fit(ModuleKind.Densimeter,90);
+                Fit(ModuleKind.Battery,180);
+                Fit(ModuleKind.Whip,270);
+            }
+            return new VehicleWorkshop(w.Drawing,cab);
+        }
+
+        void LoadStarter(bool sensors)
+        {
+            var source=StarterVehicle(sensors);
+            Workbench.Replace(source.Drawing,source.Selected);
+            StartDraft();draftName=sensors?"Воздух-02":"Прыжок-01";
+            showFiles=false;nextMount=Mount.Bottom;copies=1;
+            listOffset=partGroup=0;search="";sizeFilter=null;
+            RefreshDrawing(sensors?"M1 и M3 на баке. Передай данные до отделения кабины.":
+                "Короткий полёт   ·   на высоте от 100 м отдели кабину",true);
+        }
+
         public static VehicleWorkshop ExampleVehicle()
         {
             var w=new VehicleWorkshop();
@@ -379,6 +410,7 @@ namespace OrbitalApes.Demo
         public void PlaceModule(ModuleKind kind)
         {
             CancelDrag();
+            if(!KnownPart(kind)){FindTechnology(kind);return;}
             if(kind==ModuleKind.LandingLeg && nextMount!=Mount.Free && Picked?.kind!=ModuleKind.Cabin &&
                 Drawing.parts.Count(q=>q.kind==ModuleKind.Cabin)==1)
                 Workbench.Selected=Drawing.parts.Find(q=>q.kind==ModuleKind.Cabin).id;
@@ -650,6 +682,7 @@ namespace OrbitalApes.Demo
         }
         void TakePart(ModuleKind kind)
         {
+            if(!KnownPart(kind)){FindTechnology(kind);return;}
             if(carrying && draggingPart==kind){CancelDrag();return;}
             BeginPart(kind,Mouse.current?.position.ReadValue()??default);
             pickupFrame=Time.frameCount;

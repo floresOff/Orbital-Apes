@@ -43,7 +43,7 @@ namespace OrbitalApes.Demo
                 var quote=ui.Hit(page,"Смета",next,-4,173,50,OpenBudget,Strip,
                     "Смета и бюджет   ·   В наличии "+Coins(Career.Balance));
                 ui.Icon(quote.transform,"Scale",24,28,21);
-                ui.CaptionAt(quote.transform,Coins(cost),44,27,118,16,cost>Career.Balance?Danger:Career.Needs(invoice)!=0 || Career.Missing(invoice)!=0?Warning:OaTheme.Text);
+                ui.CaptionAt(quote.transform,Coins(cost),44,27,118,16,cost>Career.Balance?Danger:Career.Needs(invoice)!=0 || Career.Missing(invoice)!=0 || Career.Technology.Missing(invoice)!=null?Warning:OaTheme.Text);
             }
             if(LaunchDrawing.parts.Any(p=>p.Spec.Equipment) || research?.Notebook.Pinned!=null)
             {
@@ -201,10 +201,12 @@ namespace OrbitalApes.Demo
             var quote=ready && Career!=null?new LaunchQuote(LaunchDrawing):default;
             var service=ready && Career!=null?Career.Needs(quote):GroundService.None;
             bool missing=ready && Career!=null && Career.Missing(quote)!=Kit.None;
-            bool blocked=missing || service!=0;
+            var project=ready?Career?.Technology.Missing(quote):null;
+            bool blocked=project!=null || missing || service!=0;
             var frame=ui.Panel(page,W-252,H-157,235,141,ready?"Panels/Panel_Navy":"Panels/Panel_Error");
             string risk=BuildIssue??(ready?"Доставить на стартовый стол":"Проверь сборку");
-            if(missing)risk="Доработка не испытана. Верни штатную деталь или открой стенд.";
+            if(project!=null)risk="Дерево   ·   "+project.Title;
+            else if(missing)risk="Доработка не испытана. Верни штатную деталь или открой стенд.";
             else if(service!=0)risk=NeedsMessage(service,quote);
             ui.Icon(frame,ready?"MapPin":"CircleAlert",26,23,17,ready?Lavender:Danger);
             ui.CaptionAt(frame,ready?"ПЛОЩАДКА  А":"ПРОВЕРКА",44,23,174,14,ready?Secondary:Danger,700);
@@ -218,7 +220,7 @@ namespace OrbitalApes.Demo
             ui.Image(key.transform,null,15,46,191,1,new Color(fg.r,fg.g,fg.b,.5f));
             ui.CaptionAt(key.transform,"Δv",16,69,46,20,fg,700);
             ui.CaptionAt(key.transform,ready?$"{plan.DeltaV:N0} м/с":"—",56,69,146,20,fg,700,TextAnchor.MiddleRight);
-            if(!ready || BuildIssue!=null)
+            if(!ready || BuildIssue!=null || project!=null)
             {
                 var issue=ui.Panel(page,W-611,H-146,348,54,ready?TileArt:"Panels/Strip_Error");
                 ui.Icon(issue,"CircleAlert",22,27,19,ready?Warning:Danger);

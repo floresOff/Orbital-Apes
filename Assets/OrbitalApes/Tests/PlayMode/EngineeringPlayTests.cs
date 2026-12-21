@@ -38,11 +38,7 @@ namespace OrbitalApes.PlayTests
                 Object.FindObjectsByType<InputField>().Single(t=>t.name=="Название программы").text="Квант";
                 Tap(Object.FindObjectsByType<Button>().Single(t=>t.name.StartsWith("Открыть с ")).name);
                 yield return null;
-                Tap("Собрать аппарат");view.CompleteTransition();yield return null;
-                Tap("Образцы и сохранения");yield return null;
-                Tap("Спектр");yield return null;
-                Tap("На стартовую А");yield return null;
-                view.Clock.SetRate(0);
+                yield return AirLab();
                 yield return Downlink();
                 view.AutoLaunch();view.Clock.SetRate(0);
                 for(int i=0;i<180 && view.ContactFlight.Loads.Air.Altitude<3100;i++)
@@ -92,10 +88,10 @@ namespace OrbitalApes.PlayTests
                 var invoice=new LaunchQuote(w.Drawing);
                 Assert.AreEqual(Kit.Recorder,invoice.Kits);
                 Tap("На стартовую А");yield return null;
-                Assert.AreEqual(1,view.Career.Launches);
+                Assert.AreEqual(2,view.Career.Launches);
                 Tap("Заменить полёт");yield return null;
                 view.Clock.SetRate(0);
-                Assert.AreEqual(2,view.Career.Launches);
+                Assert.AreEqual(3,view.Career.Launches);
                 Assert.True(view.ContactFlight.Vehicle.SatelliteBus);
                 Assert.AreEqual(96,ScienceSpec.For(view.Payload.Bus.First(ModuleKind.FlightComputer).Spec).Slots);
                 Assert.True(view.CheckpointProgram());

@@ -18,16 +18,20 @@ namespace OrbitalApes.Demo
             if(Career==null || Time.unscaledTimeAsDouble<reviewRetry)return;
             bool launched=Center!=null && LaunchLab && ContactFlight?.Vehicle!=null;
             missionSave??=CaptureCentre;
+            int previous=launched?Career.Technology.Available:0;
             if(!Career.Review(launched?programTicket:null,launched?ContactFlight:null,
                 launched && Outside,Snapshot.Instant.Seconds,missionSave))
             {
                 if(Career.Error!=null)reviewRetry=Time.unscaledTimeAsDouble+3;
                 return;
             }
-            if(Career.LastRecognition!=null)
+            int unlocked=launched?Career.Technology.Available-previous:0;
+            if(Career.LastRecognition!=null || unlocked>0)
             {
-                if(launched && !AtCenter && !overlay)FlightMessage(Career.LastRecognition);
-                else programMessage=Career.LastRecognition;
+                string message=Career.LastRecognition??"Новые разработки";
+                if(unlocked>0)message+=$"    ·    Детали  +{unlocked}";
+                if(launched && !AtCenter && !overlay)FlightMessage(message);
+                else programMessage=message;
             }
             uiDirty=true;
         }
@@ -100,6 +104,7 @@ namespace OrbitalApes.Demo
             loading?.Dispose();
             loading=null;
             Career=next;
+            ResetTree();
             reviewRetry=retryRefundAt=0;
             ResetMissionDesk();
             construction=GroundService.Assembly;approvingWorks=false;
@@ -184,6 +189,11 @@ namespace OrbitalApes.Demo
         {
             if(Career==null)return true;
             var quote=new LaunchQuote(Drawing);
+            if(Career.Technology.Missing(quote) is { } missing)
+            {
+                FocusTree(missing);
+                return false;
+            }
             if(Career.Missing(quote)!=Kit.None)
             {
                 ProjectsFor(Career.Missing(quote));

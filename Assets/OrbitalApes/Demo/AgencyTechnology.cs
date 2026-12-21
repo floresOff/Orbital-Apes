@@ -79,7 +79,7 @@ namespace OrbitalApes.Demo
             }
             Link(EngineeringCapability.PacketCoding,"Уплотнение пакетов",456);
             Link(EngineeringCapability.LowPower,"Экономичная передача",494);
-            ui.Button(p,"К исследованиям",0,545,400,55,()=>ShowAgency(AgencyPage.Science),false,"Microscope");
+            ui.Button(p,"Дерево деталей",0,545,400,55,()=>ShowAgency(AgencyPage.Tree),false,"Network");
 
             var kit=PartUpgrade.For(prototype);
             var d=kit.Basis(graph);
@@ -170,6 +170,8 @@ namespace OrbitalApes.Demo
                     uiDirty=true;
                 }:null,ready,"Wrench",false,kit.Precision?"Для выпуска нужна точная сборка. Сумма списывается один раз.":"Разовые затраты на внедрение");
             }
+            else if(!Career.Technology.Known(kit.Stock.Kind))
+                ui.Button(desk,"Открыть "+kit.Stock.Code,319,530,346,53,()=>FindTechnology(kit.Stock.Kind),true,"Network");
             else if(kit.Precision && !Career.Built(GroundService.Production))
                 ui.Button(desk,"Точная сборка",319,530,346,53,()=>InspectWorks(GroundService.Production),true,"Warehouse");
             else if(InBay && Picked is { } part && part.kind==kit.Stock.Kind && !part.upgraded)

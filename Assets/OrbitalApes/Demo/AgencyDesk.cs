@@ -8,7 +8,7 @@ namespace OrbitalApes.Demo
 {
     public sealed partial class AurelisView
     {
-        enum AgencyPage { Overview, Finance, Invoice, Statement, Contracts, Programmes, Honours, Facilities, Science, Technology }
+        enum AgencyPage { Overview, Finance, Invoice, Statement, Contracts, Programmes, Honours, Facilities, Science, Technology, Tree }
         AgencyPage agencyPage;
         int ledgerPick,ledgerFilter;
         bool InBay=>InRoom && Center.RoomId==0 && Workbench!=null;
@@ -61,6 +61,7 @@ namespace OrbitalApes.Demo
         // selected page. No idle polling, and no UI writes to simulation time.
         void BuildAgency()
         {
+            if(agencyPage==AgencyPage.Tree){DrawTree();return;}
             const int width=1464,height=856;
             var shell=ui.Panel(page,(W-width)/2,(H-height)/2,width,height);
             shell.name="Космическая программа";
@@ -88,7 +89,7 @@ namespace OrbitalApes.Demo
             Tab(AgencyPage.Contracts,"Контракты","ClipboardCheck");
             Tab(AgencyPage.Programmes,"Программы","Waypoints");
             Tab(AgencyPage.Science,"Наука","Microscope");
-            Tab(AgencyPage.Technology,"Технологии","Cpu");
+            Tab(AgencyPage.Tree,"Технологии","Network",agencyPage==AgencyPage.Technology);
             Tab(AgencyPage.Facilities,"Инфраструктура","Warehouse");
             Tab(AgencyPage.Honours,"Достижения","BadgeCheck");
             var body=OaControls.Node(shell,"Рабочая область",312,117,1120,608);
@@ -134,6 +135,8 @@ namespace OrbitalApes.Demo
             ui.Button(p,"Открыть финансы",0,548,286,56,OpenFinances,false,"ChartSpline");
             ui.Button(p,"Найти контракт",302,548,286,56,RecommendedOrder,false,"ClipboardCheck");
             ui.Button(p,"Все направления",604,548,300,56,()=>ShowAgency(AgencyPage.Programmes),false,"Waypoints");
+            ui.Button(p,"Детали   "+Career.Technology.Available+" / "+PartSpec.All.Count,920,548,200,56,
+                ()=>ShowAgency(AgencyPage.Tree),false,"Network",false,"Дерево технологий");
         }
 
         void OpenFinances()=>ShowAgency(AgencyPage.Finance);

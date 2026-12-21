@@ -33,7 +33,7 @@ namespace OrbitalApes.PlayTests
                 Tap("Готово");yield return null;
                 view.SelectFacility(0);view.EnterFacility();view.CompleteTransition();yield return null;
                 Tap("FolderOpen");yield return null;
-                Tap("Спектр");yield return null;
+                Tap("Прыжок");yield return null;
                 Tap("На стартовую А");yield return null;
                 view.Clock.SetRate(0);
                 yield return null;yield return null;
@@ -75,13 +75,7 @@ namespace OrbitalApes.PlayTests
             view.ReviewProgramRoot=root;
             try
             {
-                view.MainMenu();yield return null;
-                Tap("Загрузить игру");yield return null;
-                Tap("Мои программы");yield return null;
-                Tap("Программа 1");yield return null;
-                Object.FindObjectsByType<InputField>().Single(t=>t.name=="Название программы").text="Курьер";
-                Tap(Object.FindObjectsByType<Button>().Single(t=>t.name.StartsWith("Открыть с ")).name);
-                yield return null;
+                yield return ResumeSix(root);
                 Tap("Бюджет");yield return null;
                 Tap("Контракты");yield return null;
                 Tap("Сводка с берега");yield return null;

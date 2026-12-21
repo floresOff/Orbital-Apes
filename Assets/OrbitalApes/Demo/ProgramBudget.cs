@@ -60,7 +60,12 @@ namespace OrbitalApes.Demo
             for(int i=0;i<parts.Length;i++)
                 BillValue(body,parts[i].title,parts[i].sum,3,23+49*i,493);
             var need=Career.Needs(quote);
-            if(Career.Missing(quote)!=Kit.None)
+            if(Career.Technology.Missing(quote) is { } project)
+            {
+                ui.CaptionAt(p,"Нужна разработка   ·   "+project.Title+"    /    "+project.Codes,1,578,778,18,Warning);
+                ui.Button(p,"К разработке",835,550,285,54,()=>FocusTree(project),false,"Network");
+            }
+            else if(Career.Missing(quote)!=Kit.None)
             {
                 ui.CaptionAt(p,"Для доработки нужен стенд. Можно вернуть штатную деталь.",1,578,778,18,Warning);
                 ui.Button(p,"К испытаниям",835,550,285,54,()=>ProjectsFor(Career.Missing(quote)),false,"Wrench");

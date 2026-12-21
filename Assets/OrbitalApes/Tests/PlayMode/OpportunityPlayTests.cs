@@ -40,11 +40,7 @@ namespace OrbitalApes.PlayTests
                 Object.FindObjectsByType<InputField>().Single(t=>t.name=="Название программы").text="Рассвет";
                 Tap(Object.FindObjectsByType<Button>().Single(t=>t.name.StartsWith("Открыть с ")).name);
                 yield return null;
-                Tap("Собрать аппарат");view.CompleteTransition();yield return null;
-                Tap("FolderOpen");yield return null;
-                Tap("Спектр");yield return null;
-                Tap("На стартовую А");yield return null;
-                view.Clock.SetRate(0);
+                yield return AirLab();
                 yield return Study();
                 var d=view.Research.Graph.Programs.First(q=>q.Kind==Inquiry.Uniform);
                 Assert.True(view.Research.Choose(d.Id));

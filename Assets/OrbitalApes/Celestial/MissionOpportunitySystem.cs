@@ -55,7 +55,7 @@ namespace OrbitalApes.Celestial
                 {
                     Q.Telemetry or Q.Economy=>1800,
                     Q.MaxLoads or Q.ThermalLag or Q.Layers=>4200,
-                Q.Sunlight=>3100,
+                    Q.Sunlight=>3100,
                     Q.Transect or Q.Polarity or Q.RepeatProfile=>5600,
                     Q.Gravity or Q.Field or Q.Diameter or Q.Sample=>3800,
                     Q.Scale or Q.Gas or Q.Habitat=>3000,
@@ -81,10 +81,10 @@ namespace OrbitalApes.Celestial
                 {
                     case "climb":Offer(job,lastLoss?284:220);break;
                     case "baro":Offer(job,!affordable || lastLoss?290:210);break;
-                    case "cut":Offer(job,175);break;
+                    case "cut":if(Equipment(K.Decoupler))Offer(job,175);break;
                     case "return":Offer(job,launched?208:166);break;
                     case "rider":Offer(job,launched?184:152);break;
-                    case "orbit":if(launched || agency.Achieved("space"))Offer(job,219);break;
+                    case "orbit":if((launched || agency.Achieved("space")) && Equipment(K.Decoupler))Offer(job,219);break;
                     case "freight":if(launched && Equipment(K.Gravimeter))Offer(job,196);break;
                     case "node":
                         if(orbital && Equipment(K.Recorder) && Equipment(K.FlightComputer) &&

@@ -37,7 +37,7 @@ namespace OrbitalApes.Celestial
                 "Добавь боковые ускорители или больше топлива. Например, для готового тяжёлого носителя нужна усиленная площадка."),
             new PortProject(G.Production,3,6400,"mill","Производство","Точная сборка","Wrench",
                 "Серийные детали и приборы","Осевой телескоп, спектрограф и дальняя антенна",
-                "Открой чертёж с этими деталями в цехе. Вылет станет доступен без повторной сборки. Другие приборы изготавливаются как прежде."),
+                "Выпускай исследованные приборы и доработки S3-B, H1-R. Как открыть конструкции, видно в дереве технологий."),
             new PortProject(G.Tracking,1,5800,"array","Центр связи","Антенное поле","SatelliteDish",
                 "Штыревая антенна до 8 тыс. км","Штыревая антенна до 16 тыс. км",
                 "Дальность всех передатчиков удваивается. Планировщик связи и борт учитывают наземный приёмник. Планета по-прежнему перекрывает сигнал."),
@@ -115,7 +115,7 @@ namespace OrbitalApes.Celestial
             return need&~Facilities;
         }
 
-        public bool EquipmentAvailable(K kind)=>(uint)kind<PartSpec.All.Count &&
+        public bool EquipmentAvailable(K kind)=>Technology.Known(kind) &&
             PartSpec.Get(kind).Kind==kind && (!PortProject.Precision(kind) || Built(G.Production));
 
         public int ProcessTelemetry()=>Ready && Built(G.Science)?Fund.Archive.StudyTelemetry():0;

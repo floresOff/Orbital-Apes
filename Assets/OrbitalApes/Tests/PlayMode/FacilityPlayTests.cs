@@ -18,13 +18,7 @@ namespace OrbitalApes.PlayTests
             view.ReviewProgramRoot=root;
             try
             {
-                view.MainMenu();yield return null;
-                Tap("Новая программа");yield return null;
-                Tap("Мои программы");yield return null;
-                Tap("Программа 1");yield return null;
-                Object.FindObjectsByType<InputField>().Single(t=>t.name=="Название программы").text="Центр";
-                Tap(Object.FindObjectsByType<Button>().Single(t=>t.name.StartsWith("Открыть с ")).name);
-                yield return null;
+                yield return ResumeSix(root);
                 var c=view.Career;
                 Tap("Собрать аппарат");view.CompleteTransition();yield return null;
                 Tap("FolderOpen");yield return null;
