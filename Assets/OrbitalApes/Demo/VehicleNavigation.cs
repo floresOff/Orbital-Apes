@@ -816,7 +816,7 @@ namespace OrbitalApes.Demo
                     else if(!wasOrbit && canvas && !FairingDeskOpen)
                     {
                         var id=PickAt(screen);
-                        if(id!=0){PickModule(id);TogglePartCommands(true,true);}
+                        if(id!=0 && !(groupPanel is {Flight:false} && groupPanel.Pick(id))){PickModule(id);TogglePartCommands(true,true);}
                     }
                     orbitHeld=false;
                 }
@@ -959,6 +959,7 @@ namespace OrbitalApes.Demo
             }
             int id=PickAt(screen);
             if(id==0)return;
+            if(groupPanel is {Flight:false} && groupPanel.Pick(id))return;
             bool same=id==Workbench.Selected;
             PickModule(id);
             if(same && m.clickCount.ReadValue()>1 && k?.altKey.isPressed!=true){FrameVehicle(true);return;}

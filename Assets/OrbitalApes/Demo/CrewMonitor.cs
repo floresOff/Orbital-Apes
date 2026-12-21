@@ -35,11 +35,13 @@ namespace OrbitalApes.Demo
             ui.CaptionAt(panel,"ЧИП",18,377,86,19,OaTheme.Text,700);
             var phase=ui.CaptionAt(panel,"",102,377,236,16,Success,600,TextAnchor.MiddleRight);
             var action=ui.CaptionAt(panel,"",18,406,320,16,Secondary,600);
-            tool.Window.SetHeight(430);
+            var exit=ui.Button(panel,"Выход из люка",18,428,320,47,()=>LeaveCabin(),false,"LogOut");
+            tool.Window.SetHeight(490);
             tool.Update=()=>{
                 if(cabin==null)return;
                 phase.text=cabin.Caption;
                 action.text=cabin.Hint;
+                exit.interactable=LockReason(ContactFlight)==null;
                 tool.Window.Summary("Чип   ·   "+cabin.Caption);
             };
         }

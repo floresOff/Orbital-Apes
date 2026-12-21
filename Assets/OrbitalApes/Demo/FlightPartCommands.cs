@@ -40,6 +40,7 @@ namespace OrbitalApes.Demo
         {
             if(CanUnseal(s))
                 card.Button(hatchOpen?"Закрыть люк":"Открыть люк",()=>SetHatch(!hatchOpen),false,"Capsule");
+            if(LockReason(s)==null)card.Button("Выход через люк",()=>LeaveCabin(),false,"LogOut");
             if(s.Stack.Landing.Legacy)
             {
                 card.Reading("Опоры",()=>"4 штатные");

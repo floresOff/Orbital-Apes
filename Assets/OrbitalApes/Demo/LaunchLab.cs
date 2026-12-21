@@ -30,6 +30,8 @@ namespace OrbitalApes.Demo
 
         void ReleaseLaunch()
         {
+            ReleaseSuit();
+            ReleaseFlightActions();
             ReleaseFlightTools();
             ReleaseCabin();
             void Free(Transform item)
@@ -89,8 +91,9 @@ namespace OrbitalApes.Demo
             StartRocket(sim);
         }
 
-        void StartRocket(ProbeFlight sim,SciencePayload restored=null,string name=null)
+        void StartRocket(ProbeFlight sim,SciencePayload restored=null,string name=null,ActionDeck bindings=null)
         {
+            flightActions=bindings??sim.Vehicle?.NewActions()??new ActionDeck();
             flightName=string.IsNullOrWhiteSpace(name)?null:name.Trim().Replace('\n',' ').Replace('\r',' ');
             if(flightName?.Length>24)flightName=flightName.Substring(0,24);
             DefaultInstruments(!FocusInterface);
@@ -137,7 +140,7 @@ namespace OrbitalApes.Demo
         public void AutoLaunch()
         {
             var s=ContactFlight;
-            if(!LaunchLab || s==null || s.Wrecked || s.Recovery.Phase!=ReturnPhase.None || s.Motor.Released)return;
+            if(Outside || !LaunchLab || s==null || s.Wrecked || s.Recovery.Phase!=ReturnPhase.None || s.Motor.Released)return;
             if(!AllowStageInput())return;
             var o=s.Orders;
             o.Ignition=o.Clamp=false;
@@ -152,6 +155,7 @@ namespace OrbitalApes.Demo
 
         bool RocketInput(Keyboard k)
         {
+            if(GroupKeys(k))return true;
             if(CloseProbe && SectionInput(k))return true;
             if(ContactFlight.Wrecked || CloseProbe && WatchingSection)return false;
             if(Payload!=null && k.nKey.wasPressedThisFrame){OpenScience(false);return true;}
@@ -221,6 +225,7 @@ namespace OrbitalApes.Demo
         void RocketPose()
         {
             var s=ContactFlight;
+            if(Outside){WalkCamera();return;}
             if(SectionPose(s))return;
             var up=math.normalize(s.Local.Position);
             var east=math.normalizesafe(math.cross(new double3(0,1,0),up),forward);

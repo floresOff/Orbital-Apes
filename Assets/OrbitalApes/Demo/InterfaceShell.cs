@@ -162,9 +162,11 @@ namespace OrbitalApes.Demo
             RefreshInterface();
             RefreshFlightTools();
             RefreshCrew();
+            UpdateFieldWindows();
             RefreshBayPapers();
+            RefreshActions();
             if(InRoom && Center.RoomId==0 && !overlay && !hide && !scienceOpen && !planningScience)
-                Center.Workshop?.TraceCommand(lens,PointedModule);
+                Center.Workshop?.TraceCommand(lens,groupPanel?.Pointed is >0?groupPanel.Pointed:PointedModule);
             RefreshFilm();
             ui.RefreshTip();
         }
@@ -179,7 +181,7 @@ namespace OrbitalApes.Demo
 
         bool SwapLabHud(int state)
         {
-            bool eligible=LaunchLab && Payload!=null && !IsMap && !overlay && !hide &&
+            bool eligible=LaunchLab && !Outside && Payload!=null && !IsMap && !overlay && !hide &&
                 !AtCenter && !stageDesk && !legacyFlight && !planningScience;
             int key=HashCode.Combine(state,shot,uiScale,compact,bigText,FocusInterface,
                 eligible?Journal.Waypoint?.id:null);
@@ -225,6 +227,7 @@ namespace OrbitalApes.Demo
             int state=HashCode.Combine(Screen.width,Screen.height,window,hide,IsMap,LaunchLab,LabOpen,
                 IsMap?HashCode.Combine(popup,Selected,Chart.Layers,MapParent,Units.Kilograms,Chart.Following,probeSelected):0);
             if(Observation)state=HashCode.Combine(state,Mode,Selected,Mounted,folded,FocusInterface);
+            if(Outside)state=HashCode.Combine(state,Outside,namingFlag);
             if(LaunchLab) state=HashCode.Combine(state,ContactFlight.NextEvent,ContactFlight.StageIndex,ContactFlight.Recovery.Detached,ContactFlight.Recovery.Phase!=ReturnPhase.None,ContactFlight.CanDrift,ContactFlight.Motor.Released);
             if(LaunchLab)state=HashCode.Combine(state,ContactFlight.Motor.Waiting,ContactFlight.Recovery.Success,
                 ContactFlight.Recovery.Phase==ReturnPhase.Failed,ContactFlight.Debris.Count!=0,Payload?.Broken,ContactFlight.Mode,ContactFlight.Wrecked);
@@ -253,7 +256,7 @@ namespace OrbitalApes.Demo
                     pageFade=page.GetComponent<CanvasGroup>();
                     fadeAge=(scienceOpen || stageDesk || AtCenter && InRoom && Center.RoomId==0) && !overlay?1:0;
                     if(fadeAge==1)pageFade.alpha=1;
-                    if(ui.Events) ui.Events.GetComponent<EventSystem>().sendNavigationEvents=overlay ||
+                    if(ui.Events) ui.Events.GetComponent<EventSystem>().sendNavigationEvents=overlay || namingFlag ||
                         scienceOpen && (labPage==LabPage.Studio && studioPopup==StudioPopup.Search ||
                             labPage==LabPage.Notebook && writing!=null);
                     if(overlay) DrawWindow();
