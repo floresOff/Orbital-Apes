@@ -24,6 +24,9 @@ namespace OrbitalApes.Celestial
         public bool dated;
         public long seconds;
         public string name;
+        [UnityEngine.SerializeField] internal AscentLog profile;
+        // A pre-log expedition can deserialize as an empty inline object.
+        public AscentLog Log=>profile?.Pieces>0?profile:null;
         public double coastStart,coastPeriod;
         public bool Has(FlightFeat value)=>value!=0 && (feats&value)==value;
 

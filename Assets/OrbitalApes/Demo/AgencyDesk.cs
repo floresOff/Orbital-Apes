@@ -8,7 +8,7 @@ namespace OrbitalApes.Demo
 {
     public sealed partial class AurelisView
     {
-        enum AgencyPage { Overview, Finance, Invoice, Statement, Contracts, Programmes, Honours, Facilities, Science, Technology, Tree, Roster }
+        enum AgencyPage { Overview, Finance, Invoice, Statement, Contracts, Programmes, Honours, Facilities, Science, Technology, Tree, Roster, Flights }
         AgencyPage agencyPage;
         int ledgerPick,ledgerFilter;
         bool InBay=>InRoom && Center.RoomId==0 && Workbench!=null;
@@ -35,6 +35,7 @@ namespace OrbitalApes.Demo
             }
             trialResult=null;
             if(target==AgencyPage.Roster)OpenCrewOffice();
+            if(target==AgencyPage.Flights && agencyPage!=target)SelectExpedition(Career.Flights-1);
             agencyPage=target;
             approvingWorks=false;
             uiDirty=true;
@@ -79,16 +80,17 @@ namespace OrbitalApes.Demo
             void Tab(AgencyPage id,string title,string glyph,bool also=false)
             {
                 bool on=agencyPage==id || also;
-                var row=ui.Hit(shell,title,31,nav,228,55,()=>ShowAgency(id),on?Active:null);
+                var row=ui.Hit(shell,title,31,nav,228,InBay?51:55,()=>ShowAgency(id),on?Active:null);
                 ui.Icon(row.transform,glyph,27,28,21,on?Accent:Lavender);
                 ui.CaptionAt(row.transform,title,52,28,165,18,on?Accent:OaTheme.Text,on?700:600);
-                nav+=60;
+                nav+=InBay?55:60;
             }
             Tab(AgencyPage.Overview,"Обзор","LayoutGrid");
             Tab(AgencyPage.Finance,"Финансы","ChartSpline",agencyPage==AgencyPage.Statement);
             if(InBay)Tab(AgencyPage.Invoice,"Смета","Scale");
             Tab(AgencyPage.Contracts,"Контракты","ClipboardCheck");
             Tab(AgencyPage.Programmes,"Программы","Waypoints");
+            Tab(AgencyPage.Flights,"Полёты","Rocket");
             Tab(AgencyPage.Science,"Наука","Microscope");
             Tab(AgencyPage.Tree,"Технологии","Network",agencyPage==AgencyPage.Technology);
             Tab(AgencyPage.Facilities,"Инфраструктура","Warehouse");
@@ -107,6 +109,7 @@ namespace OrbitalApes.Demo
                 case AgencyPage.Facilities:DrawInfrastructure(body);break;
                 case AgencyPage.Roster:DrawCrewOffice(body);break;
                 case AgencyPage.Honours:DrawHonours(body);break;
+                case AgencyPage.Flights:DrawFlights(body);break;
                 default:DrawAgencyHome(body);break;
             }
 
@@ -132,6 +135,7 @@ namespace OrbitalApes.Demo
             ui.CaptionAt(world,Career.Name,30,106,800,38,null,700);
             ui.CaptionAt(world,MissionStatus,32,174,796,20,Secondary);
             AgencyTile(p,"Выкатки","Rocket",Career.Launches.ToString("N0"),0,270,352);
+            ui.Hit(p,"Журнал выкаток",0,270,352,124,FlightHistory,null,"Аппараты и итоги запусков");
             AgencyTile(p,"В архиве","Database",Research.Items.Count.ToString("N0"),376,270,360);
             AgencyTile(p,"Научные темы","Microscope",Research.Topics.ToString("N0"),760,270,360);
             BoardNext(p);

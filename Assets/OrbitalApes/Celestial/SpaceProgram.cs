@@ -242,7 +242,7 @@ namespace OrbitalApes.Celestial
 
         // The pad and its invoice are one commit. A power cut leaves either
         // the earlier state or the paid vehicle, never an intermediate debit.
-        public bool Purchase(LaunchQuote invoice,string centre,string probe,string name=null,string ticket=null,long? date=null)
+        public bool Purchase(LaunchQuote invoice,string centre,string probe,string name=null,string ticket=null,long? date=null,string payload=null)
         {
             if(!Ready || Technology.Missing(invoice)!=null || Missing(invoice)!=0 || Needs(invoice)!=GroundService.None || invoice.Total<=0 || invoice.Total>Balance || string.IsNullOrEmpty(centre) || string.IsNullOrEmpty(probe))return false;
             ticket??=Guid.NewGuid().ToString("N");
@@ -253,7 +253,8 @@ namespace OrbitalApes.Celestial
             next.lastCost=invoice.Total;
             next.paid+=invoice.Total;
             next.launches++;
-            RegisterFlight(next,ValidName(name)?name:null,next.launches,invoice.Contains(ModuleKind.Cabin)?Assigned:default,date);
+            RegisterFlight(next,ValidName(name)?name:null,next.launches,invoice.Contains(ModuleKind.Cabin)?Assigned:default,date,
+                new AscentLog(invoice,Technology.Parts,payload));
             Append(next,new ProgramPayment{kind=AccountKind.Rollout,amount=-invoice.Total,launch=next.launches,
                 ticket=ticket,name=ValidName(name)?name:null,hardware=invoice.Hardware,assembly=invoice.Assembly,
                 fuel=invoice.Fuel,pad=invoice.Pad});

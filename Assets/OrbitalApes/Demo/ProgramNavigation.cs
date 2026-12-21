@@ -20,7 +20,7 @@ namespace OrbitalApes.Demo
             missionSave??=CaptureCentre;
             int previous=launched?Career.Technology.Available:0;
             if(!Career.Review(launched?programTicket:null,launched?ContactFlight:null,
-                launched && Outside,Snapshot.Instant.Seconds,missionSave,crewWork))
+                launched && Outside,Snapshot.Instant.Seconds,missionSave,crewWork,fieldKit?.flight))
             {
                 if(Career.Error!=null)reviewRetry=Time.unscaledTimeAsDouble+3;
                 return;

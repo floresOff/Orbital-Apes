@@ -635,7 +635,7 @@ namespace OrbitalApes.Demo
             {
                 programTicket=Guid.NewGuid().ToString("N");
                 string after=CaptureCentre(out string flight);
-                if(Career.Purchase(new LaunchQuote(Drawing),after,flight,flightName,programTicket,Snapshot.Instant.Seconds))return true;
+                if(Career.Purchase(new LaunchQuote(Drawing),after,flight,flightName,programTicket,Snapshot.Instant.Seconds,Payload?.FlightId))return true;
                 ReleaseProbes();
                 if(!RestoreCentre(before))
                 {

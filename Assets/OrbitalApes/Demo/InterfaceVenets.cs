@@ -172,6 +172,8 @@ namespace OrbitalApes.Demo
             {
                 Context("Rocket","ПОЛЁТ",FlightVessel(ContactFlight),FlightPhase(ContactFlight),Success);
                 ui.Hit(card,"Вернуться в полёт",5,5,425,140,PortLaunch,null,"К аппарату");
+                if(Career?.Flights>0)
+                    ui.Button(page,"Журнал полётов",W-317,H-165,295,54,FlightHistory,false,"FileChartLine");
                 PrimaryAction("К аппарату","Rocket",PortLaunch,"Продолжить полёт");
                 return;
             }

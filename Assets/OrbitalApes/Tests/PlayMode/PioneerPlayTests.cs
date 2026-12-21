@@ -43,6 +43,54 @@ namespace OrbitalApes.PlayTests
         [UnityTest,Timeout(150000)]
         public IEnumerator OptionalStartUsesOnlyUnlockedHardware()=>CrewVisit(TryJump());
 
+        [UnityTest,Timeout(90000)]
+        public IEnumerator FlightBookOpensAndCopiesTheEarnedDesignWithoutASecondPurchase()=>CrewVisit(FlightBook());
+
+        IEnumerator FlightBook()
+        {
+            yield return CreateSeed();
+            Tap("Бюджет");yield return null;Tap("Полёты");yield return null;
+            Assert.True(FlightLabel("Первый аппарат"));
+            Tap("Готово");yield return null;
+            yield return FirstLift();
+            var c=view.Career;
+            var ascent=c.Profile(0);
+            Assert.AreEqual(4,ascent.Pieces);
+            Assert.Greater(ascent.Count,6);
+            Assert.Greater(ascent.Highest,100);
+            Assert.Greater(ascent.Peak,0);
+            long available=c.Balance;
+            view.ReturnToPort();yield return null;
+            Tap("Бюджет");yield return null;Tap("Полёты");yield return null;
+            Tap("Напор");yield return null;
+            var chart=GameObject.Find("Запись подъёма");
+            Assert.IsNotNull(chart);
+            var events=UnityEngine.EventSystems.EventSystem.current;
+            var target=chart.GetComponent<RectTransform>();
+            var sample=new UnityEngine.EventSystems.PointerEventData(events)
+            {
+                position=RectTransformUtility.WorldToScreenPoint(null,
+                    target.TransformPoint(new Vector2(target.rect.xMin+8,target.rect.center.y)))
+            };
+            UnityEngine.EventSystems.ExecuteEvents.Execute(chart,sample,UnityEngine.EventSystems.ExecuteEvents.pointerClickHandler);
+            yield return null;
+            Assert.True(Object.FindObjectsByType<Text>().Any(t=>t.text.StartsWith($"Т + {0:N1} с")));
+            Tap("Выплаты");yield return null;
+            var statement=new FlightStatement(c,0);
+            Assert.AreEqual(available-SpaceProgram.Seed,statement.Net);
+            Assert.Zero(statement.Discoveries);
+            Tap("Копия в цех");yield return null;
+            Assert.IsTrue(view.InRoom);
+            Assert.AreEqual(ascent.Blueprint,view.Workbench.Drawing.Encode());
+            Assert.AreEqual(available,c.Balance);
+            Assert.AreEqual(1,c.Launches);
+            Assert.True(view.CheckpointProgram());
+            var reload=SpaceProgram.Open(view.ReviewProgramRoot,1,view.Catalogue.Revision);
+            Assert.AreEqual(ascent.Count,reload.Profile(0).Count);
+            Assert.AreEqual(ascent.Highest,reload.Profile(0).Highest,1e-6);
+            Assert.AreEqual(ascent.Blueprint,reload.Profile(0).Blueprint);
+        }
+
         [UnityTest]
         public IEnumerator DamagedProgrammeNeedsConsentToRestoreItsBackup()=>CrewVisit(RecoverPrevious());
 
@@ -218,6 +266,12 @@ namespace OrbitalApes.PlayTests
             Assert.False(agency.Technology.Known(K.ImpactProbe));
             Assert.False(agency.Technology.Known(K.Telescope));
             Assert.LessOrEqual(agency.Technology.Available,26);
+            var bill=new FlightStatement(agency,1);
+            Assert.AreEqual(4,bill.Observations);
+            Assert.Zero(bill.Unstudied);
+            Assert.AreEqual(agency.Fund.Total,bill.Discoveries);
+            Assert.AreEqual(2076,bill.Cost);
+            Assert.AreEqual(0,new FlightStatement(agency,0).Observations);
             Assert.Zero(agency.ContractCount);
         }
     }

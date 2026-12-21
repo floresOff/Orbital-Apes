@@ -177,7 +177,7 @@ namespace OrbitalApes.Celestial
             return Commit(next);
         }
 
-        static void RegisterFlight(Record r,string name,long launch,Astronaut aboard=default,long? date=null)
+        static void RegisterFlight(Record r,string name,long launch,Astronaut aboard=default,long? date=null,AscentLog profile=null)
         {
             var m=r.missions;
             for(int i=0;i<m.jobs.Count;i++)
@@ -188,7 +188,7 @@ namespace OrbitalApes.Celestial
                 a.state=ContractState.Replaced;
                 m.jobs[i]=a;
             }
-            m.flights.Add(new Expedition{launch=launch,name=name,pilot=aboard.Id,skills=aboard.Skills,
+            m.flights.Add(new Expedition{profile=profile,launch=launch,name=name,pilot=aboard.Id,skills=aboard.Skills,
                 dated=date.HasValue,seconds=date??0});
         }
 
@@ -236,7 +236,7 @@ namespace OrbitalApes.Celestial
         int lastReview=-1;
         public string LastRecognition {get;private set;}
         public delegate string MissionSave(out string ship);
-        public bool Review(string ticket,ProbeFlight sim,bool outside,long seconds,MissionSave capture=null,Specialty work=0)
+        public bool Review(string ticket,ProbeFlight sim,bool outside,long seconds,MissionSave capture=null,Specialty work=0,string field=null)
         {
             LastRecognition=null;
             if(!Ready)return false;
@@ -256,6 +256,7 @@ namespace OrbitalApes.Celestial
                     changed=true;
                 }
                 if((current.pilot>0)!=sim.Vehicle.Crewed)return false;
+                ObserveAscent(current,sim,field);
                 var performed=work&current.skills;
                 changed|=(performed&~current.work)!=0;
                 current.work|=performed;
@@ -270,6 +271,7 @@ namespace OrbitalApes.Celestial
             if(changed)
             {
                 next=Begin();
+                current.profile=next.missions.Current.profile;
                 next.missions.flights[next.missions.flights.Count-1]=current;
             }
             string text=null;
@@ -364,9 +366,12 @@ namespace OrbitalApes.Celestial
             if(previous<0 || previous>0 && !r.legacy || r.active?.Length>0 && m.Current.launch!=r.launches)
                 throw new InvalidDataException("Missing flight");
             foreach(var f in m.flights)
+            {
                 if(f.launch!=++previous || (uint)f.feats>=(1<<17) || f.coastPeriod<0 ||
-                    f.coastStart<0 || !double.IsFinite(f.coastPeriod+f.coastStart))
+                   f.coastStart<0 || !double.IsFinite(f.coastPeriod+f.coastStart))
                     throw new InvalidDataException("Flight log");
+                f.Log?.Validate();
+            }
         }
     }
 }

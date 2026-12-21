@@ -79,6 +79,7 @@ namespace OrbitalApes.Celestial
             var next=record.Copy();
             next.book=new List<ProgramPayment>(record.book);
             next.missions=record.missions.Copy();
+            FileAscent(next);
             if(Fund.Total>record.minimumIncome)Append(next,ResearchLine(record,Fund.Total));
             return next;
         }
