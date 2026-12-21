@@ -150,11 +150,12 @@ namespace OrbitalApes.Celestial
     public sealed class VehicleDrawing
     {
         public int version,sequenceSize;
+        public int launchAnchor;
         public List<VehiclePart> parts;
         public ActionDeck actions=new();
         public VehicleDrawing(){version=1;parts=new List<VehiclePart>();}
         public VehiclePart Find(int id)=>parts.Find(p=>p.id==id);
-        public VehicleDrawing Copy()=>new(){version=version,sequenceSize=sequenceSize,actions=actions.Copy(),parts=parts.ConvertAll(p=>p.Copy())};
+        public VehicleDrawing Copy()=>new(){version=version,launchAnchor=launchAnchor,sequenceSize=sequenceSize,actions=actions.Copy(),parts=parts.ConvertAll(p=>p.Copy())};
         public string Encode()=>JsonUtility.ToJson(this);
         public static VehicleDrawing Decode(string source)
         {
@@ -186,9 +187,47 @@ namespace OrbitalApes.Celestial
                 while(id!=0)
                     if(!seen.Add(id) || !nodes.TryGetValue(id,out id)) throw new FormatException("Ошибка связей");
             }
+            if(d.launchAnchor!=0 && !nodes.ContainsKey(d.launchAnchor))throw new FormatException("Аппарат отсутствует");
             d.actions??=new ActionDeck();
             d.actions.Validate(d.parts);
             return d;
+        }
+
+        // A workbench can contain several disconnected trees. Flight, staging,
+        // cost and the lab all use this same tree. A saved pin follows the
+        // selected module through re-rooting and later docking.
+        public int LaunchRoot
+        {
+            get
+            {
+                if(parts.Count==0)return 0;
+                var node=Find(launchAnchor)??parts.Find(p=>p.Spec.Control)??parts.Find(p=>p.parent==0);
+                for(int guard=0;guard<parts.Count && node!=null;guard++)
+                {
+                    if(node.parent==0)return node.id;
+                    node=Find(node.parent);
+                }
+                throw new FormatException("Ошибка связей чертежа");
+            }
+        }
+
+        // Returns the original drawing when there is no split. Callers must
+        // treat the result as read-only, just like undo history.
+        public VehicleDrawing LaunchStack()
+        {
+            bool found=false;
+            foreach(var p in parts)
+            {
+                if(p.parent!=0)continue;
+                if(!found){found=true;continue;}
+                var include=new HashSet<int>(Branch(LaunchRoot).Select(q=>q.id));
+                var stack=Copy();
+                stack.parts.RemoveAll(q=>!include.Contains(q.id));
+                stack.actions.Retain(stack.parts);
+                stack.launchAnchor=0;
+                return stack;
+            }
+            return this;
         }
 
         public List<VehiclePart> Branch(int id)
@@ -267,6 +306,7 @@ namespace OrbitalApes.Celestial
             foreach(var p in next.parts)
                 if(p.kind==ModuleKind.LandingLeg && next.Find(p.parent) is {kind:ModuleKind.Cabin} cabin)
                     cabin.modularGear=true;
+            if(next.launchAnchor!=0 && next.Find(next.launchAnchor)==null)next.launchAnchor=0;
             next.actions.Retain(next.parts);
             undo.Add(Drawing);if(undo.Count>80)undo.RemoveAt(0);
             redo.Clear();Drawing=next;Selected=id;
@@ -568,6 +608,37 @@ namespace OrbitalApes.Celestial
             if(Active==null)return;
             var d=Drawing.Copy();change(d.Find(Selected));Replace(d,Selected);
         }
+        public void SetLaunchStack(int id)
+        {
+            if(Drawing.Find(id)==null || Drawing.launchAnchor==id)return;
+            var next=Drawing.Copy();
+            next.launchAnchor=id;
+            Replace(next,id);
+        }
+
+        // Only this branch is being parked. A mirror operation on the rocket
+        // must never move its detached mate on the other side of the room.
+        public void Park(Vector3 delta)
+        {
+            if(Active==null)return;
+            var next=Drawing.Copy();
+            var root=next.Find(Selected);
+            var ids=new HashSet<int>(Drawing.Branch(Selected).Select(p=>p.id));
+            var splitBanks=new HashSet<int>();
+            foreach(var p in next.parts)
+                if(!ids.Contains(p.id) && p.bank!=0)splitBanks.Add(p.bank);
+            foreach(var p in next.parts)
+                if(ids.Contains(p.id) && splitBanks.Contains(p.bank))p.bank=0;
+            foreach(int bank in splitBanks)
+            {
+                var member=next.parts.Find(p=>p.bank==bank);
+                if(member!=null && !next.parts.Exists(p=>p!=member && p.bank==bank))member.bank=0;
+            }
+            root.parent=0;
+            TransformBranch(next,Active,delta,Quaternion.identity);
+            Replace(next,Selected);
+        }
+
         public void Root()
         {
             if(Active==null)return;

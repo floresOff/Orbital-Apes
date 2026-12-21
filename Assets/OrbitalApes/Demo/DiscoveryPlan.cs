@@ -121,7 +121,7 @@ namespace OrbitalApes.Demo
             }
 
             var sensor=r.kind;
-            VehicleDrawing drawing=Workbench?.Drawing??
+            VehicleDrawing drawing=Workbench!=null?LaunchDrawing:
                 (sensor==K.Magnetometer?CompassVehicle():ResearchVehicle()).Drawing;
             bool valid=VehiclePlan.TryCompile(drawing,out var stage,out _,out _);
             const double range=200000;

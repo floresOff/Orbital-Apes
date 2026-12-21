@@ -234,9 +234,11 @@ namespace OrbitalApes.Demo
             preview.sharedMesh=Kit.MeshFor(spec.Kind);
             preview.gameObject.SetActive(true);
         }
-        public void Show(VehicleDrawing drawing,int id)
+        bool discarding;
+        public void Show(VehicleDrawing drawing,int id,ICollection<int> discard=null)
         {
-            if(cached==drawing && id==selected)return;
+            if(cached==drawing && id==selected && discarding==(discard!=null))return;
+            discarding=discard!=null;
             markedInBay.Clear();
             if(cached!=drawing)
             {
@@ -264,7 +266,7 @@ namespace OrbitalApes.Demo
                 FitLift(drawing,bounds);
 
             }
-            foreach(var item in objects)Kit.Select(item.Value,item.Key==id?1:0);
+            foreach(var item in objects)Kit.Select(item.Value,discard?.Contains(item.Key)==true?3:item.Key==id?1:0);
             cached=drawing;selected=id;
             PlaceShells();
         }

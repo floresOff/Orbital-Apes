@@ -75,6 +75,7 @@ namespace OrbitalApes.Celestial
         public LaunchQuote(VehicleDrawing drawing)
         {
             if(drawing==null)throw new ArgumentNullException(nameof(drawing));
+            drawing=drawing.LaunchStack();
             Parts=drawing.parts.Count;
             Height=drawing.Bounds().size.y;
             Mass=drawing.InitialMass;

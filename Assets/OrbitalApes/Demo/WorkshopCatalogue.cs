@@ -34,6 +34,7 @@ namespace OrbitalApes.Demo
 
         void CatalogPanel()
         {
+            partsBin=null;
             if(catalogFolded)
             {
                 var tab=ui.Panel(page,15,61,58,58,TileArt);
@@ -42,7 +43,7 @@ namespace OrbitalApes.Demo
             }
             float height=H-78;
             var panel=ui.Panel(page,15,61,445,height);
-            panel.name="Каталог";
+            panel.name="Каталог";partsBin=panel;
             void Branches(bool open)
             {
                 CancelDrag();
@@ -179,7 +180,7 @@ namespace OrbitalApes.Demo
                     drag.inspect=()=>Inspect(spec);
                 }
                 Gesture(ui.Hit(row,"Взять "+spec.Code,0,0,TileWidth,TileHeight-8,()=>TakePart(spec.Kind),null,
-                    "Тяни на аппарат   ·   ПКМ  осмотр   ·   Код  сравнение"));
+                    "Тяни в цех или на аппарат    ·    ПКМ осмотр"));
                 Gesture(ui.Hit(row,"Осмотреть "+spec.Code,70,0,34,36,()=>Inspect(spec),null,
                     "Осмотреть модель и характеристики"));
                 ui.Hit(row,spec.Code,70,94,34,38,()=>PlaceModule(spec.Kind),null,"Сразу добавить к выбранной детали");
@@ -341,7 +342,7 @@ namespace OrbitalApes.Demo
             ui.Rule(panel,20,height-79,401);
             ui.Icon(panel,"Scale",34,y,22);
             ui.CaptionAt(panel,"Масса",56,y,86,17,Secondary);
-            ui.CaptionAt(panel,$"{Drawing.InitialMass*.001:N2} т",120,y,102,18,null,700,TextAnchor.MiddleRight);
+            ui.CaptionAt(panel,$"{LaunchDrawing.InitialMass*.001:N2} т",120,y,102,18,null,700,TextAnchor.MiddleRight);
             ui.Image(panel,null,238,y-19,1,38,Line);
             ui.CaptionAt(panel,ShortStack?"TWR":"Тяга / вес",252,y,90,ShortStack?17:15,Secondary);
             ui.CaptionAt(panel,plan==null?"—":$"{plan.LaunchTwr:F2}",342,y,76,19,

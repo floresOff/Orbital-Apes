@@ -96,6 +96,7 @@ namespace OrbitalApes.PlayTests
         [UnityTest] public IEnumerator PlaceRailOffCentreAndKeepCamera()
         {
             view.SelectFacility(0);view.EnterFacility();view.CompleteTransition();yield return null;
+            yield return LoadVector();
             var w=view.Workbench;
             var lens=view.GetComponent<Camera>();
             var root=view.Center.Root.GetComponentsInChildren<Transform>().Single(x=>x.name=="Сборка");
@@ -149,6 +150,7 @@ namespace OrbitalApes.PlayTests
         [UnityTest] public IEnumerator AxisGestureEditsOnceAndEscRestoresBranch()
         {
             view.SelectFacility(0);view.EnterFacility();view.CompleteTransition();yield return null;
+            yield return LoadVector();
             var w=view.Workbench;
             var mouse=InputSystem.AddDevice<Mouse>();
             var keys=InputSystem.AddDevice<Keyboard>();
@@ -198,6 +200,7 @@ namespace OrbitalApes.PlayTests
             {
                 PlayerPrefs.DeleteKey(file);
                 view.SelectFacility(0);view.EnterFacility();view.CompleteTransition();yield return null;
+                yield return LoadVector();
                 var w=view.Workbench;
                 var lens=view.GetComponent<Camera>();
                 var root=view.Center.Root.GetComponentsInChildren<Transform>().Single(x=>x.name=="Сборка");
@@ -233,6 +236,7 @@ namespace OrbitalApes.PlayTests
         [UnityTest] public IEnumerator TallStackFitsBetweenTheBayControls()
         {
             view.SelectFacility(0);view.EnterFacility();view.CompleteTransition();yield return null;
+            yield return LoadVector();
             var w=view.Workbench;
             w.Selected=7;
             for(int i=0;i<11;i++)view.PlaceModule(ModuleKind.TankL);
@@ -262,6 +266,7 @@ namespace OrbitalApes.PlayTests
         [UnityTest] public IEnumerator DropOnPlusCreatesSeparateRowInOneGesture()
         {
             view.SelectFacility(0);view.EnterFacility();view.CompleteTransition();yield return null;
+            yield return LoadVector();
             var w=view.Workbench;
             var mouse=InputSystem.AddDevice<Mouse>();
             try
@@ -293,6 +298,7 @@ namespace OrbitalApes.PlayTests
         {
             view.FocusInterface=true;
             view.SelectFacility(0);view.EnterFacility();view.CompleteTransition();yield return null;
+            yield return LoadVector();
             var w=view.Workbench;
             var mouse=InputSystem.AddDevice<Mouse>();
             try
@@ -340,6 +346,7 @@ namespace OrbitalApes.PlayTests
         [UnityTest] public IEnumerator ProgramFromDeskAndEditWhileAirborne()
         {
             view.SelectFacility(0);view.EnterFacility();view.CompleteTransition();yield return null;
+            yield return LoadVector();
             var w=view.Workbench;
             Tap("Ступени");yield return null;
             Tap("Действие 5");yield return null;
@@ -374,6 +381,7 @@ namespace OrbitalApes.PlayTests
         [UnityTest] public IEnumerator RehearsalDoesNotDetachHardwareAndLockProtectsManualStage()
         {
             view.SelectFacility(0);view.EnterFacility();view.CompleteTransition();yield return null;
+            yield return LoadVector();
             var w=view.Workbench;
             var original=w.Drawing.Encode();
             var root=view.Center.Root.GetComponentsInChildren<Transform>().Single(x=>x.name=="Сборка");
@@ -434,6 +442,7 @@ namespace OrbitalApes.PlayTests
                 PlayerPrefs.DeleteKey(file);
                 PlayerPrefs.DeleteKey(file+".title");
                 view.SelectFacility(0);view.EnterFacility();view.CompleteTransition();yield return null;
+                yield return LoadVector();
                 var w=view.Workbench;
                 Assert.AreEqual(8,w.Drawing.parts.Count);
                 var mesh=view.Center.Root.GetComponentsInChildren<MeshFilter>().First(r=>r.sharedMesh.name=="Венец · C1").sharedMesh;

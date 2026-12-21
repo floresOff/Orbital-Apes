@@ -37,10 +37,18 @@ namespace OrbitalApes.PlayTests
             Assert.IsNotEmpty(hits,id);
             Assert.AreSame(button,hits[0].gameObject.GetComponentInParent<Button>(),id);
         }
-        IEnumerator EnterBay()
+        IEnumerator EnterBay(bool example=true)
         {
             view.FocusInterface=true;
             view.SelectFacility(0);view.EnterFacility();view.CompleteTransition();
+            yield return null;
+            if(example)yield return LoadVector();
+        }
+
+        static IEnumerator LoadVector()
+        {
+            Tap("FolderOpen");yield return null;
+            Tap("Вектор");yield return null;
             yield return null;
         }
 

@@ -42,7 +42,7 @@ namespace OrbitalApes.Demo
                 _=>200000
             };
             var light=new StellarLight(Snapshot,Snapshot["elyria"].Position,-1,false);
-            var kit=new ScienceManifest(Drawing,plan,scienceStep,light.Flux,distance,Research.LinkEquipment);
+            var kit=new ScienceManifest(LaunchDrawing,plan,scienceStep,light.Flux,distance,Research.LinkEquipment);
             var mission=Research.Graph.Active;
             ui.Image(page,null,0,0,W,H,new Color(Ink.r,Ink.g,Ink.b,.68f));
             var root=ui.Panel(page,W*.5f-678,H*.5f-414,1356,828,CardArt);

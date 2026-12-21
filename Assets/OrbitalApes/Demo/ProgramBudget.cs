@@ -42,16 +42,16 @@ namespace OrbitalApes.Demo
                 Coins(Math.Abs(balance)),766,0,354,affordable?Success:Danger);
             AgencyHeading(p,"Scale","Расчёт    /    "+draftName,0,184,515);
             BillValue(p,"Детали",quote.Hardware,0,247,509);
-            BillValue(p,"Сборка    ·    "+Drawing.parts.Count+" дет.",quote.Assembly,0,303,509);
+            BillValue(p,"Сборка    ·    "+quote.Parts+" дет.",quote.Assembly,0,303,509);
             BillValue(p,"Заправка",quote.Fuel,0,359,509);
             BillValue(p,"Подготовка площадки",quote.Pad,0,415,509);
             ui.Rule(p,0,454,509);
             BillValue(p,"Итого",quote.Total,0,490,509,Accent);
             var card=ui.Panel(p,549,160,571,366,Strip);
             AgencyHeading(card,"Parts","Стоимость деталей",24,40,470);
-            var parts=Drawing.parts.GroupBy(part=>part.kind).Select(group=>{
+            var parts=LaunchDrawing.parts.GroupBy(part=>part.kind).Select(group=>{
                 var spec=group.First().Spec;
-                long sum=group.Sum(part=>LaunchQuote.HardwarePrice(part,Drawing));
+                long sum=group.Sum(part=>LaunchQuote.HardwarePrice(part,LaunchDrawing));
                 return (title:spec.Code+"   "+spec.Name+(group.Count()>1?"  × "+group.Count():""),sum);
             }).OrderByDescending(item=>item.sum).ToArray();
             if(parts.Length==0)ui.CaptionAt(card,"Добавь детали в цехе",24,112,515,18,Secondary);
