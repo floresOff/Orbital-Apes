@@ -16,6 +16,7 @@ namespace OrbitalApes.Demo
         static OaKit cached;
         public static OaKit Shared => cached ? cached : cached=Resources.Load<OaKit>("OrbitalApesUI");
         Dictionary<string,Sprite> index;
+        void OnValidate()=>index=null;
         public Sprite Art(string key)
         {
             if(index==null)

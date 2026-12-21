@@ -67,7 +67,7 @@ namespace OrbitalApes.Demo
             ui.Button(card,"Венец",521,238,120,43,forecast.Closest<0?null:()=>Move(forecast.Closest),false,"Radio",
                 false,forecast.Closest<0?"На этом витке Венец за горизонтом":"Ближайшая к Венцу видимая точка на графике");
             ui.Button(card,forecast[0].Sunlit?"Тень":"Свет",650,238,122,43,forecast.LightChange<0?null:()=>Move(forecast.LightChange),
-                false,"Sun",false,"Первая смена освещения на этом витке");
+                false,forecast[0].Sunlit?OaSymbols.Eclipse:"Sun",false,"Первая смена освещения на этом витке");
             ui.Button(card,"Полный виток",521,288,251,43,()=>Move(FlightPass.Steps),false,"Orbit",false,
                 "Период   "+AirTime(forecast.Arc.Period)+"   ·   Элирия продолжает вращаться");
         }
