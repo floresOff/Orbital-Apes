@@ -9,6 +9,17 @@ namespace OrbitalApes.Celestial
     {
         public const int PerPoint=120,PerSector=24;
         readonly Dictionary<(string world,ModuleKind sensor,int sector),Finding> surveyed=new();
+        readonly Dictionary<(string world,ModuleKind sensor),List<Finding>> sectors=new();
+        public int Coverage(string world,ModuleKind kind)
+        {
+            IndexAreas();
+            return sectors.TryGetValue((world,kind),out var cells)?cells.Count:0;
+        }
+        internal Finding FirstInSector(string world,ModuleKind kind,int index)
+        {
+            IndexAreas();
+            return sectors[(world,kind)][index];
+        }
         int cursor;
         public readonly ResearchArchive Archive;
         public ScienceFund(ResearchArchive archive)
@@ -23,7 +34,10 @@ namespace OrbitalApes.Celestial
             while(cursor<Archive.Items.Count)
             {
                 var item=Archive.Items[cursor++];
-                if(SurveyGrid.Supports(item.Data.kind))surveyed.TryAdd(Key(item.Data),item);
+                if(!SurveyGrid.Supports(item.Data.kind) || !surveyed.TryAdd(Key(item.Data),item))continue;
+                var group=(item.Data.body,item.Data.kind);
+                if(!sectors.TryGetValue(group,out var cells))sectors[group]=cells=new List<Finding>();
+                cells.Add(item);
             }
         }
 
@@ -42,24 +56,31 @@ namespace OrbitalApes.Celestial
 
     public readonly struct LaunchQuote
     {
-        public readonly long Pad,Hardware,Fuel;
-        public long Total=>Pad+Hardware+Fuel;
+        public readonly long Pad,Hardware,Assembly,Fuel;
+        public long Total=>Pad+Hardware+Assembly+Fuel;
+        public static long PartPrice(VehiclePart part)=>BasePrice(part.Spec);
+        public static long HardwarePrice(VehiclePart part,VehicleDrawing drawing)
+            =>PartPrice(part)+(FairingProfile.IsBase(part)?
+                (long)Math.Ceiling(.16*new FairingProfile(part,drawing.parts).Mass):0);
+
+        public static long BasePrice(PartSpec spec)
+        {
+            return 40+(long)Math.Ceiling(.16*spec.Dry)+
+                (spec.Motor?420:spec.Instrument?190:spec.Equipment?75:0);
+        }
 
         public LaunchQuote(VehicleDrawing drawing)
         {
             if(drawing==null)throw new ArgumentNullException(nameof(drawing));
             Pad=drawing.parts.Count==0?0:300;
-            Hardware=Fuel=0;
+            Hardware=Assembly=Fuel=0;
             checked
             {
                 foreach(var part in drawing.parts)
                 {
-                    var spec=part.Spec;
                     if(!(part.fill>=0 && part.fill<=1))throw new ArgumentException("Fill");
-                    Hardware+=40+(long)Math.Ceiling(.16*spec.Dry)+
-                        (spec.Motor?420:spec.Instrument?190:spec.Equipment?75:0);
-                    if(FairingProfile.IsBase(part))
-                        Hardware+=(long)Math.Ceiling(.16*new FairingProfile(part,drawing.parts).Mass);
+                    Hardware+=HardwarePrice(part,drawing);
+                    Assembly+=18;
                     Fuel+=(long)Math.Ceiling(part.Fuel*.045);
                 }
             }

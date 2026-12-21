@@ -162,6 +162,7 @@ Shader "Orbital Apes/Pad steel"
                 float3 heat=fire*pool*float3(3.41,1.09,.182)/(1+.059*p.y*p.y);
                 color+=(lamp*float3(1,.7,.34)+heat)*(.14+paint);
                 color+=NearbyRadiance(TransformObjectToWorld(p),TransformObjectToWorldNormal(n),paint,0);
+                color*=BootContact(TransformObjectToWorld(p));
                 return half4(color,1);
             }
             ENDHLSL

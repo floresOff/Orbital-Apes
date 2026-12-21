@@ -7,7 +7,7 @@ namespace OrbitalApes.Celestial
 {
     // One writer per slot. The envelope contains the account and its latest
     // resumable centre/flight. Research has its own existing append-only journal.
-    public sealed class SpaceProgram
+    public sealed partial class SpaceProgram
     {
         public const int Slots=3,Seed=30000,Reserve=8000,NameLimit=24;
         [Serializable] sealed class Record
@@ -15,6 +15,11 @@ namespace OrbitalApes.Celestial
             public int format,slot;
             public string id,name,revision,centre,probe;
             public long sequence,paid,support,launches,lastCost,minimumIncome;
+            public System.Collections.Generic.List<ProgramPayment> book;
+            public long earned;
+            public string active;
+            public bool legacy,reused;
+            public Missions missions;
             public Record Copy()=>(Record)MemberwiseClone();
         }
 
@@ -35,7 +40,7 @@ namespace OrbitalApes.Celestial
         public string Scope(string key)=>"OA.Career."+record.id+"."+key;
         public string ArchivePath=>Path.Combine(Path.GetDirectoryName(file),"Research.log");
         public ScienceFund Fund=>fund??=new ScienceFund(new ResearchArchive(ArchivePath));
-        public long Balance=>Seed+Fund.Total+Support-Expenses;
+        public long Balance=>Receipts-Expenses;
         public long Shortfall=>Math.Max(0,Reserve-Balance);
         public bool Ready=>Fund.Archive.Error==null && Fund.Total>=record.minimumIncome;
         public string Error { get; private set; }
@@ -66,7 +71,8 @@ namespace OrbitalApes.Celestial
             string directory=Path.GetDirectoryName(file);
             if(Directory.Exists(directory))throw new IOException("Reserved career slot");
             Directory.CreateDirectory(directory);
-            var initial=new Record{format=1,slot=slot,id=Guid.NewGuid().ToString("N"),revision=revision,name=name};
+            var initial=new Record{slot=slot,id=Guid.NewGuid().ToString("N"),revision=revision,name=name};
+            OpenBook(initial);
             var p=new SpaceProgram(file,initial,null);
             p.Write(initial);
             return p;
@@ -83,17 +89,39 @@ namespace OrbitalApes.Celestial
             string json=line.Substring(65),hash=CelestialSystem.Hash(json);
             if(line.Substring(0,64)!=hash)throw new InvalidDataException("Career checksum");
             var r=JsonUtility.FromJson<Record>(json);
-            if(r==null || r.format!=1 || r.slot!=slot || !ValidName(r.name) || r.revision!=revision ||
+            if(r==null || r.format is not (1 or 2 or 3 or Format) || r.slot!=slot || !ValidName(r.name) || r.revision!=revision ||
                 !Guid.TryParseExact(r.id,"N",out _) || r.sequence<0 || r.paid<0 || r.support<0 ||
                 r.launches<0 || r.lastCost<0 || r.lastCost>r.paid || r.minimumIncome<0 ||
                 r.support>long.MaxValue/4 || r.minimumIncome>long.MaxValue/4 ||
-                r.paid>Seed+r.support+r.minimumIncome)
+                r.earned<0 || r.earned>long.MaxValue/4 || r.paid>Seed+r.support+r.minimumIncome+r.earned)
                 throw new InvalidDataException("Career version or values");
+            bool beforeMissions=r.format<3;
+            if(r.format==1)
+            {
+                if(r.earned!=0 || !string.IsNullOrEmpty(r.active) || r.reused || r.book?.Count>0)
+                    throw new InvalidDataException("Mixed account versions");
+                r.legacy=true;
+                OpenBook(r);
+            }
+            if(beforeMissions)
+            {
+                if(r.missions?.jobs?.Count>0 || r.missions?.firsts?.Count>0 || r.missions?.flights?.Count>0)
+                    throw new InvalidDataException("Mixed mission versions");
+                r.format=Format;r.missions=new Missions();
+                foreach(var b in r.book)
+                    if(b.kind==AccountKind.Rollout)RegisterFlight(r,b.name,b.launch);
+            }
+            if(r.format==3 && r.missions?.jobs!=null)
+                foreach(var a in r.missions.jobs)
+                    if(a.terms.Question || a.terms.sectors!=0)throw new InvalidDataException("Mixed brief versions");
+            r.format=Format;
+            CheckBook(r);
             return new SpaceProgram(file,r,hash);
         }
 
         void Write(Record next)
         {
+            CheckBook(next);
             string json=JsonUtility.ToJson(next),hash=CelestialSystem.Hash(json);
             string temp=file+".tmp";
             // A crashed writer releases its OS file handle. The next valid
@@ -110,7 +138,10 @@ namespace OrbitalApes.Celestial
                 if(digest==null)File.Move(temp,file);
                 else
                 {
-                    if(Open(Path.GetDirectoryName(Path.GetDirectoryName(file)),Slot,record.revision)?.digest!=digest)
+                    // An identical hash and payload are the previously validated generation.
+                    string previous=File.ReadAllText(file,Utf8);
+                    if(!previous.StartsWith(digest+" ",StringComparison.Ordinal) ||
+                        CelestialSystem.Hash(previous.Substring(65))!=digest)
                         throw new IOException("Stale career writer");
                     File.Replace(temp,file,file+".bak");
                 }
@@ -139,7 +170,7 @@ namespace OrbitalApes.Celestial
 
         public bool Save(string centre,string probe)
         {
-            var next=record.Copy();
+            var next=Begin();
             next.centre=centre;
             next.probe=probe;
             return Commit(next);
@@ -148,21 +179,29 @@ namespace OrbitalApes.Celestial
         public bool Refill()
         {
             if(!Ready || Shortfall<=0)return false;
-            var next=record.Copy();
+            var next=Begin();
             next.support+=Shortfall;
+            Append(next,new ProgramPayment{kind=AccountKind.Support,amount=Shortfall,launch=Launches});
             return Commit(next);
         }
 
         // The pad and its invoice are one commit. A power cut leaves either
         // the earlier state or the paid vehicle, never an intermediate debit.
-        public bool Purchase(LaunchQuote invoice,string centre,string probe)
+        public bool Purchase(LaunchQuote invoice,string centre,string probe,string name=null,string ticket=null)
         {
             if(!Ready || invoice.Total<=0 || invoice.Total>Balance || string.IsNullOrEmpty(centre) || string.IsNullOrEmpty(probe))return false;
-            var next=record.Copy();
+            ticket??=Guid.NewGuid().ToString("N");
+            if(!Guid.TryParseExact(ticket,"N",out _) || OwnsFlight(ticket))return false;
+            var next=Begin();
+            next.active=ticket;next.reused=false;
             next.centre=centre;next.probe=probe;
             next.lastCost=invoice.Total;
             next.paid+=invoice.Total;
             next.launches++;
+            RegisterFlight(next,ValidName(name)?name:null,next.launches);
+            Append(next,new ProgramPayment{kind=AccountKind.Rollout,amount=-invoice.Total,launch=next.launches,
+                ticket=ticket,name=ValidName(name)?name:null,hardware=invoice.Hardware,assembly=invoice.Assembly,
+                fuel=invoice.Fuel,pad=invoice.Pad});
             return Commit(next);
         }
     }
