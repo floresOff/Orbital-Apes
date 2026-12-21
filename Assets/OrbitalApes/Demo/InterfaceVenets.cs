@@ -28,7 +28,8 @@ namespace OrbitalApes.Demo
             notice.GetComponent<UnityEngine.UI.Image>().raycastTarget=false;
             var toast=ui.CaptionAt(notice,"",10,24,372,18,Success,700,TextAnchor.MiddleCenter);
             onTelemetry+=()=>{
-                bool shown=Time.unscaledTime<saveUntil;
+                bool inBay=PortState.mode==Place.Assembly && inspection==null && !FairingDeskOpen;
+                bool shown=!inBay && Time.unscaledTime<saveUntil;
                 if(shown)toast.text=saveMessage;
                 if(shown!=notice.gameObject.activeSelf)notice.gameObject.SetActive(shown);
             };

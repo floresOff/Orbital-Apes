@@ -347,7 +347,7 @@ namespace OrbitalApes.Demo
         {
             int parked=Drawing.parts.Count-LaunchDrawing.parts.Count;
             if(parked<=0)return;
-            var strip=ui.Panel(page,W*.5f-188,119,440,58,TileArt);
+            var strip=ui.Panel(page,W*.5f-188,125,440,58,TileArt);
             ui.Icon(strip,"Rocket",27,29,20,Success);
             ui.CaptionAt(strip,"На старт   "+LaunchDrawing.parts.Count,47,29,108,16,null,700);
             ui.CaptionAt(strip,"В цехе   "+parked,155,29,96,16,Secondary);
@@ -419,13 +419,14 @@ namespace OrbitalApes.Demo
                 if(!held)
                 {
                     bool message=notice!=null && (confirmPad || Time.unscaledTime<messageUntil);
-                    string body=message?notice:Drawing.parts.Count==0?"Перетащи первую деталь из каталога в цех":
+                    bool saved=!message && Time.unscaledTime<saveUntil;
+                    string body=message?notice:saved?saveMessage:Drawing.parts.Count==0?"Перетащи первую деталь из каталога в цех":
                         lensTool!=null?"Правая кнопка — обзор    ·    Колесо — зум":
                         buildTool!=BuildTool.Select?"Тяни за ось или используй кнопки у детали":
                         catalogFolded || library?"Открой каталог, чтобы взять деталь":null;
                     if(idle.gameObject.activeSelf!=(body!=null))idle.gameObject.SetActive(body!=null);
                     info.text=body??"";
-                    info.color=message?OaTheme.Focus:Secondary;
+                    info.color=message?OaTheme.Focus:saved?OaTheme.Text:Secondary;
                     return;
                 }
                 bool picking=buildTool==BuildTool.Select;
