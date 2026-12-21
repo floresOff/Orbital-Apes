@@ -19,6 +19,7 @@ namespace OrbitalApes.Celestial
             public long earned;
             public string active;
             public bool legacy,reused;
+            public Missions missions;
             public Record Copy()=>(Record)MemberwiseClone();
         }
 
@@ -88,18 +89,27 @@ namespace OrbitalApes.Celestial
             string json=line.Substring(65),hash=CelestialSystem.Hash(json);
             if(line.Substring(0,64)!=hash)throw new InvalidDataException("Career checksum");
             var r=JsonUtility.FromJson<Record>(json);
-            if(r==null || r.format is not (1 or Format) || r.slot!=slot || !ValidName(r.name) || r.revision!=revision ||
+            if(r==null || r.format is not (1 or 2 or Format) || r.slot!=slot || !ValidName(r.name) || r.revision!=revision ||
                 !Guid.TryParseExact(r.id,"N",out _) || r.sequence<0 || r.paid<0 || r.support<0 ||
                 r.launches<0 || r.lastCost<0 || r.lastCost>r.paid || r.minimumIncome<0 ||
                 r.support>long.MaxValue/4 || r.minimumIncome>long.MaxValue/4 ||
                 r.earned<0 || r.earned>long.MaxValue/4 || r.paid>Seed+r.support+r.minimumIncome+r.earned)
                 throw new InvalidDataException("Career version or values");
+            bool beforeMissions=r.format<3;
             if(r.format==1)
             {
                 if(r.earned!=0 || !string.IsNullOrEmpty(r.active) || r.reused || r.book?.Count>0)
                     throw new InvalidDataException("Mixed account versions");
                 r.legacy=true;
                 OpenBook(r);
+            }
+            if(beforeMissions)
+            {
+                if(r.missions?.jobs?.Count>0 || r.missions?.firsts?.Count>0 || r.missions?.flights?.Count>0)
+                    throw new InvalidDataException("Mixed mission versions");
+                r.format=Format;r.missions=new Missions();
+                foreach(var b in r.book)
+                    if(b.kind==AccountKind.Rollout)RegisterFlight(r,b.name,b.launch);
             }
             CheckBook(r);
             return new SpaceProgram(file,r,hash);
@@ -184,6 +194,7 @@ namespace OrbitalApes.Celestial
             next.lastCost=invoice.Total;
             next.paid+=invoice.Total;
             next.launches++;
+            RegisterFlight(next,ValidName(name)?name:null,next.launches);
             Append(next,new ProgramPayment{kind=AccountKind.Rollout,amount=-invoice.Total,launch=next.launches,
                 ticket=ticket,name=ValidName(name)?name:null,hardware=invoice.Hardware,assembly=invoice.Assembly,
                 fuel=invoice.Fuel,pad=invoice.Pad});

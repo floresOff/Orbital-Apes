@@ -100,11 +100,13 @@ namespace OrbitalApes.Demo
             }
             AgencyHeading(p,"FileChartLine","Источники средств",592,188,492);
             var f=c.Fund;
-            BillValue(p,"Стартовый грант",SpaceProgram.Seed,592,250,522);
-            BillValue(p,"Очки науки    × "+f.Archive.Points,f.Research,592,302,522);
-            BillValue(p,"Новые районы    × "+f.Areas,f.Cartography,592,354,522);
-            BillValue(p,"Поддержка фонда",c.Support,592,406,522);
-            BillValue(p,"Возврат оборудования",c.Earned,592,458,522);
+            BillValue(p,"Стартовый грант",SpaceProgram.Seed,592,232,522);
+            BillValue(p,"Очки науки    × "+f.Archive.Points,f.Research,592,276,522);
+            BillValue(p,"Новые районы    × "+f.Areas,f.Cartography,592,320,522);
+            BillValue(p,"Поддержка фонда",c.Support,592,364,522);
+            BillValue(p,"Возврат оборудования",c.Sum(AccountKind.Reuse),592,408,522);
+            BillValue(p,"Первые достижения",c.Sum(AccountKind.Milestone),592,452,522);
+            BillValue(p,"Контракты и премии",c.Sum(AccountKind.Contract)+c.Sum(AccountKind.Bonus),592,496,522);
             ui.CaptionAt(p,"Выбери столбец, чтобы открыть операцию.",0,577,673,17,Secondary);
             ui.Button(p,"История операций",798,550,322,54,()=>OpenStatement(),false,"ListTree");
         }
@@ -117,12 +119,15 @@ namespace OrbitalApes.Demo
             AccountKind.LegacyRollouts=>"Прошлые выкатки",
             AccountKind.Rollout=>"№ "+bill.launch.ToString("00")+"    "+(string.IsNullOrEmpty(bill.name)?"Выкатка":bill.name),
             AccountKind.Reuse=>"Возврат    /    № "+bill.launch.ToString("00"),
+            AccountKind.Contract or AccountKind.Milestone=>bill.name,
+            AccountKind.Bonus=>"Премия    /    "+bill.name,
             _=>"Операция"
         };
 
         static string BookingIcon(AccountKind kind)=>kind switch
         {
             AccountKind.Science=>"Microscope",AccountKind.Support=>"ShieldCheck",
+            AccountKind.Contract=>"ClipboardCheck",AccountKind.Bonus=>"Plus",AccountKind.Milestone=>"BadgeCheck",
             AccountKind.Rollout or AccountKind.LegacyRollouts=>"Rocket",AccountKind.Reuse=>"Parachute",_=>"Gem"
         };
 
@@ -188,6 +193,9 @@ namespace OrbitalApes.Demo
                     AccountKind.LegacyRollouts=>$"Всего выкаток в старой версии — {b.launch}. В сохранении есть их общая сумма без разбивки по деталям.",
                     AccountKind.Support=>"Резерв помогает запустить следующий аппарат после потери предыдущего. Это безвозмездная помощь.",
                     AccountKind.Reuse=>"После мягкого возвращения Венец компенсирует 45% стоимости уцелевших деталей капсулы. Расходы на топливо и работы не возмещаются.",
+                    AccountKind.Contract=>"Выплата за выполненный контракт. Условия и итоги останутся в истории заказов.",
+                    AccountKind.Bonus=>"Премия за дополнительную задачу по контракту. Основная сумма записана отдельно.",
+                    AccountKind.Milestone=>"Государственная программа. Выплата за первое достижение начислена независимо от контрактов.",
                     _=>"Первоначальное финансирование программы. Потрать его на свои первые запуски или исследования."
                 };
                 Paragraph(p,description,24,201,440,209,18);

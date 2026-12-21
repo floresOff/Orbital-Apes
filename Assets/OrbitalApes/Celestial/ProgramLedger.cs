@@ -6,7 +6,7 @@ using UnityEngine;
 namespace OrbitalApes.Celestial
 {
     // Stored values. Append new categories at the end.
-    public enum AccountKind { Endowment, Science, Support, LegacyRollouts, Rollout, Reuse }
+    public enum AccountKind { Endowment, Science, Support, LegacyRollouts, Rollout, Reuse, Milestone, Contract, Bonus }
 
     // A copy of a booking, never a reference into the mutable save. Index in
     // the book is the order of payment, even if the simulation clock is rewound.
@@ -22,7 +22,7 @@ namespace OrbitalApes.Celestial
 
     public sealed partial class SpaceProgram
     {
-        public const int Format=2;
+        public const int Format=3;
         public bool Imported=>record.legacy;
         public long Receipts=>Seed+Fund.Total+Support+record.earned;
         public long Earned=>record.earned;
@@ -58,6 +58,7 @@ namespace OrbitalApes.Celestial
         {
             r.format=Format;
             r.book=new List<ProgramPayment>();
+            r.missions=new Missions();
             Append(r,new ProgramPayment{kind=AccountKind.Endowment,amount=Seed});
             if(!r.legacy)return;
             if(r.minimumIncome>0)Append(r,new ProgramPayment{kind=AccountKind.Science,amount=r.minimumIncome});
@@ -69,6 +70,7 @@ namespace OrbitalApes.Celestial
         {
             var next=record.Copy();
             next.book=new List<ProgramPayment>(record.book);
+            next.missions=record.missions.Copy();
             if(Fund.Total>record.minimumIncome)Append(next,ResearchLine(record,Fund.Total));
             return next;
         }
@@ -109,6 +111,10 @@ namespace OrbitalApes.Celestial
                         !returned && b.launch==flights && b.amount<last:
                         returned=true;income+=b.amount;
                         break;
+                    case AccountKind.Contract:case AccountKind.Bonus:case AccountKind.Milestone:
+                        if(b.amount<=0 || b.launch!=flights)throw new InvalidDataException("Mission payment");
+                        income+=b.amount;
+                        break;
                     default:throw new InvalidDataException("Account line");
                 }
             }
@@ -116,6 +122,7 @@ namespace OrbitalApes.Celestial
                 support!=r.support || expenses!=r.paid || income!=r.earned ||
                 (active??"")!=(r.active??"") || returned!=r.reused)
                 throw new InvalidDataException("Account reconciliation");
+            ValidateMissions(r);
         }
 
         public bool OwnsFlight(string ticket)=>!string.IsNullOrEmpty(ticket) && record.active==ticket;

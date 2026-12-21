@@ -7,7 +7,7 @@ namespace OrbitalApes.Demo
 {
     public sealed partial class AurelisView
     {
-        enum AgencyPage { Overview, Finance, Invoice, Statement }
+        enum AgencyPage { Overview, Finance, Invoice, Statement, Contracts, Programmes, Honours }
         AgencyPage agencyPage;
         int ledgerPick,ledgerFilter;
         bool InBay=>InRoom && Center.RoomId==0 && Workbench!=null;
@@ -75,12 +75,18 @@ namespace OrbitalApes.Demo
             Tab(AgencyPage.Overview,"Обзор","LayoutGrid");
             Tab(AgencyPage.Finance,"Финансы","ChartSpline",agencyPage==AgencyPage.Statement);
             if(InBay)Tab(AgencyPage.Invoice,"Смета","Scale");
+            Tab(AgencyPage.Contracts,"Контракты","ClipboardCheck");
+            Tab(AgencyPage.Programmes,"Программы","Waypoints");
+            Tab(AgencyPage.Honours,"Достижения","BadgeCheck");
             var body=OaControls.Node(shell,"Рабочая область",312,117,1120,608);
             switch(agencyPage)
             {
                 case AgencyPage.Invoice when InBay:DrawInvoice(body);break;
                 case AgencyPage.Statement:DrawStatement(body);break;
                 case AgencyPage.Finance:DrawFinances(body);break;
+                case AgencyPage.Contracts:DrawBoard(body);break;
+                case AgencyPage.Programmes:DrawProgrammes(body);break;
+                case AgencyPage.Honours:DrawHonours(body);break;
                 default:DrawAgencyHome(body);break;
             }
 
@@ -113,6 +119,8 @@ namespace OrbitalApes.Demo
                 "Новый район и анализ данных приносят финансирование, даже если ты летишь по своему плану.",
                 0,497,1114,19);
             ui.Button(p,"Открыть финансы",0,548,286,56,OpenFinances,false,"ChartSpline");
+            ui.Button(p,"Найти контракт",302,548,286,56,()=>{SetBoard(0);ShowAgency(AgencyPage.Contracts);},false,"ClipboardCheck");
+            ui.Button(p,"Все направления",604,548,300,56,()=>ShowAgency(AgencyPage.Programmes),false,"Waypoints");
         }
 
         void OpenFinances()=>ShowAgency(AgencyPage.Finance);

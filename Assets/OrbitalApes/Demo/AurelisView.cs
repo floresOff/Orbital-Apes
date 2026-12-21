@@ -331,6 +331,7 @@ namespace OrbitalApes.Demo
                 Snapshot=CelestialEphemeris.EvaluateAll(Catalogue,instant);
             if(LabOpen) StepProbes();
             if(fieldKit!=null)StepSuit();
+            CheckAchievements();
             CheckProgramReturn();
             AdvanceFeel();
             long projection=Watch.GetTimestamp();
