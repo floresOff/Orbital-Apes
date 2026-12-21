@@ -21,6 +21,7 @@ namespace OrbitalApes.Celestial
             public bool legacy,reused;
             public Missions missions;
             public GroundService facilities;
+            public Kit kits;
             public bool profile;
             public Record Copy()=>(Record)MemberwiseClone();
         }
@@ -48,12 +49,13 @@ namespace OrbitalApes.Celestial
                 if(fund!=null)return fund;
                 fund=new ScienceFund(new ResearchArchive(ArchivePath));
                 ApplyServices();
+                citationsValid=CheckCitations();
                 return fund;
             }
         }
         public long Balance=>Receipts-Expenses;
         public long Shortfall=>Math.Max(0,Reserve-Balance);
-        public bool Ready=>Fund.Archive.Error==null && Fund.Total>=record.minimumIncome;
+        public bool Ready=>Fund.Archive.Error==null && citationsValid && Fund.Total>=record.minimumIncome;
         public string Error { get; private set; }
 
         static string Location(string root,int slot)
@@ -100,12 +102,13 @@ namespace OrbitalApes.Celestial
             string json=line.Substring(65),hash=CelestialSystem.Hash(json);
             if(line.Substring(0,64)!=hash)throw new InvalidDataException("Career checksum");
             var r=JsonUtility.FromJson<Record>(json);
-            if(r==null || r.format is not (1 or 2 or 3 or 4 or Format) || r.slot!=slot || !ValidName(r.name) || r.revision!=revision ||
+            if(r==null || r.format is not (1 or 2 or 3 or 4 or 5 or Format) || r.slot!=slot || !ValidName(r.name) || r.revision!=revision ||
                 !Guid.TryParseExact(r.id,"N",out _) || r.sequence<0 || r.paid<0 || r.support<0 ||
                 r.launches<0 || r.lastCost<0 || r.lastCost>r.paid || r.minimumIncome<0 ||
                 r.support>long.MaxValue/4 || r.minimumIncome>long.MaxValue/4 ||
                 r.earned<0 || r.earned>long.MaxValue/4 || r.paid>Seed+r.support+r.minimumIncome+r.earned)
                 throw new InvalidDataException("Career version or values");
+            if(r.format<6 && r.kits!=0)throw new InvalidDataException("Mixed engineering versions");
             if(r.format<5 && (r.facilities!=0 || r.profile))throw new InvalidDataException("Mixed port versions");
             bool beforeMissions=r.format<3;
             if(r.format==1)
@@ -202,7 +205,7 @@ namespace OrbitalApes.Celestial
         // the earlier state or the paid vehicle, never an intermediate debit.
         public bool Purchase(LaunchQuote invoice,string centre,string probe,string name=null,string ticket=null)
         {
-            if(!Ready || Needs(invoice)!=GroundService.None || invoice.Total<=0 || invoice.Total>Balance || string.IsNullOrEmpty(centre) || string.IsNullOrEmpty(probe))return false;
+            if(!Ready || Missing(invoice)!=0 || Needs(invoice)!=GroundService.None || invoice.Total<=0 || invoice.Total>Balance || string.IsNullOrEmpty(centre) || string.IsNullOrEmpty(probe))return false;
             ticket??=Guid.NewGuid().ToString("N");
             if(!Guid.TryParseExact(ticket,"N",out _) || OwnsFlight(ticket))return false;
             var next=Begin();

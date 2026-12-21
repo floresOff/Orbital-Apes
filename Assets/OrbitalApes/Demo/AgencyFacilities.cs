@@ -150,6 +150,7 @@ namespace OrbitalApes.Demo
                 $"Деталей {quote.Parts} из {PortProject.BaseParts}. Нужен высотный кран.":
                 $"Высота {quote.Height:F1} м. Нужен высотный кран.";
             if((services&G.Pad)!=0)return $"Масса {quote.Mass/1000:F1} т. Усиль площадку для старта свыше 32 т.";
+            if((quote.Kits&(Kit.Buffer|Kit.Composite))!=0)return "Для S3-B и H1-R нужна точная сборка.";
             return "Для O5, спектрографа и A30 нужна точная сборка.";
         }
     }

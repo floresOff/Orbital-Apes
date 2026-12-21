@@ -138,7 +138,7 @@ namespace OrbitalApes.Demo
                 return;
             }
             if(p.Spec.Lamp){LightCard(card,p,lab);return;}
-            var spec=ScienceSpec.For(p.kind);
+            var spec=ScienceSpec.For(p.Spec);
             if(p.kind==K.Spectrograph)
             {
                 var lens=lab.Bus.Parts.FirstOrDefault(q=>lab.Spectrometer(q.id)?.id==p.id);

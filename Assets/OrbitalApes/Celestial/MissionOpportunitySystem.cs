@@ -55,6 +55,7 @@ namespace OrbitalApes.Celestial
                 {
                     Q.Telemetry or Q.Economy=>1800,
                     Q.MaxLoads or Q.ThermalLag or Q.Layers=>4200,
+                Q.Sunlight=>3100,
                     Q.Transect or Q.Polarity or Q.RepeatProfile=>5600,
                     Q.Gravity or Q.Field or Q.Diameter or Q.Sample=>3800,
                     Q.Scale or Q.Gas or Q.Habitat=>3000,

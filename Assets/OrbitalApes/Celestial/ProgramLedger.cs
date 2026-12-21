@@ -6,7 +6,7 @@ using UnityEngine;
 namespace OrbitalApes.Celestial
 {
     // Stored values. Append new categories at the end.
-    public enum AccountKind { Endowment, Science, Support, LegacyRollouts, Rollout, Reuse, Milestone, Contract, Bonus, Facility }
+    public enum AccountKind { Endowment, Science, Support, LegacyRollouts, Rollout, Reuse, Milestone, Contract, Bonus, Facility, Trial }
 
     // A copy of a booking, never a reference into the mutable save. Index in
     // the book is the order of payment, even if the simulation clock is rewound.
@@ -22,7 +22,7 @@ namespace OrbitalApes.Celestial
 
     public sealed partial class SpaceProgram
     {
-        public const int Format=5;
+        public const int Format=6;
         public bool Imported=>record.legacy;
         public long Receipts=>Seed+Fund.Total+Support+record.earned;
         public long Earned=>record.earned;
@@ -84,6 +84,7 @@ namespace OrbitalApes.Celestial
             string active=null;
             bool returned=false,legacy=false;
             GroundService built=GroundService.None;
+            Kit certified=Kit.None;
             var ids=new HashSet<string>();
             for(int i=0;i<r.book.Count;i++)
             {
@@ -100,6 +101,10 @@ namespace OrbitalApes.Celestial
                     case AccountKind.LegacyRollouts when r.legacy && !legacy && flights==0 && b.launch>0 && b.amount<0:
                         legacy=true;
                         flights=b.launch;expenses-=b.amount;
+                        break;
+                    case AccountKind.Trial when b.launch==flights:
+                        certified=PartUpgrade.Receipt(b,certified);
+                        expenses-=b.amount;
                         break;
                     case AccountKind.Facility when b.launch==flights:
                         built=PortProject.Receipt(b,built);
@@ -127,6 +132,7 @@ namespace OrbitalApes.Celestial
                 support!=r.support || expenses!=r.paid || income!=r.earned ||
                 (active??"")!=(r.active??"") || returned!=r.reused)
                 throw new InvalidDataException("Account reconciliation");
+            if(certified!=r.kits)throw new InvalidDataException("Bench tests");
             if(built!=r.facilities || r.profile && (built&GroundService.Control)==0)
                 throw new InvalidDataException("Ground services");
             ValidateMissions(r);

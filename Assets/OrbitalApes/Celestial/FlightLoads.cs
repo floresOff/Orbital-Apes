@@ -21,7 +21,8 @@ namespace OrbitalApes.Celestial
             };
             public ScienceReading Pressure,Heat,Skin;
             double low=double.MaxValue,high=double.MinValue;
-            public bool Ready=>Pairs>=4 && high-low>=5000 && Pressure.value>0 && Heat.third>0;
+            public double AltitudeSpan=>Pairs>0?high-low:0;
+            public bool Ready=>Pairs>=4 && AltitudeSpan>=5000 && Pressure.value>0 && Heat.third>0;
 
             public void Include(ScienceReading r)
             {

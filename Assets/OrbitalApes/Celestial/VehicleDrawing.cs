@@ -128,7 +128,8 @@ namespace OrbitalApes.Celestial
         public string contour;
         public int panels,seam;
         [NonSerialized] public FairingLeaf Leaf;
-        public PartSpec Spec=>Leaf?.Spec??PartSpec.Get(kind);
+        public bool upgraded;
+        public PartSpec Spec=>Leaf?.Spec??(upgraded?PartUpgrade.For(kind).Fitted:PartSpec.Get(kind));
         public Vector3 Axis=>rotation*Vector3.up;
         public Vector3 Top=>position+Axis*(Spec.Height*.5f);
         public Vector3 Bottom=>position-Axis*(Spec.Height*.5f);
@@ -165,10 +166,11 @@ namespace OrbitalApes.Celestial
                 d.version==2 && d.sequenceSize>0 && d.sequenceSize<=StageSequence.Limit)) throw new FormatException("Версия чертежа");
             var nodes=new Dictionary<int,int>();
             var banks=new Dictionary<int,ModuleKind>();
+            static bool InvalidUpgrade(VehiclePart p)=>p.upgraded && PartUpgrade.For(p.kind)==null;
             foreach(var p in d.parts)
             {
                 if(p==null || p.limiter<0 || p.limiter>100 || p.command<0 || p.command>d.sequenceSize || p.id<=0 || p.id>int.MaxValue-100000 || p.bank<0 || p.bank>p.id || !nodes.TryAdd(p.id,p.parent) ||
-                    (uint)p.kind>=PartSpec.All.Count || !FairingProfile.Valid(p) || !(p.fill>=0 && p.fill<=1) ||
+                    (uint)p.kind>=PartSpec.All.Count || InvalidUpgrade(p) || !FairingProfile.Valid(p) || !(p.fill>=0 && p.fill<=1) ||
                     !(p.position.sqrMagnitude<1e8f) || !(Mathf.Abs(Quaternion.Dot(p.rotation,p.rotation)-1)<.0001f))
                     throw new FormatException("Некорректная деталь");
                 if(p.command>0 && !StageSequence.Commandable(p))throw new FormatException("Неизвестная команда");
@@ -433,6 +435,17 @@ namespace OrbitalApes.Celestial
                 if(p.id==Selected || (together?StageSequence.IsCut(p):p.kind==host.kind) &&
                     sequence.At(p.id)==sequence.At(host.id))change(p);
             Replace(d,Selected);
+        }
+
+        public bool FitOption(bool fitted)
+        {
+            if(Active is not { } host || PartUpgrade.For(host.kind)==null || host.upgraded==fitted)return false;
+            var d=Drawing.Copy();
+            foreach(var p in d.parts)
+                if(p.id==Selected || host.bank>0 && p.bank==host.bank && p.kind==host.kind)
+                    p.upgraded=fitted;
+            Replace(d,Selected);
+            return true;
         }
 
         public void ToggleAutomatic()

@@ -13,6 +13,7 @@ namespace OrbitalApes.Celestial
         internal static Inquiry[] Leads(ScienceReading r)=>r.kind switch
         {
             K.Densimeter when r.value>0=>new[]{Q.Density,Q.Uniform},
+            K.Radiometer when Evidence.ValidFlux(r)=>new[]{Q.Sunlight},
             K.Gravimeter when r.aux>0=>new[]{Q.Gravity},
             K.Telescope when r.range>0=>new[]{Q.Disk},
             K.Sampler when r.surveyed=>new[]{Q.Sample},
@@ -22,9 +23,12 @@ namespace OrbitalApes.Celestial
 
         internal static (D,string,string,string,E) Describe(Q kind,ScienceReading r)=>kind switch
         {
+            Q.Sunlight=>(D.Physics|D.Engineering,"Запас на затмение",
+                "Хватит ли энергии ленты S3 за десять минут света на работу A9 на свету и ещё двадцать минут в тени?",
+                "Изучи два замера L1 у одного мира. Видимость диска до 10 % и от 90 %. Идеальная ориентация и внешний накопитель.",0),
             Q.MaxLoads=>(D.Engineering|D.Physics,"Пики нагрузок",
                 "Совпадут ли в одном отсчёте максимальный скоростной напор и максимальный тепловой поток?",
-                "Нужны D3 и T1 на одном аппарате. Синхронно запусти серии и изучи оба канала. От 4 пар и 5 км перепада.",0),
+                "Изучи D3 и T1 одного полёта. От 4 синхронных пар, перепад от 5 км и нагрев в газе на скорости свыше 2 М.",0),
             Q.ThermalLag=>(D.Physics|D.Engineering,"Тепловая инерция",
                 "Приходится ли пик температуры обшивки на более позднюю пробу, чем максимум потока?",
                 "Проверь те же пары D3 и T1. Сравнение ограничено точностью шага съёмки.",0),
@@ -89,6 +93,7 @@ namespace OrbitalApes.Celestial
             return d.Kind switch
             {
                 Q.Density or Q.Uniform=>e.Span>=2000,
+                Q.Sunlight=>e.Low.third<=10 && e.High.third>=90,
                 Q.Scale=>e.Span>=5000 && e.Coverage>=3,
                 Q.Layers=>e.Coverage>=5,
                 Q.RepeatProfile=>d.Forecast.Count>=3,
@@ -148,12 +153,21 @@ namespace OrbitalApes.Celestial
             var e=d.Source;
             if(d.Forecast is { } model)
                 return $"Контроль   {model.Count} сл.    /    {model.Bottom.altitude/1000:F2}–{model.Top.altitude/1000:F2} км";
-            if(d.Partner.HasValue)return $"D3 + T1     /     синхронных пар   {d.CurrentPass?.Pairs??0}";
+            if(d.Partner.HasValue)
+            {
+                var pass=d.CurrentPass;
+                if(pass==null || pass.Pairs==0)return "D3 + T1   /   запусти совместную серию в полёте";
+                string row=$"Пар   {pass.Pairs}    /    перепад {pass.AltitudeSpan/1000:F2} км";
+                if(pass.Heat.third<=0)return row+"    /    нет нагрева, нужна скорость > 2 М";
+                if(pass.Pressure.value<=0)return row+"    /    нет скоростного напора";
+                return row+$"    /    пик {pass.Heat.third/1000:N2} кВт/м²";
+            }
             if(e.First.Physical && !e.Material)return "Нужна доставленная и изученная проба";
             if(e.Analyzed==0)return $"Получено {e.Received}   /   нужен анализ";
             return e.First.kind switch
             {
                 K.Magnetometer=>$"Секторы   {e.Coverage} из 12   /   изоляция от 75 %",
+                K.Radiometer when e.Low!=null=>$"Видимость диска   {e.Low.third:F1}–{e.High.third:F1} %",
                 K.Telescope=>$"Дальности   {e.Coverage}   /   Δ {Relative(e):P2}",
                 K.Sampler=>$"Районы отбора   {e.Coverage}",
                 _=>$"Слои   {e.Coverage}    /    перепад {e.Span/1000:F2} км"
@@ -180,6 +194,9 @@ namespace OrbitalApes.Celestial
                     if(d.Kind==Q.MaxLoads)
                         return (delta==0,$"Напор {left.value/1000:F1} кПа на {left.altitude/1000:F1} км. Поток {right.third/1000:F1} кВт/м² на {right.altitude/1000:F1} км. Разность времён пиков {delta:+0.0;-0.0;0} с.");
                     return (delta>0,$"Обшивка достигла {right.value:F1} К. Сдвиг относительно пика теплового потока {delta:+0.0;-0.0;0} с. Это максимумы среди отсчётов.");
+                case Q.Sunlight:
+                    double net=BenchTrial.Surplus(b.value,a.value);
+                    return (net>=0,$"На свету {b.value:F1} Вт/м², в тени {a.value:F1} Вт/м². Баланс цикла {net:+0.00;-0.00;0} Вт·ч. Встроенного запаса у обычной S3 нет.");
                 case Q.Density:
                     return (a.value>b.value,$"На высотах {a.altitude:F0} и {b.altitude:F0} м плотности составили {a.value:G4} и {b.value:G4} кг/м³. Вывод ограничен этим интервалом.");
                 case Q.Uniform:

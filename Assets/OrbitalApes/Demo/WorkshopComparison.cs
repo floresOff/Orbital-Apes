@@ -164,7 +164,7 @@ namespace OrbitalApes.Demo
             preview.raycastTarget=false;
             ui.Hit(body,"Модель "+p.Code,10,54,84,78,()=>Command(()=>Inspect(p)),null,"Осмотреть деталь со всех сторон");
             ui.CaptionAt(body,p.Name,99,81,237,17,null,700);
-            var spec=ScienceSpec.For(p.Kind);
+            var spec=ScienceSpec.For(p);
             string role=p.Kind switch
             {
                 ModuleKind.FlightComputer=>"Управление без пилота",

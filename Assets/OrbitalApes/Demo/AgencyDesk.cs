@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using OrbitalApes.Celestial;
 using UnityEngine;
 using static OrbitalApes.Demo.OaTheme;
@@ -7,7 +8,7 @@ namespace OrbitalApes.Demo
 {
     public sealed partial class AurelisView
     {
-        enum AgencyPage { Overview, Finance, Invoice, Statement, Contracts, Programmes, Honours, Facilities }
+        enum AgencyPage { Overview, Finance, Invoice, Statement, Contracts, Programmes, Honours, Facilities, Science, Technology }
         AgencyPage agencyPage;
         int ledgerPick,ledgerFilter;
         bool InBay=>InRoom && Center.RoomId==0 && Workbench!=null;
@@ -25,6 +26,14 @@ namespace OrbitalApes.Demo
                 ledgerPick=-1;
             }
             programMessage=null;
+            if(target==AgencyPage.Science && agencyPage!=target)
+            {
+                tray=Research.Items.Any(f=>!f.Studied)?Tray.Inbox:
+                    Research.Graph.Programs.Any(d=>!d.Resolved)?Tray.Hypotheses:
+                    Research.Graph.Journal.Count>0?Tray.Conclusions:Tray.Inbox;
+                trayPick=null;trayPage=0;
+            }
+            trialResult=null;
             agencyPage=target;
             approvingWorks=false;
             uiDirty=true;
@@ -78,6 +87,8 @@ namespace OrbitalApes.Demo
             if(InBay)Tab(AgencyPage.Invoice,"Смета","Scale");
             Tab(AgencyPage.Contracts,"Контракты","ClipboardCheck");
             Tab(AgencyPage.Programmes,"Программы","Waypoints");
+            Tab(AgencyPage.Science,"Наука","Microscope");
+            Tab(AgencyPage.Technology,"Технологии","Cpu");
             Tab(AgencyPage.Facilities,"Инфраструктура","Warehouse");
             Tab(AgencyPage.Honours,"Достижения","BadgeCheck");
             var body=OaControls.Node(shell,"Рабочая область",312,117,1120,608);
@@ -88,6 +99,8 @@ namespace OrbitalApes.Demo
                 case AgencyPage.Finance:DrawFinances(body);break;
                 case AgencyPage.Contracts:DrawBoard(body);break;
                 case AgencyPage.Programmes:DrawProgrammes(body);break;
+                case AgencyPage.Science:ScienceSummary(body);break;
+                case AgencyPage.Technology:DrawTechnology(body);break;
                 case AgencyPage.Facilities:DrawInfrastructure(body);break;
                 case AgencyPage.Honours:DrawHonours(body);break;
                 default:DrawAgencyHome(body);break;

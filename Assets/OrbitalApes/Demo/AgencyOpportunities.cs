@@ -8,13 +8,7 @@ namespace OrbitalApes.Demo
     {
         void OpenQuestion(Discovery study)
         {
-            if(!AtCenter || study==null || !CanEnterPort(2))return;
-            PlayWorld();
-            SelectFacility(2);
-            EnterFacility();
-            CompleteTransition();
-            OpenStudio();
-            if(scienceOpen)StudioItem(study,study.Ready?StudioTab.Lab:StudioTab.Plan);
+            if(study!=null)VisitLab(study);
         }
 
         string OrderAdvice(ContractTerms t,Agreement job)

@@ -60,6 +60,7 @@ namespace OrbitalApes.Celestial
         public readonly int Parts;
         public readonly double Mass,Height;
         public readonly bool Precision;
+        public readonly Kit Kits;
         public long Total=>Pad+Hardware+Assembly+Fuel;
         public static long PartPrice(VehiclePart part)=>BasePrice(part.Spec);
         public static long HardwarePrice(VehiclePart part,VehicleDrawing drawing)
@@ -69,7 +70,8 @@ namespace OrbitalApes.Celestial
         public static long BasePrice(PartSpec spec)
         {
             return 40+(long)Math.Ceiling(.16*spec.Dry)+
-                (spec.Motor?420:spec.Instrument?190:spec.Equipment?75:0);
+                (spec.Motor?420:spec.Instrument?190:spec.Equipment?75:0)+
+                (PartUpgrade.For(spec.Kind) is { } kit && kit.Fitted==spec?kit.Surcharge:0);
         }
 
         public LaunchQuote(VehicleDrawing drawing)
@@ -79,7 +81,7 @@ namespace OrbitalApes.Celestial
             Parts=drawing.parts.Count;
             Height=drawing.Bounds().size.y;
             Mass=drawing.InitialMass;
-            Precision=false;
+            Precision=false;Kits=Kit.None;
             Pad=drawing.parts.Count==0?0:300;
             Hardware=Assembly=Fuel=0;
             checked
@@ -89,6 +91,12 @@ namespace OrbitalApes.Celestial
                     if(!(part.fill>=0 && part.fill<=1))throw new ArgumentException("Fill");
                     Hardware+=HardwarePrice(part,drawing);
                     Precision|=PortProject.Precision(part.kind);
+                if(part.upgraded)
+                {
+                    var kit=PartUpgrade.For(part.kind);
+                    Kits|=kit.Id;
+                    Precision|=kit.Precision;
+                }
                     Assembly+=18;
                     Fuel+=(long)Math.Ceiling(part.Fuel*.045);
                 }

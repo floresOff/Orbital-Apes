@@ -50,7 +50,7 @@ namespace OrbitalApes.Demo
                     ModuleKind.Nose=>new[]{"Закрывает торец ускорителя","Снижает сопротивление в воздухе"},
                     ModuleKind.Adapter=>new[]{"Переход с 1,44 на 2,00 м","Между узкой и широкой секциями"},
                     ModuleKind.Radial=>new[]{"Парный сброс по команде или авто","Сбоку на бак, затем бак и двигатель"},
-                    _ when p.Kind>=ModuleKind.Truss=>new[]{ScienceSpec.For(p.Kind).Brief,ScienceSpec.For(p.Kind).Mounting},
+                    _ when p.Kind>=ModuleKind.Truss=>new[]{ScienceSpec.For(p).Brief,ScienceSpec.For(p).Mounting},
                     _=>new[]{"Разделение по команде или авто","Под двигателем или спутником"}
                 };
                 ui.CaptionAt(stats,lines[0],24,199,314,16,Lavender);
@@ -219,7 +219,8 @@ namespace OrbitalApes.Demo
                 bool fill=p.Spec.Capacity>0;
                 bool link=Workbench.Partners>1;
                 bool shell=FairingProfile.IsBase(p);
-                float height=gizmo?175:stage || fill || link || shell || p.kind==ModuleKind.Cabin?130:78;
+                var kit=PartUpgrade.For(p.kind);
+                float height=gizmo?175:stage || fill || link || shell || kit!=null || p.kind==ModuleKind.Cabin?130:78;
                 card=ui.Panel(page,x,H-179-height,352,height);
                 ui.CaptionAt(card,p.Spec.Code+"   "+p.Spec.Name,17,25,226,18,null,700);
                 ui.Icon(card,"ChevronDown",268,25,18,Secondary);
@@ -253,6 +254,7 @@ namespace OrbitalApes.Demo
                     ui.Button(card,localAxes?"Локально":"По цеху",14,121,148,41,()=>{localAxes=!localAxes;uiDirty=true;},false,null,localAxes,"Система координат");
                     ui.Button(card,"Готово",171,121,165,41,()=>SetBuildTool(BuildTool.Select),false,"Check");
                 }
+                else if(kit!=null)UpgradeButton(card,p,kit,link);
                 else if(p.kind==ModuleKind.Cabin)CabinFeet(p,card);
                 else if(shell)
                     ui.Button(card,"Форма и раскрытие",13,73,link?258:325,42,EditFairing,false,"SlidersHorizontal");

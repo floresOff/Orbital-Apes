@@ -103,6 +103,7 @@ namespace OrbitalApes.Demo
             reviewRetry=retryRefundAt=0;
             ResetMissionDesk();
             construction=GroundService.Assembly;approvingWorks=false;
+            prototype=Kit.Recorder;trialResult=null;trialLoad=1;trayPick=null;trayPage=0;tray=Tray.Inbox;
             research=next?.Fund.Archive;
             noteId=pendingRecord=studioId=null;
             writing=null;discoveryIndex=null;selectionFilter=default;
@@ -183,6 +184,12 @@ namespace OrbitalApes.Demo
         {
             if(Career==null)return true;
             var quote=new LaunchQuote(Drawing);
+            if(Career.Missing(quote)!=Kit.None)
+            {
+                ProjectsFor(Career.Missing(quote));
+                programMessage="Для этой доработки нужен стенд. Можно вернуть штатную деталь.";
+                return false;
+            }
             var services=Career.Needs(quote);
             if(services!=GroundService.None)
             {

@@ -43,12 +43,12 @@ namespace OrbitalApes.Demo
                 var quote=ui.Hit(page,"Смета",next,-4,173,50,OpenBudget,Strip,
                     "Смета и бюджет   ·   В наличии "+Coins(Career.Balance));
                 ui.Icon(quote.transform,"Scale",24,28,21);
-                ui.CaptionAt(quote.transform,Coins(cost),44,27,118,16,cost>Career.Balance?Danger:Career.Needs(invoice)!=0?Warning:OaTheme.Text);
+                ui.CaptionAt(quote.transform,Coins(cost),44,27,118,16,cost>Career.Balance?Danger:Career.Needs(invoice)!=0 || Career.Missing(invoice)!=0?Warning:OaTheme.Text);
             }
             if(LaunchDrawing.parts.Any(p=>p.Spec.Equipment) || research?.Notebook.Pinned!=null)
             {
                 var payload=BuildPlan?.Stages[0].Parts??LaunchDrawing.parts;
-                double capacity=payload.Sum(p=>ScienceSpec.For(p.kind).BatteryJ)/3600;
+                double capacity=payload.Sum(p=>ScienceSpec.For(p.Spec).BatteryJ)/3600;
                 var cell=ui.Hit(page,"Расчёт",next-162,-4,154,50,()=>SciencePlan(true),Strip,
                     "Проверить питание, приборы и передачу");
                 bool unpowered=capacity==0 && payload.Any(p=>p.Spec.Equipment);
@@ -198,19 +198,23 @@ namespace OrbitalApes.Demo
         {
             var plan=BuildPlan;
             bool ready=plan!=null;
-            var service=ready && Career!=null?Career.Needs(new LaunchQuote(Drawing)):GroundService.None;
+            var quote=ready && Career!=null?new LaunchQuote(LaunchDrawing):default;
+            var service=ready && Career!=null?Career.Needs(quote):GroundService.None;
+            bool missing=ready && Career!=null && Career.Missing(quote)!=Kit.None;
+            bool blocked=missing || service!=0;
             var frame=ui.Panel(page,W-252,H-157,235,141,ready?"Panels/Panel_Navy":"Panels/Panel_Error");
             string risk=BuildIssue??(ready?"Доставить на стартовый стол":"Проверь сборку");
-            if(service!=0)risk=NeedsMessage(service,new LaunchQuote(Drawing));
+            if(missing)risk="Доработка не испытана. Верни штатную деталь или открой стенд.";
+            else if(service!=0)risk=NeedsMessage(service,quote);
             ui.Icon(frame,ready?"MapPin":"CircleAlert",26,23,17,ready?Lavender:Danger);
             ui.CaptionAt(frame,ready?"ПЛОЩАДКА  А":"ПРОВЕРКА",44,23,174,14,ready?Secondary:Danger,700);
             ui.Hit(frame,"Характеристики",6,4,222,34,ToggleAnalysis,null,risk);
-            string command=service!=0?"Требования к запуску":confirmPad?"Заменить полёт":"На стартовую А";
+            string command=blocked?"Требования к запуску":confirmPad?"Заменить полёт":"На стартовую А";
             var key=ui.Hit(frame,command,7,40,221,94,ready?()=>RollOut():null,
-                confirmPad || service!=0?MissionKey:Primary,risk);
+                confirmPad || blocked?MissionKey:Primary,risk);
             Color fg=ready?Ink:Secondary;
-            ui.CaptionAt(key.transform,ready?service!=0?"УСЛОВИЯ":confirmPad?"ЗАМЕНИТЬ":"ЗАПУСК":"НА СТАРТ",16,24,156,23,fg,700);
-            ui.Icon(key.transform,service!=0?"Wrench":"Rocket",190,24,23,fg);
+            ui.CaptionAt(key.transform,ready?blocked?"УСЛОВИЯ":confirmPad?"ЗАМЕНИТЬ":"ЗАПУСК":"НА СТАРТ",16,24,156,23,fg,700);
+            ui.Icon(key.transform,blocked?"Wrench":"Rocket",190,24,23,fg);
             ui.Image(key.transform,null,15,46,191,1,new Color(fg.r,fg.g,fg.b,.5f));
             ui.CaptionAt(key.transform,"Δv",16,69,46,20,fg,700);
             ui.CaptionAt(key.transform,ready?$"{plan.DeltaV:N0} м/с":"—",56,69,146,20,fg,700,TextAnchor.MiddleRight);

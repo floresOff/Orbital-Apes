@@ -31,7 +31,7 @@ namespace OrbitalApes.Celestial
             foreach(var p in parts)
             {
                 if(!p.Spec.Equipment && p.kind!=K.Cabin)continue;
-                var spec=ScienceSpec.For(p.kind);
+                var spec=ScienceSpec.For(p.Spec);
                 if(p.Spec.Equipment)Mass+=p.Spec.Dry;
                 if(p.Spec.Instrument)modules.Add(p.kind);
                 bool returns=ComesBack(p);

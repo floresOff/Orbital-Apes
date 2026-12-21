@@ -159,7 +159,7 @@ namespace OrbitalApes.Demo
             {
                 place.text=instrument==K.Telescope?"Цель измерения":"Сейчас    ·    "+FieldNotes.Coordinates(lab.Site.Latitude,lab.Site.Longitude);
                 var storage=lab.Carrier(instrument);
-                destination.text=storage==null?"Нет места":$"{storage.Spec.Code}     {lab.Used(storage.id)} / {ScienceSpec.For(storage.kind).Slots}";
+                destination.text=storage==null?"Нет места":$"{storage.Spec.Code}     {lab.Used(storage.id)} / {ScienceSpec.For(storage.Spec).Slots}";
                 string reason=lab.Blocked(instrument);
                 string alert=Research.Error??reason??captureIssue;
                 status.text=alert??(instrument==K.Magnetometer?lab.MagneticAdvice:

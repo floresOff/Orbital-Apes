@@ -12,7 +12,7 @@ namespace OrbitalApes.Celestial
     public enum Inquiry
     {
         Density, Uniform, Scale, Gas, Habitat, Gravity, Disk, Diameter, Sample, Transect,
-        Field, Polarity, Telemetry, Economy, Layers, MaxLoads, ThermalLag, RepeatProfile
+        Field, Polarity, Telemetry, Economy, Layers, MaxLoads, ThermalLag, RepeatProfile, Sunlight
     }
     public enum NodeKind { Observation, Lead, Hypothesis, Experiment, Knowledge, Application }
     public enum Verdict { Open, Confirmed, Refuted }
@@ -36,17 +36,20 @@ namespace OrbitalApes.Celestial
         public IEnumerable<ScienceReading> Samples=>samples.Values;
         public int Coverage=>samples.Count;
         public double Span=>High==null?0:Axis(High)-Axis(Low);
-        public static double Axis(ScienceReading r)=>r.kind==K.Telescope?r.range:r.altitude;
+        public static double Axis(ScienceReading r)=>r.kind==K.Telescope?r.range:r.kind==K.Radiometer?r.third:r.altitude;
         public static int Sector(ScienceReading r)=>(int)Math.Floor((r.longitude+195)/30)%12;
         public static int Cell(ScienceReading r)=>r.kind switch
         {
             K.Magnetometer=>Sector(r),
             K.Telescope=>(int)Math.Floor(Math.Log(r.range)*1000),
+            K.Radiometer=>(int)Math.Floor(r.third/10),
             K.Sampler=>Math.Min(35,(int)((r.latitude+90)/5))*72+(int)Math.Floor((r.longitude+182.5)/5)%72,
             _=>(int)Math.Floor(Math.Min(1e8,r.altitude/1000))
         };
 
         internal Evidence(ScienceReading r)=>First=r;
+        internal static bool ValidFlux(ScienceReading r)=>r.aux>0 && r.value>=0 && r.third>=0 && r.third<=100 &&
+            Math.Abs(r.value-r.aux*r.third/100)<Math.Max(1e-6,r.aux*1e-6);
 
         internal void Include(Finding f,bool study,bool upgrade)
         {
@@ -64,6 +67,7 @@ namespace OrbitalApes.Celestial
             if(r.kind==K.Magnetometer && !r.UsableField)return;
             if(r.kind==K.Densimeter && (r.value<=0 || r.third<=0 || r.aux<=0))return;
             if(r.kind==K.Telescope && (r.value<=0 || r.value>=180))return;
+            if(r.kind==K.Radiometer && !ValidFlux(r))return;
             if(Replication is { Resolved:false })Replication.Forecast.Include(r);
             int cell=Cell(r);
             if(!samples.TryGetValue(cell,out var prior) || r.kind==K.Magnetometer && r.third>prior.third)
