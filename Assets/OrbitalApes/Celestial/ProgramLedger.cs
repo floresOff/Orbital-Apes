@@ -156,13 +156,14 @@ namespace OrbitalApes.Celestial
             if(built!=r.facilities || r.profile && (built&GroundService.Control)==0)
                 throw new InvalidDataException("Ground services");
             ValidateMissions(r);
+            ValidateStations(r);
             if(nextFlight!=r.missions.flights.Count || r.assigned<=0 || roster.Member(r.assigned).Id!=r.assigned)
                 throw new InvalidDataException("Invalid appointment");
             r.roster=roster;
         }
 
-        public bool OwnsFlight(string ticket)=>!string.IsNullOrEmpty(ticket) && record.active==ticket;
-        public bool AwaitingReturn(string ticket)=>OwnsFlight(ticket) && !record.reused;
+        public bool OwnsFlight(string ticket)=>!string.IsNullOrEmpty(ticket) && record.controlTicket==ticket;
+        public bool AwaitingReturn(string ticket)=>OwnsFlight(ticket) && record.control==0 && !record.reused;
 
         // Only hardware still on the physically recovered capsule counts.
         // Propellant, separation hardware, labour and launch fees are sunk.

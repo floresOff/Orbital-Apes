@@ -88,7 +88,7 @@ namespace OrbitalApes.Celestial
                 var orbit=ship.CurrentOrbit;
                 double r=ship.System[ship.Launch.Primary].Radius;
                 perigee=Math.Max(0,orbit.Periapsis-r);
-                apogee=Math.Max(perigee,2/orbit.Alpha-orbit.Periapsis-r);
+                apogee=Math.Max(perigee,orbit.Apoapsis-r);
             }
             if(seconds>Window || Count>0 && (seconds<=samples[Count-1].seconds+.001 ||
                !finished && seconds<samples[Count-1].seconds+step))return;
@@ -129,10 +129,11 @@ namespace OrbitalApes.Celestial
 
         void FileAscent(Record next)
         {
-            if(liveAscent==null || next.missions.Current.launch!=sampledLaunch)return;
-            var flight=next.missions.Current;
+            if(liveAscent==null || ControlIndex(next)<0)return;
+            var flight=next.missions.flights[ControlIndex(next)];
+            if(flight.launch!=sampledLaunch)return;
             flight.profile=liveAscent.Copy();
-            next.missions.flights[next.missions.flights.Count-1]=flight;
+            next.missions.flights[ControlIndex(next)]=flight;
         }
     }
 }

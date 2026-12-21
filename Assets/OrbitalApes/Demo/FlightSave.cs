@@ -184,10 +184,14 @@ namespace OrbitalApes.Demo
             return ok;
         }
 
-        bool RestoreRocket(Record r)
+        bool RestoreRocket(Record r,OrbitBerth waking=null)
         {
             bool modular=(r.rocketVersion is 2 or 3 or 4) && r.vehicle=="OA-VE.1";
-            if(!string.IsNullOrEmpty(r.ticket) && (!modular || Career?.OwnsFlight(r.ticket)!=true))return false;
+            if(waking!=null)
+            {
+                if(!modular || Career?.Berthed(waking.Launch)!=waking || r.ticket!=waking.Ticket)return false;
+            }
+            else if(!string.IsNullOrEmpty(r.ticket) && (!modular || Career?.OwnsFlight(r.ticket)!=true))return false;
             if(!modular && (r.rocketVersion!=1 || r.vehicle!="OA-R1.1" || r.stage!=0 || !string.IsNullOrEmpty(r.blueprint)) || r.revision!=Catalogue.Revision ||
                 r.model!=ProbeFlight.ModelVersion || r.ships?.Length!=1 || r.trial!=Trial.Landing ||
                 r.contactVersion!=1 || r.index!=0 || r.airVersion!=0 || r.multi) return false;
@@ -243,6 +247,16 @@ namespace OrbitalApes.Demo
                 sim.RestoreSections(r.looseSections);
                 var bag=RestoreSuit(r.excursion,sim,date,ground,r.hatchOpen);
                 if(!CanRestoreCrew(sim,r.ticket,r.crew,bindings,bag,r.stageLock))return false;
+                if(waking!=null)
+                {
+                    // Resolve the original physics knot before propagating it.
+                    // Dormant experiments and the radio queue receive no free time.
+                    if(!waking.Matches(sim) || date.Instant.Total>Snapshot.Instant.Total ||
+                       !sim.Switch(PhysicsMode.Rails,date) || !sim.Advance(Snapshot) ||
+                       !sim.State.Instant.Equals(Snapshot.Instant) || !OrbitBerth.Safe(sim))return false;
+                    instant=Snapshot.Instant;
+                    date=Snapshot;
+                }
                 var payload=CreatePayload(sim,date,ground,r.science);
                 if(payload!=null && !payload.KnownHardware(vehicle.Stages[0]))return false;
                 ReleaseProbes();

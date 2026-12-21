@@ -44,7 +44,7 @@ namespace OrbitalApes.Demo
             var w=CarrierVehicle();
             Workbench.Replace(w.Drawing,w.Selected);
             StartDraft();
-            draftName="Носитель-01";
+            draftName=FlightNumber("Носитель-01");
             showFiles=false;nextMount=Mount.Bottom;copies=1;
             listOffset=0;partGroup=4;search="";sizeFilter=null;
             RefreshDrawing("N2  ·  Сбрось створки перед отделением O5",true);

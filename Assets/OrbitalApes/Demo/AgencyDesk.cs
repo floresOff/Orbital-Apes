@@ -35,7 +35,7 @@ namespace OrbitalApes.Demo
             }
             trialResult=null;
             if(target==AgencyPage.Roster)OpenCrewOffice();
-            if(target==AgencyPage.Flights && agencyPage!=target)SelectExpedition(Career.Flights-1);
+            if(target==AgencyPage.Flights && agencyPage!=target)SelectExpedition(Career.CommandIndex);
             agencyPage=target;
             approvingWorks=false;
             uiDirty=true;

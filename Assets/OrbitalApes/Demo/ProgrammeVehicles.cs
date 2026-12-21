@@ -10,6 +10,33 @@ namespace OrbitalApes.Demo
         bool expeditionDesigns;
         bool NewCatalogue=>Career!=null && !Career.InheritedCatalogue;
 
+        // Number airframes within this programme. A saved design keeps
+        // its filename, even when it flies repeatedly under new numbers.
+        string FlightNumber(string requested)
+        {
+            if(Career==null || Career.Flights==0 || string.IsNullOrWhiteSpace(requested))return requested;
+            requested=requested.Trim();
+            var used=new System.Collections.Generic.HashSet<string>(System.StringComparer.OrdinalIgnoreCase);
+            for(int i=0;i<Career.Flights;i++)used.Add(FlightTitle(Career.Flight(i)));
+            if(!used.Contains(requested))return requested;
+            var stem=requested;
+            int number=1,hyphen=stem.LastIndexOf('-');
+            if(hyphen>0 && int.TryParse(stem.Substring(hyphen+1),out int n) && n>0 && n<1000000)
+            {
+                stem=stem.Substring(0,hyphen);
+                number=n;
+            }
+            string candidate;
+            do
+            {
+                string suffix="-"+(++number).ToString("00");
+                int length=System.Math.Min(stem.Length,SpaceProgram.NameLimit-suffix.Length);
+                candidate=stem.Substring(0,length).TrimEnd()+suffix;
+            }
+            while(used.Contains(candidate));
+            return candidate;
+        }
+
         // Put the experiments in the same editable groups as player-made craft.
         // Leave power, storage, visibility and the time needed to send them to SciencePayload.
         static void InstrumentGroup(VehicleWorkshop w,int number,string name,params K[] instruments)
@@ -67,7 +94,7 @@ namespace OrbitalApes.Demo
             var design=ScoutVehicle(station);
             Workbench.Replace(design.Drawing,design.Selected);
             StartDraft();
-            draftName=station?"Маяк-01":"Стриж-01";
+            draftName=FlightNumber(station?"Маяк-01":"Стриж-01");
             showFiles=false;nextMount=Mount.Bottom;copies=1;
             listOffset=partGroup=0;search="";sizeFilter=null;
             RefreshDrawing(station?"Группа 2   ·   Тяготение и передача":

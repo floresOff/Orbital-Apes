@@ -129,7 +129,7 @@ namespace OrbitalApes.Demo
         {
             var source=StarterVehicle(sensors);
             Workbench.Replace(source.Drawing,source.Selected);
-            StartDraft();draftName=sensors?"Воздух-02":"Прыжок-01";
+            StartDraft();draftName=FlightNumber(sensors?"Воздух-02":"Прыжок-01");
             showFiles=false;nextMount=Mount.Bottom;copies=1;
             listOffset=partGroup=0;search="";sizeFilter=null;
             RefreshDrawing(sensors?"Группа 1   ·   Отправь данные до отделения кабины":
@@ -228,7 +228,7 @@ namespace OrbitalApes.Demo
             var source=compass?CompassVehicle():ResearchVehicle();
             Workbench.Replace(source.Drawing,source.Selected);
             StartDraft();
-            draftName=compass?"Компас-01":"Спектр-03";
+            draftName=FlightNumber(compass?"Компас-01":"Спектр-03");
             showFiles=false;nextMount=Mount.Bottom;copies=1;
             listOffset=0;partGroup=7;search="";sizeFilter=null;
             RefreshDrawing(compass?"Сканер готов к съёмке с орбиты":"Приборы можно проверить до запуска",true);
@@ -239,7 +239,7 @@ namespace OrbitalApes.Demo
             var source=heavy?HeavyVehicle():ExampleVehicle();
             Workbench.Replace(source.Drawing,source.Selected);
             StartDraft();
-            draftName=heavy?"Стрела-02":"Вектор-01";
+            draftName=FlightNumber(heavy?"Стрела-02":"Вектор-01");
             showFiles=false;nextMount=Mount.Bottom;copies=1;
             listOffset=partGroup=0;search="";sizeFilter=null;
             RefreshDrawing(null,true);
@@ -612,7 +612,9 @@ namespace OrbitalApes.Demo
             if(!CanPayForRollout())return false;
             if(LaunchLab && !confirmPad)
             {
-                confirmPad=true;notice="Замена активного полёта. Нажми ещё раз для подтверждения";
+                confirmPad=true;
+                notice=CanLeaveInOrbit?"Спутник останется на орбите   ·   Журнал полётов":
+                    "Текущий полёт завершится. Подтверди замену";
                 uiDirty=true;return false;
             }
             var terrain=new TerrainColliders(elyria.Atlas);
@@ -623,19 +625,21 @@ namespace OrbitalApes.Demo
                 terrain.Dispose();RefreshDrawing("Не готово основание площадки");return false;
             }
 
-            string before=Career==null?null:CaptureCentre(out _);
+            string older=null;
+            string before=Career==null?null:CaptureCentre(out older);
+            var keep=CanLeaveInOrbit?Career.Park(programTicket,ContactFlight,older):null;
             if(LaunchLab)ReleaseProbes();
             Ground=terrain;
             PortState.selected=5;
             Center.Exit();
             PortState.mode=Place.Flight;uiDirty=true;transition=0;
             Clock.SetRate(0);Clock.Seek(Snapshot.Instant);
-            StartRocket(sim,name:draftName);
+            StartRocket(sim,name:FlightNumber(draftName));
             if(Career!=null)
             {
                 programTicket=Guid.NewGuid().ToString("N");
                 string after=CaptureCentre(out string flight);
-                if(Career.Purchase(new LaunchQuote(Drawing),after,flight,flightName,programTicket,Snapshot.Instant.Seconds,Payload?.FlightId))return true;
+                if(Career.Purchase(new LaunchQuote(Drawing),after,flight,flightName,programTicket,Snapshot.Instant.Seconds,Payload?.FlightId,keep))return true;
                 ReleaseProbes();
                 if(!RestoreCentre(before))
                 {

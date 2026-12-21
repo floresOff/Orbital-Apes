@@ -32,6 +32,9 @@ namespace OrbitalApes.Celestial
             public ulong retained;
             public ProgramDesign[] library;
             public bool legacyShelf;
+            public long control;
+            public System.Collections.Generic.List<OrbitBerth> berths;
+            [NonSerialized] public string controlTicket;
             [NonSerialized] public CrewRoster roster;
             public Record Copy()=>(Record)MemberwiseClone();
         }
@@ -128,7 +131,7 @@ namespace OrbitalApes.Celestial
                 throw new InvalidDataException("Career version or values");
             bool beforeBalance=r.format<9;
             ValidateLibrary(r,beforeBalance);
-            if(beforeBalance && (r.funding!=StartFunding.Standard || r.retained!=0) ||
+            if(beforeBalance && (r.funding!=StartFunding.Standard || r.retained!=0 || r.control!=0 || r.berths?.Count>0) ||
                r.retained!=0 && (r.inheritedCatalogue || PartSpec.All.Count<64 && r.retained>>PartSpec.All.Count!=0))
                 throw new InvalidDataException("Mixed catalogue or grant versions");
             if(r.format<7)
@@ -242,13 +245,14 @@ namespace OrbitalApes.Celestial
 
         // The pad and its invoice are one commit. A power cut leaves either
         // the earlier state or the paid vehicle, never an intermediate debit.
-        public bool Purchase(LaunchQuote invoice,string centre,string probe,string name=null,string ticket=null,long? date=null,string payload=null)
+        public bool Purchase(LaunchQuote invoice,string centre,string probe,string name=null,string ticket=null,long? date=null,string payload=null,OrbitBerth keep=null)
         {
             if(!Ready || Technology.Missing(invoice)!=null || Missing(invoice)!=0 || Needs(invoice)!=GroundService.None || invoice.Total<=0 || invoice.Total>Balance || string.IsNullOrEmpty(centre) || string.IsNullOrEmpty(probe))return false;
             ticket??=Guid.NewGuid().ToString("N");
             if(!Guid.TryParseExact(ticket,"N",out _) || OwnsFlight(ticket))return false;
             var next=Begin();
-            next.active=ticket;next.reused=false;
+            if(!Stow(next,keep,null))return false;
+            next.active=ticket;next.reused=false;next.control=0;
             next.centre=centre;next.probe=probe;
             next.lastCost=invoice.Total;
             next.paid+=invoice.Total;

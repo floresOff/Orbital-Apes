@@ -121,7 +121,7 @@ namespace OrbitalApes.Celestial
         public ProgrammeEvent Milestone(int i)=>record.missions.firsts[i];
         public int Flights=>record.missions.flights.Count;
         public Expedition Flight(int i)=>record.missions.flights[i];
-        public Expedition Current=>record.missions.Current;
+        public Expedition Current=>CommandIndex<0?default:record.missions.flights[CommandIndex];
         public int StudiedLayers=>Fund.Archive.Results.Layers;
         public bool Achieved(string id)=>record.missions.Has(id);
         public int ActiveContracts
@@ -223,7 +223,7 @@ namespace OrbitalApes.Celestial
                     }
                 }
                 a.state=ContractState.Complete;
-                a.launch=Launches;
+                a.launch=science?Launches:flight.launch;
                 a.closed=seconds;
             }
             if(a.state==ContractState.Complete &&
@@ -243,7 +243,7 @@ namespace OrbitalApes.Celestial
             var archive=Fund.Archive;
             bool research=archive.Graph.Revision!=lastReview;
             var current=Current;
-            bool flown=OwnsFlight(ticket) && current.launch==Launches && sim?.Vehicle!=null;
+            bool flown=OwnsFlight(ticket) && current.launch>0 && sim?.Vehicle!=null;
             bool changed=false;
             if(flown)
             {
@@ -271,8 +271,8 @@ namespace OrbitalApes.Celestial
             if(changed)
             {
                 next=Begin();
-                current.profile=next.missions.Current.profile;
-                next.missions.flights[next.missions.flights.Count-1]=current;
+                current.profile=next.missions.flights[CommandIndex].profile;
+                next.missions.flights[CommandIndex]=current;
             }
             string text=null;
             for(int i=0;i<ProgrammeGuide.Goals.Count;i++)
@@ -283,7 +283,7 @@ namespace OrbitalApes.Celestial
                 if(Achieved(goal.Id))continue;
                 next??=Begin();
                 next.missions.firsts.Add(new ProgrammeEvent{id=goal.Id,amount=goal.Grant,
-                    launch=Launches,seconds=seconds,elapsed=flown?sim.Elapsed:0});
+                    launch=goal.Proof==Proof.Flight?current.launch:Launches,seconds=seconds,elapsed=flown?sim.Elapsed:0});
                 Grant(next,AccountKind.Milestone,goal.Id,goal.Title,goal.Grant);
                 text??=goal.Title;
             }

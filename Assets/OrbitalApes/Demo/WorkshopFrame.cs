@@ -222,11 +222,13 @@ namespace OrbitalApes.Demo
             ui.Icon(frame,ready?"MapPin":"CircleAlert",26,23,17,ready?Lavender:Danger);
             ui.CaptionAt(frame,ready?"ПЛОЩАДКА  А":"ПРОВЕРКА",44,23,174,14,ready?Secondary:Danger,700);
             ui.Hit(frame,"Характеристики",6,4,222,34,ToggleAnalysis,null,risk);
-            string command=blocked?"Требования к запуску":confirmPad?"Заменить полёт":"На стартовую А";
+            bool park=confirmPad && CanLeaveInOrbit;
+            if(park)risk="Сохранить аппарат на орбите и запустить новый";
+            string command=blocked?"Требования к запуску":park?"Оставить на орбите":confirmPad?"Заменить полёт":"На стартовую А";
             var key=ui.Hit(frame,command,7,40,221,94,ready?()=>RollOut():null,
                 confirmPad || blocked?MissionKey:Primary,risk);
             Color fg=ready?Ink:Secondary;
-            ui.CaptionAt(key.transform,ready?blocked?"УСЛОВИЯ":confirmPad?"ЗАМЕНИТЬ":"ЗАПУСК":"НА СТАРТ",16,24,156,23,fg,700);
+            ui.CaptionAt(key.transform,ready?blocked?"УСЛОВИЯ":park?"ЕЩЁ ПУСК":confirmPad?"ЗАМЕНИТЬ":"ЗАПУСК":"НА СТАРТ",16,24,156,23,fg,700);
             ui.Icon(key.transform,blocked?"Wrench":"Rocket",190,24,23,fg);
             ui.Image(key.transform,null,15,46,191,1,new Color(fg.r,fg.g,fg.b,.5f));
             ui.CaptionAt(key.transform,"Δv",16,69,46,20,fg,700);

@@ -13,7 +13,7 @@ namespace OrbitalApes.Demo
         void FlightHistory()
         {
             ShowAgency(AgencyPage.Flights);
-            SelectExpedition(Career.Flights-1);
+            SelectExpedition(Career.CommandIndex);
         }
 
         void SelectExpedition(int index)
@@ -49,7 +49,7 @@ namespace OrbitalApes.Demo
             CancelDrag();
             Workbench.Replace(copy,copy.LaunchRoot);
             StartDraft();
-            draftName=title.Length<=20?title+" · 2":title;
+            draftName=FlightNumber(title);
             showFiles=library=false;nextMount=Mount.Bottom;copies=1;
             listOffset=partGroup=0;search="";sizeFilter=null;
             RefreshDrawing("Копия аппарата   ·   предыдущий чертёж можно вернуть отменой",true);
@@ -73,7 +73,7 @@ namespace OrbitalApes.Demo
             }
 
             const int perPage=5;
-            if((uint)selectedReport>=count)SelectExpedition(count-1);
+            if((uint)selectedReport>=count)SelectExpedition(Career.CommandIndex);
             int start=(count-1-selectedReport)/perPage*perPage;
             AgencyHeading(p,"BookOpen","АППАРАТЫ    /    "+count,0,26,287);
             for(int j=0;j<perPage && start+j<count;j++)
@@ -85,8 +85,9 @@ namespace OrbitalApes.Demo
                 Color mark=flight.Has(F.Lost)?Warning:selected?OaTheme.Focus:Secondary;
                 ui.CaptionAt(tile,flight.launch.ToString("00"),15,26,42,16,mark,700);
                 ui.CaptionAt(tile,FlightTitle(flight),60,26,229,18,null,700);
-                ui.Icon(tile,flight.pilot>0?"UsersRound":"Cpu",27,57,19,mark);
-                ui.CaptionAt(tile,ExpeditionPhase(flight),60,57,230,16,mark);
+                bool asleep=Career.Berthed(flight.launch)!=null;
+                ui.Icon(tile,asleep?"Satellite":flight.pilot>0?"UsersRound":"Cpu",27,57,19,asleep?Success:mark);
+                ui.CaptionAt(tile,asleep?"В ожидании":ExpeditionPhase(flight),60,57,230,16,mark);
             }
             if(count>perPage)
             {
@@ -137,14 +138,17 @@ namespace OrbitalApes.Demo
                     "В ранних записях нет графика и привязки научных данных.",28,320,744,16,Secondary);
             }
 
-            var text=ReportNote(log,flight,statement);
+            var standby=Career.Berthed(flight.launch);
+            var text=standby!=null?StandbyNote(standby):ReportNote(log,flight,statement);
             ui.Icon(p,flight.Has(F.Lost)?"CircleAlert":"CircleDot",14,492,20,flight.Has(F.Lost)?Warning:Lavender);
             Paragraph(p,text,38,461,747,65,17);
             ui.Button(p,"Копия в цех",0,548,241,54,AtCenter && !string.IsNullOrEmpty(log?.Blueprint)?
                 ()=>CopyFlight(log,name):null,false,"Copy",false,"Изменить копию без выкатки и списания денег");
             ui.Button(p,statement.Unstudied==0?"Исследования":"Изучить    "+statement.Unstudied,
                 254,548,243,54,()=>ResearchFromFlight(log),false,"Microscope");
-            ui.Button(p,"К разработкам",510,548,284,54,()=>ShowAgency(AgencyPage.Tree),false,"Network");
+            if(standby!=null)ui.Button(p,"Подключиться",510,548,284,54,CanSwitchStation?
+                ()=>SwitchStation(standby):null,true,"SatelliteDish",false,"Перейти к этому спутнику в текущий момент времени");
+            else ui.Button(p,"К разработкам",510,548,284,54,()=>ShowAgency(AgencyPage.Tree),false,"Network");
         }
 
         void ResearchFromFlight(AscentLog log)
