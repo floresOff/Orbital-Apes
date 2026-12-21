@@ -330,6 +330,8 @@ namespace OrbitalApes.Demo
             if (Snapshot==null || !Snapshot.Instant.Equals(instant))
                 Snapshot=CelestialEphemeris.EvaluateAll(Catalogue,instant);
             if(LabOpen) StepProbes();
+            if(fieldKit!=null)StepSuit();
+            CheckProgramReturn();
             AdvanceFeel();
             long projection=Watch.GetTimestamp();
             EphemerisMs=(projection-start)*1000d/Watch.Frequency;
@@ -407,6 +409,7 @@ namespace OrbitalApes.Demo
             }
             ProjectVisuals();
             RenderProbes();
+            if(LaunchLab)PresentSuit();
             DrawPort(localLaunch);
             if (IsMap) ProjectPins(); else MarkerUs=0;
             ProjectionMs=(Watch.GetTimestamp()-projection)*1000d/Watch.Frequency;
@@ -415,6 +418,13 @@ namespace OrbitalApes.Demo
         void InputControls()
         {
             var k=Keyboard.current;
+            if(Outside){PilotInput(k,Mouse.current);return;}
+            if(groupPanel?.Writing==true)
+            {
+                if(k?.escapeKey.wasPressedThisFrame==true)groupPanel.Select(groupPanel.Number);
+                return;
+            }
+            if(groupPanel!=null && BayTyping())return;
             if(FlightToolInput(k,Mouse.current) || BayWindowInput(k,Mouse.current))return;
             if(k==null)
             {
