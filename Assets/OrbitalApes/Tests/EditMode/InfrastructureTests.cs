@@ -198,7 +198,7 @@ namespace OrbitalApes.Tests
         {
             Assert.True(p.Accept("baro",1));
             string json=File.ReadAllText(FileName).Substring(65).Replace("\"format\":"+SpaceProgram.Format,"\"format\":4")
-                .Replace(",\"inheritedCatalogue\":true","");
+                .Replace(",\"inheritedCatalogue\":true","").Replace(",\"assigned\":1,\"crewSince\":0","");
             string old=CelestialSystem.Hash(json)+" "+json;
             File.WriteAllText(FileName,old);
             p=Read();

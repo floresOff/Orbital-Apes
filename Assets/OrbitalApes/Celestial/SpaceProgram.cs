@@ -24,6 +24,9 @@ namespace OrbitalApes.Celestial
             public Kit kits;
             public bool profile;
             public bool inheritedCatalogue;
+            public int assigned;
+            public long crewSince;
+            [NonSerialized] public CrewRoster roster;
             public Record Copy()=>(Record)MemberwiseClone();
         }
 
@@ -85,7 +88,7 @@ namespace OrbitalApes.Celestial
             string directory=Path.GetDirectoryName(file);
             if(Directory.Exists(directory))throw new IOException("Reserved career slot");
             Directory.CreateDirectory(directory);
-            var initial=new Record{slot=slot,id=Guid.NewGuid().ToString("N"),revision=revision,name=name};
+            var initial=new Record{assigned=CrewRoster.Founder,slot=slot,id=Guid.NewGuid().ToString("N"),revision=revision,name=name};
             OpenBook(initial);
             var p=new SpaceProgram(file,initial,null);
             p.Write(initial);
@@ -103,7 +106,7 @@ namespace OrbitalApes.Celestial
             string json=line.Substring(65),hash=CelestialSystem.Hash(json);
             if(line.Substring(0,64)!=hash)throw new InvalidDataException("Career checksum");
             var r=JsonUtility.FromJson<Record>(json);
-            if(r==null || r.format is not (1 or 2 or 3 or 4 or 5 or 6 or Format) || r.slot!=slot || !ValidName(r.name) || r.revision!=revision ||
+            if(r==null || r.format is not (1 or 2 or 3 or 4 or 5 or 6 or 7 or Format) || r.slot!=slot || !ValidName(r.name) || r.revision!=revision ||
                 !Guid.TryParseExact(r.id,"N",out _) || r.sequence<0 || r.paid<0 || r.support<0 ||
                 r.launches<0 || r.lastCost<0 || r.lastCost>r.paid || r.minimumIncome<0 ||
                 r.support>long.MaxValue/4 || r.minimumIncome>long.MaxValue/4 ||
@@ -118,6 +121,7 @@ namespace OrbitalApes.Celestial
             }
             if(r.format<6 && r.kits!=0)throw new InvalidDataException("Mixed engineering versions");
             if(r.format<5 && (r.facilities!=0 || r.profile))throw new InvalidDataException("Mixed port versions");
+            bool beforeCrew=r.format<8;
             bool beforeMissions=r.format<3;
             if(r.format==1)
             {
@@ -137,6 +141,7 @@ namespace OrbitalApes.Celestial
             if(r.format==3 && r.missions?.jobs!=null)
                 foreach(var a in r.missions.jobs)
                     if(a.terms.Question || a.terms.sectors!=0)throw new InvalidDataException("Mixed brief versions");
+            if(beforeCrew)MigrateCrew(r);
             r.format=Format;
             CheckBook(r);
             return new SpaceProgram(file,r,hash);
@@ -211,7 +216,7 @@ namespace OrbitalApes.Celestial
 
         // The pad and its invoice are one commit. A power cut leaves either
         // the earlier state or the paid vehicle, never an intermediate debit.
-        public bool Purchase(LaunchQuote invoice,string centre,string probe,string name=null,string ticket=null)
+        public bool Purchase(LaunchQuote invoice,string centre,string probe,string name=null,string ticket=null,long? date=null)
         {
             if(!Ready || Technology.Missing(invoice)!=null || Missing(invoice)!=0 || Needs(invoice)!=GroundService.None || invoice.Total<=0 || invoice.Total>Balance || string.IsNullOrEmpty(centre) || string.IsNullOrEmpty(probe))return false;
             ticket??=Guid.NewGuid().ToString("N");
@@ -222,7 +227,7 @@ namespace OrbitalApes.Celestial
             next.lastCost=invoice.Total;
             next.paid+=invoice.Total;
             next.launches++;
-            RegisterFlight(next,ValidName(name)?name:null,next.launches);
+            RegisterFlight(next,ValidName(name)?name:null,next.launches,invoice.Contains(ModuleKind.Cabin)?Assigned:default,date);
             Append(next,new ProgramPayment{kind=AccountKind.Rollout,amount=-invoice.Total,launch=next.launches,
                 ticket=ticket,name=ValidName(name)?name:null,hardware=invoice.Hardware,assembly=invoice.Assembly,
                 fuel=invoice.Fuel,pad=invoice.Pad});

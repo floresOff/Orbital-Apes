@@ -19,6 +19,10 @@ namespace OrbitalApes.Celestial
     {
         public long launch;
         public FlightFeat feats;
+        public int pilot;
+        public Specialty skills,work;
+        public bool dated;
+        public long seconds;
         public string name;
         public double coastStart,coastPeriod;
         public bool Has(FlightFeat value)=>value!=0 && (feats&value)==value;

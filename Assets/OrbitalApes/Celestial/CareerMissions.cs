@@ -177,7 +177,7 @@ namespace OrbitalApes.Celestial
             return Commit(next);
         }
 
-        static void RegisterFlight(Record r,string name,long launch)
+        static void RegisterFlight(Record r,string name,long launch,Astronaut aboard=default,long? date=null)
         {
             var m=r.missions;
             for(int i=0;i<m.jobs.Count;i++)
@@ -188,7 +188,8 @@ namespace OrbitalApes.Celestial
                 a.state=ContractState.Replaced;
                 m.jobs[i]=a;
             }
-            m.flights.Add(new Expedition{launch=launch,name=name});
+            m.flights.Add(new Expedition{launch=launch,name=name,pilot=aboard.Id,skills=aboard.Skills,
+                dated=date.HasValue,seconds=date??0});
         }
 
         // Credit and proof are written under the same optimistic lock.
@@ -235,7 +236,7 @@ namespace OrbitalApes.Celestial
         int lastReview=-1;
         public string LastRecognition {get;private set;}
         public delegate string MissionSave(out string ship);
-        public bool Review(string ticket,ProbeFlight sim,bool outside,long seconds,MissionSave capture=null)
+        public bool Review(string ticket,ProbeFlight sim,bool outside,long seconds,MissionSave capture=null,Specialty work=0)
         {
             LastRecognition=null;
             if(!Ready)return false;
@@ -246,9 +247,21 @@ namespace OrbitalApes.Celestial
             bool changed=false;
             if(flown)
             {
+                // Old paid saves may only establish who was on board when
+                // the flight is first restored. A changed roster applies at the pad.
+                if(current.pilot<0)
+                {
+                    current.pilot=sim.Vehicle.Crewed?CrewRoster.Founder:0;
+                    current.skills=sim.Vehicle.Crewed?Specialty.Pilot:0;
+                    changed=true;
+                }
+                if((current.pilot>0)!=sim.Vehicle.Crewed)return false;
+                var performed=work&current.skills;
+                changed|=(performed&~current.work)!=0;
+                current.work|=performed;
                 double oldPeriod=current.coastPeriod,oldStart=current.coastStart;
                 var flags=current.Observe(sim,outside);
-                changed=flags!=current.feats || oldPeriod!=current.coastPeriod || oldStart!=current.coastStart;
+                changed|=flags!=current.feats || oldPeriod!=current.coastPeriod || oldStart!=current.coastStart;
                 current.feats=flags;
             }
             if(!changed && !research)return false;

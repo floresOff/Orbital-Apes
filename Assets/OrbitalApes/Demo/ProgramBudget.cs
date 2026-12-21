@@ -138,6 +138,8 @@ namespace OrbitalApes.Demo
             AccountKind.LegacyRollouts=>"Прошлые выкатки",
             AccountKind.Rollout=>"№ "+bill.launch.ToString("00")+"    "+(string.IsNullOrEmpty(bill.name)?"Выкатка":bill.name),
             AccountKind.Reuse=>"Возврат    /    № "+bill.launch.ToString("00"),
+            AccountKind.Recruit=>"Найм    /    "+bill.name,
+            AccountKind.Course=>"Курс    /    "+bill.name,
             AccountKind.Facility or AccountKind.Trial=>bill.name,
             AccountKind.Contract or AccountKind.Milestone=>bill.name,
             AccountKind.Bonus=>"Премия    /    "+bill.name,
@@ -148,6 +150,7 @@ namespace OrbitalApes.Demo
         {
             AccountKind.Science=>"Microscope",AccountKind.Support=>"ShieldCheck",
             AccountKind.Facility=>"Warehouse",AccountKind.Trial=>"FlaskConical",
+            AccountKind.Recruit or AccountKind.Course=>"UsersRound",
             AccountKind.Contract=>"ClipboardCheck",AccountKind.Bonus=>"Plus",AccountKind.Milestone=>"BadgeCheck",
             AccountKind.Rollout or AccountKind.LegacyRollouts=>"Rocket",AccountKind.Reuse=>"Parachute",_=>"Gem"
         };
@@ -215,6 +218,8 @@ namespace OrbitalApes.Demo
                     AccountKind.Support=>"Резерв помогает запустить следующий аппарат после потери предыдущего. Это безвозмездная помощь.",
                     AccountKind.Reuse=>"После мягкого возвращения Венец компенсирует 45% стоимости уцелевших деталей капсулы. Расходы на топливо и работы не возмещаются.",
                 AccountKind.Trial=>"Стендовое испытание и внедрение. Модификация доступна в цехе на совместимых деталях. Стоимость изготовления включается в смету каждой ракеты.",
+                AccountKind.Recruit=>"Подготовка места и включение в отряд. Назначить на следующую выкатку можно в разделе «Экипаж».",
+                AccountKind.Course=>"Занятия в лётной школе. Новый навык действует со следующей выкатки.",
                     AccountKind.Facility=>"Оборудование введено в строй. Подробности и управление доступны в инфраструктуре Венца. Абонентской платы нет.",
                     AccountKind.Contract=>"Выплата за выполненный контракт. Условия и итоги останутся в истории заказов.",
                     AccountKind.Bonus=>"Премия за дополнительную задачу по контракту. Основная сумма записана отдельно.",

@@ -6,7 +6,7 @@ using UnityEngine;
 namespace OrbitalApes.Celestial
 {
     // Stored values. Append new categories at the end.
-    public enum AccountKind { Endowment, Science, Support, LegacyRollouts, Rollout, Reuse, Milestone, Contract, Bonus, Facility, Trial }
+    public enum AccountKind { Endowment, Science, Support, LegacyRollouts, Rollout, Reuse, Milestone, Contract, Bonus, Facility, Trial, Recruit, Course }
 
     // A copy of a booking, never a reference into the mutable save. Index in
     // the book is the order of payment, even if the simulation clock is rewound.
@@ -22,7 +22,7 @@ namespace OrbitalApes.Celestial
 
     public sealed partial class SpaceProgram
     {
-        public const int Format=7;
+        public const int Format=8;
         public bool Imported=>record.legacy;
         public long Receipts=>Seed+Fund.Total+Support+record.earned;
         public long Earned=>record.earned;
@@ -80,6 +80,10 @@ namespace OrbitalApes.Celestial
         static void CheckBook(Record r)
         {
             if(r.book==null || r.book.Count==0)throw new InvalidDataException("No account");
+            if(r.crewSince<0 || r.crewSince>r.launches || r.missions?.flights==null)
+                throw new InvalidDataException("Missing crew log");
+            var roster=new CrewRoster(r.id);
+            int nextFlight=0;
             long total=0,research=0,support=0,expenses=0,income=0,flights=0,last=0;
             string active=null;
             bool returned=false,legacy=false;
@@ -102,6 +106,10 @@ namespace OrbitalApes.Celestial
                         legacy=true;
                         flights=b.launch;expenses-=b.amount;
                         break;
+                    case AccountKind.Recruit or AccountKind.Course when b.launch==flights && flights>=r.crewSince:
+                        roster.Receipt(b,built);
+                        expenses-=b.amount;
+                        break;
                     case AccountKind.Trial when b.launch==flights:
                         certified=PartUpgrade.Receipt(b,certified);
                         expenses-=b.amount;
@@ -114,6 +122,9 @@ namespace OrbitalApes.Celestial
                         b.hardware<=-b.amount && b.assembly<=-b.amount && b.fuel<=-b.amount && b.pad<=-b.amount &&
                         b.hardware+b.assembly+b.fuel+b.pad==-b.amount && b.launch==flights+1 &&
                         Guid.TryParseExact(b.ticket,"N",out _) && ids.Add(b.ticket):
+                        if(nextFlight>=r.missions.flights.Count || r.missions.flights[nextFlight].launch!=b.launch)
+                            throw new InvalidDataException("Paid expedition");
+                        roster.Manifest(r.missions.flights[nextFlight++],r.crewSince);
                         active=b.ticket;returned=false;
                         flights=b.launch;last=-b.amount;expenses+=last;
                         break;
@@ -136,6 +147,9 @@ namespace OrbitalApes.Celestial
             if(built!=r.facilities || r.profile && (built&GroundService.Control)==0)
                 throw new InvalidDataException("Ground services");
             ValidateMissions(r);
+            if(nextFlight!=r.missions.flights.Count || r.assigned<=0 || roster.Member(r.assigned).Id!=r.assigned)
+                throw new InvalidDataException("Invalid appointment");
+            r.roster=roster;
         }
 
         public bool OwnsFlight(string ticket)=>!string.IsNullOrEmpty(ticket) && record.active==ticket;
